@@ -1,0 +1,6 @@
+{
+  "name": "Apex Racing Parts - High Performance Automotive Components",
+  "description": "Componentes automotrices y de competición de máximo rendimiento. Baterías Quick Starter, filtros de alto flujo, cadenas de transmisión y bujías Sovkó.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
