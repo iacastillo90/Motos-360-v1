@@ -48,22 +48,24 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
       {/* Mobile Sidebar Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 lg:hidden"
           onClick={onClose}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 md:relative md:sticky md:top-24 h-[calc(100vh-6rem)] md:h-auto bg-[#140B06] border-r border-white/10 transform transition-transform duration-300 ease-in-out ${
-          isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        }`}
+        className={`
+          fixed inset-y-0 left-0 z-40 lg:z-auto w-full max-w-xs lg:w-72 lg:relative lg:sticky lg:top-24 h-[calc(100vh-6rem)] lg:h-auto
+          bg-[#140B06] border-r border-white/10 transform transition-transform duration-300 ease-in-out
+          ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        `}
       >
-        <div className="p-4 md:p-6 space-y-8 overflow-y-auto h-full">
+        <div className="p-4 lg:p-6 space-y-6 overflow-y-auto h-full">
 
           {/* Search Box */}
           <div className="space-y-2">
-            <label className="block text-[10px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-1">
+            <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-1">
               Buscar en Catálogo
             </label>
             <div className="relative">
@@ -72,15 +74,15 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                 placeholder="Modelo, referencia, pieza..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-3 py-2.5 text-xs text-white rounded-xs focus:outline-none font-mono placeholder:text-[#8a8aa3] pl-9"
+                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-3 py-2 text-xs text-white rounded-xs focus:outline-none font-mono placeholder:text-[#8a8aa3] pl-9"
               />
-              <Icon name="search" size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8aa3]" />
+              <Icon name="search" size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8aa3]" />
               {searchQuery && (
                 <button
                   onClick={() => onSearchChange('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8aa3] hover:text-white"
                 >
-                  <Icon name="x" size={14} />
+                  <Icon name="x" size={12} />
                 </button>
               )}
             </div>
@@ -88,9 +90,9 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
 
           <div className="border-t border-white/10 pt-4" />
 
-          {/* Category Pills - Vertical Stack */}
+          {/* Category Pills */}
           <div className="space-y-2">
-            <label className="block text-[10px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
+            <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
               Familia de Productos
             </label>
             {CATALOG_CATEGORIES.map((cat) => {
@@ -102,13 +104,13 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                     onSelectCategory(cat.id);
                     onClose();
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold tracking-wider uppercase font-racing transition-all rounded-xs ${
+                  className={`w-full flex items-center gap-2.5 lg:gap-3 px-3 py-2 lg:py-2.5 text-xs lg:text-sm font-semibold tracking-wider uppercase font-racing transition-all rounded-xs ${
                     isActive
                       ? 'bg-[#f05212] text-white shadow-[0_0_15px_rgba(240,82,18,0.5)] border border-[#ff6900]'
                       : 'bg-[#1d1d22] text-neutral-300 hover:text-white hover:bg-[#140B06] border border-white/10'
                   }`}
                 >
-                  <Icon name={cat.icon as any} size={16} />
+                  <Icon name={cat.icon as any} size={14} lg:size={16} />
                   <span className="flex-1 text-left">{cat.label}</span>
                 </button>
               );
@@ -118,31 +120,37 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
           <div className="border-t border-white/10 pt-4" />
 
           {/* Subcategory Filters */}
-          <div className="space-y-2">
-            <label className="block text-[10px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
-              Subcategorías
-            </label>
-            {subcategories.map((sub, idx) => (
-              <label
-                key={idx}
-                className="flex items-center gap-2 cursor-pointer group"
-              >
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 accent-[#f05212] border-white/20 bg-[#1d1d22] rounded-xs"
-                />
-                <span className="text-xs text-neutral-300 group-hover:text-white transition-colors font-mono">
-                  {sub}
-                </span>
-              </label>
-            ))}
-          </div>
+          {subcategories.length > 0 && (
+            <>
+              <div className="space-y-2">
+                <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
+                  Subcategorías
+                </label>
+                <div className="grid grid-cols-1 gap-1.5 max-h-40 lg:max-h-none overflow-y-auto">
+                  {subcategories.map((sub, idx) => (
+                    <label
+                      key={idx}
+                      className="flex items-center gap-2 cursor-pointer group"
+                    >
+                      <input
+                        type="checkbox"
+                        className="w-3.5 h-3.5 lg:w-4 lg:h-4 accent-[#f05212] border-white/20 bg-[#1d1d22] rounded-xs"
+                      />
+                      <span className="text-[11px] lg:text-xs text-neutral-300 group-hover:text-white transition-colors font-mono text-xs lg:text-sm">
+                        {sub}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
 
-          <div className="border-t border-white/10 pt-4" />
+              <div className="border-t border-white/10 pt-4" />
+            </>
+          )}
 
           {/* Sort Options */}
           <div className="space-y-2">
-            <label className="block text-[10px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
+            <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
               Ordenar por
             </label>
             <select
@@ -164,7 +172,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               variant="outline"
               size="sm"
               fullWidth
-              leftIcon={<Icon name="rotateCcw" size={14} />}
+              leftIcon={<Icon name="rotateCcw" size={12} lg:size={14} />}
               onClick={() => {
                 onSearchChange('');
                 onSelectCategory('motos');
@@ -177,7 +185,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               size="sm"
               fullWidth
               neonGlow
-              leftIcon={<Icon name="wrench" size={14} />}
+              leftIcon={<Icon name="wrench" size={12} lg:size={14} />}
               onClick={() => onClose()}
             >
               Ver Todos los Repuestos
@@ -186,9 +194,9 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
         </div>
 
         {/* Mobile Close Button */}
-        <div className="md:hidden p-4 border-t border-white/10">
+        <div className="lg:hidden p-4 border-t border-white/10">
           <Button variant="ghost" size="sm" fullWidth onClick={onClose} className="text-xs">
-            <Icon name="x" size={14} className="mr-2" />
+            <Icon name="x" size={12} className="mr-2" />
             Cerrar Filtros
           </Button>
         </div>

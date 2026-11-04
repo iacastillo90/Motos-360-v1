@@ -68,22 +68,23 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#0f0f0f]/85 backdrop-blur-md transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-8 h-20">
+        <div className="flex items-center justify-between gap-4 h-16 sm:h-20">
           {/* Zone 1: Brand Logo */}
           <Link
             to="/"
-            className="flex items-center gap-2.5 shrink-0 group"
+            className="flex items-center gap-2 shrink-0 group"
             onClick={() => setOpenDropdown(null)}
           >
             <img
               src="/assets/Logo_Blanco2.png"
               alt="Logo Marca"
-              className="h-16 w-auto object-contain group-hover:opacity-90 transition-opacity"
+              className="h-10 w-auto sm:h-12 object-contain group-hover:opacity-90 transition-opacity"
             />
+            <span className="hidden sm:block text-[10px] font-mono text-[#f05212] tracking-wider">TODO MOTO</span>
           </Link>
 
-          {/* Zone 2: Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-2 xl:gap-4 text-sm font-medium">
+          {/* Zone 2: Navigation Links - Desktop */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-medium">
             {NAV_ITEMS.map((item, idx) => {
               const hasChildren = !!item.children;
               const isActive = openDropdown === item.label;
@@ -97,17 +98,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <>
                       <button
                         onClick={() => setOpenDropdown(isActive ? null : item.label)}
-                        className="px-2 py-2.5 flex items-center gap-1 text-neutral-300 hover:text-white transition-colors whitespace-nowrap"
+                        className="px-2 py-1.5 flex items-center gap-1 text-neutral-300 hover:text-white transition-colors whitespace-nowrap"
                       >
-                        <span className="font-semibold uppercase font-racing text-[15px] tracking-normal">{item.label}</span>
-                        <Icon name={isActive ? 'chevronUp' : 'chevronDown'} size={12} />
+                        <span className="font-semibold uppercase font-racing text-[13px] sm:text-[15px] tracking-normal">{item.label}</span>
+                        <Icon name={isActive ? 'chevronUp' : 'chevronDown'} size={10} />
                       </button>
 
                       {/* Dropdown Menu - Vertical layout */}
                       <div
                         className={`
                           absolute left-0 mt-2 bg-[#140B06] border border-white/10 rounded-sm shadow-xl py-2
-                          min-w-[180px] z-50 transition-all duration-200
+                          min-w-[150px] sm:min-w-[180px] z-50 transition-all duration-200
                           ${isActive ? 'opacity-100 visible translate-y-0' : 'opacity-0 visible -translate-y-2 pointer-events-none'}
                         `}
                       >
@@ -115,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <Link
                             key={child.label}
                             to={child.href}
-                            className="block px-4 py-2 text-sm font-medium text-neutral-200 hover:bg-[#1d1d22] hover:text-white transition-colors"
+                            className="block px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-[#1d1d22] hover:text-white transition-colors"
                             onClick={() => setOpenDropdown(null)}
                           >
                             {child.label}
@@ -128,10 +129,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {!hasChildren && item.href && (
                     <Link
                       to={item.href}
-                      className="px-2 py-2.5 text-neutral-300 hover:text-white transition-colors rounded-xs whitespace-nowrap"
+                      className="px-2 py-1.5 text-neutral-300 hover:text-white transition-colors rounded-xs whitespace-nowrap"
                       onClick={() => setOpenDropdown(null)}
                     >
-                      <span className="font-semibold uppercase font-racing text-[15px] tracking-normal">{item.label}</span>
+                      <span className="font-semibold uppercase font-racing text-[13px] sm:text-[15px] tracking-normal">{item.label}</span>
                     </Link>
                   )}
                 </div>
@@ -140,14 +141,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Zone 3: Actions (Login, Cart, etc.) */}
-          <div className="flex items-center gap-2 xl:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
             {isLoggedIn ? (
               <Button
                 variant="outline"
                 size="sm"
-                leftIcon={<Icon name="check" size={16} />}
+                leftIcon={<Icon name="check" size={14} />}
                 onClick={() => navigate('/cuenta')}
-                className="font-mono text-[10px] hidden xl:flex px-2"
+                className="font-mono text-[9px] sm:text-[10px] hidden xl:flex px-1.5"
               >
                 Cuenta
               </Button>
@@ -155,9 +156,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                leftIcon={<Icon name="sparkles" size={16} />}
+                leftIcon={<Icon name="sparkles" size={14} />}
                 onClick={() => navigate('/login')}
-                className="font-mono text-[10px] hidden xl:flex px-2"
+                className="font-mono text-[9px] sm:text-[10px] hidden xl:flex px-1.5"
               >
                 Acceso
               </Button>
@@ -167,13 +168,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               variant="neon"
               size="sm"
               onClick={onOpenCart}
-              className="relative font-mono font-bold px-2.5 flex items-center justify-center"
+              className="relative font-mono font-bold px-2 sm:px-2.5 flex items-center justify-center min-w-[36px] sm:min-w-[40px]"
               aria-label="Ver carrito"
             >
-              <Icon name="shoppingCart" size={18} />
+              <Icon name="shoppingCart" size={16} sm:size={18} />
               {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-[#f05212] text-white text-[10px] font-bold rounded-full shadow-[0_0_8px_#f05212] flex items-center justify-center min-w-[18px] h-[18px]">
-                  {cartCount}
+                <span className="absolute -top-1 -right-1 sm:-top-1.5 -right-1.5 sm:-right-1.5 px-1 sm:px-1.5 py-0.5 bg-[#f05212] text-white text-[8px] sm:text-[10px] font-bold rounded-full shadow-[0_0_8px_#f05212] flex items-center justify-center min-w-[14px] sm:min-w-[18px] h-[14px] sm:h-[18px]">
+                  {cartCount > 9 ? '9+' : cartCount}
                 </span>
               )}
             </Button>
@@ -181,81 +182,92 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile Hamburger toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-neutral-300 hover:text-white rounded focus:outline-none"
+              className="lg:hidden p-1.5 sm:p-2 text-neutral-300 hover:text-white rounded focus:outline-none"
               aria-label="Toggle menu"
             >
-              <Icon name={mobileMenuOpen ? 'x' : 'filter'} size={22} />
+              <Icon name={mobileMenuOpen ? 'x' : 'filter'} size={20} />
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Mobile Navigation Dropdown */}
-        {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-white/10 space-y-1 bg-[#140B06] animate-dropdown-in">
-            {NAV_ITEMS.map((item) => {
-              const hasChildren = item.children && item.children.length > 0;
-              const isOpen = openDropdown === item.label;
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0"
+            onClick={() => setMobileMenuOpen(false)}
+          />
 
-              return (
-                <div key={item.label}>
-                  {hasChildren ? (
-                    <>
-                      <button
-                        onClick={() => setOpenDropdown(isOpen ? null : item.label)}
+          {/* Drawer Content */}
+          <div className="relative ml-[60px] h-full w-[calc(100%-60px)] max-w-[300px] bg-[#140B06] border-l border-white/10 shadow-2xl overflow-y-auto">
+            <div className="p-4 sm:p-5 space-y-1">
+              {NAV_ITEMS.map((item) => {
+                const hasChildren = item.children && item.children.length > 0;
+                const isOpen = openDropdown === item.label;
+
+                return (
+                  <div key={item.label} className="border-b border-white/10 last:border-b-0">
+                    {hasChildren ? (
+                      <>
+                        <button
+                          onClick={() => setOpenDropdown(isOpen ? null : item.label)}
+                          className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-[#ff6900]"
+                        >
+                          <span className="text-xs sm:text-sm">{item.label}</span>
+                          <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} size={14} />
+                        </button>
+                        {isOpen && (
+                          <div className="ml-3 mt-2 space-y-1 pb-2">
+                            {item.children!.map((child) => (
+                              <Link
+                                key={child.label}
+                                to={child.href}
+                                onClick={() => {
+                                  setMobileMenuOpen(false);
+                                  setOpenDropdown(null);
+                                }}
+                                className="block px-3 py-1.5 text-sm font-medium text-neutral-300 hover:text-[#ff6900] transition-colors"
+                              >
+                                {child.label}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <Link
+                        to={item.href!}
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          setOpenDropdown(null);
+                        }}
                         className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-[#ff6900]"
                       >
-                        <span>{item.label}</span>
-                        <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} size={16} />
-                      </button>
-                      {isOpen && (
-                        <div className="ml-4 mt-2 space-y-1">
-                          {item.children!.map((child) => (
-                            <Link
-                              key={child.label}
-                              to={child.href}
-                              onClick={() => {
-                                setMobileMenuOpen(false);
-                                setOpenDropdown(null);
-                              }}
-                              className="block px-3 py-1.5 text-sm font-medium text-neutral-300 hover:text-[#ff6900] transition-colors"
-                            >
-                              {child.label}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                      <div className="h-px bg-white/10 my-2" />
-                    </>
-                  ) : (
-                    <Link
-                      to={item.href!}
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        setOpenDropdown(null);
-                      }}
-                      className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-[#ff6900]"
-                    >
-                      <span>{item.label}</span>
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
-            <div className="pt-2 border-t border-white/10">
-              <Link
-                to={isLoggedIn ? '/cuenta' : '/login'}
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setOpenDropdown(null);
-                }}
-                className="block px-3 py-2 text-sm font-semibold uppercase font-racing text-[#ff6900]"
-              >
-                {isLoggedIn ? 'Mi Cuenta de Piloto' : 'Iniciar Sesion / Registro'}
-              </Link>
+                        <span className="text-xs sm:text-sm">{item.label}</span>
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
+
+              <div className="pt-3 border-t border-white/10">
+                <Link
+                  to={isLoggedIn ? '/cuenta' : '/login'}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setOpenDropdown(null);
+                  }}
+                  className="block px-3 py-2 text-sm font-semibold uppercase font-racing text-[#ff6900]"
+                >
+                  {isLoggedIn ? 'Mi Cuenta' : 'Acceso / Registro'}
+                </Link>
+              </div>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Dropdown Animation Styles */}
       <style>{`

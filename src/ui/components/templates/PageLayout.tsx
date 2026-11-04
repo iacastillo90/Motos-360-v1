@@ -11,12 +11,15 @@ export interface PageLayoutProps {
   /** Optional cart state props for pages that need cart integration */
   showCart?: boolean;
   showModals?: boolean;
+  /** Additional className for custom styling */
+  className?: string;
 }
 
 export const PageLayout: React.FC<PageLayoutProps> = ({
   children,
   showCart = true,
   showModals = true,
+  className = '',
 }) => {
   const {
     cart,
@@ -39,7 +42,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col selection:bg-[#f05212] selection:text-white">
+    <div className={`min-h-screen bg-[#0f0f0f] text-white flex flex-col selection:bg-[#f05212] selection:text-white overflow-x-hidden ${className}`}>
       {/* Shared Navbar - Consistent across all pages */}
       <Navbar
         cartCount={cartCount}
@@ -48,7 +51,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
       />
 
       {/* Page Content */}
-      <main className="flex-1 w-full">
+      <main className="flex-1 w-full min-w-0">
         {children}
       </main>
 

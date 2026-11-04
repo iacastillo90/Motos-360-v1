@@ -107,9 +107,9 @@ export const CatalogPage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col">
-        <main className="flex-1 w-full flex flex-col md:flex-row">
-          {/* Sidebar */}
+      <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col overflow-x-hidden">
+        <main className="flex-1 w-full flex flex-col lg:flex-row">
+          {/* Sidebar - Mobile: overlay drawer, Desktop: sticky sidebar */}
           <CatalogSidebar
             selectedCategory={selectedCategory}
             onSelectCategory={handleCategorySelect}
@@ -122,17 +122,17 @@ export const CatalogPage: React.FC = () => {
           />
 
           {/* Main Grid Area */}
-          <div className="flex-1 md:ml-0 min-w-0">
-            <section className="py-12 md:py-20 bg-[#0f0f0f] relative overflow-hidden min-h-[calc(100vh-8rem)]">
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#f05212]/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="flex-1 lg:ml-0 min-w-0">
+            <section className="py-12 lg:py-20 bg-[#0f0f0f] relative overflow-hidden min-h-[calc(100vh-6rem)]">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[450px] sm:h-[450px] lg:w-[600px] lg:h-[600px] bg-[#f05212]/5 rounded-full blur-2xl lg:blur-3xl pointer-events-none" />
 
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 {/* Mobile Toolbar */}
-                <div className="md:hidden flex items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
+                <div className="lg:hidden flex items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
                   <Button
                     variant="ghost"
                     size="sm"
-                    leftIcon={<Icon name="filter" size={16} />}
+                    leftIcon={<Icon name="filter" size={14} />}
                     onClick={() => setSidebarOpen(true)}
                     className="text-xs"
                   >
@@ -155,42 +155,42 @@ export const CatalogPage: React.FC = () => {
                 </div>
 
                 {/* Desktop Header */}
-                <div className="hidden md:block mb-10">
-                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+                <div className="hidden lg:block mb-10">
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-6 mb-8">
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-mono text-[#f05212] uppercase tracking-widest mb-2">
-                        <span className="w-2 h-2 bg-[#f05212] rounded-xs" />
+                      <div className="flex items-center gap-2 text-[10px] lg:text-xs font-mono text-[#f05212] uppercase tracking-widest mb-2">
+                        <span className="w-1.5 h-1.5 lg:w-2 lg:h-2 bg-[#f05212] rounded-xs" />
                         <span>CATÁLOGO OFICIAL DE PIEZAS</span>
                       </div>
-                      <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white font-racing">
+                      <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight text-white font-racing">
                         {CATALOG_CATEGORIES.find(c => c.id === selectedCategory)?.label || 'CATÁLOGO'}
                         {resolvedSubcategory && resolvedSubcategory !== '' ? ` - ${formatSubcategoryName(resolvedSubcategory)}` : ''}
                       </h2>
-                      <p className="text-sm sm:text:base text-[#8a8aa3] max-w-xl mt-2">
+                      <p className="text-xs sm:text-sm text-[#8a8aa3] max-w-xs sm:max-w-md mt-2">
                         {resolvedSubcategory
                           ? `Productos especializados en ${formatSubcategoryName(resolvedSubcategory)} con fotos reales de almacén.`
-                          : 'Explora la categoría seleccionada con especificaciones técnicas, compatibilidad de modelos y fotos reales de almacén.'
+                          : 'Explora la categoría con especificaciones técnicas, compatibilidad de modelos y fotos reales.'
                         }
                       </p>
                     </div>
 
                     {/* Search Bar */}
-                    <div className="w-full md:w-96">
+                    <div className="w-full lg:w-[384px]">
                       <div className="relative">
                         <input
                           type="text"
                           placeholder="Buscar pieza, referencia o modelo..."
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
-                          className="w-full bg-[#140B06] border border-white/15 focus:border-[#f05212] text-xs text-white pl-9 pr-4 py-2.5 rounded-xs placeholder:text-[#8a8aa3] focus:outline-none focus:shadow-[0_0_15px_rgba(240,82,18,0.25)] transition-all font-mono"
+                          className="w-full bg-[#140B06] border border-white/15 focus:border-[#f05212] text-xs text-white pl-8 pr-4 py-2 rounded-xs placeholder:text-[#8a8aa3] focus:outline-none focus:shadow-[0_0_15px_rgba(240,82,18,0.25)] transition-all font-mono"
                         />
-                        <Icon name="search" size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8aa3]" />
+                        <Icon name="search" size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8a8aa3]" />
                         {searchQuery && (
                           <button
                             onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8aa3] hover:text-white"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8a8aa3] hover:text-white"
                           >
-                            <Icon name="x" size={14} />
+                            <Icon name="x" size={10} />
                           </button>
                         )}
                       </div>
@@ -198,20 +198,20 @@ export const CatalogPage: React.FC = () => {
                   </div>
 
                   {/* Category Quick Pills */}
-                  <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-6 scrollbar-none border-b border-white/10">
+                  <div className="flex items-center gap-1.5 lg:gap-2 overflow-x-auto pb-3 mb-6 scrollbar-none border-b border-white/10">
                     {CATALOG_CATEGORIES.map((cat) => {
                       const isActive = selectedCategory === cat.id;
                       return (
                         <button
                           key={cat.id}
                           onClick={() => handleCategorySelect(cat.id)}
-                          className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-wider uppercase font-racing transition-all whitespace-nowrap rounded-xs cursor-pointer ${
+                          className={`flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3 py-1 lg:py-1.5 text-[10px] lg:text-xs font-semibold tracking-wider uppercase font-racing transition-all whitespace-nowrap rounded-xs cursor-pointer ${
                             isActive
                               ? 'bg-[#f05212] text-white shadow-[0_0_15px_rgba(240,82,18,0.5)] border border-[#ff6900]'
                               : 'bg-[#140B06] text-neutral-300 hover:text-white hover:bg-[#1d1d22] border border-white/10'
                           }`}
                         >
-                          <Icon name={cat.icon as any} size={14} />
+                          <Icon name={cat.icon as any} size={12} className="lg:size-[14]" />
                           <span>{cat.label}</span>
                         </button>
                       );
@@ -220,17 +220,17 @@ export const CatalogPage: React.FC = () => {
                 </div>
 
                 {/* Results Info Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 p-4 bg-[#140B06] border border-white/10 rounded-xs">
-                  <div className="flex items-center gap-4 flex-wrap">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 p-3 sm:p-4 bg-[#140B06] border border-white/10 rounded-xs">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <span className="text-xs font-mono text-[#8a8aa3]">
                       Mostrando <strong className="text-white">{items.length}</strong> productos en
-                      <strong className="text-[#ff6900] ml-1">{CATALOG_CATEGORIES.find(c => c.id === selectedCategory)?.label}</strong>
+                      <strong className="text-[#ff6900] mx-1">{CATALOG_CATEGORIES.find(c => c.id === selectedCategory)?.label}</strong>
                     </span>
                     {searchQuery && (
-                      <span className="px-2 py-0.5 bg-[#f05212]/20 border border-[#f05212]/40 text-[10px] font-mono text-[#ff6900] rounded-xs flex items-center gap-1">
+                      <span className="px-1.5 py-0.5 bg-[#f05212]/20 border border-[#f05212]/40 text-[10px] font-mono text-[#ff6900] rounded-xs flex items-center gap-1">
                         Filtro: "{searchQuery}"
                         <button onClick={() => setSearchQuery('')}>
-                          <Icon name="x" size={10} />
+                          <Icon name="x" size={8} />
                         </button>
                       </span>
                     )}
@@ -240,7 +240,7 @@ export const CatalogPage: React.FC = () => {
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as any)}
-                      className="bg-[#1d1d22] border border-white/15 px-3 py-1.5 text-xs text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono"
+                      className="bg-[#1d1d22] border border-white/15 px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono"
                     >
                       <option value="recent">Más Recientes</option>
                       <option value="name-asc">Nombre A-Z</option>
@@ -251,13 +251,13 @@ export const CatalogPage: React.FC = () => {
 
                 {/* Product Grid */}
                 {items.length === 0 ? (
-                  <div className="p-16 text-center bg-[#140B06] border border-white/10 rounded-sm">
-                    <Icon name="wrench" size={48} className="mx-auto text-[#f05212] mb-4" />
-                    <h3 className="text-xl font-bold font-racing uppercase text-white mb-2">
+                  <div className="p-8 sm:p-12 text-center bg-[#140B06] border border-white/10 rounded-sm">
+                    <Icon name="wrench" size={28} sm:size={32} className="mx-auto text-[#f05212] mb-3" />
+                    <h3 className="text-lg sm:text-xl font-bold font-racing uppercase text-white mb-2">
                       Sin resultados para esta selección
                     </h3>
-                    <p className="text-xs text-[#8a8aa3] max-w-md mx-auto mb-6">
-                      Prueba a limpiar la búsqueda o selecciona otra categoría en el menú lateral.
+                    <p className="text-xs text-[#8a8aa3] max-w-xs sm:max-w-md mx-auto mb-4">
+                      Prueba a limpiar la búsqueda o selecciona otra categoría.
                     </p>
                     <Button
                       variant="outline"
@@ -271,7 +271,7 @@ export const CatalogPage: React.FC = () => {
                     </Button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                     {items.map((item) => (
                       <article
                         key={item.id}
@@ -280,7 +280,7 @@ export const CatalogPage: React.FC = () => {
                       >
                         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#f05212] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10" />
 
-                        <div className="relative h-56 overflow-hidden bg-[#140B06] border-b border-white/5">
+                        <div className="relative h-44 sm:h-48 lg:h-56 overflow-hidden bg-[#140B06] border-b border-white/5">
                           <img
                             src={item.imageUrl}
                             alt={item.name}
@@ -289,22 +289,22 @@ export const CatalogPage: React.FC = () => {
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
 
-                          <span className="absolute top-3 left-3 text-[10px] font-mono font-bold uppercase tracking-wider text-white bg-black/60 backdrop-blur-sm px-2 py-1 rounded-xs border border-white/15">
+                          <span className="absolute top-2.5 left-2.5 text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-white bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-xs border border-white/15">
                             {item.category}
                           </span>
 
-                          <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <span className="px-2.5 py-1 bg-[#f05212] text-white text-[10px] font-bold font-mono uppercase tracking-wider rounded-xs shadow-[0_0_10px_rgba(240,82,18,0.5)]">
+                          <div className="absolute bottom-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <span className="px-2 py-0.5 bg-[#f05212] text-white text-[9px] sm:text-[10px] font-bold font-mono uppercase tracking-wider rounded-xs shadow-[0_0_10px_rgba(240,82,18,0.5)]">
                               Ver Detalle
                             </span>
                           </div>
                         </div>
 
-                        <div className="p-4">
-                          <h3 className="text-base font-bold text-white tracking-wide uppercase font-racing group-hover:text-[#ff6900] transition-colors line-clamp-1">
+                        <div className="p-2.5 sm:p-3">
+                          <h3 className="text-xs sm:text-sm font-bold text-white tracking-wide uppercase font-racing group-hover:text-[#ff6900] transition-colors line-clamp-1">
                             {item.name}
                           </h3>
-                          <p className="text-xs text-[#8a8aa3] mt-1 font-mono uppercase tracking-wider">
+                          <p className="text-[9px] sm:text-[10px] text-[#8a8aa3] mt-0.5 font-mono uppercase tracking-wider">
                             SKU-MOTO-{item.id}
                           </p>
                         </div>

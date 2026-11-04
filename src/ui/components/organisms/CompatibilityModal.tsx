@@ -58,47 +58,47 @@ export const CompatibilityModal: React.FC<CompatibilityModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
         onClick={onClose}
       />
 
-      {/* Modal Dialog */}
-      <div className="relative w-full max-w-2xl bg-[#140B06] border border-[#f05212]/50 text-white rounded-sm shadow-[0_0_40px_rgba(240,82,18,0.3)] z-10 overflow-hidden">
+      {/* Modal Dialog - Responsive */}
+      <div className="relative w-full max-w-full sm:max-w-2xl bg-[#140B06] border border-[#f05212]/50 text-white rounded-sm shadow-[0_0_40px_rgba(240,82,18,0.3)] z-10 overflow-hidden max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="p-6 bg-[#0f0f0f] border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-sm bg-[#f05212] flex items-center justify-center text-white shadow-[0_0_12px_#f05212]">
-              <Icon name="wrench" size={18} />
+        <div className="p-3 sm:p-4 bg-[#0f0f0f] border-b border-white/10 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-sm bg-[#f05212] flex items-center justify-center text-white shadow-[0_0_12px_#f05212]">
+              <Icon name="wrench" size={16} />
             </div>
             <div>
-              <h3 className="text-xl font-bold font-racing uppercase tracking-wider text-white">
-                Comprobador Oficial de Compatibilidad
+              <h3 className="text-base sm:text-lg font-bold font-racing uppercase tracking-wider text-white">
+                Comprobador de Compatibilidad
               </h3>
-              <p className="text-xs text-[#8a8aa3]">
-                Base de datos de telemetría y despieces oficiales de circuito
+              <p className="text-[9px] text-[#8a8aa3] font-mono">
+                Base de datos de circuito
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-neutral-400 hover:text-white rounded hover:bg-white/10 transition-colors"
+            className="p-0.5 sm:p-1 text-neutral-400 hover:text-white rounded hover:bg-white/10 transition-colors"
           >
-            <Icon name="x" size={20} />
+            <Icon name="x" size={16} />
           </button>
         </div>
 
         {/* Body Form */}
-        <div className="p-6 space-y-6">
+        <div className="p-3 sm:p-4 space-y-4 overflow-y-auto flex-1">
           {targetProduct && (
-            <div className="p-3.5 bg-[#1d1d22] border-l-2 border-[#f05212] flex items-center justify-between">
+            <div className="p-3 bg-[#1d1d22] border-l-2 border-[#f05212] flex items-center justify-between">
               <div>
-                <span className="text-[10px] text-[#8a8aa3] uppercase font-mono block">
-                  Comprobando pieza seleccionada:
+                <span className="text-[9px] text-[#8a8aa3] uppercase font-mono block">
+                  Comprobando pieza:
                 </span>
-                <span className="text-sm font-bold font-racing uppercase text-white">
+                <span className="text-sm sm:text-base font-bold font-racing uppercase text-white">
                   {targetProduct.name} ({targetProduct.sku})
                 </span>
               </div>
@@ -109,16 +109,16 @@ export const CompatibilityModal: React.FC<CompatibilityModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-mono uppercase text-[#8a8aa3] tracking-wider mb-2">
-              1. Selecciona la Marca del Fabricante
+            <label className="block text-[10px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-1.5">
+              1. Marca del Fabricante
             </label>
-            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
               {POPULAR_BRANDS.map((brand) => (
                 <button
                   key={brand}
                   type="button"
                   onClick={() => handleBrandChange(brand)}
-                  className={`py-2 px-2 text-xs font-bold font-racing uppercase border rounded-xs transition-all ${
+                  className={`py-1.5 px-1.5 sm:px-2 text-[9px] sm:text-[10px] font-bold font-racing uppercase border rounded-xs transition-all ${
                     selectedBrand === brand
                       ? 'bg-[#f05212] text-white border-[#ff6900] shadow-[0_0_10px_#f05212]'
                       : 'bg-[#1d1d22] text-neutral-300 border-white/10 hover:border-white/30'
@@ -131,7 +131,7 @@ export const CompatibilityModal: React.FC<CompatibilityModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-mono uppercase text-[#8a8aa3] tracking-wider mb-2">
+            <label className="block text-[10px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-1.5">
               2. Modelo y Año
             </label>
             <select
@@ -140,7 +140,7 @@ export const CompatibilityModal: React.FC<CompatibilityModalProps> = ({
                 setSelectedModel(e.target.value);
                 setHasChecked(false);
               }}
-              className="w-full bg-[#1d1d22] border border-white/20 text-white text-sm p-3 rounded-xs focus:border-[#f05212] focus:outline-none font-mono"
+              className="w-full bg-[#1d1d22] border border-white/20 text-white text-sm p-2 rounded-xs focus:border-[#f05212] focus:outline-none font-mono"
             >
               {(POPULAR_MODELS[selectedBrand] || []).map((mod) => (
                 <option key={mod} value={mod} className="bg-[#140B06] text-white">
@@ -156,29 +156,29 @@ export const CompatibilityModal: React.FC<CompatibilityModalProps> = ({
             fullWidth
             neonGlow
             onClick={handleCheck}
-            className="font-racing uppercase tracking-wider text-base py-3"
+            className="font-racing uppercase tracking-wider text-sm py-2"
           >
-            Verificar Ajuste y Tolerancias para {selectedBrand} {selectedModel}
+            Verificar {selectedBrand} {selectedModel}
           </Button>
 
           {/* Results Area */}
           {hasChecked && (
-            <div className="p-4 bg-[#1d1d22] border border-emerald-500/40 rounded-xs space-y-3">
+            <div className="p-3 bg-[#1d1d22] border border-emerald-500/40 rounded-xs space-y-2">
               <div className="flex items-center gap-2 text-emerald-400">
-                <Icon name="shieldCheck" size={18} />
+                <Icon name="shieldCheck" size={16} />
                 <span className="font-bold font-racing uppercase tracking-wide text-sm">
-                  100% Compatible con {selectedBrand} {selectedModel}
+                  100% Compatible
                 </span>
               </div>
-              <p className="text-xs text-neutral-300">
-                Las especificaciones mecánicas y eléctricas encajan sin adaptaciones ni modificaciones en el chasis o cableado.
+              <p className="text-[10px] text-neutral-300 text-xs">
+                Las especificaciones mecánicas y eléctricas encajan sin modificaciones.
               </p>
 
               <div className="pt-2 border-t border-white/10 space-y-2">
                 <span className="text-[11px] font-mono text-[#8a8aa3] block uppercase">
-                  Piezas listas para envío exprés 24h a boxes:
+                  Piezas listas para envío:
                 </span>
-                <div className="space-y-2">
+                <div className="space-y-1.5 max-h-40 lg:max-h-none overflow-y-auto">
                   {matchingProducts.map((p) => (
                     <div
                       key={p.id}
@@ -188,7 +188,7 @@ export const CompatibilityModal: React.FC<CompatibilityModalProps> = ({
                         <span className="text-xs font-bold font-racing uppercase text-white block">
                           {p.name}
                         </span>
-                        <span className="text-[10px] text-[#8a8aa3] font-mono">
+                        <span className="text-[9px] text-[#8a8aa3] font-mono">
                           {p.sku} · €{p.price.toFixed(2)}
                         </span>
                       </div>
@@ -199,7 +199,7 @@ export const CompatibilityModal: React.FC<CompatibilityModalProps> = ({
                           onAddToCart(p);
                           onClose();
                         }}
-                        className="text-xs"
+                        className="text-[9px] sm:text-[10px] p-1"
                       >
                         Añadir
                       </Button>

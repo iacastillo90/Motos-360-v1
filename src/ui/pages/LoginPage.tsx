@@ -28,23 +28,23 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Background ambient lighting */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#f05212]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[450px] sm:h-[450px] lg:w-[600px] lg:h-[600px] bg-[#f05212]/10 rounded-full blur-2xl lg:blur-3xl pointer-events-none" />
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center mb-6">
-        <Link to="/" className="inline-block mb-4">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center mb-4 sm:mb-6">
+        <Link to="/" className="inline-block mb-3">
           <img
             src="/assets/Logo_Blanco2.png"
             alt="Todo Moto Logo"
-            className="h-12 w-auto mx-auto object-contain"
+            className="h-10 w-auto sm:h-12 mx-auto object-contain"
           />
         </Link>
-        <Badge variant="competition" className="mb-2">ACCESO DE ESCUDERÍA Y PILOTOS</Badge>
-        <h2 className="text-3xl font-extrabold uppercase font-racing tracking-tight text-white">
-          {isRegister ? 'Registro de Nuevo Piloto' : 'Acceso a Boxes & Cuenta'}
+        <Badge variant="competition" className="mb-2">ACCESO DE PILOTOS</Badge>
+        <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-white">
+          {isRegister ? 'Registro de Nuevo Piloto' : 'Acceso a Boxes'})
         </h2>
-        <p className="text-xs text-[#8a8aa3] mt-1 font-mono">
+        <p className="text-[10px] sm:text-xs text-[#8a8aa3] mt-1 font-mono">
           {isRegister
             ? 'Crea tu cuenta para gestionar pedidos y telemetría de pista'
             : 'Introduce tus credenciales para acceder al panel privado'}
@@ -52,11 +52,11 @@ export const LoginPage: React.FC = () => {
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="bg-[#140B06] border border-[#f05212]/40 py-8 px-6 shadow-[0_0_30px_rgba(240,82,18,0.2)] rounded-sm sm:px-10">
-          <form className="space-y-6" onSubmit={handleSubmit}>
+        <div className="bg-[#140B06] border border-[#f05212]/40 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 shadow-[0_0_30px_rgba(240,82,18,0.2)] rounded-sm">
+          <form className="space-y-4" onSubmit={handleSubmit}>
             {isRegister && (
               <div>
-                <label className="block text-xs font-mono uppercase text-[#8a8aa3] mb-2">
+                <label className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">
                   Nombre Completo / Escudería
                 </label>
                 <input
@@ -65,13 +65,13 @@ export const LoginPage: React.FC = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ej. Marc Márquez"
-                  className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-3 py-2 text-xs text-white rounded-xs focus:outline-none font-mono"
+                  className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-mono uppercase text-[#8a8aa3] mb-2">
+              <label className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">
                 Correo Electrónico (ID Pista)
               </label>
               <input
@@ -79,12 +79,12 @@ export const LoginPage: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-3 py-2 text-xs text-white rounded-xs focus:outline-none font-mono"
+                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-mono uppercase text-[#8a8aa3] mb-2">
+              <label className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">
                 Contraseña de Acceso
               </label>
               <input
@@ -92,13 +92,13 @@ export const LoginPage: React.FC = () => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-3 py-2 text-xs text-white rounded-xs focus:outline-none font-mono"
+                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-[10px] sm:text-xs">
               <label className="flex items-center text-[#8a8aa3] cursor-pointer">
-                <input type="checkbox" className="mr-2 accent-[#f05212]" />
+                <input type="checkbox" className="mr-1.5 accent-[#f05212]" />
                 Recordar credenciales
               </label>
               <a href="#" className="text-[#ff6900] hover:underline font-mono">
@@ -110,28 +110,28 @@ export const LoginPage: React.FC = () => {
               <Button
                 type="submit"
                 variant="primary"
-                size="md"
+                size="sm"
                 fullWidth
                 neonGlow
-                className="font-racing uppercase tracking-wider text-sm font-bold py-3"
+                className="font-racing uppercase tracking-wider text-xs sm:text-sm font-bold py-2.5"
               >
                 {isRegister ? 'Registrarme en Boxes' : 'Iniciar Sesión en Boxes'}
               </Button>
             </div>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-white/10 text-center">
+          <div className="mt-4 pt-4 border-t border-white/10 text-center">
             <button
               type="button"
               onClick={() => setIsRegister(!isRegister)}
-              className="text-xs text-[#8a8aa3] hover:text-white font-mono"
+              className="text-[10px] sm:text-xs text-[#8a8aa3] hover:text-white font-mono"
             >
               {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿Nuevo en el equipo? Regístrate aquí'}
             </button>
           </div>
 
-          <div className="mt-4 text-center">
-            <Link to="/" className="text-xs text-[#ff6900] hover:underline font-mono">
+          <div className="mt-3 text-center">
+            <Link to="/" className="text-[10px] sm:text-xs text-[#ff6900] hover:underline font-mono">
               ← Volver a la Tienda Principal
             </Link>
           </div>

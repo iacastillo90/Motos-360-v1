@@ -95,8 +95,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const headlineHighlight = "MOTOR";
 
   return (
-    <section className="relative w-full min-h-[92vh] lg:min-h-screen flex items-center justify-center overflow-hidden bg-black">
-      {/* Background Video Player - Sin capas oscuras pesadas para lucir el video */}
+    <section className="relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-screen flex items-center justify-center overflow-hidden bg-black">
+      {/* Background Video Player */}
       <div className="absolute inset-0 w-full h-full overflow-hidden">
         <video
           ref={videoRef}
@@ -108,13 +108,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           className="w-full h-full object-cover object-center scale-[1.01] brightness-105 contrast-105"
         />
 
-        {/* Capa sutil únicamente para contraste de texto sin apagar el video */}
+        {/* Capa sutil para contraste de texto */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent pointer-events-none" />
-        
-        {/* Desvanecimiento suave al fondo solo en la parte inferior para fusionar con la siguiente sección */}
-        <div className="absolute bottom-0 left-0 right-0 h-36 bg-gradient-to-t from-[#0f0f0f] via-[#0f0f0f]/40 to-transparent pointer-events-none" />
 
-        {/* Dynamic Electric Neon Glow Accent Tube Overlay at the top */}
+        {/* Desvanecimiento suave al fondo */}
+        <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-36 bg-gradient-to-t from-[#0f0f0f] via-[#0f0f0f]/40 to-transparent pointer-events-none" />
+
+        {/* Dynamic Electric Neon Glow Accent Tube Overlay */}
         <div
           className="absolute top-0 left-0 right-0 h-[3px] bg-[#f05212] transition-opacity duration-150"
           style={{
@@ -124,34 +124,36 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         />
       </div>
 
-      {/* Main Content Container con mejor acomodo y legibilidad */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 flex flex-col justify-between w-full">
+      {/* Main Content Container */}
+      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-24 flex flex-col w-full">
         <div className="max-w-3xl">
           {/* Engineering Subtitle Pill */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="inline-flex items-center gap-2.5 text-xs font-mono tracking-widest text-[#ff6900] uppercase mb-4 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 shadow-lg"
+            className="inline-flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-mono tracking-widest text-[#ff6900] uppercase mb-3 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 shadow-lg"
           >
             <span
-              className="w-2 h-2 bg-[#f05212] rounded-full transition-opacity shadow-[0_0_8px_#f05212]"
+              className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[#f05212] rounded-full transition-opacity shadow-[0_0_8px_#f05212]"
               style={{ opacity: intensity }}
             />
-            <span>COMPETICIÓN · CIRCUIT SPEC ENGINEERING</span>
-            <span aria-hidden="true" className="text-white/40">·</span>
-            <span className="text-neutral-300">HOMOLOGACIÓN FIM OPEN</span>
+            <span className="hidden sm:inline">COMPETICIÓN · CIRCUIT SPEC ENGINEERING</span>
+            <span className="sm:hidden">CIRCUIT SPEC</span>
+            <span aria-hidden="true" className="text-white/40 mx-1">·</span>
+            <span className="text-neutral-300 hidden sm:inline">HOMOLOGACIÓN FIM OPEN</span>
+            <span className="sm:hidden">HOMOLOGADO</span>
           </motion.div>
 
-          {/* Main High-Impact Headline with Falling Letters Animation */}
+          {/* Main High-Impact Headline */}
           <motion.h1
-            className="text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white font-racing leading-[0.95] mb-6 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+            className="text-2.5xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold uppercase tracking-tight text-white font-racing leading-tight sm:leading-[0.95] mb-4 sm:mb-6 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
             variants={titleContainerVariants}
             initial="hidden"
             animate="visible"
           >
             {headlineLead.split(' ').map((word, wIdx) => (
-              <span key={wIdx} className="inline-block whitespace-nowrap mr-3 sm:mr-4">
+              <span key={wIdx} className="inline-block whitespace-nowrap mr-1.5 sm:mr-2 md:mr-3">
                 {word.split('').map((char, cIdx) => (
                   <motion.span
                     key={cIdx}
@@ -188,52 +190,52 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            transition={{ delay: 0.6 }}
-            className="text-base sm:text-lg text-neutral-200 max-w-2xl leading-relaxed mb-8 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium"
+            transition={{ delay: 0.4 }}
+            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-6 sm:mb-8 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
           >
-            Ingeniería de alta competición nacida en circuito. Baterías Quick Starter con descarga AGM instantánea, filtros de aceite sintéticos de flujo continuo, cadenas X-Ring de aleación cuádruple y bujías Sovkó de encendido láser.
+            Ingeniería de competición nacida en circuito. Baterías AGM, filtros de alto flujo, cadenas X-Ring y bujías láser.
           </motion.p>
 
-          {/* Action CTAs */}
+          {/* Action CTAs - Responsive wrapping */}
           <motion.div
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            transition={{ delay: 0.75 }}
-            className="flex flex-wrap items-center gap-4 mb-10"
+            transition={{ delay: 0.55 }}
+            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 mb-8 sm:mb-10"
           >
             <Button
               variant="primary"
-              size="lg"
+              size="sm"
               neonGlow
-              rightIcon={<Icon name="arrowRight" size={18} />}
+              rightIcon={<Icon name="arrowRight" size={14} sm:size={16} />}
               onClick={() => {
                 triggerBurst();
                 onExploreCatalog();
               }}
-              className="font-racing uppercase tracking-wider text-lg px-8 py-4 shadow-[0_0_20px_rgba(240,82,18,0.5)] hover:shadow-[0_0_30px_rgba(240,82,18,0.8)]"
+              className="font-racing uppercase tracking-wider text-xs sm:text-sm px-6 sm:px-8 py-2.5 sm:py-3.5 w-full sm:w-auto shadow-[0_0_20px_rgba(240,82,18,0.5)] hover:shadow-[0_0_30px_rgba(240,82,18,0.8)]"
             >
-              Explorar Catálogo Pista
+              Explorar Pista
             </Button>
 
             <Button
               variant="secondary"
-              size="lg"
-              leftIcon={<Icon name="wrench" size={18} />}
+              size="sm"
+              leftIcon={<Icon name="wrench" size={14} sm:size={16} />}
               onClick={onOpenCompatibility}
-              className="font-racing uppercase tracking-wider text-lg px-6 py-4 bg-black/60 backdrop-blur-md border border-white/20 hover:border-[#ff6900]/60 shadow-lg text-white"
+              className="font-racing uppercase tracking-wider text-xs sm:text-sm px-4 sm:px-6 py-2.5 sm:py-3.5 bg-black/60 backdrop-blur-md border border-white/20 hover:border-[#ff6900]/60 shadow-lg text-white w-full sm:w-auto"
             >
-              Consultar Mi Moto
+              Mi Moto
             </Button>
           </motion.div>
 
-          {/* Key Quick Racing Metrics Strip - Acomodado con estilo HUD traslúcido */}
+          {/* Key Quick Racing Metrics Strip */}
           <motion.div
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            transition={{ delay: 0.9 }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 sm:p-5 rounded-xl bg-black/45 backdrop-blur-md border border-white/15 shadow-2xl"
+            transition={{ delay: 0.7 }}
+            className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 sm:p-4 rounded-xl bg-black/45 backdrop-blur-md border border-white/15 shadow-2xl"
           >
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
