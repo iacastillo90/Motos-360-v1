@@ -38,7 +38,7 @@ npm run preview
 | Colores de marca | `src/index.css`, bloque «COLORES DE MARCA» (7 colores; el resto del sitio los toma de ahí) |
 | Logo e íconos | `public/brand/` (mismos nombres de archivo) y `src/ui/components/atoms/Logo.tsx` |
 
-Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código.
+Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código y reunido en [docs/DATOS-POR-CONFIRMAR.md](docs/DATOS-POR-CONFIRMAR.md).
 
 ## Componentes compartidos
 
