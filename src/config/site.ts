@@ -25,9 +25,10 @@ export const CONTACTO = {
   region: 'Región Metropolitana, Chile',
   horarioSemana: 'Lunes a viernes 09:30 a 18:30',
   horarioSabado: 'Sábados 10:00 a 14:00',
+  // Correo único del sitio (contacto, ventas y mayoristas). CONFIRMAR
   email: 'ventas@motos360.cl', // CONFIRMAR
-  emailMayoristas: 'mayoristas@motos360.cl', // CONFIRMAR
-  instagram: 'https://www.instagram.com/', // CONFIRMAR cuenta
+  // Cuenta única de Instagram: la URL y el texto deben apuntar a la misma cuenta. CONFIRMAR
+  instagram: 'https://www.instagram.com/motos360.cl/', // CONFIRMAR cuenta
   instagramTexto: '@motos360.cl', // CONFIRMAR
 } as const;
 
