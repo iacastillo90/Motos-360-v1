@@ -31,7 +31,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = tru
   } = useProducts();
 
   return (
-    <div className={`min-h-screen bg-[#0f0f0f] text-white flex flex-col selection:bg-[#f05212] selection:text-white overflow-x-hidden ${className}`}>
+    <div className={`min-h-screen bg-fondo text-white flex flex-col selection:bg-marca selection:text-white overflow-x-hidden ${className}`}>
       <TopBars />
       <Navbar cartCount={cartCount} onOpenCart={() => setIsCartOpen(true)} />
 

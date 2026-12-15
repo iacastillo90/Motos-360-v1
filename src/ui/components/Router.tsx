@@ -54,7 +54,7 @@ export const AppRouter: React.FC = () => {
     <BrowserRouter>
       <ScrollToTop />
       <StoreProvider>
-        <Suspense fallback={<div className="min-h-screen bg-[#0f0f0f]" />}>
+        <Suspense fallback={<div className="min-h-screen bg-fondo" />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/nosotros" element={<AboutUsPage />} />

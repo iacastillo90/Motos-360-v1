@@ -14,7 +14,7 @@ const PIEZAS = [
 ];
 
 const selectCls =
-  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 pl-3 pr-9 text-sm font-semibold text-white focus:border-[#f05212] focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 pl-3 pr-9 text-sm font-semibold text-white focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
 
 /** Buscador por moto (demo 1 + datos de compatibilidad del demo 2). */
 export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
@@ -49,10 +49,10 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
       id="buscador"
       onSubmit={submit}
       aria-label="Buscador por moto"
-      className="w-full rounded-xl border border-[#f05212]/40 bg-[#140B06]/85 backdrop-blur-md p-4 sm:p-5 shadow-[0_0_40px_rgba(240,82,18,0.18)]"
+      className="w-full rounded-xl border border-marca/40 bg-superficie/85 backdrop-blur-md p-4 sm:p-5 shadow-[0_0_40px_color-mix(in_srgb,var(--color-marca)_18%,transparent)]"
     >
       <div className="flex items-center gap-3 mb-4">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#f05212]/15 border border-[#f05212]/40 text-[#f05212]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-marca/15 border border-marca/40 text-marca">
           <SlidersHorizontal size={18} />
         </span>
         <div>
@@ -91,7 +91,7 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
       </div>
       <button
         type="submit"
-        className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#f05212] hover:bg-[#ff6900] py-3 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(240,82,18,0.45)] transition-colors"
+        className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-md bg-marca hover:bg-marca-claro py-3 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] transition-colors"
       >
         <Search size={17} />
         Buscar repuestos compatibles

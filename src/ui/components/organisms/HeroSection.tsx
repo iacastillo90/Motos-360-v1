@@ -118,14 +118,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent pointer-events-none" />
 
         {/* Desvanecimiento suave al fondo */}
-        <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-36 bg-gradient-to-t from-[#0f0f0f] via-[#0f0f0f]/40 to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-36 bg-gradient-to-t from-fondo via-fondo/40 to-transparent pointer-events-none" />
 
         {/* Dynamic Electric Neon Glow Accent Tube Overlay */}
         <div
-          className="absolute top-0 left-0 right-0 h-[3px] bg-[#f05212] transition-opacity duration-150"
+          className="absolute top-0 left-0 right-0 h-[3px] bg-marca transition-opacity duration-150"
           style={{
             opacity: intensity,
-            boxShadow: `0 0 25px rgba(240, 82, 18, ${intensity * 0.9}), 0 0 50px rgba(240, 82, 18, ${intensity * 0.5})`,
+            boxShadow: `0 0 25px color-mix(in srgb, var(--color-marca) ${Math.round(intensity * 90)}%, transparent), 0 0 50px color-mix(in srgb, var(--color-marca) ${Math.round(intensity * 50)}%, transparent)`,
           }}
         />
       </div>
@@ -138,10 +138,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="inline-flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-mono tracking-widest text-[#ff6900] uppercase mb-3 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 shadow-lg"
+            className="inline-flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-mono tracking-widest text-marca-claro uppercase mb-3 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 shadow-lg"
           >
             <span
-              className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[#f05212] rounded-full transition-opacity shadow-[0_0_8px_#f05212]"
+              className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-marca rounded-full transition-opacity shadow-[0_0_8px_var(--color-marca)]"
               style={{ opacity: intensity }}
             />
             <span className="hidden sm:inline">IMPORTADORA DIRECTA · SANTIAGO</span>
@@ -260,7 +260,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                {CIFRAS.despacho.replace(' h', '')}<span className="text-[#f05212] text-xl ml-0.5">h</span>
+                {CIFRAS.despacho.replace(' h', '')}<span className="text-marca text-xl ml-0.5">h</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
                 Despacho a todo Chile
@@ -268,7 +268,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                {CIFRAS.garantiaMeses}<span className="text-[#f05212] text-xl ml-0.5">meses</span>
+                {CIFRAS.garantiaMeses}<span className="text-marca text-xl ml-0.5">meses</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
                 Garantía

@@ -68,23 +68,23 @@ export const MotosPage: React.FC = () => {
               <button
                 key={t.id}
                 onClick={() => setTipo(t.id)}
-                className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${tipo === t.id ? 'border-[#f05212] bg-[#f05212] text-white' : 'border-white/15 text-neutral-300 hover:border-[#f05212]/60'}`}
+                className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${tipo === t.id ? 'border-marca bg-marca text-white' : 'border-white/15 text-neutral-300 hover:border-marca/60'}`}
               >
                 {t.label}
               </button>
             ))}
           </div>
           <div className="flex gap-3">
-            <select value={marca} onChange={(e) => setMarca(e.target.value)} className="rounded-md border border-white/15 bg-[#140B06] px-3 py-2 text-sm text-white" aria-label="Filtrar por marca">
+            <select value={marca} onChange={(e) => setMarca(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-white" aria-label="Filtrar por marca">
               <option value="todas">Todas las marcas</option>
               {marcas.map((m) => <option key={m}>{m}</option>)}
             </select>
-            <select value={orden} onChange={(e) => setOrden(e.target.value)} className="rounded-md border border-white/15 bg-[#140B06] px-3 py-2 text-sm text-white" aria-label="Ordenar">
+            <select value={orden} onChange={(e) => setOrden(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-white" aria-label="Ordenar">
               {ORDEN.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           </div>
         </div>
-        <p className="mb-4 font-mono text-[11px] text-[#8a8aa3]">{motos.length} modelos disponibles</p>
+        <p className="mb-4 font-mono text-[11px] text-suave">{motos.length} modelos disponibles</p>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {motos.map((m) => <MotoCard key={m.id} moto={m} />)}
         </div>
@@ -128,7 +128,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
   return (
     <PageLayout title={`${moto.marca} ${moto.modelo}`} description={moto.descripcion}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-[#8a8aa3] hover:text-white">
+        <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-suave hover:text-white">
           <ArrowLeft size={14} /> Showroom
         </Link>
         <div className="mt-6 grid gap-10 lg:grid-cols-2">
@@ -144,7 +144,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
                     aria-selected={i === fotoIdx}
                     aria-label={`Foto ${i + 1}`}
                     onClick={() => setFotoIdx(i)}
-                    className={`w-20 overflow-hidden rounded-md border ${i === fotoIdx ? 'border-[#f05212]' : 'border-white/10 hover:border-white/30'}`}
+                    className={`w-20 overflow-hidden rounded-md border ${i === fotoIdx ? 'border-marca' : 'border-white/10 hover:border-white/30'}`}
                   >
                     <ProductImage src={src} alt="" ratio="4/3" pad="sm" />
                   </button>
@@ -153,7 +153,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
             )}
           </div>
           <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">{moto.marca} · {TIPO_LABEL[moto.tipo]}</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-marca">{moto.marca} · {TIPO_LABEL[moto.tipo]}</p>
             <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">{moto.nombre}</h1>
             <p className="mt-4 text-sm leading-relaxed text-neutral-300">{moto.descripcion}</p>
             <Price value={moto.precio} size="lg" label={tienePrecio(moto) ? 'Precio de lista' : undefined} className="mt-5" />
@@ -162,10 +162,10 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
             </p>
             <div className="mt-6 grid gap-2 sm:grid-cols-2">
               {specs.map(({ icon: I, label, value }) => (
-                <div key={label} className="flex items-start gap-3 rounded-lg border border-white/10 bg-[#140B06] p-3">
-                  <I size={17} className="mt-0.5 shrink-0 text-[#f05212]" />
+                <div key={label} className="flex items-start gap-3 rounded-lg border border-white/10 bg-superficie p-3">
+                  <I size={17} className="mt-0.5 shrink-0 text-marca" />
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#8a8aa3]">{label}</p>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-suave">{label}</p>
                     <p className="text-sm text-white">{value}</p>
                   </div>
                 </div>
@@ -187,7 +187,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
                 { icon: Truck, t: 'Entrega en Lira 683' },
               ].map(({ icon: I, t }) => (
                 <div key={t} className="rounded-lg border border-white/10 p-3">
-                  <I size={18} className="mx-auto text-[#f05212]" />
+                  <I size={18} className="mx-auto text-marca" />
                   <p className="mt-1 font-mono text-[10px] uppercase text-neutral-300">{t}</p>
                 </div>
               ))}

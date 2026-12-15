@@ -21,16 +21,16 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
   const agotado = p.stock <= 0;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#140B06] neon-border-hover transition-all">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
       <Link to={`/producto/${p.id}`} className="block" tabIndex={-1} aria-hidden="true">
         <ProductImage src={p.imagenSm || p.imagen} alt="" zoom>
           {pct > 0 && <Badge className="absolute left-3 top-3">-{pct}%</Badge>}
         </ProductImage>
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-[#8a8aa3] truncate">{[marcaVisible(p), sub].filter(Boolean).join(' · ')}</p>
+        <p className="font-mono text-[10px] uppercase tracking-widest text-suave truncate">{[marcaVisible(p), sub].filter(Boolean).join(' · ')}</p>
         <h3 className="mt-1 font-racing text-lg font-bold uppercase leading-tight text-white line-clamp-2">
-          <Link to={`/producto/${p.id}`} className="hover:text-[#ff6900] focus-visible:outline-none focus-visible:underline">
+          <Link to={`/producto/${p.id}`} className="hover:text-marca-claro focus-visible:outline-none focus-visible:underline">
             {p.nombre}
           </Link>
         </h3>

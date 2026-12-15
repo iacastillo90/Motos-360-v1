@@ -1,19 +1,19 @@
 /* Design Tokens Centralizados - Marca Prototipo1 */
 :root {
   /* Colores primarios */
-  --color-primary: #f05212;
-  --color-primary-accent: #ff6900;
+  --color-primary: var(--color-marca);
+  --color-primary-accent: var(--color-marca-claro);
   --color-primary-dark: #c9450f;
 
   /* Fondo y superficies */
-  --color-dark-bg: #0f0f0f;
-  --color-dark-surface: #140b06;
-  --color-dark-card: #1d1d22;
+  --color-dark-bg: var(--color-fondo);
+  --color-dark-surface: var(--color-superficie);
+  --color-dark-card: var(--color-tarjeta);
   --color-dark-surface-2: #1a1a1a;
 
   /* Texto */
   --color-text-main: #ffffff;
-  --color-text-muted: #8a8aa3;
+  --color-text-muted: var(--color-suave);
   --color-text-secondary: #c7c7d1;
 
   /* Estados */
@@ -23,9 +23,9 @@
   --color-info: #3b82f6;
 
   /* Neon / efectos */
-  --neon-glow: 0 0 20px rgba(240, 82, 18, 0.6);
-  --neon-glow-lg: 0 0 35px rgba(240, 82, 18, 0.85);
-  --neon-border: 0 0 18px rgba(240, 82, 18, 0.25);
+  --neon-glow: 0 0 20px color-mix(in srgb, var(--color-marca) 60%, transparent);
+  --neon-glow-lg: 0 0 35px color-mix(in srgb, var(--color-marca) 85%, transparent);
+  --neon-border: 0 0 18px color-mix(in srgb, var(--color-marca) 25%, transparent);
 
   /* Tipografía */
   --font-display: 'Barlow Condensed', sans-serif;
@@ -47,7 +47,7 @@
 
   /* Sombras */
   --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
-  --shadow-neon: 0 0 20px rgba(240, 82, 18, 0.4);
+  --shadow-neon: 0 0 20px color-mix(in srgb, var(--color-marca) 40%, transparent);
 }
 
 /* Tema oscuro por defecto */
@@ -70,6 +70,6 @@ body {
 
 /* Bordes neon */
 .neon-border {
-  border-color: rgba(240, 82, 18, 0.5);
+  border-color: color-mix(in srgb, var(--color-marca) 50%, transparent);
   box-shadow: var(--neon-border);
 }
