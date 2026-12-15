@@ -1,10 +1,9 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
 import { ProductDetailPage } from '../pages/ProductDetailPage';
 import { CatalogPage } from '../pages/CatalogPage';
-import { CatalogItemDetailPage } from '../pages/CatalogItemDetailPage';
 import { LoginPage } from '../pages/LoginPage';
 import { AccountPage } from '../pages/AccountPage';
 import { AboutUsPage } from '../pages/AboutUsPage';
@@ -14,6 +13,16 @@ import { MayoristasPage, NotFoundPage } from '../pages/MayoristasPage';
 
 // Panel administrativo (heredado del demo 2), cargado bajo demanda
 const AdminApp = lazy(() => import('../../admin/AdminApp'));
+
+/** Rutas antiguas /catalog/... → rutas actuales por familia (las ids antiguas no existen en catalogo.json). */
+function CatalogRedirect() {
+  const { category, subcategory } = useParams<{ category?: string; subcategory?: string }>();
+  const { search } = useLocation();
+  if (!category) return <Navigate to="/repuestos" replace />;
+  if (category === 'motos') return <Navigate to="/motos" replace />;
+  const familia = ['repuestos', 'lubricantes', 'accesorios'].includes(category) ? category : 'repuestos';
+  return <Navigate to={`/${familia}${subcategory ? `/${subcategory}` : ''}${search}`} replace />;
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -47,10 +56,11 @@ export const AppRouter: React.FC = () => {
           <Route path="/repuestos/:subcategory" element={<CatalogPage />} />
           <Route path="/lubricantes/:subcategory" element={<CatalogPage />} />
           <Route path="/accesorios/:subcategory" element={<CatalogPage />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/catalog/:category" element={<CatalogPage />} />
-          <Route path="/catalog/:category/:subcategory" element={<CatalogPage />} />
-          <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogItemDetailPage />} />
+          {/* Rutas antiguas */}
+          <Route path="/catalog" element={<CatalogRedirect />} />
+          <Route path="/catalog/:category" element={<CatalogRedirect />} />
+          <Route path="/catalog/:category/:subcategory" element={<CatalogRedirect />} />
+          <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogRedirect />} />
 
           <Route path="/login" element={<LoginPage />} />
           <Route path="/cuenta" element={<AccountPage />} />

@@ -28,6 +28,17 @@
     "resolveJsonModule": true
   },
   "exclude": [
-    "dist"
+    "dist",
+    "src/ui/pages/RepuestosPage.tsx",
+    "src/ui/pages/LubricantesPage.tsx",
+    "src/ui/pages/AccesoriosPage.tsx",
+    "src/ui/pages/CatalogItemDetailPage.tsx",
+    "src/ui/components/organisms/CatalogGrid.tsx",
+    "src/ui/components/organisms/ProductGrid.tsx",
+    "src/ui/components/organisms/ProductDetailModal.tsx",
+    "src/ui/components/organisms/CompatibilityModal.tsx",
+    "src/ui/components/molecules/ProductCard.tsx",
+    "src/core/domain/models/Product.ts",
+    "src/core/domain/models/Catalog.ts"
   ]
 }
