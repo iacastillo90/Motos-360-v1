@@ -32,7 +32,7 @@ export const AboutUsPage: React.FC = () => (
           <div className="flex items-center gap-2 text-xs font-mono text-marca uppercase tracking-widest mb-3">
             <span className="w-2 h-2 bg-marca" /> Quiénes somos
           </div>
-          <h1 className="text-4xl sm:text-6xl font-extrabold uppercase tracking-tight text-white font-racing leading-[0.92]">
+          <h1 className="text-4xl sm:text-6xl font-extrabold uppercase tracking-tight text-texto font-racing leading-[0.92]">
             Somos <span className="text-marca neon-text-glow">Motos 360</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-neutral-300 max-w-2xl leading-relaxed">
@@ -41,14 +41,14 @@ export const AboutUsPage: React.FC = () => (
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {STATS.map((s) => (
               <div key={s.label} className="rounded-lg border border-white/10 bg-black/50 p-4 backdrop-blur-sm">
-                <p className="font-racing text-3xl font-extrabold text-white">{s.value}</p>
+                <p className="font-racing text-3xl font-extrabold text-texto">{s.value}</p>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{s.label}</p>
               </div>
             ))}
           </div>
         </div>
         <div className="hidden lg:flex justify-center">
-          <Logo emblem className="w-full max-w-md h-auto drop-shadow-[0_0_40px_color-mix(in_srgb,var(--color-marca)_25%,transparent)]" />
+          <Logo emblem className="w-full max-w-md h-auto" />
         </div>
       </div>
     </section>
@@ -66,7 +66,7 @@ export const AboutUsPage: React.FC = () => (
             <div className="p-6">
               <div className="flex items-center gap-3">
                 <I size={20} className="text-marca" />
-                <h2 className="font-racing text-3xl font-extrabold uppercase text-white">{title}</h2>
+                <h2 className="font-racing text-3xl font-extrabold uppercase text-texto">{title}</h2>
               </div>
               <p className="mt-3 text-sm text-neutral-300 leading-relaxed">{text}</p>
             </div>
@@ -82,7 +82,7 @@ export const AboutUsPage: React.FC = () => (
           {VALORES.map(({ icon: I, title, text }) => (
             <div key={title} className="rounded-xl border border-white/10 bg-superficie p-6">
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-marca/15 border border-marca/40 text-marca"><I size={20} /></span>
-              <h3 className="mt-4 font-racing text-2xl font-bold uppercase text-white">{title}</h3>
+              <h3 className="mt-4 font-racing text-2xl font-bold uppercase text-texto">{title}</h3>
               <p className="mt-2 text-sm text-suave leading-relaxed">{text}</p>
             </div>
           ))}

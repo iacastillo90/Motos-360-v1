@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 shrink-0 group"
             onClick={() => setOpenDropdown(null)}
           >
-            <Logo className="h-11 sm:h-14 w-auto group-hover:opacity-90 transition-opacity" />
+            <Logo className="h-10 sm:h-12 w-auto group-hover:opacity-90 transition-opacity" />
           </Link>
 
           {/* Zone 2: Navigation Links - Desktop */}
@@ -94,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <>
                       <button
                         onClick={() => setOpenDropdown(isActive ? null : item.label)}
-                        className="px-2 py-1.5 flex items-center gap-1 text-neutral-300 hover:text-white transition-colors whitespace-nowrap"
+                        className="px-2 py-1.5 flex items-center gap-1 text-neutral-300 hover:text-texto transition-colors whitespace-nowrap"
                       >
                         <span className="font-semibold uppercase font-racing text-[13px] sm:text-[15px] tracking-normal">{item.label}</span>
                         <Icon name={isActive ? 'chevronUp' : 'chevronDown'} size={10} />
@@ -113,7 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <Link
                             key={child.label}
                             to={child.href}
-                            className="block px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-tarjeta hover:text-white transition-colors"
+                            className="block px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-tarjeta hover:text-texto transition-colors"
                             onClick={() => setOpenDropdown(null)}
                           >
                             {child.label}
@@ -127,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {!hasChildren && item.href && (
                     <Link
                       to={item.href}
-                      className="px-2 py-1.5 text-neutral-300 hover:text-white transition-colors rounded-xs whitespace-nowrap"
+                      className="px-2 py-1.5 text-neutral-300 hover:text-texto transition-colors rounded-xs whitespace-nowrap"
                       onClick={() => setOpenDropdown(null)}
                     >
                       <span className="font-semibold uppercase font-racing text-[13px] sm:text-[15px] tracking-normal">{item.label}</span>
@@ -172,7 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Icon name="shoppingCart" size={16} />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 sm:-top-1.5 -right-1.5 sm:-right-1.5 px-1 sm:px-1.5 py-0.5 bg-marca text-white text-[8px] sm:text-[10px] font-bold rounded-full shadow-[0_0_8px_var(--color-marca)] flex items-center justify-center min-w-[14px] sm:min-w-[18px] h-[14px] sm:h-[18px]">
+                <span className="absolute -top-1 -right-1 sm:-top-1.5 -right-1.5 sm:-right-1.5 px-1 sm:px-1.5 py-0.5 bg-marca text-texto text-[8px] sm:text-[10px] font-bold rounded-full shadow-[0_0_8px_var(--color-marca)] flex items-center justify-center min-w-[14px] sm:min-w-[18px] h-[14px] sm:h-[18px]">
                   {cartCount > 9 ? '9+' : cartCount}
                 </span>
               )}
@@ -181,7 +181,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile Hamburger toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-1.5 sm:p-2 text-neutral-300 hover:text-white rounded focus:outline-none"
+              className="lg:hidden p-1.5 sm:p-2 text-neutral-300 hover:text-texto rounded focus:outline-none"
               aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={mobileMenuOpen}
               aria-controls="menu-movil"
@@ -203,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div id="menu-movil" className="relative h-full w-[85%] max-w-[320px] bg-superficie border-l border-white/10 shadow-2xl overflow-y-auto">
             <div className="flex items-center justify-between h-16 px-4 border-b border-white/10">
               <Logo className="h-8 w-auto" />
-              <button onClick={closeMobileMenu} aria-label="Cerrar menú" className="p-2 text-neutral-300 hover:text-white rounded">
+              <button onClick={closeMobileMenu} aria-label="Cerrar menú" className="p-2 text-neutral-300 hover:text-texto rounded">
                 <Icon name="x" size={22} />
               </button>
             </div>

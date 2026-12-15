@@ -11,7 +11,7 @@ const TIPOS_NEGOCIO = ['Taller mecánico', 'Tienda de repuestos', 'Flota / deliv
 const INTERESES = ['Repuestos', 'Motor y encendido', 'Lubricantes', 'Neumáticos', 'Cascos y accesorios', 'Motos 0 km'];
 
 const input =
-  'w-full rounded-md border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-marca focus:outline-none';
+  'w-full rounded-md border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
 
 export const MayoristasPage: React.FC = () => {
   const [sent, setSent] = useState<Cotizacion | null>(null);
@@ -35,7 +35,7 @@ export const MayoristasPage: React.FC = () => {
             {WHOLESALE_POINTS.map(({ icon: I, title, text }) => (
               <div key={title} className="rounded-xl border border-white/10 bg-black/40 p-5">
                 <I size={22} className="text-marca" />
-                <h3 className="mt-3 font-racing text-xl font-bold uppercase text-white">{title}</h3>
+                <h3 className="mt-3 font-racing text-xl font-bold uppercase text-texto">{title}</h3>
                 <p className="mt-1 text-xs text-suave leading-relaxed">{text}</p>
               </div>
             ))}
@@ -45,7 +45,7 @@ export const MayoristasPage: React.FC = () => {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid gap-10 lg:grid-cols-[1fr_1.2fr]">
         <div>
-          <h2 className="font-racing text-4xl font-extrabold uppercase text-white leading-none">Cómo funciona</h2>
+          <h2 className="font-racing text-4xl font-extrabold uppercase text-texto leading-none">Cómo funciona</h2>
           <ol className="mt-6 space-y-4">
             {[
               { icon: FileSpreadsheet, t: 'Envía tu solicitud', d: 'Completa el formulario con el RUT de tu empresa y lo que compras habitualmente.' },
@@ -53,9 +53,9 @@ export const MayoristasPage: React.FC = () => {
               { icon: TruckIcon, t: 'Compra y recibe', d: 'Pide por WhatsApp o correo. Retiras en Lira 683 o despachamos a tu ciudad.' },
             ].map(({ icon: I, t, d }, i) => (
               <li key={t} className="flex gap-4 rounded-xl border border-white/10 bg-superficie p-5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-marca font-racing text-lg font-black text-white">{i + 1}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-marca font-racing text-lg font-black text-texto">{i + 1}</span>
                 <div>
-                  <p className="flex items-center gap-2 font-racing text-xl font-bold uppercase text-white"><I size={17} className="text-marca" />{t}</p>
+                  <p className="flex items-center gap-2 font-racing text-xl font-bold uppercase text-texto"><I size={17} className="text-marca" />{t}</p>
                   <p className="mt-1 text-sm text-suave">{d}</p>
                 </div>
               </li>
@@ -66,7 +66,7 @@ export const MayoristasPage: React.FC = () => {
             <a href={whatsappLink('Hola Motos 360, quiero ser cliente mayorista')} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing font-bold uppercase text-black">
               <WhatsAppIcon size={17} /> WhatsApp mayoristas
             </a>
-            <p className="mt-3 text-sm text-neutral-300">o escribe a <span className="text-white">{CONTACTO.email}</span></p>
+            <p className="mt-3 text-sm text-neutral-300">o escribe a <span className="text-texto">{CONTACTO.email}</span></p>
           </div>
         </div>
 
@@ -74,8 +74,8 @@ export const MayoristasPage: React.FC = () => {
           {sent ? (
             <div className="flex h-full flex-col items-center justify-center py-16 text-center">
               <CheckCircle2 size={48} className="text-emerald-400" />
-              <h3 className="mt-4 font-racing text-3xl font-extrabold uppercase text-white">Solicitud recibida</h3>
-              <p className="mt-2 font-mono text-xs text-suave">N° de solicitud <span className="font-bold text-white">{sent.numero}</span></p>
+              <h3 className="mt-4 font-racing text-3xl font-extrabold uppercase text-texto">Solicitud recibida</h3>
+              <p className="mt-2 font-mono text-xs text-suave">N° de solicitud <span className="font-bold text-texto">{sent.numero}</span></p>
               <p className="mt-2 max-w-sm text-sm text-neutral-300">Un ejecutivo de Motos 360 te contactará al {sent.datos['Teléfono']} con la lista de precios mayorista.</p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-marca-claro">Demostración: la solicitud queda solo en este navegador</p>
               <a
@@ -116,7 +116,7 @@ export const MayoristasPage: React.FC = () => {
               }}
               className="grid gap-4 sm:grid-cols-2"
             >
-              <h3 className="sm:col-span-2 font-racing text-3xl font-extrabold uppercase text-white">Solicitar lista mayorista</h3>
+              <h3 className="sm:col-span-2 font-racing text-3xl font-extrabold uppercase text-texto">Solicitar lista mayorista</h3>
               <label className="sm:col-span-2 text-xs text-neutral-400">Razón social<input name="razon" required className={`${input} mt-1`} placeholder="Taller Los Andes SpA" /></label>
               <label className="text-xs text-neutral-400">RUT empresa<input name="rut" required className={`${input} mt-1`} placeholder="76.123.456-7" /></label>
               <label className="text-xs text-neutral-400">Tipo de negocio
@@ -133,7 +133,7 @@ export const MayoristasPage: React.FC = () => {
                 <legend className="text-xs text-neutral-400 mb-2">¿Qué te interesa comprar?</legend>
                 <div className="flex flex-wrap gap-2">
                   {INTERESES.map((i) => (
-                    <button type="button" key={i} onClick={() => toggle(i)} className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase ${intereses.includes(i) ? 'border-marca bg-marca text-white' : 'border-white/15 text-neutral-300'}`}>
+                    <button type="button" key={i} onClick={() => toggle(i)} className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase ${intereses.includes(i) ? 'border-marca bg-marca text-texto' : 'border-white/15 text-neutral-300'}`}>
                       {i}
                     </button>
                   ))}
@@ -149,7 +149,7 @@ export const MayoristasPage: React.FC = () => {
                 </select>
               </label>
               <label className="sm:col-span-2 text-xs text-neutral-400">Comentarios<textarea name="comentarios" rows={3} className={`${input} mt-1`} placeholder="Marcas o modelos que atiendes, productos que más rotan..." /></label>
-              <button type="submit" className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] hover:bg-marca-claro">
+              <button type="submit" className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] hover:bg-marca-claro">
                 <Send size={16} /> Enviar solicitud
               </button>
               <p className="sm:col-span-2 text-[11px] text-neutral-500">Demostración: la solicitud queda guardada solo en este navegador y en tu cuenta.</p>
@@ -166,11 +166,11 @@ export const NotFoundPage: React.FC = () => (
   <PageLayout title="Página no encontrada" noindex>
     <div className="max-w-7xl mx-auto px-4 py-28 text-center">
       <p className="font-racing text-[120px] font-black leading-none text-marca neon-text-glow">404</p>
-      <h1 className="mt-2 font-racing text-4xl font-extrabold uppercase text-white">Esta ruta no existe</h1>
+      <h1 className="mt-2 font-racing text-4xl font-extrabold uppercase text-texto">Esta ruta no existe</h1>
       <p className="mt-3 text-suave">La página que buscas se fue de ruta. Vuelve al inicio o revisa el catálogo.</p>
       <div className="mt-8 flex justify-center gap-3">
-        <a href="/" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase text-white">Ir al inicio</a>
-        <a href="/repuestos" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase text-white">Ver repuestos</a>
+        <a href="/" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase text-texto">Ir al inicio</a>
+        <a href="/repuestos" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase text-texto">Ver repuestos</a>
       </div>
     </div>
   </PageLayout>

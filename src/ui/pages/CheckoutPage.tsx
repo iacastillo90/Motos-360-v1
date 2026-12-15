@@ -11,12 +11,12 @@ import { ProductImage } from '../components/atoms/ProductImage';
 const PASOS = ['Carrito', 'Tus datos', 'Entrega', 'Pago'] as const;
 
 const input =
-  'w-full rounded-md border border-white/15 bg-tarjeta px-3 py-2.5 text-sm text-white placeholder:text-suave focus:border-marca focus:outline-none';
+  'w-full rounded-md border border-white/15 bg-tarjeta px-3 py-2.5 text-sm text-texto placeholder:text-suave focus:border-marca focus:outline-none';
 const label = 'block font-mono text-[11px] uppercase tracking-wider text-suave mb-1.5';
 const btnPrimario =
-  'inline-flex items-center justify-center gap-2 rounded-md bg-marca px-6 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-marca-claro disabled:opacity-40 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 rounded-md bg-marca px-6 py-3 font-racing text-sm font-bold uppercase tracking-wider text-texto hover:bg-marca-claro disabled:opacity-40 disabled:cursor-not-allowed';
 const btnSecundario =
-  'inline-flex items-center justify-center rounded-md border border-white/20 px-5 py-3 font-mono text-xs uppercase tracking-wider text-neutral-300 hover:border-white/50 hover:text-white';
+  'inline-flex items-center justify-center rounded-md border border-white/20 px-5 py-3 font-mono text-xs uppercase tracking-wider text-neutral-300 hover:border-white/50 hover:text-texto';
 
 /** Checkout SIMULADO: carrito → datos → retiro o despacho → pago (demostración) → confirmación. */
 export const CheckoutPage: React.FC = () => {
@@ -66,7 +66,7 @@ export const CheckoutPage: React.FC = () => {
     return (
       <PageLayout title="Carrito y pago" noindex>
         <div className="mx-auto max-w-xl px-4 py-24 text-center">
-          <h1 className="font-racing text-4xl font-extrabold uppercase text-white">Tu carrito está vacío</h1>
+          <h1 className="font-racing text-4xl font-extrabold uppercase text-texto">Tu carrito está vacío</h1>
           <p className="mt-3 text-sm text-suave">Agrega repuestos, lubricantes o accesorios para comprar.</p>
           <Link to="/repuestos" className={`${btnPrimario} mt-6`}>Ver catálogo</Link>
         </div>
@@ -80,7 +80,7 @@ export const CheckoutPage: React.FC = () => {
         <p className="mb-4 rounded-md border border-marca/40 bg-marca/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-marca-claro">
           Demostración: compra simulada. No se cobra ni se despacha nada.
         </p>
-        <h1 className="font-racing text-4xl font-extrabold uppercase text-white sm:text-5xl">Finalizar compra</h1>
+        <h1 className="font-racing text-4xl font-extrabold uppercase text-texto sm:text-5xl">Finalizar compra</h1>
 
         {/* Pasos */}
         <ol className="mt-6 grid grid-cols-4 gap-2" aria-label="Pasos de la compra">
@@ -94,7 +94,7 @@ export const CheckoutPage: React.FC = () => {
                 className="w-full text-left disabled:cursor-default"
               >
                 <span className={`block h-1 rounded-full ${i <= paso ? 'bg-marca' : 'bg-white/10'}`} />
-                <span className={`mt-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider sm:text-xs ${i === paso ? 'text-white' : 'text-suave'}`}>
+                <span className={`mt-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider sm:text-xs ${i === paso ? 'text-texto' : 'text-suave'}`}>
                   {i < paso ? <Check size={12} className="text-marca" /> : <span>{i + 1}.</span>} {p}
                 </span>
               </button>
@@ -106,22 +106,22 @@ export const CheckoutPage: React.FC = () => {
           <section className="min-w-0">
             {paso === 0 && (
               <div className="space-y-3">
-                <h2 className="font-racing text-2xl font-bold uppercase text-white">Revisa tu carrito</h2>
+                <h2 className="font-racing text-2xl font-bold uppercase text-texto">Revisa tu carrito</h2>
                 {cartLines.map((l) => (
                   <div key={l.item.id} className="flex gap-3 rounded-lg border border-white/10 bg-superficie p-3">
                     <Link to={l.href} className="w-20 shrink-0 overflow-hidden rounded-md">
                       <ProductImage src={l.imagen} alt={l.nombre} pad="sm" />
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link to={l.href} className="font-racing text-base font-bold uppercase leading-tight text-white hover:text-marca-claro">{l.nombre}</Link>
+                      <Link to={l.href} className="font-racing text-base font-bold uppercase leading-tight text-texto hover:text-marca-claro">{l.nombre}</Link>
                       <p className="font-mono text-[11px] text-suave">{l.detalle} · {formatCLP(l.precioUnitario)} c/u</p>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <div className="flex items-center rounded-md border border-white/15">
-                          <button type="button" aria-label={`Quitar una unidad de ${l.nombre}`} onClick={() => updateQuantity(l.item.id, l.item.cantidad - 1)} className="p-2 text-neutral-300 hover:text-white"><Minus size={14} /></button>
-                          <span className="w-8 text-center font-mono text-sm text-white">{l.item.cantidad}</span>
-                          <button type="button" aria-label={`Agregar una unidad de ${l.nombre}`} disabled={l.item.cantidad >= l.stock} onClick={() => updateQuantity(l.item.id, l.item.cantidad + 1)} className="p-2 text-neutral-300 hover:text-white disabled:opacity-30"><Plus size={14} /></button>
+                          <button type="button" aria-label={`Quitar una unidad de ${l.nombre}`} onClick={() => updateQuantity(l.item.id, l.item.cantidad - 1)} className="p-2 text-neutral-300 hover:text-texto"><Minus size={14} /></button>
+                          <span className="w-8 text-center font-mono text-sm text-texto">{l.item.cantidad}</span>
+                          <button type="button" aria-label={`Agregar una unidad de ${l.nombre}`} disabled={l.item.cantidad >= l.stock} onClick={() => updateQuantity(l.item.id, l.item.cantidad + 1)} className="p-2 text-neutral-300 hover:text-texto disabled:opacity-30"><Plus size={14} /></button>
                         </div>
-                        <span className="font-racing text-lg font-bold text-white tabular-nums">{formatCLP(l.subtotal)}</span>
+                        <span className="font-racing text-lg font-bold text-texto tabular-nums">{formatCLP(l.subtotal)}</span>
                         <button type="button" aria-label={`Eliminar ${l.nombre}`} onClick={() => removeFromCart(l.item.id)} className="p-2 text-suave hover:text-red-400"><Trash2 size={15} /></button>
                       </div>
                     </div>
@@ -136,7 +136,7 @@ export const CheckoutPage: React.FC = () => {
 
             {paso === 1 && (
               <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); ir(2); }}>
-                <h2 className="font-racing text-2xl font-bold uppercase text-white">Tus datos</h2>
+                <h2 className="font-racing text-2xl font-bold uppercase text-texto">Tus datos</h2>
                 {!usuario && (
                   <p className="text-sm text-suave">
                     ¿Ya tienes cuenta? <Link to="/login?next=/checkout" className="text-marca-claro hover:underline">Inicia sesión</Link> y verás este pedido en Mis pedidos.
@@ -165,7 +165,7 @@ export const CheckoutPage: React.FC = () => {
 
             {paso === 2 && (
               <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); ir(3); }}>
-                <h2 className="font-racing text-2xl font-bold uppercase text-white">Retiro o despacho</h2>
+                <h2 className="font-racing text-2xl font-bold uppercase text-texto">Retiro o despacho</h2>
                 <fieldset className="grid gap-3 sm:grid-cols-2">
                   <legend className="sr-only">Forma de entrega</legend>
                   {([
@@ -175,7 +175,7 @@ export const CheckoutPage: React.FC = () => {
                     <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-4 ${tipoEntrega === v ? 'border-marca bg-marca/10' : 'border-white/15 bg-superficie hover:border-white/40'}`}>
                       <input type="radio" name="entrega" value={v} checked={tipoEntrega === v} onChange={() => setTipoEntrega(v)} className="mt-1 accent-marca" />
                       <span>
-                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-white"><I size={16} className="text-marca" /> {t}</span>
+                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-texto"><I size={16} className="text-marca" /> {t}</span>
                         <span className="mt-0.5 block text-xs text-suave">{d}</span>
                       </span>
                     </label>
@@ -218,7 +218,7 @@ export const CheckoutPage: React.FC = () => {
 
             {paso === 3 && (
               <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); confirmar(); }}>
-                <h2 className="font-racing text-2xl font-bold uppercase text-white">Pago</h2>
+                <h2 className="font-racing text-2xl font-bold uppercase text-texto">Pago</h2>
                 <p className="rounded-md border border-white/15 bg-superficie px-4 py-3 text-sm text-neutral-300">
                   <strong className="text-marca-claro">Pago simulado.</strong> Este sitio es una demostración: al confirmar no se cobra nada y no se pide ningún dato de tarjeta.
                 </p>
@@ -231,7 +231,7 @@ export const CheckoutPage: React.FC = () => {
                     <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-4 ${pago === v ? 'border-marca bg-marca/10' : 'border-white/15 bg-superficie hover:border-white/40'}`}>
                       <input type="radio" name="pago" value={v} checked={pago === v} onChange={() => setPago(v)} className="mt-1 accent-marca" />
                       <span>
-                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-white"><I size={16} className="text-marca" /> {t}</span>
+                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-texto"><I size={16} className="text-marca" /> {t}</span>
                         <span className="mt-0.5 block text-xs text-suave">{d}</span>
                       </span>
                     </label>
@@ -247,7 +247,7 @@ export const CheckoutPage: React.FC = () => {
 
           {/* Resumen */}
           <aside className="h-fit rounded-lg border border-white/10 bg-superficie p-5 lg:sticky lg:top-24" aria-label="Resumen del pedido">
-            <h2 className="font-racing text-lg font-bold uppercase text-white">Resumen</h2>
+            <h2 className="font-racing text-lg font-bold uppercase text-texto">Resumen</h2>
             <ul className="mt-3 space-y-2 border-b border-white/10 pb-3 text-sm">
               {cartLines.map((l) => (
                 <li key={l.item.id} className="flex justify-between gap-3 text-neutral-300">
@@ -262,7 +262,7 @@ export const CheckoutPage: React.FC = () => {
                 <dt>{tipoEntrega === 'retiro' ? 'Retiro en tienda' : 'Despacho'}</dt>
                 <dd className={envio === 0 ? 'text-emerald-400' : ''}>{envio === 0 ? 'Gratis' : 'Por confirmar'}</dd>
               </div>
-              <div className="flex justify-between border-t border-white/10 pt-2 font-racing text-lg font-bold text-white">
+              <div className="flex justify-between border-t border-white/10 pt-2 font-racing text-lg font-bold text-texto">
                 <dt className="uppercase">Total</dt><dd className="tabular-nums text-marca-claro">{formatCLP(total)}</dd>
               </div>
             </dl>
@@ -283,10 +283,10 @@ const Confirmacion: React.FC<{ pedido: Pedido; conSesion: boolean }> = ({ pedido
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-950/60 text-emerald-400">
         <Check size={26} />
       </span>
-      <h1 className="mt-4 font-racing text-4xl font-extrabold uppercase text-white">Pedido recibido</h1>
+      <h1 className="mt-4 font-racing text-4xl font-extrabold uppercase text-texto">Pedido recibido</h1>
       <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-marca-claro">Demostración: pedido simulado, no se cobró nada</p>
       <p className="mt-6 font-mono text-xs uppercase tracking-wider text-suave">Número de pedido</p>
-      <p className="font-racing text-3xl font-bold text-white">{pedido.numero}</p>
+      <p className="font-racing text-3xl font-bold text-texto">{pedido.numero}</p>
       <p className="mt-4 text-sm text-neutral-300">{pedido.lineas.reduce((a, l) => a + l.cantidad, 0)} productos · {formatCLP(pedido.total)} · {entrega}</p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link

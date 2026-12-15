@@ -16,12 +16,14 @@ export const NeonText: React.FC<NeonTextProps> = ({
   as: Component = 'span',
 }) => {
   const glowClasses = {
-    subtle: 'text-marca [text-shadow:0_0_10px_color-mix(in_srgb,var(--color-marca)_50%,transparent)]',
-    medium: 'text-marca [text-shadow:0_0_15px_color-mix(in_srgb,var(--color-marca)_70%,transparent),0_0_30px_color-mix(in_srgb,var(--color-marca)_40%,transparent)]',
-    intense: 'text-marca-claro [text-shadow:0_0_10px_var(--color-marca),0_0_25px_color-mix(in_srgb,var(--color-marca)_85%,transparent),0_0_40px_color-mix(in_srgb,var(--color-marca-claro)_60%,transparent)]',
+    subtle: 'text-marca',
+    medium: 'text-marca',
+    intense: 'text-marca-claro',
   }[glow];
 
-  const flickerClass = flicker ? 'animate-neon-flicker' : '';
+  // El parpadeo neón se retiró en el pase de diseño; la prop se mantiene por compatibilidad.
+  void flicker;
+  const flickerClass = '';
 
   return (
     <Component className={`transition-all duration-300 ${glowClasses} ${flickerClass} ${className}`}>

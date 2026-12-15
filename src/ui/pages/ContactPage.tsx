@@ -64,7 +64,7 @@ export const ContactPage: React.FC = () => {
             transition={{ duration: 0.5 }}
           >
             <Badge variant="outline" className="mb-4">CENTRO DE OPERACIONES</Badge>
-            <h1 className="text-4xl sm:text-6xl font-extrabold uppercase font-racing tracking-tight text-white mb-6">
+            <h1 className="text-4xl sm:text-6xl font-extrabold uppercase font-racing tracking-tight text-texto mb-6">
               CONTACTA CON <span className="text-marca">MOTOS 360</span>
             </h1>
             <p className="text-sm sm:text-base text-suave max-w-2xl mx-auto font-mono uppercase tracking-wider">
@@ -83,10 +83,10 @@ export const ContactPage: React.FC = () => {
               whileHover={{ y: -5 }}
               className="bg-superficie border border-white/10 p-8 rounded-sm group hover:border-marca/50 transition-all shadow-xl"
             >
-              <div className="w-12 h-12 rounded-sm bg-gradient-to-br from-pink-600 to-purple-500 flex items-center justify-center text-white mb-6 shadow-lg">
+              <div className="w-12 h-12 rounded-sm bg-gradient-to-br from-pink-600 to-purple-500 flex items-center justify-center text-texto mb-6 shadow-lg">
                 <Icon name="sparkles" size={24} />
               </div>
-              <h3 className="text-xl font-bold font-racing uppercase text-white mb-4">Instagram</h3>
+              <h3 className="text-xl font-bold font-racing uppercase text-texto mb-4">Instagram</h3>
               <p className="text-sm text-suave leading-relaxed mb-6">
                 Mantente al día con nuestro contenido técnico, nuevos lanzamientos y eventos en circuito.
               </p>
@@ -94,7 +94,7 @@ export const ContactPage: React.FC = () => {
                 href={CONTACTO.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-texto transition-colors"
               >
                 Síguenos ahora <Icon name="chevronRight" size={16} />
               </a>
@@ -108,13 +108,13 @@ export const ContactPage: React.FC = () => {
               <div className="w-12 h-12 rounded-sm bg-marca/20 border border-marca/40 flex items-center justify-center text-marca-claro mb-6">
                 <Icon name="messageCircle" size={24} />
               </div>
-              <h3 className="text-xl font-bold font-racing uppercase text-white mb-4">Escríbenos</h3>
+              <h3 className="text-xl font-bold font-racing uppercase text-texto mb-4">Escríbenos</h3>
               <p className="text-sm text-suave leading-relaxed mb-6">
                 ¿Dudas con una pieza? Nuestro equipo de ingenieros responderá tu solicitud rápidamente.
               </p>
               <a
                 href={`mailto:${CONTACTO.email}`}
-                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-texto transition-colors"
               >
                 {CONTACTO.email} <Icon name="arrowRight" size={16} />
               </a>
@@ -128,7 +128,7 @@ export const ContactPage: React.FC = () => {
               <div className="w-12 h-12 rounded-sm bg-marca/20 border border-marca/40 flex items-center justify-center text-marca-claro mb-6">
                 <Icon name="mapPin" size={24} />
               </div>
-              <h3 className="text-xl font-bold font-racing uppercase text-white mb-4">Nuestra Tienda</h3>
+              <h3 className="text-xl font-bold font-racing uppercase text-texto mb-4">Nuestra Tienda</h3>
               <p className="text-sm text-suave leading-relaxed mb-1">
                 Lira 683, Santiago Centro.
               </p>
@@ -137,7 +137,7 @@ export const ContactPage: React.FC = () => {
               </p>
               <a
                 href="#mapa"
-                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-texto transition-colors"
               >
                 Ir al mapa <Icon name="arrowRight" size={16} />
               </a>
@@ -161,7 +161,7 @@ export const ContactPage: React.FC = () => {
               {/* Decorative accent */}
               <div className="absolute top-0 left-0 w-20 h-1 bg-marca" />
 
-              <h2 className="text-3xl font-extrabold uppercase font-racing text-white mb-2">
+              <h2 className="text-3xl font-extrabold uppercase font-racing text-texto mb-2">
                 CONTÁCTENOS
               </h2>
               <p className="text-sm text-suave mb-8 font-mono">
@@ -173,7 +173,7 @@ export const ContactPage: React.FC = () => {
                   <span className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-950/60 text-emerald-400">
                     <Icon name="check" size={26} />
                   </span>
-                  <h3 className="mt-5 font-racing text-2xl font-extrabold uppercase text-white">Mensaje enviado</h3>
+                  <h3 className="mt-5 font-racing text-2xl font-extrabold uppercase text-texto">Mensaje enviado</h3>
                   <p className="mt-2 max-w-sm text-sm text-neutral-300">
                     Gracias, {enviado.nombre.split(' ')[0]}. Recibimos tu consulta sobre «{MOTIVOS[enviado.motivo] ?? enviado.motivo}».
                     Para una respuesta más rápida, mándala también por WhatsApp.
@@ -189,7 +189,7 @@ export const ContactPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEnviado(null)}
-                    className="mt-4 font-mono text-xs uppercase tracking-widest text-marca hover:text-white"
+                    className="mt-4 font-mono text-xs uppercase tracking-widest text-marca hover:text-texto"
                   >
                     Escribir otro mensaje
                   </button>
@@ -206,7 +206,7 @@ export const ContactPage: React.FC = () => {
                     value={form.nombre}
                     onChange={set('nombre')}
                     placeholder="Introduce tu nombre"
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
                   />
                 </div>
 
@@ -220,7 +220,7 @@ export const ContactPage: React.FC = () => {
                     value={form.email}
                     onChange={set('email')}
                     placeholder="Introduce tu email"
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
                   />
                 </div>
 
@@ -230,7 +230,7 @@ export const ContactPage: React.FC = () => {
                     id="contacto-motivo"
                     value={form.motivo}
                     onChange={set('motivo')}
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono appearance-none"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono appearance-none"
                     required
                   >
                     <option value="">Selecciona una opción</option>
@@ -249,7 +249,7 @@ export const ContactPage: React.FC = () => {
                     value={form.mensaje}
                     onChange={set('mensaje')}
                     placeholder="Escribe tu mensaje aquí..."
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono resize-none"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono resize-none"
                   />
                 </div>
 
@@ -275,7 +275,7 @@ export const ContactPage: React.FC = () => {
               className="flex flex-col"
             >
               <div className="mb-8">
-                <h2 className="text-3xl font-extrabold uppercase font-racing text-white mb-2">
+                <h2 className="text-3xl font-extrabold uppercase font-racing text-texto mb-2">
                   ENCUÉNTRANOS
                 </h2>
                 <p className="text-sm text-suave font-mono">
@@ -298,7 +298,7 @@ export const ContactPage: React.FC = () => {
 
                 {/* Custom Overlay for Map Info (Inspired by original) */}
                 <div className="absolute top-4 left-4 right-4 sm:right-auto sm:w-64 bg-superficie border border-marca/40 p-4 shadow-2xl pointer-events-none">
-                  <h4 className="text-sm font-bold font-racing text-white uppercase mb-1">Motos 360</h4>
+                  <h4 className="text-sm font-bold font-racing text-texto uppercase mb-1">Motos 360</h4>
                   <p className="text-[10px] text-suave font-mono leading-tight">
                     Lira 683, 8330553 Santiago, Región Metropolitana, Chile
                   </p>
@@ -306,7 +306,7 @@ export const ContactPage: React.FC = () => {
                     <span className="text-[10px] text-yellow-500">★★★★★</span>
                     <span className="text-[9px] text-neutral-400 font-mono">(77 reseñas)</span>
                   </div>
-                  <div className="mt-3 py-1.5 px-3 bg-marca text-white text-[10px] font-bold font-racing uppercase tracking-wider text-center">
+                  <div className="mt-3 py-1.5 px-3 bg-marca text-texto text-[10px] font-bold font-racing uppercase tracking-wider text-center">
                     Abrir en Maps
                   </div>
                 </div>
@@ -326,7 +326,7 @@ export const ContactPage: React.FC = () => {
                   }}
                   className="relative"
                 >
-                  <Icon name="zap" size={48} className="text-marca/20 absolute -right-2 -top-2 animate-pulse" />
+                  <Icon name="zap" size={48} className="text-marca/20 absolute -right-2 -top-2" />
                   <span className="text-[10px] font-mono text-marca/60 uppercase tracking-[0.3em]">Racing Spirit</span>
                 </motion.div>
               </div>

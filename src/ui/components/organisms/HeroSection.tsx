@@ -146,14 +146,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             />
             <span className="hidden sm:inline">IMPORTADORA DIRECTA · SANTIAGO</span>
             <span className="sm:hidden">IMPORTADORA</span>
-            <span aria-hidden="true" className="text-white/40 mx-1">·</span>
+            <span aria-hidden="true" className="text-texto/40 mx-1">·</span>
             <span className="text-neutral-300 hidden sm:inline">DETALLE Y MAYORISTA</span>
             <span className="sm:hidden">DETALLE · MAYOR</span>
           </motion.div>
 
           {/* Main High-Impact Headline */}
           <motion.h1
-            className="text-4xl sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold uppercase tracking-tight text-white font-racing leading-tight sm:leading-[0.95] mb-4 sm:mb-6 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+            className="text-4xl sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold uppercase tracking-tight text-texto font-racing leading-tight sm:leading-[0.95] mb-4 sm:mb-6 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
             variants={titleContainerVariants}
             initial="hidden"
             animate="visible"
@@ -180,7 +180,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 >
                   <NeonText
                     as="span"
-                    flicker
                     glow="intense"
                     className="inline-block"
                   >
@@ -243,7 +242,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 sm:p-4 rounded-xl bg-black/45 backdrop-blur-md border border-white/15 shadow-2xl"
           >
             <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
                 {CIFRAS.repuestosEnStock}
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
@@ -251,7 +250,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </span>
             </div>
             <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
                 {MOTOS_DATA.length}
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
@@ -259,7 +258,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </span>
             </div>
             <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
                 {CIFRAS.despacho.replace(' h', '')}<span className="text-marca text-xl ml-0.5">h</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
@@ -267,7 +266,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </span>
             </div>
             <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
+              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
                 {CIFRAS.garantiaMeses}<span className="text-marca text-xl ml-0.5">meses</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">

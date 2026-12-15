@@ -7,13 +7,16 @@
    El logo está en /public/brand (componente ui/components/atoms/Logo.tsx).
    ================================================================ */
 @theme {
-  --color-marca: #f05212;        /* color principal: botones, acentos */
-  --color-marca-claro: #ff6900;  /* hover y degradados */
-  --color-marca-oscuro: #d8460c; /* presionado */
-  --color-fondo: #0f0f0f;        /* fondo de la página */
-  --color-superficie: #140b06;   /* paneles y bloques destacados */
-  --color-tarjeta: #1d1d22;      /* tarjetas */
-  --color-suave: #8a8aa3;        /* texto secundario */
+  /* Paleta A "Casco": naranja ignición + cian voltaje */
+  --color-marca: #ff5a1f;        /* color principal: botones, acentos */
+  --color-marca-claro: #ff7a45;  /* hover y degradados */
+  --color-marca-oscuro: #c93a0a; /* presionado */
+  --color-acento: #2de2e6;       /* cian: solo detalles, nunca texto sobre fondo claro */
+  --color-fondo: #0b0b12;        /* fondo de la página */
+  --color-superficie: #12121b;   /* paneles y bloques destacados */
+  --color-tarjeta: #1c1c28;      /* tarjetas */
+  --color-suave: #a3a6bc;        /* texto secundario */
+  --color-texto: #f3f1ec;        /* texto principal */
 }
 
 /* Tokens compartidos (tienda + panel admin heredado del demo 2) */
@@ -61,15 +64,25 @@
     --color-dark-bg: var(--color-fondo);
     --color-dark-surface: var(--color-superficie);
     --color-dark-card: var(--color-tarjeta);
-    --color-text-main: #ffffff;
+    --color-text-main: var(--color-texto);
     --color-text-muted: var(--color-suave);
     --neon-glow: 0 0 20px color-mix(in srgb, var(--color-marca) 60%, transparent);
   }
 
   body {
     background-color: var(--color-fondo);
-    color: #ffffff;
+    color: var(--color-texto);
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-marca);
+    color: var(--color-texto);
   }
 
   h1, h2, h3, .font-racing {

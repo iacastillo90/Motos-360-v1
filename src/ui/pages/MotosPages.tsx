@@ -68,18 +68,18 @@ export const MotosPage: React.FC = () => {
               <button
                 key={t.id}
                 onClick={() => setTipo(t.id)}
-                className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${tipo === t.id ? 'border-marca bg-marca text-white' : 'border-white/15 text-neutral-300 hover:border-marca/60'}`}
+                className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${tipo === t.id ? 'border-marca bg-marca text-texto' : 'border-white/15 text-neutral-300 hover:border-marca/60'}`}
               >
                 {t.label}
               </button>
             ))}
           </div>
           <div className="flex gap-3">
-            <select value={marca} onChange={(e) => setMarca(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-white" aria-label="Filtrar por marca">
+            <select value={marca} onChange={(e) => setMarca(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-texto" aria-label="Filtrar por marca">
               <option value="todas">Todas las marcas</option>
               {marcas.map((m) => <option key={m}>{m}</option>)}
             </select>
-            <select value={orden} onChange={(e) => setOrden(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-white" aria-label="Ordenar">
+            <select value={orden} onChange={(e) => setOrden(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-texto" aria-label="Ordenar">
               {ORDEN.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           </div>
@@ -108,7 +108,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
     return (
       <PageLayout title="Moto no encontrada" noindex>
         <div className="max-w-7xl mx-auto px-4 py-24 text-center">
-          <h1 className="font-racing text-4xl font-extrabold uppercase text-white">Moto no encontrada</h1>
+          <h1 className="font-racing text-4xl font-extrabold uppercase text-texto">Moto no encontrada</h1>
           <Button to="/motos" className="mt-6">Volver al showroom</Button>
         </div>
       </PageLayout>
@@ -128,7 +128,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
   return (
     <PageLayout title={`${moto.marca} ${moto.modelo}`} description={moto.descripcion}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-suave hover:text-white">
+        <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-suave hover:text-texto">
           <ArrowLeft size={14} /> Showroom
         </Link>
         <div className="mt-6 grid gap-10 lg:grid-cols-2">
@@ -154,7 +154,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
           </div>
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-marca">{moto.marca} · {TIPO_LABEL[moto.tipo]}</p>
-            <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">{moto.nombre}</h1>
+            <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-texto">{moto.nombre}</h1>
             <p className="mt-4 text-sm leading-relaxed text-neutral-300">{moto.descripcion}</p>
             <Price value={moto.precio} size="lg" label={tienePrecio(moto) ? 'Precio de lista' : undefined} className="mt-5" />
             <p className="mt-1 text-xs text-neutral-400">
@@ -166,7 +166,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
                   <I size={17} className="mt-0.5 shrink-0 text-marca" />
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-widest text-suave">{label}</p>
-                    <p className="text-sm text-white">{value}</p>
+                    <p className="text-sm text-texto">{value}</p>
                   </div>
                 </div>
               ))}

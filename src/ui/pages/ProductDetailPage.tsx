@@ -29,10 +29,10 @@ export const ProductDetailPage: React.FC = () => {
       <PageLayout title="Producto no encontrado" noindex>
         <section className="mx-auto max-w-3xl px-4 py-24 text-center">
           <p className="font-mono text-xs uppercase tracking-widest text-marca">Producto no encontrado</p>
-          <h1 className="mt-3 font-racing text-4xl font-extrabold uppercase text-white">Este producto ya no está en el catálogo</h1>
+          <h1 className="mt-3 font-racing text-4xl font-extrabold uppercase text-texto">Este producto ya no está en el catálogo</h1>
           <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-            <Link to="/repuestos" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase tracking-wider text-white hover:bg-marca-claro">Ver repuestos</Link>
-            <a href={whatsappLink('Hola Motos 360, busco un producto que no encontré en el catálogo')} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase tracking-wider text-white hover:border-[#25D366]">Consultar por WhatsApp</a>
+            <Link to="/repuestos" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:bg-marca-claro">Ver repuestos</Link>
+            <a href={whatsappLink('Hola Motos 360, busco un producto que no encontré en el catálogo')} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:border-[#25D366]">Consultar por WhatsApp</a>
           </div>
         </section>
       </PageLayout>
@@ -59,10 +59,10 @@ export const ProductDetailPage: React.FC = () => {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Migas de pan */}
         <nav aria-label="Ruta" className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-suave">
-          <Link to="/" className="hover:text-white">Inicio</Link>
+          <Link to="/" className="hover:text-texto">Inicio</Link>
           <ChevronRight size={12} />
-          <Link to={familia.href} className="hover:text-white">{familia.nombre}</Link>
-          {sub && (<><ChevronRight size={12} /><Link to={`${familia.href}/${sub.slug}`} className="hover:text-white">{sub.nombre}</Link></>)}
+          <Link to={familia.href} className="hover:text-texto">{familia.nombre}</Link>
+          {sub && (<><ChevronRight size={12} /><Link to={`${familia.href}/${sub.slug}`} className="hover:text-texto">{sub.nombre}</Link></>)}
           <ChevronRight size={12} />
           <span className="text-neutral-300 truncate max-w-[16rem]" aria-current="page">{producto.nombre}</span>
         </nav>
@@ -76,7 +76,7 @@ export const ProductDetailPage: React.FC = () => {
           {/* Compra */}
           <div className="flex flex-col">
             <p className="font-mono text-xs uppercase tracking-widest text-marca">{[marcaVisible(producto), sub?.nombre ?? familia.nombre].filter(Boolean).join(' · ')}</p>
-            <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">{producto.nombre}</h1>
+            <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-texto">{producto.nombre}</h1>
             {producto.descripcion && <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-neutral-300">{producto.descripcion}</p>}
 
             <Price value={precioFinal(producto)} antes={producto.precioOferta ? producto.precio : undefined} size="lg" className="mt-5" />
@@ -105,9 +105,9 @@ export const ProductDetailPage: React.FC = () => {
             {/* Cantidad y agregar */}
             <div className="mt-6 flex flex-col sm:flex-row gap-3">
               <div className="flex h-12 items-center justify-between rounded-md border border-white/15 bg-fondo sm:w-36">
-                <button type="button" onClick={() => setCantidad((c) => Math.max(1, c - 1))} className="h-full px-4 text-neutral-300 hover:text-white" aria-label="Restar uno"><Minus size={16} /></button>
-                <span className="font-mono text-base font-bold text-white" aria-live="polite">{cantidad}</span>
-                <button type="button" onClick={() => setCantidad((c) => Math.min(producto.stock, c + 1))} disabled={cantidad >= producto.stock} className="h-full px-4 text-neutral-300 hover:text-white disabled:opacity-30" aria-label="Sumar uno"><Plus size={16} /></button>
+                <button type="button" onClick={() => setCantidad((c) => Math.max(1, c - 1))} className="h-full px-4 text-neutral-300 hover:text-texto" aria-label="Restar uno"><Minus size={16} /></button>
+                <span className="font-mono text-base font-bold text-texto" aria-live="polite">{cantidad}</span>
+                <button type="button" onClick={() => setCantidad((c) => Math.min(producto.stock, c + 1))} disabled={cantidad >= producto.stock} className="h-full px-4 text-neutral-300 hover:text-texto disabled:opacity-30" aria-label="Sumar uno"><Plus size={16} /></button>
               </div>
               <Button size="lg" className="h-12 flex-1" disabled={agotado} onClick={() => addToCart(producto.id, 'producto', cantidad)} leftIcon={<ShoppingCart size={18} />}>
                 Agregar al carrito · {formatCLP(precioFinal(producto) * cantidad)}
@@ -132,12 +132,12 @@ export const ProductDetailPage: React.FC = () => {
 
         {/* Ficha técnica */}
         <section className="mt-12 rounded-xl border border-white/10 bg-superficie p-5 sm:p-8">
-          <h2 className="font-racing text-2xl font-extrabold uppercase text-white">Ficha técnica</h2>
+          <h2 className="font-racing text-2xl font-extrabold uppercase text-texto">Ficha técnica</h2>
           <dl className="mt-4 divide-y divide-white/10">
             {filas.map(([k, v]) => (
               <div key={k} className="grid grid-cols-2 gap-4 py-2.5 font-mono text-xs">
                 <dt className="uppercase tracking-wider text-suave">{k}</dt>
-                <dd className="text-right text-white">{v}</dd>
+                <dd className="text-right text-texto">{v}</dd>
               </div>
             ))}
           </dl>

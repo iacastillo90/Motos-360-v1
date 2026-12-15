@@ -29,7 +29,7 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <p className="font-mono text-[10px] uppercase tracking-widest text-suave truncate">{[marcaVisible(p), sub].filter(Boolean).join(' · ')}</p>
-        <h3 className="mt-1 font-racing text-lg font-bold uppercase leading-tight text-white line-clamp-2">
+        <h3 className="mt-1 font-racing text-lg font-bold uppercase leading-tight text-texto line-clamp-2">
           <Link to={`/producto/${p.id}`} className="hover:text-marca-claro focus-visible:outline-none focus-visible:underline">
             {p.nombre}
           </Link>

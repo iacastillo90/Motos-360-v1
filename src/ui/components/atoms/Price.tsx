@@ -17,7 +17,7 @@ export const Price: React.FC<{
     return (
       <div className={className}>
         {label && <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{label}</p>}
-        <p className={`font-racing font-extrabold uppercase leading-none text-white ${size === 'lg' ? 'text-3xl' : 'text-lg'}`}>Precio a consultar</p>
+        <p className={`font-racing font-extrabold uppercase leading-none text-texto ${size === 'lg' ? 'text-3xl' : 'text-lg'}`}>Precio a consultar</p>
       </div>
     );
   }
@@ -25,7 +25,7 @@ export const Price: React.FC<{
     <div className={className}>
       {label && <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{label}</p>}
       {antes && antes > value && <p className="text-[11px] text-neutral-500 line-through tabular-nums">{formatCLP(antes)}</p>}
-      <p className={`font-racing ${big} font-extrabold leading-none tabular-nums ${antes ? 'text-marca' : 'text-white'}`}>{formatCLP(value)}</p>
+      <p className={`font-racing ${big} font-extrabold leading-none tabular-nums ${antes ? 'text-marca' : 'text-texto'}`}>{formatCLP(value)}</p>
     </div>
   );
 };
