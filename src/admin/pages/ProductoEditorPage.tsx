@@ -28,6 +28,7 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 import { useAdminToast } from '../context/AdminToastContext';
 import { adminDataService } from '../services';
 import type { AdminProducto, ProductoImagen } from '../types';
+import { VistaPreviaTienda } from '../components/VistaPreviaTienda';
 import { CATEGORIAS_ADMIN, categoriaAdmin, urlEnTienda } from '../catalogoAdmin';
 
 // Categorías: las mismas de la tienda (src/data/categorias.ts) más motos 0 km
@@ -173,6 +174,9 @@ export function ProductoEditorPage() {
   const watchedSku = watch('sku');
   const watchedMarca = watch('marca');
   const watchedDescripcionCorta = watch('descripcionCorta');
+  const watchedDescripcion = watch('descripcion');
+  const watchedSubcategoria = watch('subcategoria');
+  const watchedStock = watch('stock') || 0;
   const watchedEstado = watch('estado');
   const watchedDestacado = watch('destacado');
 
@@ -406,7 +410,7 @@ export function ProductoEditorPage() {
   const mainImageUrl =
     imagenes.find((img) => img.esPrincipal)?.url ||
     imagenes[0]?.url ||
-    '/img/placeholder-part.jpg';
+    '/img/placeholder.webp';
 
   return (
     <div className="space-y-6 pb-16">
@@ -1062,69 +1066,26 @@ export function ProductoEditorPage() {
             <span className="text-[10px] font-mono text-stone-400">En tiempo real</span>
           </div>
 
-          {/* Public Product Card Simulation */}
-          <div className="bg-[#151311] text-white rounded-3xl p-5 border border-white/10 shadow-2xl relative overflow-hidden group">
-            {watchedDestacado && (
-              <span className="absolute top-4 left-4 z-10 px-2 py-0.5 rounded-full bg-[#F05212] text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm">
-                <Star size={10} fill="white" /> Destacado
-              </span>
-            )}
-
-            {watchedEstado === 'borrador' && (
-              <span className="absolute top-4 right-4 z-10 px-2 py-0.5 rounded-md bg-stone-700 text-stone-300 text-[10px] font-bold uppercase">
-                Borrador
-              </span>
-            )}
-
-            {/* Image box */}
-            <div className="aspect-square w-full rounded-2xl bg-[#221f1d] p-6 mb-4 flex items-center justify-center relative overflow-hidden border border-white/5">
-              <img
-                src={mainImageUrl}
-                alt={watchedNombre || 'Producto'}
-                className="max-h-full max-w-full object-contain"
-              />
-            </div>
-
-            {/* Card Content */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-white/50">
-                <span className="font-mono font-bold">{watchedSku || 'SKU-0000'}</span>
-                <span className="font-semibold uppercase text-naranja">
-                  {watchedMarca || 'MOTOS 360'}
-                </span>
-              </div>
-
-              <h3 className="font-titulo text-sm font-bold text-white line-clamp-2 h-10">
-                {watchedNombre || 'Nombre del producto'}
-              </h3>
-
-              <p className="text-[11px] text-white/60 line-clamp-2">
-                {watchedDescripcionCorta || 'Descripción corta para visualización rápida de clientes.'}
-              </p>
-
-              {/* Price section */}
-              <div className="pt-2 flex items-baseline justify-between border-t border-white/10">
-                <div>
-                  {watchedPrecioOferta ? (
-                    <div>
-                      <span className="font-mono text-lg font-black text-naranja">
-                        ${Number(watchedPrecioOferta).toLocaleString('es-CL')}
-                      </span>
-                      <span className="font-mono text-xs text-white/40 line-through ml-2">
-                        ${Number(watchedPrecio).toLocaleString('es-CL')}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="font-mono text-lg font-black text-white">
-                      ${Number(watchedPrecio).toLocaleString('es-CL')}
-                    </span>
-                  )}
-                </div>
-
-                <span className="text-[10px] font-mono text-white/40">IVA Incl.</span>
-              </div>
-            </div>
-          </div>
+          {/* Misma vista que verá el cliente, con los componentes de la tienda */}
+          <VistaPreviaTienda
+            datos={{
+              categoria: watchedCategoria,
+              subcategoria: watchedSubcategoria,
+              nombre: watchedNombre,
+              marca: watchedMarca,
+              precio: Number(watchedPrecio),
+              precioOferta: watchedPrecioOferta ? Number(watchedPrecioOferta) : null,
+              stock: Number(watchedStock),
+              descripcion: watchedDescripcion,
+              descripcionCorta: watchedDescripcionCorta,
+              imagen: mainImageUrl,
+            }}
+          />
+          {watchedEstado === 'borrador' && (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+              Está como borrador: el cliente no lo verá hasta que lo pongas en Publicado.
+            </p>
+          )}
 
           <div className="p-4 rounded-2xl bg-white border border-[#E4DDD6] text-xs text-[#5B5650] space-y-1.5 shadow-sm">
             <div className="flex items-center gap-1.5 text-[#141414] font-bold">

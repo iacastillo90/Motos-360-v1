@@ -48,6 +48,17 @@ setValor(campo('nombre'), 'Pastillas de freno CBF edición dueño');
 setValor(campo('precio'), 15990);
 setValor(campo('stock'), 4);
 setValor(campo('descripcion'), 'Texto nuevo escrito por el dueño para la ficha.');
+await sleep(150);
+{
+  const vista = document.querySelector('[aria-label="Vista previa en la tienda"]');
+  const tv = vista?.textContent.replace(/\s+/g, ' ') ?? '';
+  check('vista previa: muestra nombre, precio y descripción mientras se edita', tv.includes('edición dueño') && /15\.990/.test(tv) && tv.includes('Texto nuevo escrito por el dueño'), tv.slice(0, 200));
+  check('vista previa: muestra el stock', tv.includes('4 unidades disponibles'));
+  const btnTarjeta = $$('button').find((b) => b.textContent.trim() === 'Tarjeta del catálogo');
+  if (btnTarjeta) await click(btnTarjeta);
+  const tv2 = document.querySelector('[aria-label="Vista previa en la tienda"]')?.textContent ?? '';
+  check('vista previa: cambia a tarjeta del catálogo', !!btnTarjeta && tv2.includes('Stock: 4'));
+}
 await sleep(200);
 await click(boton(/actualizar producto/i));
 await esperar(() => path() === '/admin/productos', 4000);

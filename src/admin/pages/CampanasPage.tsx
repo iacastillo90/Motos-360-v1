@@ -477,7 +477,7 @@ export function CampanasPage() {
                           >
                             <div className="flex items-center gap-2 truncate">
                               <img
-                                src={sp.imagenes[0]?.url || '/img/placeholder-part.jpg'}
+                                src={sp.imagenes[0]?.url || '/img/placeholder.webp'}
                                 alt=""
                                 className="w-8 h-8 rounded bg-white object-contain p-0.5"
                               />
