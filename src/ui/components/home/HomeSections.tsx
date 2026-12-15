@@ -5,15 +5,12 @@ import {
   Search, MessageCircle, Store, MapPin, Clock, Phone, Building2, PackageCheck, BadgePercent,
   Headphones, ShoppingCart, Wrench,
 } from 'lucide-react';
-import { SectionHeader, toCartProduct, discountPct } from './shared';
+import { SectionHeader } from './shared';
+import { ProductoCard } from '../molecules/ProductoCard';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { MOTOS_DATA } from '../../../data/motos-data';
-import catalogo from '../../../data/catalogo.json';
-import type { Producto } from '../../../data/types';
+import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
 import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../../config/site';
-import { useProducts } from '../../../core/application/useProducts';
-
-const PRODUCTOS = catalogo as Producto[];
 
 /* ------------------------------------------------------------------ */
 /* Franja de beneficios (demo 1)                                        */
@@ -67,11 +64,11 @@ export const CategoryTicker: React.FC = () => (
 /* ------------------------------------------------------------------ */
 const BENTO = [
   { title: 'Motos 0 km', sub: 'Calle, enduro, touring y ATV con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true },
-  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: '85 productos' },
-  { title: 'Motor y encendido', sub: 'Baterías, bujías y empaquetaduras', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: '35 productos' },
-  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: '25 productos' },
-  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: '15 modelos' },
-  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: '17 modelos' },
+  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos` },
+  { title: 'Motor y encendido', sub: 'Baterías, bujías y empaquetaduras', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias', 'bujias', 'cerchas-de-partida', 'empaquetaduras'])} productos` },
+  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: `${contarPorFamilia('lubricantes')} productos` },
+  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: `${contarPorFamilia('accesorios', ['cascos'])} modelos` },
+  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: `${contarPorFamilia('accesorios', ['maletas'])} modelos` },
 ];
 
 export const CategoryBento: React.FC = () => (
@@ -198,40 +195,8 @@ const Countdown: React.FC = () => {
   );
 };
 
-export const OfferCard: React.FC<{ p: Producto }> = ({ p }) => {
-  const { addToCart } = useProducts();
-  const pct = discountPct(p.precio, p.precioOferta);
-  return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#140B06] neon-border-hover transition-all">
-      <div className="relative aspect-square bg-white/[0.03]">
-        <img src={p.imagenSm || p.imagen} alt={p.nombre} loading="lazy" className="h-full w-full object-contain p-5 transition-transform duration-500 group-hover:scale-105" />
-        {pct > 0 && <span className="absolute left-3 top-3 rounded-sm bg-[#f05212] px-2 py-0.5 font-mono text-[10px] font-bold text-white">-{pct}%</span>}
-      </div>
-      <div className="flex flex-1 flex-col p-4">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-[#8a8aa3]">{p.marca} · {p.subcategoria || p.categoria}</p>
-        <h3 className="mt-1 font-racing text-lg font-bold uppercase leading-tight text-white line-clamp-2">{p.nombre}</h3>
-        <p className="mt-1 text-[11px] text-neutral-400">{p.compatibilidad}</p>
-        <div className="mt-auto pt-3 flex items-end justify-between">
-          <div>
-            {p.precioOferta && <p className="text-[11px] text-neutral-500 line-through tabular-nums">{formatCLP(p.precio)}</p>}
-            <p className="font-racing text-2xl font-extrabold text-[#f05212] tabular-nums leading-none">{formatCLP(p.precioOferta ?? p.precio)}</p>
-          </div>
-          <span className={`font-mono text-[10px] ${p.stock > 3 ? 'text-emerald-400' : 'text-amber-400'}`}>Stock: {p.stock}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => addToCart(toCartProduct(p), 1)}
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#f05212] py-2.5 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-[#ff6900] transition-colors"
-        >
-          <ShoppingCart size={15} /> Agregar al carrito
-        </button>
-      </div>
-    </article>
-  );
-};
-
 export const WeeklyDeals: React.FC = () => {
-  const ofertas = useMemo(() => PRODUCTOS.filter((p) => p.precioOferta && p.categoria !== 'motos').slice(0, 8), []);
+  const ofertas = useMemo(() => productosEnOferta().slice(0, 8), []);
   return (
     <section className="py-16 sm:py-20 bg-[#0f0f0f]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -243,7 +208,7 @@ export const WeeklyDeals: React.FC = () => {
           action={<Countdown />}
         />
         <div className="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-4">
-          {ofertas.map((p) => <OfferCard key={p.id} p={p} />)}
+          {ofertas.map((p) => <ProductoCard key={p.id} p={p} />)}
         </div>
       </div>
     </section>

@@ -1,6 +1,4 @@
 import React from 'react';
-import type { Product } from '../../../core/domain/models/Product';
-import type { Producto, Moto } from '../../../data/types';
 
 /** Encabezado de sección con el lenguaje visual del demo 3. */
 export const SectionHeader: React.FC<{
@@ -25,39 +23,3 @@ export const SectionHeader: React.FC<{
     {action}
   </div>
 );
-
-const CATEGORY_MAP: Record<string, Product['category']> = {
-  repuestos: 'chain',
-  lubricantes: 'filter',
-  accesorios: 'chain',
-  motos: 'battery',
-};
-
-/** Convierte un producto del catálogo (demo 2) al modelo del carrito (demo 3). */
-export function toCartProduct(p: Producto | Moto): Product {
-  const isMoto = 'cilindrada' in p;
-  const price = !isMoto && (p as Producto).precioOferta ? (p as Producto).precioOferta! : p.precio;
-  return {
-    id: p.id,
-    sku: p.id.toUpperCase(),
-    name: p.nombre,
-    subtitle: isMoto ? `${(p as Moto).marca} · ${(p as Moto).cilindrada} cc · ${(p as Moto).anio}` : `${p.marca} · ${(p as Producto).compatibilidad}`,
-    category: isMoto ? 'battery' : CATEGORY_MAP[(p as Producto).categoria] ?? 'chain',
-    price,
-    originalPrice: !isMoto && (p as Producto).precioOferta ? p.precio : undefined,
-    rating: 4.8,
-    reviewsCount: 24,
-    inStock: isMoto ? true : (p as Producto).stock > 0,
-    leadTime: 'Despacho 24-48 h',
-    description: p.nombre,
-    longDescription: p.nombre,
-    specs: [],
-    compatibility: [],
-    imageUrl: isMoto ? (p as Moto).imagenPrincipal : (p as Producto).imagen,
-    features: [],
-    warranty: '6 meses',
-  };
-}
-
-export const discountPct = (precio: number, oferta?: number) =>
-  oferta ? Math.round((1 - oferta / precio) * 100) : 0;

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Gauge, Zap, Weight, Disc3, Calendar, ShieldCheck, Truck, FileCheck2 } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
 import { MotoCard } from '../components/home/HomeSections';
-import { SectionHeader, toCartProduct } from '../components/home/shared';
+import { SectionHeader } from '../components/home/shared';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { MOTOS_DATA } from '../../data/motos-data';
 import { formatCLP, whatsappLink } from '../../config/site';
@@ -135,7 +135,7 @@ export const MotoDetailPage: React.FC = () => {
               <a href={whatsappLink(`Hola Motos 360, quiero cotizar la ${moto.nombre} (${moto.anio})`)} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#25D366] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-black hover:brightness-110">
                 <WhatsAppIcon size={18} /> Cotizar por WhatsApp
               </a>
-              <button onClick={() => addToCart(toCartProduct(moto), 1)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#f05212] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white hover:bg-[#ff6900]">
+              <button onClick={() => addToCart(moto.id, 'moto')} className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#f05212] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white hover:bg-[#ff6900]">
                 Reservar
               </button>
             </div>

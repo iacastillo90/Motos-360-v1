@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
-import { useProducts } from '../../core/application/useProducts';
-import { Product } from '../../core/domain/models/Product';
+import React from 'react';
 import { PageLayout } from '../components/templates/PageLayout';
 import { HeroSection } from '../components/organisms/HeroSection';
 import { TechSpecsSection } from '../components/organisms/TechSpecsSection';
-import { ProductGrid } from '../components/organisms/ProductGrid';
 import { TestimonialsSection } from '../components/organisms/TestimonialsSection';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
@@ -15,59 +12,25 @@ import {
 } from '../components/home/HomeSections';
 
 export const HomePage: React.FC = () => {
-  const {
-    filteredProducts,
-    selectedCategory,
-    setSelectedCategory,
-    searchQuery,
-    setSearchQuery,
-    selectedProduct,
-    setSelectedProduct,
-    addToCart,
-    isCompatibilityModalOpen,
-    setIsCompatibilityModalOpen,
-  } = useProducts();
-
   const navigate = useNavigate();
 
-  const [compatibilityTargetProduct, setCompatibilityTargetProduct] = useState<Product | null>(null);
-
-  const handleOpenCompatibility = (product?: Product) => {
-    setCompatibilityTargetProduct(product || null);
-    setIsCompatibilityModalOpen(true);
-  };
-
-  const handleExploreCatalog = () => {
-    navigate('/catalog');
-  };
-
-  const navigateToProductDetail = (productId: string) => {
-    navigate(`/producto/${productId}`, { replace: true });
+  // Lleva al buscador por moto del hero (es el único buscador por moto del sitio)
+  const irAlBuscador = () => {
+    const el = document.getElementById('buscador');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.querySelector('select')?.focus({ preventScroll: true });
   };
 
   return (
     <PageLayout>
       <HeroSection
-        onExploreCatalog={handleExploreCatalog}
-        onOpenCompatibility={() => handleOpenCompatibility()}
+        onExploreCatalog={() => navigate('/repuestos')}
+        onOpenCompatibility={irAlBuscador}
       />
       <BenefitsStrip />
       <CategoryTicker />
       <CategoryBento />
       <MotoShowroom />
-      <ProductGrid
-        products={filteredProducts}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onSelectProduct={(p) => {
-          setSelectedProduct(p);
-          navigateToProductDetail(p.id);
-        }}
-        onAddToCart={(p) => addToCart(p, 1)}
-        onOpenCompatibility={(p) => handleOpenCompatibility(p)}
-      />
       <WeeklyDeals />
       <TechSpecsSection />
       <WholesaleSection />
@@ -91,7 +54,7 @@ export const HomePage: React.FC = () => {
               size="lg"
               neonGlow
               rightIcon={<Icon name="arrowRight" size={18} />}
-              onClick={() => navigate('/catalog')}
+              onClick={() => navigate('/repuestos')}
               className="font-racing uppercase tracking-wider text-lg px-8 py-4"
             >
               Ver Catálogo Completo
@@ -100,7 +63,7 @@ export const HomePage: React.FC = () => {
               variant="outline"
               size="lg"
               leftIcon={<Icon name="wrench" size={18} />}
-              onClick={() => handleOpenCompatibility()}
+              onClick={irAlBuscador}
               className="font-racing uppercase tracking-wider text-lg px-6 py-4 bg-black/60 backdrop-blur-md border border-white/20 hover:border-[#ff6900]/60 shadow-lg text-white"
             >
               Buscar por Mi Moto
