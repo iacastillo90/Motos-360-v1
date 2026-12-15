@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { CatalogCategory, CatalogItem, CATALOG_CATEGORIES, getCatalogItems } from '../../core/domain/models/Catalog';
 import { Icon } from '../components/atoms/Icon';
 import { Button } from '../components/atoms/Button';
@@ -10,7 +10,7 @@ import { PageLayout } from '../components/templates/PageLayout';
 const formatSubcategoryName = (slug: string): string => {
   const mapping: Record<string, string> = {
     'reloj-velocimetro': 'Reloj Velocímetro',
-    'focos-dellianos': 'Focos Delanteros',
+    'focos-delanteros': 'Focos Delanteros',
     'focos-traseros': 'Focos Traseros',
     'neumaticos': 'Neumáticos',
     'frenos': 'Frenos',
@@ -33,6 +33,9 @@ const formatSubcategoryName = (slug: string): string => {
 export const CatalogPage: React.FC = () => {
   const { category, subcategory } = useParams<{ category?: string; subcategory?: string }>();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const motoFiltro = params.get('moto');
 
   // Get subcategory from route params (for dynamic routes)
   const resolvedSubcategory = subcategory ? subcategory.toLowerCase() : undefined;
@@ -40,15 +43,15 @@ export const CatalogPage: React.FC = () => {
   // Detect category from URL
   const selectedCategory: CatalogCategory = React.useMemo(() => {
     if (category && CATALOG_CATEGORIES.some(c => c.id === category)) return category as CatalogCategory;
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
+    {
+      const path = pathname;
       if (path.includes('/repuestos')) return 'repuestos';
       if (path.includes('/lubricantes')) return 'lubricantes';
       if (path.includes('/accesorios')) return 'accesorios';
       if (path.includes('/motos')) return 'motos';
     }
     return 'motos';
-  }, [category]);
+  }, [category, pathname]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'name-asc' | 'name-desc'>('recent');
@@ -136,6 +139,16 @@ export const CatalogPage: React.FC = () => {
                   </div>
                 </div>
 
+                {motoFiltro && (
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#f05212]/40 bg-[#f05212]/10 px-4 py-3">
+                    <p className="text-sm text-white">
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-[#ff6900] mr-2">Mi moto</span>
+                      Mostrando piezas para <strong>{motoFiltro}</strong>. Confirma compatibilidad por WhatsApp antes de comprar.
+                    </p>
+                    <button onClick={() => { params.delete('moto'); setParams(params); }} className="font-mono text-[11px] uppercase text-neutral-300 hover:text-white">Quitar filtro ✕</button>
+                  </div>
+                )}
+
                 {/* Desktop Header */}
                 <div className="hidden lg:block mb-10">
                   <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-6 mb-8">
@@ -183,7 +196,7 @@ export const CatalogPage: React.FC = () => {
                 {/* Product Grid */}
                 {items.length === 0 ? (
                   <div className="p-6 sm:p-8 text-center bg-[#140B06] border border-white/10 rounded-sm">
-                    <Icon name="wrench" size={28} sm:size={32} className="mx-auto text-[#f05212] mb-3" />
+                    <Icon name="wrench" size={28} className="mx-auto text-[#f05212] mb-3" />
                     <h3 className="text-lg sm:text-xl font-bold font-racing uppercase text-white mb-2">
                       Sin resultados
                     </h3>

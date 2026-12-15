@@ -1,4 +1,4 @@
-# Estudio de Marca — Prototipo1 Repuestos Moto
+# Estudio de marca — Motos 360 Importadora (base heredada del demo 3)
 
 **Proyecto:** E-commerce de repuestos, motos, accesorios, lubricantes y fluidos  
 **Fecha:** 2026-11-01  

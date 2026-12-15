@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { motion, type Variants } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
+import { MotoFinder } from '../home/MotoFinder';
 
 export interface HeroSectionProps {
   onExploreCatalog: () => void;
@@ -60,6 +62,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onOpenCompatibility,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const navigate = useNavigate();
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const { intensity, triggerBurst } = useNeonFlicker({ baseIntervalMs: 4000 });
@@ -91,16 +94,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     }
   };
 
-  const headlineLead = "MÁXIMO RENDIMIENTO PARA TU";
-  const headlineHighlight = "MOTOR";
+  const headlineLead = "TODO PARA TU MOTO, EN";
+  const headlineHighlight = "360°";
 
   return (
-    <section className="relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-screen flex items-center justify-center overflow-hidden bg-black">
+    <section className="relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] flex items-center justify-center overflow-hidden bg-black">
       {/* Background Video Player */}
       <div className="absolute inset-0 w-full h-full overflow-hidden">
         <video
           ref={videoRef}
-          src="/assets/aistudio/Hero_d29e9add.mp4"
+          src="/video/hero.mp4"
+          poster="/video/hero-poster.jpg"
           autoPlay
           loop
           muted={isMuted}
@@ -125,8 +129,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       </div>
 
       {/* Main Content Container */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-24 flex flex-col w-full">
-        <div className="max-w-3xl">
+      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] items-center w-full">
+        <div className="max-w-3xl min-w-0">
           {/* Engineering Subtitle Pill */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -138,16 +142,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[#f05212] rounded-full transition-opacity shadow-[0_0_8px_#f05212]"
               style={{ opacity: intensity }}
             />
-            <span className="hidden sm:inline">COMPETICIÓN · CIRCUIT SPEC ENGINEERING</span>
-            <span className="sm:hidden">CIRCUIT SPEC</span>
+            <span className="hidden sm:inline">IMPORTADORA DIRECTA · SANTIAGO</span>
+            <span className="sm:hidden">IMPORTADORA</span>
             <span aria-hidden="true" className="text-white/40 mx-1">·</span>
-            <span className="text-neutral-300 hidden sm:inline">HOMOLOGACIÓN FIM OPEN</span>
-            <span className="sm:hidden">HOMOLOGADO</span>
+            <span className="text-neutral-300 hidden sm:inline">DETALLE Y MAYORISTA</span>
+            <span className="sm:hidden">DETALLE · MAYOR</span>
           </motion.div>
 
           {/* Main High-Impact Headline */}
           <motion.h1
-            className="text-2.5xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold uppercase tracking-tight text-white font-racing leading-tight sm:leading-[0.95] mb-4 sm:mb-6 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+            className="text-4xl sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold uppercase tracking-tight text-white font-racing leading-tight sm:leading-[0.95] mb-4 sm:mb-6 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
             variants={titleContainerVariants}
             initial="hidden"
             animate="visible"
@@ -193,7 +197,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             transition={{ delay: 0.4 }}
             className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-6 sm:mb-8 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
           >
-            Ingeniería de competición nacida en circuito. Baterías AGM, filtros de alto flujo, cadenas X-Ring y bujías láser.
+            Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en Lira 683.
           </motion.p>
 
           {/* Action CTAs - Responsive wrapping */}
@@ -208,24 +212,24 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               variant="primary"
               size="sm"
               neonGlow
-              rightIcon={<Icon name="arrowRight" size={14} sm:size={16} />}
+              rightIcon={<Icon name="arrowRight" size={14} />}
               onClick={() => {
                 triggerBurst();
                 onExploreCatalog();
               }}
               className="font-racing uppercase tracking-wider text-xs sm:text-sm px-6 sm:px-8 py-2.5 sm:py-3.5 w-full sm:w-auto shadow-[0_0_20px_rgba(240,82,18,0.5)] hover:shadow-[0_0_30px_rgba(240,82,18,0.8)]"
             >
-              Explorar Pista
+              Ver Catálogo
             </Button>
 
             <Button
               variant="secondary"
               size="sm"
-              leftIcon={<Icon name="wrench" size={14} sm:size={16} />}
-              onClick={onOpenCompatibility}
+              leftIcon={<Icon name="wrench" size={14} />}
+              onClick={() => navigate('/mayoristas')}
               className="font-racing uppercase tracking-wider text-xs sm:text-sm px-4 sm:px-6 py-2.5 sm:py-3.5 bg-black/60 backdrop-blur-md border border-white/20 hover:border-[#ff6900]/60 shadow-lg text-white w-full sm:w-auto"
             >
-              Mi Moto
+              Soy Mayorista
             </Button>
           </motion.div>
 
@@ -239,43 +243,47 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           >
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                180<span className="text-[#f05212] text-xl ml-0.5">A</span>
+                +5.000<span className="text-[#f05212] text-xl ml-0.5"></span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Arranque CCA AGM
+                Repuestos en stock
               </span>
             </div>
-
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                9.800<span className="text-[#f05212] text-xl ml-0.5">lbs</span>
+                12<span className="text-[#f05212] text-xl ml-0.5"></span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Tensión Cadena X-Ring
+                Modelos 0 km
               </span>
             </div>
-
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                10<span className="text-[#f05212] text-xl ml-0.5">µm</span>
+                24-48<span className="text-[#f05212] text-xl ml-0.5">h</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Micras Micro-Fibra
+                Despacho a todo Chile
               </span>
             </div>
-
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                0.6<span className="text-[#f05212] text-xl ml-0.5">mm</span>
+                6<span className="text-[#f05212] text-xl ml-0.5">meses</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Láser Iridio Sovkó
+                Garantía
               </span>
             </div>
           </motion.div>
         </div>
 
-        {/* Empty spacer for layout balance if needed, or remove completely */}
+        <motion.div
+          initial={{ opacity: 0, x: 30 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.5, duration: 0.6 }}
+          className="w-full lg:max-w-[380px] lg:justify-self-end"
+        >
+          <MotoFinder />
+        </motion.div>
       </div>
     </section>
   );

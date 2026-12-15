@@ -14,13 +14,13 @@ export const TechSpecsSection: React.FC = () => {
         <div className="max-w-3xl mb-16">
           <div className="flex items-center gap-2 text-xs font-mono text-[#f05212] uppercase tracking-widest mb-2">
             <span className="w-2 h-2 bg-[#f05212] rounded-xs" />
-            <span>ARQUITECTURA DE COMPETICIÓN</span>
+            <span>CALIDAD DE IMPORTACIÓN</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white font-racing">
-            INGENIERÍA PARA LA <span className="text-[#f05212]">MÁXIMA EXIGENCIA</span>
+            REPUESTOS PARA LA <span className="text-[#f05212]">MÁXIMA EXIGENCIA</span>
           </h2>
           <p className="text-sm sm:text-base text-[#8a8aa3] mt-3">
-            Cada componente está diseñado para superar los márgenes de seguridad OEM y operar a regímenes continuos superiores a 14.000 RPM sin degradación.
+            Seleccionamos fábricas y marcas que cumplen o superan la especificación original. Cada partida se revisa en Santiago antes de llegar a tu taller.
           </p>
         </div>
 
@@ -78,15 +78,15 @@ export const TechSpecsSection: React.FC = () => {
             <Icon name="gauge" size={28} className="text-[#ff6900] shrink-0" />
             <div>
               <h4 className="text-base font-bold font-racing uppercase text-white">
-                Verificación en Banco de Pruebas Dinamométrico
+                Control de calidad en cada contenedor
               </h4>
               <p className="text-xs text-[#8a8aa3]">
-                Todas las partidas de producto se muestrean en banco con curvas de potencia de barrido completo antes de su embalaje.
+                Muestreamos cada partida importada y respaldamos todo con 6 meses de garantía.
               </p>
             </div>
           </div>
           <span className="text-xs font-mono text-[#ff6900] font-semibold uppercase bg-[#0f0f0f] px-3 py-1.5 border border-white/10 shrink-0">
-            CERTIFICACIÓN ISO 9001 / FIM
+            GARANTÍA MOTOS 360
           </span>
         </div>
       </div>

@@ -1,6 +1,8 @@
 import React, { ReactNode } from 'react';
 import { Navbar } from '../organisms/Navbar';
 import { Footer } from '../organisms/Footer';
+import { TopBars } from '../home/TopBars';
+import { FloatingContact } from '../home/HomeSections';
 import { CartDrawer } from '../molecules/CartDrawer';
 import { CompatibilityModal } from '../organisms/CompatibilityModal';
 import { ProductDetailModal } from '../organisms/ProductDetailModal';
@@ -43,6 +45,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
 
   return (
     <div className={`min-h-screen bg-[#0f0f0f] text-white flex flex-col selection:bg-[#f05212] selection:text-white overflow-x-hidden ${className}`}>
+      <TopBars />
       {/* Shared Navbar - Consistent across all pages */}
       <Navbar
         cartCount={cartCount}
@@ -57,6 +60,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
 
       {/* Shared Footer - Consistent across all pages */}
       <Footer />
+      <FloatingContact />
 
       {/* Shared Modals & Drawers - Only render when needed */}
       {showCart && (

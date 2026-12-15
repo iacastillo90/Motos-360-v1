@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { Logo } from '../atoms/Logo';
 
 export interface NavbarProps {
   cartCount: number;
@@ -17,27 +18,28 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/' },
-  { label: 'Quiénes Somos', href: '/nosotros' },
   { label: 'Motos', href: '/motos' },
   {
     label: 'Repuestos',
     children: [
-      { label: 'Reloj Velocimetro', href: '/repuestos/reloj-velocimetro' },
-      { label: 'Neumaticos', href: '/repuestos/neumaticos' },
+      { label: 'Ver todos los repuestos', href: '/repuestos' },
       { label: 'Frenos', href: '/repuestos/frenos' },
+      { label: 'Neumáticos', href: '/repuestos/neumaticos' },
+      { label: 'Focos Delanteros', href: '/repuestos/focos-delanteros' },
       { label: 'Focos Traseros', href: '/repuestos/focos-traseros' },
-      { label: 'Focos Delanteros', href: '/repuestos/focos-dellianos' },
-      { label: 'Empaquetaduras', href: '/repuestos/empaquetaduras' },
+      { label: 'Reloj Velocímetro', href: '/repuestos/reloj-velocimetro' },
+      { label: 'Baterías', href: '/repuestos/baterias' },
+      { label: 'Bujías', href: '/repuestos/bujias' },
       { label: 'Cercha de Partida', href: '/repuestos/cercha-partida' },
-      { label: 'Bujias', href: '/repuestos/bujias' },
-      { label: 'Baterias', href: '/repuestos/baterias' },
+      { label: 'Empaquetaduras', href: '/repuestos/empaquetaduras' },
     ],
   },
   {
-    label: 'Lubricantes y Fluidos',
+    label: 'Lubricantes',
     children: [
+      { label: 'Ver todos', href: '/lubricantes' },
       { label: 'Aceites de Motor', href: '/lubricantes/aceites' },
-      { label: 'Liquidos de Frenos', href: '/lubricantes/liquidos' },
+      { label: 'Líquidos de Frenos', href: '/lubricantes/liquidos' },
       { label: 'Refrigerantes', href: '/lubricantes/refrigerantes' },
       { label: 'Grasas', href: '/lubricantes/grasas' },
     ],
@@ -45,11 +47,14 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Accesorios',
     children: [
+      { label: 'Ver todos', href: '/accesorios' },
       { label: 'Maletas', href: '/accesorios/maletas' },
       { label: 'Cascos', href: '/accesorios/cascos' },
       { label: 'Otros', href: '/accesorios/otros' },
     ],
   },
+  { label: 'Mayoristas', href: '/mayoristas' },
+  { label: 'Nosotros', href: '/nosotros' },
   { label: 'Contacto', href: '/contacto' },
 ];
 
@@ -62,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const savedUser = localStorage.getItem('todo_moto_user');
+  const savedUser = (() => { try { return localStorage.getItem('motos360_user'); } catch { return null; } })();
   const isLoggedIn = !!savedUser;
 
   return (
@@ -75,12 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 shrink-0 group"
             onClick={() => setOpenDropdown(null)}
           >
-            <img
-              src="/assets/Logo_Blanco2.png"
-              alt="Logo Marca"
-              className="h-10 w-auto sm:h-12 object-contain group-hover:opacity-90 transition-opacity"
-            />
-            <span className="hidden sm:block text-[10px] font-mono text-[#f05212] tracking-wider">TODO MOTO</span>
+            <Logo className="h-11 sm:h-14 w-auto group-hover:opacity-90 transition-opacity" />
           </Link>
 
           {/* Zone 2: Navigation Links - Desktop */}
@@ -93,6 +93,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div
                   key={`${item.label}-${idx}`}
                   className="relative"
+                  onMouseEnter={() => hasChildren && setOpenDropdown(item.label)}
+                  onMouseLeave={() => hasChildren && setOpenDropdown(null)}
                 >
                   {hasChildren && item.children && (
                     <>
@@ -107,11 +109,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       {/* Dropdown Menu - Vertical layout */}
                       <div
                         className={`
-                          absolute left-0 mt-2 bg-[#140B06] border border-white/10 rounded-sm shadow-xl py-2
+                          absolute left-0 top-full pt-2 bg-transparent 
                           min-w-[150px] sm:min-w-[180px] z-50 transition-all duration-200
                           ${isActive ? 'opacity-100 visible translate-y-0' : 'opacity-0 visible -translate-y-2 pointer-events-none'}
                         `}
                       >
+                        <div className="bg-[#140B06] border border-white/10 rounded-sm shadow-xl py-2">
                         {item.children.map((child) => (
                           <Link
                             key={child.label}
@@ -122,6 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             {child.label}
                           </Link>
                         ))}
+                        </div>
                       </div>
                     </>
                   )}
@@ -171,7 +175,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="relative font-mono font-bold px-2 sm:px-2.5 flex items-center justify-center min-w-[36px] sm:min-w-[40px]"
               aria-label="Ver carrito"
             >
-              <Icon name="shoppingCart" size={16} sm:size={18} />
+              <Icon name="shoppingCart" size={16} />
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 sm:-top-1.5 -right-1.5 sm:-right-1.5 px-1 sm:px-1.5 py-0.5 bg-[#f05212] text-white text-[8px] sm:text-[10px] font-bold rounded-full shadow-[0_0_8px_#f05212] flex items-center justify-center min-w-[14px] sm:min-w-[18px] h-[14px] sm:h-[18px]">
                   {cartCount > 9 ? '9+' : cartCount}

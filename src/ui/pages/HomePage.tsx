@@ -9,6 +9,10 @@ import { TestimonialsSection } from '../components/organisms/TestimonialsSection
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
+import {
+  BenefitsStrip, CategoryTicker, CategoryBento, MotoShowroom, WeeklyDeals,
+  WholesaleSection, BrandsStrip, HowToBuy, VisitUs,
+} from '../components/home/HomeSections';
 
 export const HomePage: React.FC = () => {
   const {
@@ -47,6 +51,10 @@ export const HomePage: React.FC = () => {
         onExploreCatalog={handleExploreCatalog}
         onOpenCompatibility={() => handleOpenCompatibility()}
       />
+      <BenefitsStrip />
+      <CategoryTicker />
+      <CategoryBento />
+      <MotoShowroom />
       <ProductGrid
         products={filteredProducts}
         selectedCategory={selectedCategory}
@@ -60,7 +68,10 @@ export const HomePage: React.FC = () => {
         onAddToCart={(p) => addToCart(p, 1)}
         onOpenCompatibility={(p) => handleOpenCompatibility(p)}
       />
+      <WeeklyDeals />
       <TechSpecsSection />
+      <WholesaleSection />
+      <BrandsStrip />
       <section className="py-20 bg-[#0f0f0f] relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#f05212] uppercase tracking-widest mb-4">
@@ -71,8 +82,8 @@ export const HomePage: React.FC = () => {
             EXPLORA TODO EL <span className="text-[#f05212]">CATÁLOGO</span>
           </h2>
           <p className="text-sm sm:text-base text-[#8a8aa3] max-w-2xl mx-auto mb-10">
-            Accede al catálogo completo con todas las familias: Motos, Repuestos, Motor, Accesorios y Lubricantes.
-            Filtros avanzados, búsqueda por modelo y fichas técnicas detalladas.
+            Motos, repuestos, motor, lubricantes y accesorios en un solo lugar.
+            Filtra por familia, busca por tu modelo y revisa la ficha técnica antes de comprar.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button
@@ -97,7 +108,9 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      <HowToBuy />
       <TestimonialsSection />
+      <VisitUs />
     </PageLayout>
   );
 };

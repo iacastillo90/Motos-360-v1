@@ -9,19 +9,19 @@ export const AccountPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'telemetry'>('profile');
 
   // Load user from localStorage or fallback
-  const savedUser = localStorage.getItem('todo_moto_user');
+  const savedUser = localStorage.getItem('motos360_user');
   const user = savedUser
     ? JSON.parse(savedUser)
     : {
         name: 'Marc Márquez #93',
-        email: 'piloto@todomoto.com',
+        email: 'piloto@motos360.cl',
         role: 'Piloto Oficial / Escudería',
         team: 'Repsol Honda Racing',
         moto: 'Honda CBR1000RR-R SP',
       };
 
   const handleLogout = () => {
-    localStorage.removeItem('todo_moto_user');
+    localStorage.removeItem('motos360_user');
     navigate('/login');
   };
 
@@ -48,7 +48,7 @@ export const AccountPage: React.FC = () => {
       <div className="bg-[#140B06] border-b border-white/10 py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <img src="/assets/Logo_Blanco2.png" alt="Todo Moto" className="h-8 object-contain" />
+            <img src="/brand/motos360-logo-dark.svg" alt="Motos 360" className="h-8 object-contain" />
           </Link>
           <div className="flex items-center gap-4">
             <Button
@@ -241,7 +241,7 @@ export const AccountPage: React.FC = () => {
                     Telemetría & Banco Dyno Personalizado
                   </h4>
                   <p className="text-xs text-[#8a8aa3] font-mono mt-1">
-                    Gráficos de potencia y par motor registrados en banco con componentes Todo Moto
+                    Gráficos de potencia y par motor registrados en banco con componentes Motos 360
                   </p>
                 </div>
 

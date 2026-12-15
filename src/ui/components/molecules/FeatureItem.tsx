@@ -40,7 +40,7 @@ export const FeatureItem: React.FC<FeatureItemProps> = ({
 
       <div className="mt-4 pt-3 border-t border-white/5 flex items-center gap-1.5 text-xs text-[#8a8aa3] font-mono">
         <span className="w-1.5 h-1.5 bg-[#f05212] rounded-full inline-block" />
-        <span>Estándar FIM / Competición</span>
+        <span>Garantía 6 meses</span>
       </div>
     </div>
   );

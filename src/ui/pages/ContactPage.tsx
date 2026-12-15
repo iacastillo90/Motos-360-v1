@@ -21,7 +21,7 @@ export const ContactPage: React.FC = () => {
           >
             <Badge variant="competition" className="mb-4">CENTRO DE OPERACIONES</Badge>
             <h1 className="text-4xl sm:text-6xl font-extrabold uppercase font-racing tracking-tight text-white mb-6">
-              CONTACTA CON <span className="text-[#f05212]">BOXES</span>
+              CONTACTA CON <span className="text-[#f05212]">MOTOS 360</span>
             </h1>
             <p className="text-sm sm:text-base text-[#8a8aa3] max-w-2xl mx-auto font-mono uppercase tracking-wider">
               Soporte técnico oficial, gestión de pedidos y consultas de compatibilidad para pilotos y talleres.
@@ -47,7 +47,7 @@ export const ContactPage: React.FC = () => {
                 Mantente al día con nuestro contenido técnico, nuevos lanzamientos y eventos en circuito.
               </p>
               <a
-                href="https://instagram.com/todomoto.cl"
+                href="https://instagram.com/motos360.cl"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-[#f05212] font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
@@ -69,10 +69,10 @@ export const ContactPage: React.FC = () => {
                 ¿Dudas con una pieza? Nuestro equipo de ingenieros responderá tu solicitud rápidamente.
               </p>
               <a
-                href="mailto:gerencia@todomoto.cl"
+                href="mailto:gerencia@motos360.cl"
                 className="inline-flex items-center gap-2 text-[#f05212] font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
               >
-                gerencia@todomoto.cl <Icon name="arrowRight" size={16} />
+                gerencia@motos360.cl <Icon name="arrowRight" size={16} />
               </a>
             </motion.div>
 
@@ -206,7 +206,7 @@ export const ContactPage: React.FC = () => {
 
               <div className="flex-1 min-h-[400px] w-full rounded-sm overflow-hidden border border-white/10 relative grayscale-[0.8] hover:grayscale-0 transition-all duration-700 shadow-2xl">
                 <iframe
-                  title="Ubicación Todo Moto"
+                  title="Ubicación Motos 360"
                   src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3329.1352458428135!2d-70.6436442!3d-33.4475451!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9662c576595567b3%3A0x6a0c0a3793e2b26!2sLira%20683%2C%20Santiago%2C%20Regi%C3%B3n%20Metropolitana!5e0!3m2!1ses-419!2scl!4v1700000000000!5m2!1ses-419!2scl"
                   width="100%"
                   height="100%"
@@ -219,7 +219,7 @@ export const ContactPage: React.FC = () => {
 
                 {/* Custom Overlay for Map Info (Inspired by original) */}
                 <div className="absolute top-4 left-4 right-4 sm:right-auto sm:w-64 bg-[#140B06] border border-[#f05212]/40 p-4 shadow-2xl pointer-events-none">
-                  <h4 className="text-sm font-bold font-racing text-white uppercase mb-1">TodoMoto</h4>
+                  <h4 className="text-sm font-bold font-racing text-white uppercase mb-1">Motos 360</h4>
                   <p className="text-[10px] text-[#8a8aa3] font-mono leading-tight">
                     Lira 683, 8330553 Santiago, Región Metropolitana, Chile
                   </p>

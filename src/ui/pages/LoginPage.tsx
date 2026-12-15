@@ -6,7 +6,7 @@ import { Badge } from '../components/atoms/Badge';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('piloto@todomoto.com');
+  const [email, setEmail] = useState('piloto@motos360.cl');
   const [password, setPassword] = useState('********');
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
@@ -15,7 +15,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     // Simulate login and store in localStorage
     localStorage.setItem(
-      'todo_moto_user',
+      'motos360_user',
       JSON.stringify({
         name: isRegister ? name || 'Nuevo Piloto' : 'Marc Márquez #93',
         email,
@@ -35,8 +35,8 @@ export const LoginPage: React.FC = () => {
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center mb-4 sm:mb-6">
         <Link to="/" className="inline-block mb-3">
           <img
-            src="/assets/Logo_Blanco2.png"
-            alt="Todo Moto Logo"
+            src="/brand/motos360-logo-dark.svg"
+            alt="Motos 360 Logo"
             className="h-10 w-auto sm:h-12 mx-auto object-contain"
           />
         </Link>

@@ -235,7 +235,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 variant="primary"
                 size="sm"
                 neonGlow
-                leftIcon={<Icon name="shoppingBag" size={12} sm:size={14} />}
+                leftIcon={<Icon name="shoppingBag" size={12} />}
                 onClick={() => addToCart(product)}
                 className="font-racing uppercase tracking-wider text-xs sm:text-sm flex-1 sm:flex-initial w-full sm:w-auto"
               >

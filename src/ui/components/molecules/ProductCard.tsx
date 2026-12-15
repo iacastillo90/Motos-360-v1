@@ -90,7 +90,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Central area - Visual badge with product spec */}
         <div className="relative z-10 flex flex-col items-center justify-center my-auto transform group-hover:scale-105 transition-transform duration-300">
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-sm bg-[#140B06]/80 border border-[#f05212]/30 group-hover:border-[#f05212] flex items-center justify-center text-[#ff6900] shadow-[0_0_15px_rgba(240,82,18,0.3)] group-hover:shadow-[0_0_25px_rgba(240,82,18,0.6)] transition-all">
-            <Icon name={categoryConfig.icon} size={20} sm:size={24} />
+            <Icon name={categoryConfig.icon} size={20} />
           </div>
           <span className="mt-1.5 sm:mt-2 font-mono text-[8px] sm:text-[9px] font-bold text-[#ff6900] tracking-wider uppercase">
             {categoryConfig.visualBadge}
@@ -100,7 +100,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Bottom meta row inside image */}
         <div className="relative z-10 flex items-center justify-between text-[10px] sm:text-xs text-[#8a8aa3] p-2 sm:p-2.5">
           <span className="flex items-center gap-1 text-white">
-            <Icon name="star" size={10} sm:size={12} className="text-[#ff6900] fill-[#ff6900]" />
+            <Icon name="star" size={10} className="text-[#ff6900] fill-[#ff6900]" />
             <strong className="font-mono tabular-nums">{product.rating.toFixed(1)}</strong>
             <span className="text-[#8a8aa3]">({product.reviewsCount})</span>
           </span>
@@ -187,7 +187,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               variant="primary"
               size="sm"
               neonGlow
-              leftIcon={<Icon name="shoppingBag" size={10} sm:size={12} />}
+              leftIcon={<Icon name="shoppingBag" size={10} />}
               onClick={() => onAddToCart(product)}
               className="text-[11px] sm:text-xs font-bold text-center"
             >

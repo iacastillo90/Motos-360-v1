@@ -1,5 +1,41 @@
 @import "tailwindcss";
 
+/* Tokens compartidos (tienda + panel admin heredado del demo 2) */
+@theme {
+  --color-hueso: #0A0A0C;
+  --color-blanco: #141418;
+  --color-arena: #1F1F27;
+  --color-arena-claro: #181820;
+  --color-tinta: #F4F4F6;
+  --color-grafito: #9CA3AF;
+  --color-linea: #26262F;
+  --color-naranja: #F05212;
+  --color-naranja-hover: #FF6224;
+  --color-noche: #050507;
+  --color-whatsapp: #25D366;
+  --color-exito: #22C55E;
+
+  --font-titulo: 'Barlow Condensed', 'Archivo', sans-serif;
+  --font-cuerpo: 'Plus Jakarta Sans', 'Manrope', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-racing: 'Barlow Condensed', sans-serif;
+
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --radius-input: 12px;
+
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+
+@keyframes marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee { animation: marquee-scroll 40s linear infinite; }
+.animate-marquee:hover { animation-play-state: paused; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-fade-in { animation: fade-in .25s ease-out both; }
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
@@ -75,17 +111,15 @@
     linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
 }
 
-/* Prevent horizontal overflow on all elements */
-* {
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-/* Images and media - responsive behavior */
-img, video, svg, picture {
-  max-width: 100%;
-  height: auto;
-  display: block;
+/* Base responsive (en capa base para que las utilidades de Tailwind manden) */
+@layer base {
+  img, video, svg, picture {
+    max-width: 100%;
+    display: block;
+  }
+  img:not([class*="h-"]), video:not([class*="h-"]) {
+    height: auto;
+  }
 }
 
 /* Safe area insets for mobile browsers */

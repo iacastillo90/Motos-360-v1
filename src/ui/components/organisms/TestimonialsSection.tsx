@@ -17,13 +17,13 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 text-xs font-mono text-[#f05212] uppercase tracking-widest mb-3">
             <span className="w-2 h-2 bg-[#f05212] rounded-xs" />
-            <span>VALIDACIÓN EN CONDICIONES REALES</span>
+            <span>OPINIONES REALES</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white font-racing">
-            PROBADO POR <span className="text-[#f05212]">PILOTOS Y ESCUDERÍAS</span>
+            PROBADO POR <span className="text-[#f05212]">PILOTOS Y TALLERES</span>
           </h2>
           <p className="text-sm sm:text-base text-[#8a8aa3] mt-3">
-            Datos telemétricos medidos en circuito y bancos de potencia Dyno por mecánicos y corredores federados.
+            Mecánicos, pilotos y dueños de taller que ya compran repuestos importados por Motos 360.
           </p>
         </div>
 

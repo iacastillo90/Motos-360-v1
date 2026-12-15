@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, createContext, useContext, createElement, type ReactNode } from 'react';
 import { Product, ProductCategory, INITIAL_PRODUCTS } from '../domain/models/Product';
 
 export interface CartItem {
@@ -6,15 +6,43 @@ export interface CartItem {
   quantity: number;
 }
 
+function useStoreState() {
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const raw = localStorage.getItem('motos360-cart');
+      return raw ? (JSON.parse(raw) as CartItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCompatibilityModalOpen, setIsCompatibilityModalOpen] = useState(false);
+  const persist = (items: CartItem[]) => {
+    try { localStorage.setItem('motos360-cart', JSON.stringify(items)); } catch { /* sin almacenamiento */ }
+    return items;
+  };
+  const update = useCallback((next: CartItem[] | ((prev: CartItem[]) => CartItem[])) =>
+    setCart((prev) => persist(typeof next === 'function' ? next(prev) : next)), []);
+  return { selectedProduct, setSelectedProduct, cart, setCart: update, isCartOpen, setIsCartOpen, isCompatibilityModalOpen, setIsCompatibilityModalOpen };
+}
+
+type StoreState = ReturnType<typeof useStoreState>;
+const StoreContext = createContext<StoreState | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const store = useStoreState();
+  return createElement(StoreContext.Provider, { value: store }, children);
+}
+
 export function useProducts() {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('useProducts debe usarse dentro de StoreProvider');
+  const { selectedProduct, setSelectedProduct, cart, setCart, isCartOpen, setIsCartOpen, isCompatibilityModalOpen, setIsCompatibilityModalOpen } = store;
   const [products] = useState<Product[]>(INITIAL_PRODUCTS);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [compatibilityBike, setCompatibilityBike] = useState<string>('');
-  const [isCompatibilityModalOpen, setIsCompatibilityModalOpen] = useState(false);
 
   // Filtered products
   const filteredProducts = useMemo(() => {
@@ -52,11 +80,11 @@ export function useProducts() {
       return [...prev, { product, quantity }];
     });
     setIsCartOpen(true);
-  }, []);
+  }, [setCart, setIsCartOpen]);
 
   const removeFromCart = useCallback((productId: string) => {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
-  }, []);
+  }, [setCart, setIsCartOpen]);
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
     if (quantity <= 0) {
@@ -68,11 +96,11 @@ export function useProducts() {
         item.product.id === productId ? { ...item, quantity } : item
       )
     );
-  }, []);
+  }, [setCart, setIsCartOpen]);
 
   const clearCart = useCallback(() => {
     setCart([]);
-  }, []);
+  }, [setCart, setIsCartOpen]);
 
   const cartTotal = useMemo(() => {
     return cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);

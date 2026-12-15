@@ -110,7 +110,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                       : 'bg-[#1d1d22] text-neutral-300 hover:text-white hover:bg-[#140B06] border border-white/10'
                   }`}
                 >
-                  <Icon name={cat.icon as any} size={14} lg:size={16} />
+                  <Icon name={cat.icon as any} size={14} />
                   <span className="flex-1 text-left">{cat.label}</span>
                 </button>
               );
@@ -172,7 +172,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               variant="outline"
               size="sm"
               fullWidth
-              leftIcon={<Icon name="rotateCcw" size={12} lg:size={14} />}
+              leftIcon={<Icon name="rotateCcw" size={12} />}
               onClick={() => {
                 onSearchChange('');
                 onSelectCategory('motos');
@@ -185,7 +185,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               size="sm"
               fullWidth
               neonGlow
-              leftIcon={<Icon name="wrench" size={12} lg:size={14} />}
+              leftIcon={<Icon name="wrench" size={12} />}
               onClick={() => onClose()}
             >
               Ver Todos los Repuestos

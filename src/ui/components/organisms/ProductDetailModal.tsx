@@ -88,7 +88,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   key={idx}
                   className="flex items-start gap-1.5 p-1.5 bg-[#1d1d22] border border-white/5 rounded-xs"
                 >
-                  <Icon name="check" size={10} sm:size={12} className="text-[#f05212] shrink-0 mt-0.5" />
+                  <Icon name="check" size={10} className="text-[#f05212] shrink-0 mt-0.5" />
                   <span className="text-[9px] sm:text-[10px] text-neutral-200">{feat}</span>
                 </div>
               ))}
@@ -181,7 +181,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               variant="primary"
               size="sm"
               neonGlow
-              leftIcon={<Icon name="shoppingBag" size={12} sm:size={14} />}
+              leftIcon={<Icon name="shoppingBag" size={12} />}
               onClick={handleAdd}
               className="font-racing uppercase tracking-wider text-xs sm:text-sm flex-1 sm:flex-initial w-full sm:w-auto"
             >
