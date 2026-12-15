@@ -4,6 +4,7 @@ import { Footer } from '../organisms/Footer';
 import { TopBars } from '../home/TopBars';
 import { FloatingContact } from '../home/HomeSections';
 import { CartDrawer } from '../molecules/CartDrawer';
+import { Toast } from '../molecules/Toast';
 import { CompatibilityModal } from '../organisms/CompatibilityModal';
 import { ProductDetailModal } from '../organisms/ProductDetailModal';
 import { useProducts } from '../../../core/application/useProducts';
@@ -61,6 +62,8 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
       {/* Shared Footer - Consistent across all pages */}
       <Footer />
       <FloatingContact />
+
+      <Toast />
 
       {/* Shared Modals & Drawers - Only render when needed */}
       {showCart && (

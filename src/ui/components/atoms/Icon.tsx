@@ -36,6 +36,7 @@ import {
   Truck,
   Pause,
   Play,
+  Menu,
 } from 'lucide-react';
 
 export const ICONS = {
@@ -77,6 +78,7 @@ export const ICONS = {
   truck: Truck,
   pause: Pause,
   play: Play,
+  menu: Menu,
 };
 
 export type IconName = keyof typeof ICONS;

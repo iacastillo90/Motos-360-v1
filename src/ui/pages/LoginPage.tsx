@@ -10,6 +10,8 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('********');
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
+  // Recuperación de clave simulada: no se envía ningún correo (sitio sin backend)
+  const [recovery, setRecovery] = useState<'off' | 'form' | 'sent'>('off');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +44,7 @@ export const LoginPage: React.FC = () => {
         </Link>
         <Badge variant="competition" className="mb-2">ACCESO DE PILOTOS</Badge>
         <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-white">
-          {isRegister ? 'Registro de Nuevo Piloto' : 'Acceso a Boxes'})
+          {isRegister ? 'Registro de Nuevo Piloto' : 'Acceso a Boxes'}
         </h2>
         <p className="text-[10px] sm:text-xs text-[#8a8aa3] mt-1 font-mono">
           {isRegister
@@ -53,6 +55,45 @@ export const LoginPage: React.FC = () => {
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
         <div className="bg-[#140B06] border border-[#f05212]/40 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 shadow-[0_0_30px_rgba(240,82,18,0.2)] rounded-sm">
+          {recovery !== 'off' ? (
+            <div className="space-y-4" role="region" aria-label="Recuperar clave">
+              {recovery === 'form' ? (
+                <form
+                  className="space-y-4"
+                  onSubmit={(e) => { e.preventDefault(); setRecovery('sent'); }}
+                >
+                  <h3 className="font-racing text-lg font-bold uppercase text-white">Recuperar clave</h3>
+                  <p className="text-xs text-[#8a8aa3]">Ingresa el correo de tu cuenta y te enviaremos un enlace para crear una clave nueva.</p>
+                  <div>
+                    <label htmlFor="recuperar-email" className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">Correo electrónico</label>
+                    <input
+                      id="recuperar-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                    />
+                  </div>
+                  <Button type="submit" variant="primary" size="sm" fullWidth className="font-racing uppercase tracking-wider text-xs sm:text-sm font-bold py-2.5">
+                    Enviar enlace
+                  </Button>
+                </form>
+              ) : (
+                <div className="text-center py-4" role="status" aria-live="polite">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-950/60 text-emerald-400">
+                    <Icon name="check" size={22} />
+                  </span>
+                  <h3 className="mt-3 font-racing text-lg font-bold uppercase text-white">Revisa tu correo</h3>
+                  <p className="mt-1 text-xs text-[#8a8aa3]">Si {email} tiene una cuenta, recibirás un enlace para crear una clave nueva.</p>
+                  <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-[#ff6900]">Demostración: no se envía ningún correo</p>
+                </div>
+              )}
+              <button type="button" onClick={() => setRecovery('off')} className="w-full text-[10px] sm:text-xs text-[#8a8aa3] hover:text-white font-mono">
+                ← Volver a iniciar sesión
+              </button>
+            </div>
+          ) : (
           <form className="space-y-4" onSubmit={handleSubmit}>
             {isRegister && (
               <div>
@@ -101,9 +142,9 @@ export const LoginPage: React.FC = () => {
                 <input type="checkbox" className="mr-1.5 accent-[#f05212]" />
                 Recordar credenciales
               </label>
-              <a href="#" className="text-[#ff6900] hover:underline font-mono">
+              <button type="button" onClick={() => setRecovery('form')} className="text-[#ff6900] hover:underline font-mono">
                 ¿Olvidaste tu clave?
-              </a>
+              </button>
             </div>
 
             <div>
@@ -119,6 +160,7 @@ export const LoginPage: React.FC = () => {
               </Button>
             </div>
           </form>
+          )}
 
           <div className="mt-4 pt-4 border-t border-white/10 text-center">
             <button

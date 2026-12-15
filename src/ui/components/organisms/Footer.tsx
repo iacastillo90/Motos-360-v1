@@ -23,7 +23,6 @@ const COLS = [
       { label: 'Venta por mayor', href: '/mayoristas' },
       { label: 'Contacto y local', href: '/contacto' },
       { label: 'Mi cuenta', href: '/login' },
-      { label: 'Panel administrativo', href: '/admin' },
     ],
   },
 ];

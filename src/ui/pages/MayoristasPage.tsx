@@ -64,7 +64,7 @@ export const MayoristasPage: React.FC = () => {
             <a href={whatsappLink('Hola Motos 360, quiero ser cliente mayorista')} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing font-bold uppercase text-black">
               <WhatsAppIcon size={17} /> WhatsApp mayoristas
             </a>
-            <p className="mt-3 text-sm text-neutral-300">o escribe a <span className="text-white">{CONTACTO.emailMayoristas}</span></p>
+            <p className="mt-3 text-sm text-neutral-300">o escribe a <span className="text-white">{CONTACTO.email}</span></p>
           </div>
         </div>
 

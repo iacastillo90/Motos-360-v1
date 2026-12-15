@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
@@ -69,6 +70,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const savedUser = (() => { try { return localStorage.getItem('motos360_user'); } catch { return null; } })();
   const isLoggedIn = !!savedUser;
+
+  // Menú móvil: bloquea el scroll de fondo y se cierra con Escape
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [mobileMenuOpen]);
+
+  const closeMobileMenu = () => { setMobileMenuOpen(false); setOpenDropdown(null); };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#0f0f0f]/85 backdrop-blur-md transition-all">
@@ -187,25 +200,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-1.5 sm:p-2 text-neutral-300 hover:text-white rounded focus:outline-none"
-              aria-label="Toggle menu"
+              aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="menu-movil"
             >
-              <Icon name={mobileMenuOpen ? 'x' : 'filter'} size={20} />
+              <Icon name={mobileMenuOpen ? 'x' : 'menu'} size={22} />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm">
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+      {/* Menú móvil: se monta en <body> con un portal, porque el backdrop-blur del
+          header convierte a position:fixed en relativo al header y lo recortaba */}
+      {mobileMenuOpen && createPortal(
+        <div className="lg:hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Menú principal">
+          {/* Fondo: cierra al tocar fuera */}
+          <div className="absolute inset-0" onClick={closeMobileMenu} />
 
-          {/* Drawer Content */}
-          <div className="relative ml-[60px] h-full w-[calc(100%-60px)] max-w-[300px] bg-[#140B06] border-l border-white/10 shadow-2xl overflow-y-auto">
+          {/* Panel */}
+          <div id="menu-movil" className="relative h-full w-[85%] max-w-[320px] bg-[#140B06] border-l border-white/10 shadow-2xl overflow-y-auto">
+            <div className="flex items-center justify-between h-16 px-4 border-b border-white/10">
+              <Logo className="h-8 w-auto" />
+              <button onClick={closeMobileMenu} aria-label="Cerrar menú" className="p-2 text-neutral-300 hover:text-white rounded">
+                <Icon name="x" size={22} />
+              </button>
+            </div>
             <div className="p-4 sm:p-5 space-y-1">
               {NAV_ITEMS.map((item) => {
                 const hasChildren = item.children && item.children.length > 0;
@@ -228,10 +247,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               <Link
                                 key={child.label}
                                 to={child.href}
-                                onClick={() => {
-                                  setMobileMenuOpen(false);
-                                  setOpenDropdown(null);
-                                }}
+                                onClick={closeMobileMenu}
                                 className="block px-3 py-1.5 text-sm font-medium text-neutral-300 hover:text-[#ff6900] transition-colors"
                               >
                                 {child.label}
@@ -243,10 +259,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     ) : (
                       <Link
                         to={item.href!}
-                        onClick={() => {
-                          setMobileMenuOpen(false);
-                          setOpenDropdown(null);
-                        }}
+                        onClick={closeMobileMenu}
                         className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-[#ff6900]"
                       >
                         <span className="text-xs sm:text-sm">{item.label}</span>
@@ -259,10 +272,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="pt-3 border-t border-white/10">
                 <Link
                   to={isLoggedIn ? '/cuenta' : '/login'}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setOpenDropdown(null);
-                  }}
+                  onClick={closeMobileMenu}
                   className="block px-3 py-2 text-sm font-semibold uppercase font-racing text-[#ff6900]"
                 >
                   {isLoggedIn ? 'Mi Cuenta' : 'Acceso / Registro'}
@@ -270,7 +280,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Dropdown Animation Styles */}

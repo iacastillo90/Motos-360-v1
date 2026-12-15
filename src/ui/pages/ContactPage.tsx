@@ -1,11 +1,55 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { CONTACTO, whatsappLink } from '../../config/site';
+import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { PageLayout } from '../components/templates/PageLayout';
 import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
 import { motion } from 'motion/react';
 
+const MOTIVOS: Record<string, string> = {
+  tecnico: 'Consulta técnica',
+  ventas: 'Ventas y pedidos',
+  reclamos: 'Garantía / servicio',
+  otro: 'Otros',
+};
+
+interface ContactForm {
+  nombre: string;
+  email: string;
+  motivo: string;
+  mensaje: string;
+}
+
+const EMPTY_FORM: ContactForm = { nombre: '', email: '', motivo: '', mensaje: '' };
+
+/** Arma el texto que se envía por WhatsApp con los datos del formulario. */
+function mensajeWhatsApp(f: ContactForm) {
+  return [
+    'Hola Motos 360, les escribo desde el formulario de contacto.',
+    `Nombre: ${f.nombre}`,
+    `Correo: ${f.email}`,
+    `Motivo: ${MOTIVOS[f.motivo] ?? f.motivo}`,
+    `Mensaje: ${f.mensaje}`,
+  ].join('\n');
+}
+
 export const ContactPage: React.FC = () => {
+  const [form, setForm] = useState<ContactForm>(EMPTY_FORM);
+  // Último mensaje enviado: mientras exista, se muestra el estado de "mensaje enviado"
+  const [enviado, setEnviado] = useState<ContactForm | null>(null);
+
+  const set = (k: keyof ContactForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  // Sitio estático: el mensaje no sale a ningún servidor. Se confirma en pantalla
+  // y se ofrece enviarlo por WhatsApp para que llegue de verdad.
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnviado(form);
+    setForm(EMPTY_FORM);
+  };
+
   return (
     <PageLayout>
       {/* Hero Section / Header */}
@@ -47,7 +91,7 @@ export const ContactPage: React.FC = () => {
                 Mantente al día con nuestro contenido técnico, nuevos lanzamientos y eventos en circuito.
               </p>
               <a
-                href="https://instagram.com/motos360.cl"
+                href={CONTACTO.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-[#f05212] font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
@@ -69,10 +113,10 @@ export const ContactPage: React.FC = () => {
                 ¿Dudas con una pieza? Nuestro equipo de ingenieros responderá tu solicitud rápidamente.
               </p>
               <a
-                href="mailto:gerencia@motos360.cl"
+                href={`mailto:${CONTACTO.email}`}
                 className="inline-flex items-center gap-2 text-[#f05212] font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
               >
-                gerencia@motos360.cl <Icon name="arrowRight" size={16} />
+                {CONTACTO.email} <Icon name="arrowRight" size={16} />
               </a>
             </motion.div>
 
@@ -124,59 +168,93 @@ export const ContactPage: React.FC = () => {
                 SOPORTE TÉCNICO Y VENTAS
               </p>
 
-              <form className="space-y-5">
+              {enviado ? (
+                <div className="flex flex-col items-center py-10 text-center" role="status" aria-live="polite">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-950/60 text-emerald-400">
+                    <Icon name="check" size={26} />
+                  </span>
+                  <h3 className="mt-5 font-racing text-2xl font-extrabold uppercase text-white">Mensaje enviado</h3>
+                  <p className="mt-2 max-w-sm text-sm text-neutral-300">
+                    Gracias, {enviado.nombre.split(' ')[0]}. Recibimos tu consulta sobre «{MOTIVOS[enviado.motivo] ?? enviado.motivo}».
+                    Para una respuesta más rápida, mándala también por WhatsApp.
+                  </p>
+                  <a
+                    href={whatsappLink(mensajeWhatsApp(enviado))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#25D366] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-black hover:brightness-110"
+                  >
+                    <WhatsAppIcon size={18} /> Enviar también por WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setEnviado(null)}
+                    className="mt-4 font-mono text-xs uppercase tracking-widest text-[#f05212] hover:text-white"
+                  >
+                    Escribir otro mensaje
+                  </button>
+                </div>
+              ) : (
+              <form className="space-y-5" onSubmit={handleSubmit}>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Nombre <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-nombre" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Nombre <span className="text-[#f05212]">*</span></label>
                   <input
+                    id="contacto-nombre"
                     type="text"
                     required
+                    autoComplete="name"
+                    value={form.nombre}
+                    onChange={set('nombre')}
                     placeholder="Introduce tu nombre"
                     className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Correo electrónico <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-email" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Correo electrónico <span className="text-[#f05212]">*</span></label>
                   <input
+                    id="contacto-email"
                     type="email"
                     required
+                    autoComplete="email"
+                    value={form.email}
+                    onChange={set('email')}
                     placeholder="Introduce tu email"
                     className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Motivo <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-motivo" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Motivo <span className="text-[#f05212]">*</span></label>
                   <select
+                    id="contacto-motivo"
+                    value={form.motivo}
+                    onChange={set('motivo')}
                     className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono appearance-none"
                     required
                   >
                     <option value="">Selecciona una opción</option>
-                    <option value="tecnico">Consulta Técnica</option>
-                    <option value="ventas">Ventas y Pedidos</option>
-                    <option value="reclamos">Garantía / Servicio</option>
-                    <option value="otro">Otros</option>
+                    {Object.entries(MOTIVOS).map(([v, label]) => (
+                      <option key={v} value={v}>{label}</option>
+                    ))}
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Mensaje <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-mensaje" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Mensaje <span className="text-[#f05212]">*</span></label>
                   <textarea
+                    id="contacto-mensaje"
                     rows={4}
                     required
+                    value={form.mensaje}
+                    onChange={set('mensaje')}
                     placeholder="Escribe tu mensaje aquí..."
                     className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono resize-none"
                   />
                 </div>
 
-                <div className="flex items-center gap-2 py-2">
-                  <input type="checkbox" id="terms" className="accent-[#f05212]" required />
-                  <label htmlFor="terms" className="text-xs text-[#8a8aa3] font-mono">
-                    He leído y acepto los <span className="text-[#f05212] underline cursor-pointer">Términos y Condiciones</span>
-                  </label>
-                </div>
-
                 <Button
+                  type="submit"
                   variant="primary"
                   size="lg"
                   fullWidth
@@ -186,6 +264,7 @@ export const ContactPage: React.FC = () => {
                   Enviar Mensaje
                 </Button>
               </form>
+              )}
             </motion.div>
 
             {/* Map Side */}

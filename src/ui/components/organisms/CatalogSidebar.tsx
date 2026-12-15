@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CatalogCategory, CATALOG_CATEGORIES } from '../../../core/domain/models/Catalog';
 import { Icon } from '../atoms/Icon';
 import { Button } from '../atoms/Button';
@@ -41,6 +42,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
   isOpen,
   onClose,
 }) => {
+  const navigate = useNavigate();
   const subcategories = SUBCATEGORIES[selectedCategory] || [];
 
   return (
@@ -186,7 +188,11 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               fullWidth
               neonGlow
               leftIcon={<Icon name="wrench" size={12} />}
-              onClick={() => onClose()}
+              onClick={() => {
+                onSearchChange('');
+                onClose();
+                navigate('/repuestos');
+              }}
             >
               Ver Todos los Repuestos
             </Button>
