@@ -26,6 +26,7 @@ export const MayoristasPage: React.FC = () => {
         <div className="absolute -left-40 -bottom-40 h-[420px] w-[420px] rounded-full bg-marca/10 blur-3xl" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <SectionHeader
+            as="h1"
             eyebrow="Programa mayorista"
             title="Precio de importador para tu"
             highlight="negocio"

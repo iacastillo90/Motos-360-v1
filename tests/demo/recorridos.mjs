@@ -35,7 +35,7 @@ await setSel(selOrden, 'precio-desc');
 p = precios();
 check('/motos: mayor precio descendente', p.length === 10 && p.every((x, i) => !i || p[i - 1] >= x), p.join(','));
 await click($$('button').find((b) => b.textContent.trim() === 'Deportivas'));
-check('/motos: filtro Deportivas = 3', /3 modelos disponibles/.test(text()));
+check('/motos: filtro Deportivas = 6 (R150, R250 y ZX)', /6 modelos disponibles/.test(text()));
 
 // FICHA MOTO
 await go('/motos/motorrad-zx250r'); t = text();

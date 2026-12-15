@@ -51,7 +51,7 @@ export const MOTOS_DATA: Moto[] = [
   {
     id: 'motorrad-r250-azul',
     nombre: 'Motorrad R250 Azul',
-    tipo: 'calle',
+    tipo: 'deportiva',
     marca: 'Motorrad',
     modelo: 'R250',
     anio: 2025,
@@ -61,7 +61,7 @@ export const MOTOS_DATA: Moto[] = [
     freno: 'Disco delantero y trasero',
     precio: 2790000,
     descripcion:
-      'La naked de 250 cc para quien quiere subir de nivel. Motor con torque de sobra para la ciudad y la carretera, posición erguida y cómoda, y una estética agresiva en azul y negro que no pasa desapercibida.',
+      'La deportiva de 250 cc para quien quiere subir de nivel. Carenado completo, doble óptica y escape deportivo, con un motor que tira firme en la ciudad y en la carretera. Su azul y negro no pasa desapercibido.',
     ...foto('01'),
     demo: true,
   },
@@ -85,7 +85,7 @@ export const MOTOS_DATA: Moto[] = [
   {
     id: 'motorrad-r150-negra',
     nombre: 'Motorrad R150 Negra',
-    tipo: 'calle',
+    tipo: 'deportiva',
     marca: 'Motorrad',
     modelo: 'R150',
     anio: 2025,
@@ -95,7 +95,7 @@ export const MOTOS_DATA: Moto[] = [
     freno: 'Disco delantero y tambor trasero',
     precio: 1690000,
     descripcion:
-      'La forma más directa de moverse por la ciudad. Liviana, económica en combustible y fácil de manejar, con el look naked de su hermana mayor. Ideal como primera moto o para trabajar.',
+      'El look deportivo de su hermana mayor en una moto liviana, económica en combustible y fácil de manejar. Carenado completo en negro y blanco, ideal como primera moto o para moverse a diario por la ciudad.',
     ...foto('03'),
     demo: true,
   },
@@ -170,7 +170,7 @@ export const MOTOS_DATA: Moto[] = [
   {
     id: 'motorrad-r150-azul',
     nombre: 'Motorrad R150 Azul',
-    tipo: 'calle',
+    tipo: 'deportiva',
     marca: 'Motorrad',
     modelo: 'R150',
     anio: 2025,

@@ -45,9 +45,9 @@ export const LoginPage: React.FC = () => {
           />
         </Link>
         <Badge variant="outline" className="mb-2">MI CUENTA</Badge>
-        <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-texto">
+        <h1 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-texto">
           {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
-        </h2>
+        </h1>
         <p className="text-[10px] sm:text-xs text-suave mt-1 font-mono">
           {isRegister
             ? 'Guarda tus pedidos, tus motos y tus cotizaciones'
