@@ -6,7 +6,7 @@ import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
 import { MotoFinder } from '../home/MotoFinder';
-import { MOTOS_DATA } from '../../../data/motos-data';
+import { MOTOS as MOTOS_DATA } from '../../../data/catalogo';
 import { CIFRAS } from '../../../data/contenido';
 
 export interface HeroSectionProps {

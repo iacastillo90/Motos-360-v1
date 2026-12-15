@@ -1,4 +1,5 @@
-import React, { useEffect, lazy, Suspense } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
+import { EVENTO_INVENTARIO } from '../../data/inventario-admin';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
@@ -49,13 +50,25 @@ function ScrollToTop() {
   return null;
 }
 
+/** Si el dueño edita el inventario en otra pestaña, la tienda se vuelve a dibujar con los datos nuevos. */
+function useVersionInventario() {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const subir = () => setVersion((v) => v + 1);
+    window.addEventListener(EVENTO_INVENTARIO + ':tienda', subir);
+    return () => window.removeEventListener(EVENTO_INVENTARIO + ':tienda', subir);
+  }, []);
+  return version;
+}
+
 export const AppRouter: React.FC = () => {
+  const version = useVersionInventario();
   return (
     <BrowserRouter>
       <ScrollToTop />
       <StoreProvider>
         <Suspense fallback={<div className="min-h-screen bg-fondo" />}>
-        <Routes>
+        <Routes key={version}>
           <Route path="/" element={<HomePage />} />
           <Route path="/nosotros" element={<AboutUsPage />} />
           <Route path="/quienes-somos" element={<Navigate to="/nosotros" replace />} />

@@ -8,7 +8,8 @@ import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { Button } from '../components/atoms/Button';
 import { Price } from '../components/atoms/Price';
 import { ProductImage } from '../components/atoms/ProductImage';
-import { MOTOS_DATA, tienePrecio } from '../../data/motos-data';
+import { tienePrecio } from '../../data/motos-data';
+import { MOTOS as MOTOS_DATA } from '../../data/catalogo';
 import type { Moto } from '../../data/types';
 import { whatsappLink } from '../../config/site';
 import { ReservaMoto } from '../components/molecules/ReservaMoto';
@@ -17,8 +18,8 @@ const TIPO_LABEL: Record<Moto['tipo'], string> = {
   calle: 'Calle', deportiva: 'Deportivas', touring: 'Touring', enduro: 'Enduro', custom: 'Custom', atv: 'ATV',
 };
 
-// Solo se ofrecen los tipos que existen en motos-data.ts
-const TIPOS = [
+// Solo se ofrecen los tipos que existen en el catálogo vigente
+const tiposDisponibles = () => [
   { id: 'todas', label: 'Todas' },
   ...(Object.keys(TIPO_LABEL) as Moto['tipo'][])
     .filter((t) => MOTOS_DATA.some((m) => m.tipo === t))
@@ -26,10 +27,9 @@ const TIPOS = [
 ];
 
 // El orden por precio solo aparece si al menos una moto tiene precio cargado
-const HAY_PRECIOS = MOTOS_DATA.some(tienePrecio);
-const ORDEN = [
+const ordenesDisponibles = () => [
   { id: 'relevancia', label: 'Destacadas' },
-  ...(HAY_PRECIOS ? [{ id: 'precio-asc', label: 'Menor precio' }, { id: 'precio-desc', label: 'Mayor precio' }] : []),
+  ...(MOTOS_DATA.some(tienePrecio) ? [{ id: 'precio-asc', label: 'Menor precio' }, { id: 'precio-desc', label: 'Mayor precio' }] : []),
   { id: 'cc-desc', label: 'Mayor cilindrada' },
 ];
 
@@ -43,7 +43,9 @@ export const MotosPage: React.FC = () => {
   const [tipo, setTipo] = useState('todas');
   const [marca, setMarca] = useState('todas');
   const [orden, setOrden] = useState('relevancia');
-  const marcas = useMemo(() => Array.from(new Set(MOTOS_DATA.map((m) => m.marca))).sort(), []);
+  const marcas = Array.from(new Set(MOTOS_DATA.map((m) => m.marca))).sort();
+  const TIPOS = tiposDisponibles();
+  const ORDEN = ordenesDisponibles();
 
   const motos = useMemo(() => {
     const list = MOTOS_DATA.filter((m) => (tipo === 'todas' || m.tipo === tipo) && (marca === 'todas' || m.marca === marca));

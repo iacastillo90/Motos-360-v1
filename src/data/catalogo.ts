@@ -7,8 +7,31 @@ import catalogoJson from './catalogo.json';
 import { MOTOS_DATA } from './motos-data';
 import type { Compatibilidad, FamiliaId, Moto, Producto } from './types';
 
-export const PRODUCTOS = catalogoJson as Producto[];
-export const MOTOS: Moto[] = MOTOS_DATA;
+import { aplicarInventarioAdmin, CLAVE_INVENTARIO_ADMIN, EVENTO_INVENTARIO } from './inventario-admin';
+
+/**
+ * Catálogo vigente. Parte del repo y se combina con lo que el dueño editó en el panel (demo).
+ * Son arreglos que se actualizan en el lugar: siempre importa PRODUCTOS y MOTOS desde aquí.
+ */
+export const PRODUCTOS: Producto[] = [];
+export const MOTOS: Moto[] = [];
+
+export function recargarCatalogo() {
+  const { productos, motos } = aplicarInventarioAdmin(catalogoJson as Producto[], MOTOS_DATA);
+  PRODUCTOS.splice(0, PRODUCTOS.length, ...productos);
+  MOTOS.splice(0, MOTOS.length, ...motos);
+}
+recargarCatalogo();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(EVENTO_INVENTARIO, recargarCatalogo);
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key === CLAVE_INVENTARIO_ADMIN) {
+      recargarCatalogo();
+      window.dispatchEvent(new Event(EVENTO_INVENTARIO + ':tienda'));
+    }
+  });
+}
 
 export const getProducto = (id: string | undefined) => PRODUCTOS.find((p) => p.id === id);
 export const getMoto = (id: string | undefined) => MOTOS.find((m) => m.id === id);

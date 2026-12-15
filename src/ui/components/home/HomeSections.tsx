@@ -12,7 +12,7 @@ import { Button } from '../atoms/Button';
 import { Badge } from '../atoms/Badge';
 import { Price } from '../atoms/Price';
 import { ProductImage } from '../atoms/ProductImage';
-import { MOTOS_DATA } from '../../../data/motos-data';
+import { MOTOS as MOTOS_DATA } from '../../../data/catalogo';
 import type { Moto } from '../../../data/types';
 import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
 import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';

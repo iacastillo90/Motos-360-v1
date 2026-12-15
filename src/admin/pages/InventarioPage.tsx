@@ -1,3 +1,4 @@
+import { CATEGORIAS_ADMIN, nombreCategoria, nombreSubcategoria, urlEnTienda } from '../catalogoAdmin';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -340,7 +341,7 @@ export function InventarioPage() {
               <div className="text-[11px] text-[#5B5650] flex items-center gap-1.5 mt-0.5">
                 <span className="font-medium">{p.marca}</span>
                 <span>•</span>
-                <span>{p.subcategoria}</span>
+                <span>{nombreSubcategoria(p.categoria, p.subcategoria)}</span>
                 {p.ubicacionBodega && (
                   <>
                     <span>•</span>
@@ -577,11 +578,11 @@ export function InventarioPage() {
           className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
         >
           <option value="todos">Todas las Categorías</option>
-          <option value="Motos">Motos</option>
-          <option value="Repuestos">Repuestos</option>
-          <option value="Motor">Motor</option>
-          <option value="Lubricantes y fluidos">Lubricantes y Fluidos</option>
-          <option value="Accesorios">Accesorios</option>
+          {CATEGORIAS_ADMIN.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
         </select>
 
         {/* Stock status filter */}

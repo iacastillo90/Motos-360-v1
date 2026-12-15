@@ -1,3 +1,4 @@
+import { CATEGORIAS_ADMIN, nombreCategoria, nombreSubcategoria, urlEnTienda } from '../catalogoAdmin';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -225,11 +226,11 @@ export function ProductosPage() {
             className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
           >
             <option value="todos">Todas las Categorías</option>
-            <option value="Motos">Motos</option>
-            <option value="Repuestos">Repuestos</option>
-            <option value="Motor">Motor</option>
-            <option value="Lubricantes y fluidos">Lubricantes y Fluidos</option>
-            <option value="Accesorios">Accesorios</option>
+            {CATEGORIAS_ADMIN.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
           </select>
 
           {/* Estado */}
@@ -349,7 +350,7 @@ export function ProductosPage() {
                                 {p.nombre}
                               </Link>
                               <span className="text-[11px] text-[#5B5650]">
-                                {p.marca} · {p.subcategoria}
+                                {p.marca} · {nombreSubcategoria(p.categoria, p.subcategoria)}
                               </span>
                             </div>
                           </div>
@@ -358,7 +359,7 @@ export function ProductosPage() {
                           {p.sku}
                         </td>
                         <td className="py-3 px-3 text-[#5B5650]">
-                          {p.categoria}
+                          {nombreCategoria(p.categoria)}
                         </td>
                         <td className="py-3 px-3 text-right">
                           <span className="font-mono font-bold text-xs text-[#141414]">

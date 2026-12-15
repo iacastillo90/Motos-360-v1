@@ -5,10 +5,10 @@ import { SectionHeader } from '../components/home/shared';
 import { BrandsStrip, VisitUs } from '../components/home/HomeSections';
 import { Logo } from '../components/atoms/Logo';
 import { Button } from '../components/atoms/Button';
-import { MOTOS_DATA } from '../../data/motos-data';
+import { MOTOS as MOTOS_DATA } from '../../data/catalogo';
 import { CIFRAS } from '../../data/contenido';
 
-const STATS = [
+const stats = () => [
   { value: CIFRAS.aniosEnRubro, label: 'Años en el rubro' },
   { value: CIFRAS.repuestosEnStock, label: 'Repuestos en stock' },
   { value: String(MOTOS_DATA.length), label: 'Modelos 0 km' },
@@ -39,7 +39,7 @@ export const AboutUsPage: React.FC = () => (
             Somos Importadora Asia Pacífico SpA, dedicada a la comercialización y distribución de repuestos, accesorios y motocicletas al por mayor y al detalle en todo Chile. Motos 360 es nuestra marca: todo lo que tu moto necesita, en una vuelta completa.
           </p>
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {STATS.map((s) => (
+            {stats().map((s) => (
               <div key={s.label} className="rounded-lg border border-white/10 bg-black/50 p-4 backdrop-blur-sm">
                 <p className="font-racing text-3xl font-extrabold text-texto">{s.value}</p>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{s.label}</p>
