@@ -1,16 +1,38 @@
+/** Familias de producto que se venden en el catálogo (las motos van aparte). */
+export type FamiliaId = 'repuestos' | 'lubricantes' | 'accesorios';
+
+/**
+ * Una entrada de compatibilidad: marca, modelo y rango de años.
+ * Sin años, se entiende que sirve para todos los años del modelo.
+ */
+export interface Compatibilidad {
+  marca: string;
+  modelo: string;
+  anioDesde?: number;
+  anioHasta?: number;
+}
+
+/** Modelo único de producto (todo lo que no es moto). Fuente: src/data/catalogo.json */
 export interface Producto {
   id: string;
   nombre: string;
-  categoria: string;
+  categoria: FamiliaId;
   subcategoria: string;
   precio: number;
   precioOferta?: number;
   marca: string;
-  compatibilidad: string;
+  /**
+   * Motos con las que el producto es compatible.
+   * Lista vacía = sin datos de compatibilidad todavía. // CONFIRMAR: la entrega el dueño.
+   */
+  compatibilidad: Compatibilidad[];
   stock: number;
   imagen: string;
   imagenSm: string;
   imagenLg: string;
+  sku?: string;
+  descripcion?: string;
+  specs?: { nombre: string; valor: string }[];
   demo: boolean;
 }
 
@@ -33,9 +55,11 @@ export interface Moto {
   demo: boolean;
 }
 
-export interface CartItem {
-  product: Producto | Moto;
-  quantity: number;
+/** Lo que guarda el carrito: solo la referencia. Precio y stock se leen de la fuente. */
+export interface CarritoItem {
+  id: string;
+  tipo: 'producto' | 'moto';
+  cantidad: number;
 }
 
 export interface GarageEntry {
