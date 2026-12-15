@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 shrink-0 group"
             onClick={() => setOpenDropdown(null)}
           >
-            <Logo className="h-11 sm:h-14 w-auto group-hover:opacity-90 transition-opacity" />
+            <Logo className="h-9 sm:h-11 lg:h-8 xl:h-9 w-auto group-hover:opacity-90 transition-opacity" />
           </Link>
 
           {/* Zone 2: Navigation Links - Desktop */}

@@ -76,7 +76,7 @@ export function AdminLoginPage() {
         {/* Brand header */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-block mb-3">
-            <Logo variant="light" className="h-10 w-auto mx-auto" />
+            <Logo emblem variant="light" className="h-40 w-auto mx-auto" />
           </Link>
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#151311] text-white text-[11px] font-titulo font-bold tracking-widest uppercase rounded-full">
             <span className="w-2 h-2 rounded-full bg-[#F05212] animate-pulse" />

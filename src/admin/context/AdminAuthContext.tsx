@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { AdminUser, UserRole } from '../types';
+import { MARCA } from '../../config/marca';
 
 interface AdminAuthContextType {
   user: AdminUser | null;
@@ -21,7 +22,7 @@ const DEMO_USERS: Record<UserRole, AdminUser> = {
     nombre: 'Dueño Motos 360',
     rol: 'admin',
     activo: true,
-    avatar: '/brand/motos360-icono.svg',
+    avatar: MARCA.icono,
     createdAt: '2024-01-01T00:00:00Z',
   },
   vendedor: {
@@ -30,7 +31,7 @@ const DEMO_USERS: Record<UserRole, AdminUser> = {
     nombre: 'Vendedor Mesón Lira',
     rol: 'vendedor',
     activo: true,
-    avatar: '/brand/motos360-icono.svg',
+    avatar: MARCA.icono,
     createdAt: '2024-03-01T00:00:00Z',
   },
 };

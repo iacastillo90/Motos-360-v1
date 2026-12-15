@@ -42,5 +42,5 @@ Los nombres, las marcas y las descripciones de los 162 productos se escribieron 
 ## 5. Contenido
 - **Testimonios** (`src/data/contenido.ts`): hoy hay 3 de demostración. Se reemplazan por reseñas reales, con permiso de cada cliente.
 - **Foto del local** de Lira 683 para la página Quiénes somos.
-- **Logo y paleta de colores**: se están definiendo aparte. Se cambian en `public/brand/` y en el bloque «COLORES DE MARCA» de `src/index.css`.
+- **Logo y paleta de colores**: aprobados (logo del piloto y paleta A). Se cambian en `src/config/marca.ts`, `public/brand/` y el bloque «COLORES DE MARCA» de `src/index.css`.
 - **Video del inicio**: el dueño lo reemplaza en `public/video/hero.mp4`, con el mismo nombre.

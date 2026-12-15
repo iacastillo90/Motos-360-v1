@@ -5,6 +5,7 @@ import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { MARCA } from '../../config/marca';
 
 export const LoginPage: React.FC = () => {
   usePageMeta({ title: 'Ingresar', noindex: true });
@@ -38,7 +39,7 @@ export const LoginPage: React.FC = () => {
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center mb-4 sm:mb-6">
         <Link to="/" className="inline-block mb-3">
           <img
-            src="/brand/motos360-logo-dark.svg"
+            src={MARCA.logo}
             alt="Motos 360 Logo"
             className="h-10 w-auto sm:h-12 mx-auto object-contain"
           />
