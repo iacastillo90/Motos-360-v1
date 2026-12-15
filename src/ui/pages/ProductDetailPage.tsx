@@ -9,7 +9,7 @@ import { Badge } from '../components/atoms/Badge';
 import { Price } from '../components/atoms/Price';
 import { ProductImage } from '../components/atoms/ProductImage';
 import { SectionHeader } from '../components/home/shared';
-import { descuentoPct, getMoto, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
+import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
 import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../config/site';
 import { useProducts } from '../../core/application/useProducts';
@@ -48,7 +48,7 @@ export const ProductDetailPage: React.FC = () => {
 
   const filas: [string, string][] = [
     ['SKU', sku],
-    ['Marca', producto.marca],
+    ...(marcaVisible(producto) ? [['Marca', producto.marca] as [string, string]] : []),
     ['Familia', familia.nombre],
     ['Subcategoría', sub?.nombre ?? producto.subcategoria],
     ...(producto.specs ?? []).map((s) => [s.nombre, s.valor] as [string, string]),
@@ -75,8 +75,9 @@ export const ProductDetailPage: React.FC = () => {
 
           {/* Compra */}
           <div className="flex flex-col">
-            <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">{producto.marca} · {sub?.nombre ?? familia.nombre}</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">{[marcaVisible(producto), sub?.nombre ?? familia.nombre].filter(Boolean).join(' · ')}</p>
             <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">{producto.nombre}</h1>
+            {producto.descripcion && <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-neutral-300">{producto.descripcion}</p>}
 
             <Price value={precioFinal(producto)} antes={producto.precioOferta ? producto.precio : undefined} size="lg" className="mt-5" />
             <p className={`mt-3 inline-flex items-center gap-1.5 font-mono text-xs ${agotado ? 'text-red-400' : 'text-emerald-400'}`}>

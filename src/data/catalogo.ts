@@ -14,6 +14,9 @@ export const getProducto = (id: string | undefined) => PRODUCTOS.find((p) => p.i
 export const getMoto = (id: string | undefined) => MOTOS.find((m) => m.id === id);
 
 /** Precio que paga el cliente (el de oferta si existe). */
+/** Marca para mostrar: los productos sin marca visible en la foto quedan como 'Genérico' y no se muestran. */
+export const marcaVisible = (p: Producto) => (p.marca === 'Genérico' ? '' : p.marca);
+
 export const precioFinal = (p: Producto) => p.precioOferta ?? p.precio;
 
 export const descuentoPct = (p: Producto) =>

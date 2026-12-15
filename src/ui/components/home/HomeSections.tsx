@@ -255,17 +255,29 @@ export const WholesaleSection: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* Marcas (también en Nosotros)                                         */
 /* ------------------------------------------------------------------ */
-const MARCAS = ['ngk', 'brembo', 'did', 'ipone', 'maxima', 'npc'];
+// Marcas que aparecen en las fotos del catálogo. Con logo: el archivo en /img/marcas/{logo}-trans.webp
+const MARCAS: { nombre: string; logo?: string }[] = [
+  { nombre: 'Ipone', logo: 'ipone' },
+  { nombre: 'NPC', logo: 'npc' },
+  { nombre: 'Acerbis' },
+  { nombre: 'ProTaper' },
+  { nombre: 'Quick Starter' },
+  { nombre: 'Xtrong' },
+];
 
 const MarcasRow: React.FC = () => (
   <div className="flex flex-col md:flex-row items-center gap-8">
     <p className="shrink-0 font-racing text-xl font-bold uppercase leading-tight text-white text-center md:text-left">
-      Marcas que <span className="text-[#f05212]">importamos</span>
+      Marcas que <span className="text-[#f05212]">trabajamos</span>
     </p>
     <div className="grid flex-1 grid-cols-3 sm:grid-cols-6 items-center gap-6">
-      {MARCAS.map((m) => (
-        <img key={m} src={`/img/marcas/${m}-trans.webp`} alt={m.toUpperCase()} loading="lazy" className="mx-auto h-8 sm:h-9 w-auto object-contain opacity-80 grayscale brightness-[3] hover:opacity-100 hover:grayscale-0 hover:brightness-100 transition-all" />
-      ))}
+      {MARCAS.map((m) =>
+        m.logo ? (
+          <img key={m.nombre} src={`/img/marcas/${m.logo}-trans.webp`} alt={m.nombre} loading="lazy" className="mx-auto h-8 sm:h-9 w-auto object-contain opacity-80 grayscale brightness-[3] hover:opacity-100 hover:grayscale-0 hover:brightness-100 transition-all" />
+        ) : (
+          <span key={m.nombre} className="text-center font-racing text-lg sm:text-xl font-extrabold uppercase italic tracking-wide text-white/70 hover:text-white transition-colors">{m.nombre}</span>
+        ),
+      )}
     </div>
   </div>
 );

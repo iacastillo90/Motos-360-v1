@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingCart } from 'lucide-react';
 import type { Producto } from '../../../data/types';
-import { descuentoPct, precioFinal } from '../../../data/catalogo';
+import { descuentoPct, marcaVisible, precioFinal } from '../../../data/catalogo';
 import { getSubcategoria } from '../../../data/categorias';
 import { useProducts } from '../../../core/application/useProducts';
 import { Button } from '../atoms/Button';
@@ -28,7 +28,7 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
         </ProductImage>
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-[#8a8aa3] truncate">{p.marca} · {sub}</p>
+        <p className="font-mono text-[10px] uppercase tracking-widest text-[#8a8aa3] truncate">{[marcaVisible(p), sub].filter(Boolean).join(' · ')}</p>
         <h3 className="mt-1 font-racing text-lg font-bold uppercase leading-tight text-white line-clamp-2">
           <Link to={`/producto/${p.id}`} className="hover:text-[#ff6900] focus-visible:outline-none focus-visible:underline">
             {p.nombre}
