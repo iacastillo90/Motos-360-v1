@@ -1,66 +1,49 @@
-# Motos 360 Importadora: sitio web unificado (v1 estática)
+# Motos 360 Importadora: sitio web
 
-Prototipo completo de **Motos 360 Importadora**, armado sobre el **demo 3 (TodoMoto3)**, que es el que eligió el dueño. Suma lo mejor de los demos 1 y 2:
+Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle y por mayor.
 
-| Origen | Qué aporta |
-|---|---|
-| **Demo 3** (base) | Estética oscura con naranja neón, tipografía Barlow Condensed, **hero con video**, catálogo con sidebar de filtros, tarjetas con specs técnicas y testimonios |
-| **Demo 1** | Barra de anuncio y barra de contacto, menú con submenús, buscador por moto (marca → modelo → año → pieza), franja de beneficios, marcas, bloque "¿tienes el repuesto en mano?", medios de pago en el footer y fotos del local |
-| **Demo 2** | Cinta de categorías, categorías en bento, showroom de motos con ficha, ofertas de la semana con cuenta regresiva, cómo comprar, local con mapa, botón flotante de WhatsApp, datos de catálogo y compatibilidad, **panel administrativo completo** |
-| **Nuevo** | Marca y logo Motos 360, página y sección **Mayoristas** con formulario, carrito compartido entre páginas (se guarda en el navegador), página 404 |
+Versión unificada a partir de los prototipos del equipo.
 
 ## Cómo ejecutar
 
 ```bash
 npm install
 npm run dev       # http://localhost:3000
+npm run lint      # revisión de tipos
 npm run build     # genera dist/ (sitio estático)
 npm run preview
 ```
 
-> Sitio estático: no tiene backend. Los formularios muestran confirmación, pero no envían datos. El panel admin usa datos de prueba guardados en el navegador (`VITE_DATA_SERVICE=mock`).
+> Sitio estático: no tiene backend. Los formularios, la cuenta y los pedidos se guardan solo en el navegador. El panel admin usa datos de prueba (`VITE_DATA_SERVICE=mock`).
 > Al publicarlo, el hosting debe redirigir todas las rutas a `index.html` (SPA).
 
 ## Páginas
 
-- `/`: Inicio (video, buscador por moto, beneficios, categorías, motos, más vendidos, ofertas, calidad, mayoristas, marcas, cómo comprar, testimonios, local)
-- `/motos` y `/motos/:id`: showroom con filtros por tipo, marca y orden, más ficha técnica
-- `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías (ej. `/repuestos/frenos`), con el filtro `?moto=` que viene del buscador
-- `/producto/:id`: ficha de producto destacado
-- `/mayoristas`: programa mayorista y solicitud de lista de precios
-- `/nosotros`, `/contacto`, `/login`, `/cuenta`
-- `/admin`: panel (dashboard, inventario, productos, ventas/POS, clientes, campañas, configuración)
-  - Demo: `admin@motos360.cl` (dueño) / `vendedor@motos360.cl` (vendedor)
+- `/`: inicio en 9 secciones (hero con buscador por moto, beneficios, familias, ofertas, motos, mayoristas, por qué Motos 360, testimonios, local)
+- `/motos` y `/motos/:id`: showroom con filtros por tipo y marca, ficha con galería, cotización por WhatsApp y reserva
+- `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías (ej. `/repuestos/baterias`), con el filtro `?moto=` del buscador
+- `/producto/:id`: ficha de producto
+- `/mayoristas`, `/nosotros`, `/contacto`, `/login`, `/cuenta`, `/checkout`
+- `/admin`: panel de demostración (dashboard, inventario, productos, ventas, clientes, campañas, configuración)
+
+## Dónde se editan los datos
+
+| Qué | Archivo |
+|---|---|
+| Contacto, dirección, horarios, redes, dominio | `src/config/site.ts` |
+| Cifras comerciales (stock, despacho, garantía, años) y testimonios | `src/data/contenido.ts` |
+| Motos 0 km (fichas, precios, fotos) | `src/data/motos-data.ts` (el formato de cada campo está explicado al inicio del archivo) |
+| Catálogo de productos | `src/data/catalogo.json` |
+| Familias y subcategorías | `src/data/categorias.ts` |
+
+Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código.
+
+## Componentes compartidos
+
+`src/ui/components/atoms/`: `Button` (primary, secondary, ghost, whatsapp), `Price` (incluye "Precio a consultar"), `ProductImage` (marco único de fotos 1:1 y 4:3), `Badge` y `Logo`. Los encabezados de sección usan `SectionHeader` (`src/ui/components/home/shared.tsx`).
 
 ## Marca
 
-Los logos vectoriales están en `public/brand/`:
-
-- `motos360-logo-dark.svg` / `-light.svg`: horizontal, para el header
-- `motos360-emblema-dark.svg` / `-light.svg`: con el lema "Pasión que te mueve", para el footer y la página Nosotros
-- `motos360-icono.svg`: icono o favicon "M360" (también en PNG de 32, 180 y 192 px)
-
-**Colores:** naranja `#F05212`, naranja claro `#FF6A2B`, negro `#0A0A0C` / `#0F0F0F`, superficie `#140B06`, texto `#F4F4F6`, gris `#8A8AA3`.
-**Tipografías:** Barlow Black Italic (logo), Barlow Condensed (títulos), Plus Jakarta Sans (texto) y JetBrains Mono (datos). Van incluidas en el proyecto con `@fontsource`.
-
-## Datos por confirmar con el dueño
-
-Todo está centralizado en `src/config/site.ts`, marcado con `CONFIRMAR`:
-
-- WhatsApp, teléfono y correo (los números son los de los demos de Todo Moto)
-- Dominio, Instagram y monto mínimo para envío gratis
-- Precios y stock: son datos de demostración
-
-## Estructura
-
-```
-src/
-├── config/site.ts           # marca, contacto y helpers (WhatsApp, CLP)
-├── data/                    # catálogo, motos y marcas/modelos (demo 2)
-├── core/                    # modelos y estado compartido de carrito (demo 3)
-├── ui/components/
-│   ├── atoms/ molecules/ organisms/ templates/   # base del demo 3
-│   └── home/                # secciones nuevas (TopBars, MotoFinder, HomeSections)
-├── ui/pages/                # páginas públicas
-└── admin/                   # panel administrativo (demo 2)
-```
+Logos vectoriales en `public/brand/` (`motos360-logo-*`, `motos360-emblema-*`, `motos360-icono*`).
+**Colores:** naranja `#F05212`, naranja claro `#FF6A2B`, negro `#0F0F0F`, superficie `#140B06`, texto `#F4F4F6`, gris `#8A8AA3`.
+**Tipografías:** Barlow Condensed (títulos), Plus Jakarta Sans (texto) y JetBrains Mono (datos), incluidas con `@fontsource`.
