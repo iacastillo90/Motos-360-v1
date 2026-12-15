@@ -63,7 +63,7 @@ export const ContactPage: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <Badge variant="competition" className="mb-4">CENTRO DE OPERACIONES</Badge>
+            <Badge variant="outline" className="mb-4">CENTRO DE OPERACIONES</Badge>
             <h1 className="text-4xl sm:text-6xl font-extrabold uppercase font-racing tracking-tight text-white mb-6">
               CONTACTA CON <span className="text-[#f05212]">MOTOS 360</span>
             </h1>
@@ -258,8 +258,8 @@ export const ContactPage: React.FC = () => {
                   variant="primary"
                   size="lg"
                   fullWidth
-                  neonGlow
-                  className="font-racing uppercase tracking-wider text-sm py-4"
+                  
+                 
                 >
                   Enviar Mensaje
                 </Button>

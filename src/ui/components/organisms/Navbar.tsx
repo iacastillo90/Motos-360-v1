@@ -142,32 +142,32 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
             {isLoggedIn ? (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 leftIcon={<Icon name="check" size={14} />}
                 onClick={() => navigate('/cuenta')}
                 aria-label={`Mi cuenta (${usuario?.nombre})`}
-                className="font-mono text-[9px] sm:text-[10px] hidden xl:flex px-1.5"
+                className="hidden xl:inline-flex"
               >
                 Mi cuenta
               </Button>
             ) : (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 leftIcon={<Icon name="sparkles" size={14} />}
                 onClick={() => navigate('/login')}
-                className="font-mono text-[9px] sm:text-[10px] hidden xl:flex px-1.5"
+                className="hidden xl:inline-flex"
               >
                 Acceso
               </Button>
             )}
 
             <Button
-              variant="neon"
+              variant="secondary"
               size="sm"
               onClick={onOpenCart}
-              className="relative font-mono font-bold px-2 sm:px-2.5 flex items-center justify-center min-w-[36px] sm:min-w-[40px]"
+              className="relative px-2.5"
               aria-label="Ver carrito"
             >
               <Icon name="shoppingCart" size={16} />

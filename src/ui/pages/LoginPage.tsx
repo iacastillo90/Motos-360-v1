@@ -41,7 +41,7 @@ export const LoginPage: React.FC = () => {
             className="h-10 w-auto sm:h-12 mx-auto object-contain"
           />
         </Link>
-        <Badge variant="competition" className="mb-2">MI CUENTA</Badge>
+        <Badge variant="outline" className="mb-2">MI CUENTA</Badge>
         <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-white">
           {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
         </h2>
@@ -74,7 +74,7 @@ export const LoginPage: React.FC = () => {
                       className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
                     />
                   </div>
-                  <Button type="submit" variant="primary" size="sm" fullWidth className="font-racing uppercase tracking-wider text-xs sm:text-sm font-bold py-2.5">
+                  <Button type="submit" variant="primary" size="md" fullWidth>
                     Enviar enlace
                   </Button>
                 </form>
@@ -162,10 +162,8 @@ export const LoginPage: React.FC = () => {
               <Button
                 type="submit"
                 variant="primary"
-                size="sm"
+                size="md"
                 fullWidth
-                neonGlow
-                className="font-racing uppercase tracking-wider text-xs sm:text-sm font-bold py-2.5"
               >
                 {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
               </Button>

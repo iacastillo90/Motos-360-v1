@@ -3,24 +3,30 @@ import { Link } from 'react-router-dom';
 import {
   Truck, Timer, ShieldCheck, Lock, CreditCard, ArrowRight, Gauge, Weight, Zap,
   Search, MessageCircle, Store, MapPin, Clock, Phone, Building2, PackageCheck, BadgePercent,
-  Headphones, ShoppingCart, Wrench,
+  Headphones, Wrench, Star, ClipboardCheck,
 } from 'lucide-react';
 import { SectionHeader } from './shared';
 import { ProductoCard } from '../molecules/ProductoCard';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
+import { Button } from '../atoms/Button';
+import { Badge } from '../atoms/Badge';
+import { Price } from '../atoms/Price';
+import { ProductImage } from '../atoms/ProductImage';
 import { MOTOS_DATA } from '../../../data/motos-data';
+import type { Moto } from '../../../data/types';
 import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
-import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../../config/site';
+import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';
+import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
 
 /* ------------------------------------------------------------------ */
-/* Franja de beneficios (demo 1)                                        */
+/* 2 · Franja de beneficios                                             */
 /* ------------------------------------------------------------------ */
 const BENEFICIOS = [
   { icon: Truck, title: 'Envíos a todo Chile', text: 'Rápido y con seguimiento' },
-  { icon: Timer, title: 'Despacho 24–48 h', text: 'Entrega ágil en días hábiles' },
-  { icon: ShieldCheck, title: '6 meses de garantía', text: 'Calidad asegurada en cada pieza' },
+  { icon: Timer, title: `Despacho ${CIFRAS.despacho}`, text: 'Entrega ágil en días hábiles' },
+  { icon: ShieldCheck, title: `${CIFRAS.garantiaMeses} meses de garantía`, text: 'Calidad asegurada en cada pieza' },
   { icon: Lock, title: 'Pago 100% seguro', text: 'Webpay, tarjetas y transferencia' },
-  { icon: CreditCard, title: '3 cuotas sin interés', text: 'Sin costo adicional' },
+  { icon: CreditCard, title: `${CIFRAS.cuotasSinInteres} cuotas sin interés`, text: 'Sin costo adicional' },
 ];
 
 export const BenefitsStrip: React.FC = () => (
@@ -42,30 +48,12 @@ export const BenefitsStrip: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Cinta de categorías (demo 2)                                         */
-/* ------------------------------------------------------------------ */
-const TICKER = ['Motos 0 km', 'Frenos y discos', 'Neumáticos', 'Baterías AGM y gel', 'Bujías iridium', 'Aceites 4T y 2T', 'Cascos certificados', 'Maletas y baúles', 'Iluminación LED', 'Empaquetaduras', 'Venta por mayor'];
-
-export const CategoryTicker: React.FC = () => (
-  <div className="overflow-hidden bg-[#140B06] border-b border-white/10 py-3" aria-hidden="true">
-    <div className="flex w-max animate-marquee">
-      {[...TICKER, ...TICKER].map((t, i) => (
-        <span key={i} className="flex items-center gap-3 px-5 font-racing text-lg font-bold uppercase tracking-wider text-neutral-300 whitespace-nowrap">
-          <span className="h-1.5 w-1.5 rotate-45 bg-[#f05212]" />
-          {t}
-        </span>
-      ))}
-    </div>
-  </div>
-);
-
-/* ------------------------------------------------------------------ */
-/* Categorías en bento (demo 2)                                         */
+/* 3 · Categorías en bento                                              */
 /* ------------------------------------------------------------------ */
 const BENTO = [
-  { title: 'Motos 0 km', sub: 'Calle, enduro, touring y ATV con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true },
+  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true },
   { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos` },
-  { title: 'Motor y encendido', sub: 'Baterías, bujías y empaquetaduras', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias', 'bujias', 'cerchas-de-partida', 'empaquetaduras'])} productos` },
+  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias'])} productos` },
   { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: `${contarPorFamilia('lubricantes')} productos` },
   { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: `${contarPorFamilia('accesorios', ['cascos'])} modelos` },
   { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: `${contarPorFamilia('accesorios', ['maletas'])} modelos` },
@@ -78,7 +66,7 @@ export const CategoryBento: React.FC = () => (
         eyebrow="Explora por familia"
         title="Todo para tu"
         highlight="máquina"
-        description="Seis familias de producto importadas directamente. Elige una y filtra por subcategoría o por tu modelo de moto."
+        description="Motos, repuestos, lubricantes y accesorios importados directamente. Elige una familia y filtra por subcategoría o por tu modelo de moto."
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
         {BENTO.map((b) => (
@@ -105,35 +93,40 @@ export const CategoryBento: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Showroom de motos (demo 2)                                           */
+/* 5 · Showroom de motos                                                */
 /* ------------------------------------------------------------------ */
-export const MotoCard: React.FC<{ moto: (typeof MOTOS_DATA)[number] }> = ({ moto }) => (
+export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
   <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#140B06] neon-border-hover transition-all">
-    <Link to={`/motos/${moto.id}`} className="relative block aspect-[4/3] bg-gradient-to-b from-[#1d1d22] to-[#0f0f0f]">
-      <img src={moto.imagenSm} alt={moto.nombre} loading="lazy" className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105" />
-      <span className="absolute left-3 top-3 rounded-sm bg-[#f05212] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">{moto.tipo}</span>
-      <span className="absolute right-3 top-3 rounded-sm bg-black/60 border border-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">{moto.anio}</span>
+    <Link to={`/motos/${moto.id}`} tabIndex={-1} aria-hidden="true">
+      <ProductImage src={moto.imagenSm} alt="" ratio="4/3" zoom>
+        <Badge className="absolute left-3 top-3">{moto.tipo}</Badge>
+        <Badge variant="dark" className="absolute right-3 top-3">{moto.anio}</Badge>
+      </ProductImage>
     </Link>
     <div className="flex flex-1 flex-col p-4">
       <p className="font-mono text-[10px] uppercase tracking-widest text-[#8a8aa3]">{moto.marca}</p>
-      <h3 className="mt-1 font-racing text-xl font-bold uppercase leading-tight text-white">{moto.nombre}</h3>
+      <h3 className="mt-1 font-racing text-xl font-bold uppercase leading-tight text-white">
+        <Link to={`/motos/${moto.id}`} className="hover:text-[#ff6900]">{moto.nombre}</Link>
+      </h3>
       <div className="mt-3 grid grid-cols-3 gap-2 rounded-md border border-white/10 bg-black/40 p-2 font-mono text-[10px] text-neutral-300">
         <span className="flex items-center gap-1"><Gauge size={12} className="text-[#f05212]" />{moto.cilindrada} cc</span>
         <span className="flex items-center gap-1 truncate"><Zap size={12} className="text-[#f05212]" />{moto.potencia.split('@')[0].trim()}</span>
         <span className="flex items-center gap-1"><Weight size={12} className="text-[#f05212]" />{moto.peso}</span>
       </div>
       <div className="mt-auto pt-4 flex items-end justify-between gap-2">
-        <div>
-          <p className="text-[10px] font-mono uppercase text-[#8a8aa3]">Precio lista</p>
-          <p className="font-racing text-2xl font-extrabold text-white tabular-nums">{formatCLP(moto.precio)}</p>
-        </div>
-        <div className="flex gap-2">
-          <Link to={`/motos/${moto.id}`} className="rounded-md border border-white/15 px-3 py-2 font-mono text-[11px] uppercase text-neutral-200 hover:border-[#f05212] hover:text-white">Ficha</Link>
-          <a href={whatsappLink(`Hola Motos 360, quiero cotizar la ${moto.nombre}`)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-md bg-[#25D366] px-3 py-2 font-mono text-[11px] font-bold uppercase text-black hover:brightness-110">
-            <WhatsAppIcon size={13} /> Cotizar
-          </a>
-        </div>
+        <Price value={moto.precio} label={moto.precio ? 'Precio lista' : undefined} />
+        <Button variant="secondary" size="sm" to={`/motos/${moto.id}`}>Ficha</Button>
       </div>
+      <Button
+        variant="whatsapp"
+        size="sm"
+        fullWidth
+        className="mt-3"
+        href={whatsappLink(`Hola Motos 360, quiero cotizar la ${moto.nombre}`)}
+        leftIcon={<WhatsAppIcon size={14} />}
+      >
+        Cotizar por WhatsApp
+      </Button>
     </div>
   </article>
 );
@@ -142,14 +135,14 @@ export const MotoShowroom: React.FC = () => (
   <section className="py-16 sm:py-20 bg-[#0b0b0d] border-y border-white/5">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader
-        eyebrow="Showroom 2025–2026"
+        eyebrow="Showroom 2025"
         title="Motos para cada"
-        highlight="terreno"
-        description="Importación directa: precio de lista, papeles al día y entrega inmediata en Lira 683."
+        highlight="camino"
+        description="Importación directa: papeles al día, garantía y entrega inmediata en Lira 683."
         action={
-          <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#f05212] hover:text-white">
-            Ver las {MOTOS_DATA.length} motos <ArrowRight size={14} />
-          </Link>
+          <Button variant="ghost" size="sm" to="/motos" rightIcon={<ArrowRight size={14} />} className="text-[#f05212]">
+            Ver las {MOTOS_DATA.length} motos
+          </Button>
         }
       />
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -160,7 +153,7 @@ export const MotoShowroom: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Ofertas de la semana con cuenta regresiva (demo 2)                   */
+/* 4 · Ofertas de la semana con cuenta regresiva                        */
 /* ------------------------------------------------------------------ */
 function nextSunday() {
   const d = new Date();
@@ -216,13 +209,13 @@ export const WeeklyDeals: React.FC = () => {
 };
 
 /* ------------------------------------------------------------------ */
-/* Venta por mayor                                                      */
+/* 6 · Venta por mayor                                                  */
 /* ------------------------------------------------------------------ */
 export const WHOLESALE_POINTS = [
   { icon: BadgePercent, title: 'Precio de importador', text: 'Lista mayorista por volumen para talleres, tiendas y flotas.' },
-  { icon: PackageCheck, title: 'Stock propio en Santiago', text: 'Más de 5.000 SKU en bodega, sin esperar contenedor.' },
+  { icon: PackageCheck, title: 'Stock propio en Santiago', text: `${CIFRAS.repuestosEnStock} repuestos en bodega, sin esperar contenedor.` },
   { icon: Truck, title: 'Despacho a regiones', text: 'Consolidamos tu pedido y lo enviamos por transporte de carga.' },
-  { icon: Headphones, title: 'Ejecutivo asignado', text: 'Cotizaciones por WhatsApp o correo en menos de 24 h.' },
+  { icon: Headphones, title: 'Ejecutivo asignado', text: `Cotizaciones por WhatsApp o correo en menos de ${CIFRAS.respuestaMayorista}.` },
 ];
 
 export const WholesaleSection: React.FC = () => (
@@ -240,12 +233,10 @@ export const WholesaleSection: React.FC = () => (
           Como importadora trabajamos con precio directo. Regístrate como cliente mayorista y recibe la lista de precios por volumen, condiciones de pago y despacho a todo Chile.
         </p>
         <div className="mt-7 flex flex-col sm:flex-row gap-3">
-          <Link to="/mayoristas" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#f05212] px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(240,82,18,0.5)] hover:bg-[#ff6900]">
-            Solicitar lista mayorista <ArrowRight size={17} />
-          </Link>
-          <a href={whatsappLink('Hola Motos 360, quiero información de venta por mayor')} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-black/40 px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white hover:border-[#25D366]">
-            <WhatsAppIcon size={17} className="text-[#25D366]" /> Hablar con un ejecutivo
-          </a>
+          <Button size="lg" to="/mayoristas" rightIcon={<ArrowRight size={17} />}>Solicitar lista mayorista</Button>
+          <Button size="lg" variant="secondary" href={whatsappLink('Hola Motos 360, quiero información de venta por mayor')} leftIcon={<WhatsAppIcon size={17} className="text-[#25D366]" />}>
+            Hablar con un ejecutivo
+          </Button>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -262,38 +253,48 @@ export const WholesaleSection: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Marcas (demo 1)                                                      */
+/* Marcas (también en Nosotros)                                         */
 /* ------------------------------------------------------------------ */
 const MARCAS = ['ngk', 'brembo', 'did', 'ipone', 'maxima', 'npc'];
 
+const MarcasRow: React.FC = () => (
+  <div className="flex flex-col md:flex-row items-center gap-8">
+    <p className="shrink-0 font-racing text-xl font-bold uppercase leading-tight text-white text-center md:text-left">
+      Marcas que <span className="text-[#f05212]">importamos</span>
+    </p>
+    <div className="grid flex-1 grid-cols-3 sm:grid-cols-6 items-center gap-6">
+      {MARCAS.map((m) => (
+        <img key={m} src={`/img/marcas/${m}-trans.webp`} alt={m.toUpperCase()} loading="lazy" className="mx-auto h-8 sm:h-9 w-auto object-contain opacity-80 grayscale brightness-[3] hover:opacity-100 hover:grayscale-0 hover:brightness-100 transition-all" />
+      ))}
+    </div>
+  </div>
+);
+
 export const BrandsStrip: React.FC = () => (
   <section className="bg-[#0f0f0f] border-b border-white/10 py-10">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center gap-8">
-      <p className="shrink-0 font-racing text-xl font-bold uppercase leading-tight text-white text-center md:text-left">
-        Marcas que <span className="text-[#f05212]">importamos</span>
-      </p>
-      <div className="grid flex-1 grid-cols-3 sm:grid-cols-6 items-center gap-6">
-        {MARCAS.map((m) => (
-          <img key={m} src={`/img/marcas/${m}-trans.webp`} alt={m.toUpperCase()} loading="lazy" className="mx-auto h-8 sm:h-9 w-auto object-contain opacity-80 grayscale brightness-[3] hover:opacity-100 hover:grayscale-0 hover:brightness-100 transition-all" />
-        ))}
-      </div>
-    </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><MarcasRow /></div>
   </section>
 );
 
 /* ------------------------------------------------------------------ */
-/* Cómo comprar (demo 2)                                                */
+/* 7 · Por qué Motos 360: cómo comprar + calidad + marcas               */
 /* ------------------------------------------------------------------ */
 const PASOS = [
   { icon: Search, title: 'Elige tu repuesto o moto', text: 'Navega el catálogo o usa el buscador por moto para ver solo lo compatible.' },
   { icon: MessageCircle, title: 'Confirma compatibilidad', text: 'Escríbenos por WhatsApp con tu modelo y año: un técnico valida la pieza antes de pagar.' },
-  { icon: Store, title: 'Retira o recibe', text: 'Retira en Lira 683 o recibe en tu casa o taller en 24 a 48 horas.' },
+  { icon: Store, title: 'Retira o recibe', text: `Retira en Lira 683 o recibe en tu casa o taller en ${CIFRAS.despacho}.` },
 ];
 
-export const HowToBuy: React.FC = () => (
+const CALIDAD = [
+  { icon: ClipboardCheck, title: 'Control en cada partida', text: 'Revisamos cada importación en Santiago antes de ponerla a la venta.' },
+  { icon: ShieldCheck, title: `${CIFRAS.garantiaMeses} meses de garantía`, text: 'Si una pieza falla, la cambiamos directo en el local.' },
+  { icon: Wrench, title: 'Asesoría de mecánicos', text: 'Detrás del mesón hay técnicos que conocen tu moto.' },
+];
+
+export const WhyMotos360: React.FC = () => (
   <section className="py-16 sm:py-20 bg-[#0b0b0d]">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <SectionHeader eyebrow="Proceso transparente" title="Cómo comprar en" highlight="Motos 360" align="center" description="Comprar un repuesto no debe ser una apuesta. Te acompañamos en cada paso." />
+      <SectionHeader eyebrow="Por qué Motos 360" title="Comprar un repuesto" highlight="sin apostar" align="center" description="Importamos directo, revisamos cada partida y te acompañamos en cada paso de la compra." />
       <div className="grid gap-5 md:grid-cols-3">
         {PASOS.map(({ icon: I, title, text }, i) => (
           <div key={title} className="relative rounded-xl border border-white/10 bg-[#140B06] p-6">
@@ -305,12 +306,49 @@ export const HowToBuy: React.FC = () => (
           </div>
         ))}
       </div>
+      <div className="mt-6 grid gap-4 rounded-xl border border-white/10 bg-[#140B06] p-6 md:grid-cols-3">
+        {CALIDAD.map(({ icon: I, title, text }) => (
+          <div key={title} className="flex items-start gap-3">
+            <I size={22} className="mt-0.5 shrink-0 text-[#f05212]" />
+            <div>
+              <h3 className="font-racing text-lg font-bold uppercase text-white">{title}</h3>
+              <p className="text-xs text-[#8a8aa3] leading-relaxed">{text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-12 border-t border-white/10 pt-10"><MarcasRow /></div>
     </div>
   </section>
 );
 
 /* ------------------------------------------------------------------ */
-/* Visítanos + ¿tienes el repuesto en mano? (demo 1 + demo 2)           */
+/* 8 · Testimonios                                                      */
+/* ------------------------------------------------------------------ */
+export const Testimonios: React.FC = () => (
+  <section id="testimonios" className="py-16 sm:py-20 bg-[#0f0f0f] border-t border-white/5">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <SectionHeader eyebrow="Clientes" title="Lo que dicen" highlight="nuestros clientes" align="center" description="Talleres, repartidores y motoristas que ya compran en Motos 360." />
+      <div className="grid gap-5 md:grid-cols-3">
+        {TESTIMONIOS.map((t) => (
+          <figure key={t.nombre} className="flex flex-col rounded-xl border border-white/10 bg-[#140B06] p-6">
+            <div className="flex gap-0.5 text-[#f05212]" aria-label="5 de 5 estrellas">
+              {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}
+            </div>
+            <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-neutral-200">“{t.texto}”</blockquote>
+            <figcaption className="mt-5 border-t border-white/10 pt-4">
+              <p className="font-racing text-lg font-bold uppercase text-white">{t.nombre}</p>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#8a8aa3]">{t.detalle} · {t.producto}</p>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+/* ------------------------------------------------------------------ */
+/* 9 · Visítanos + ¿tienes el repuesto en mano?                         */
 /* ------------------------------------------------------------------ */
 export const VisitUs: React.FC = () => (
   <section className="py-16 sm:py-20 bg-[#0f0f0f] border-t border-white/10">
@@ -344,10 +382,10 @@ export const VisitUs: React.FC = () => (
         <p className="mt-4 text-sm text-neutral-300 leading-relaxed">
           Envíanos una foto del código del repuesto viejo o de la patente de tu moto. Nuestro equipo busca la pieza idéntica en inventario en menos de 5 minutos.
         </p>
-        <a href={whatsappLink('Hola Motos 360, les envío la foto de mi repuesto para cotizar')} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center justify-center gap-2 rounded-md bg-[#25D366] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-black hover:brightness-110">
-          <WhatsAppIcon size={18} /> Consultar por WhatsApp ahora
-        </a>
-        <a href={`tel:${CONTACTO.telefono}`} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/15 px-6 py-3 font-racing text-base font-bold uppercase tracking-wider text-white hover:border-[#f05212]">
+        <Button variant="whatsapp" size="lg" className="mt-6" href={whatsappLink('Hola Motos 360, les envío la foto de mi repuesto para cotizar')} leftIcon={<WhatsAppIcon size={18} />}>
+          Consultar por WhatsApp ahora
+        </Button>
+        <a href={`tel:${CONTACTO.telefono}`} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-black/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white hover:border-[#f05212]">
           <Phone size={16} className="text-[#f05212]" /> Llamar al local
         </a>
       </div>
@@ -356,7 +394,7 @@ export const VisitUs: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Botones flotantes (demo 1 + demo 2)                                  */
+/* Botón flotante de WhatsApp                                           */
 /* ------------------------------------------------------------------ */
 export const FloatingContact: React.FC = () => (
   <a

@@ -6,6 +6,7 @@ import type { CartLine } from '../../../core/application/useProducts';
 import { formatCLP } from '../../../config/site';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { ProductImage } from '../atoms/ProductImage';
 
 export interface CartDrawerProps {
   isOpen: boolean;
@@ -82,7 +83,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <p className="text-[10px] text-[#8a8aa3] max-w-xs text-xs">
                 Selecciona componentes de alto rendimiento del catálogo.
               </p>
-              <Button variant="outline" size="sm" onClick={() => { onClose(); navigate('/repuestos'); }} className="mt-2 text-xs">
+              <Button variant="secondary" size="sm" onClick={() => { onClose(); navigate('/repuestos'); }}  className="mt-2">
                 Explorar Catálogo
               </Button>
             </div>
@@ -95,9 +96,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <Link
                   to={line.href}
                   onClick={onClose}
-                  className="w-16 h-16 shrink-0 rounded-sm bg-white/[0.04] border border-white/10 p-1.5"
+                  className="w-16 shrink-0 overflow-hidden rounded-sm border border-white/10"
                 >
-                  <img src={line.imagen} alt={line.nombre} className="h-full w-full object-contain" loading="lazy" />
+                  <ProductImage src={line.imagen} alt={line.nombre} ratio={line.moto ? '4/3' : '1/1'} pad="sm" />
                 </Link>
 
                 <div className="flex-1 min-w-0">
@@ -183,7 +184,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               size="md"
               fullWidth
               onClick={() => { onClose(); navigate('/checkout'); }}
-              className="font-racing uppercase tracking-wider font-bold"
+             
             >
               Ir a pagar
             </Button>

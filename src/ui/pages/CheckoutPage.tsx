@@ -6,6 +6,7 @@ import { useProducts } from '../../core/application/useProducts';
 import { guardarPedido, nuevoNumero, useUsuario, type Entrega, type Pedido } from '../../core/application/cuenta';
 import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../config/site';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
+import { ProductImage } from '../components/atoms/ProductImage';
 
 const PASOS = ['Carrito', 'Tus datos', 'Entrega', 'Pago'] as const;
 
@@ -108,8 +109,8 @@ export const CheckoutPage: React.FC = () => {
                 <h2 className="font-racing text-2xl font-bold uppercase text-white">Revisa tu carrito</h2>
                 {cartLines.map((l) => (
                   <div key={l.item.id} className="flex gap-3 rounded-lg border border-white/10 bg-[#140B06] p-3">
-                    <Link to={l.href} className="h-20 w-20 shrink-0 rounded-md bg-white/[0.03] p-1.5">
-                      <img src={l.imagen} alt={l.nombre} className="h-full w-full object-contain" />
+                    <Link to={l.href} className="w-20 shrink-0 overflow-hidden rounded-md">
+                      <ProductImage src={l.imagen} alt={l.nombre} pad="sm" />
                     </Link>
                     <div className="min-w-0 flex-1">
                       <Link to={l.href} className="font-racing text-base font-bold uppercase leading-tight text-white hover:text-[#ff6900]">{l.nombre}</Link>

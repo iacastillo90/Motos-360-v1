@@ -110,11 +110,11 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
             </select>
           </div>
 
-          <Button variant="outline" size="sm" fullWidth leftIcon={<Icon name="rotateCcw" size={12} />} onClick={onReset}>
+          <Button variant="secondary" size="sm" fullWidth leftIcon={<Icon name="rotateCcw" size={12} />} onClick={onReset}>
             Restablecer filtros
           </Button>
 
-          <Button variant="ghost" size="sm" fullWidth onClick={onClose} className="lg:hidden text-xs">
+          <Button variant="ghost" size="sm" fullWidth onClick={onClose}  className="lg:hidden">
             <Icon name="x" size={12} className="mr-2" /> Cerrar filtros
           </Button>
         </div>
