@@ -80,7 +80,7 @@ export interface MovimientoStock {
 
 export type CanalVenta = 'web' | 'whatsapp' | 'local';
 export type EstadoVenta = 'pendiente' | 'pagada' | 'despachada' | 'entregada' | 'anulada';
-export type MetodoPago = 'webpay' | 'debito' | 'credito' | 'transferencia' | 'efectivo';
+export type MetodoPago = 'webpay' | 'mercadopago' | 'debito' | 'credito' | 'transferencia' | 'efectivo';
 
 export interface VentaItem {
   id: string;

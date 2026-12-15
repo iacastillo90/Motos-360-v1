@@ -89,13 +89,13 @@ export const CatalogPage: React.FC = () => {
                 <span className="w-2 h-2 bg-marca" />
                 <span>{sub ? familia.nombre : 'Catálogo'}</span>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white font-racing leading-[0.95]">{titulo}</h1>
+              <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-texto font-racing leading-[0.95]">{titulo}</h1>
               <p className="mt-2 font-mono text-xs text-suave">{items.length} {items.length === 1 ? 'producto' : 'productos'}</p>
             </div>
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden inline-flex items-center justify-center gap-2 rounded-md border border-white/20 px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-white"
+              className="lg:hidden inline-flex items-center justify-center gap-2 rounded-md border border-white/20 px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-texto"
             >
               <SlidersHorizontal size={14} /> Filtros y orden
             </button>
@@ -105,18 +105,18 @@ export const CatalogPage: React.FC = () => {
           {moto && (
             hayDatos ? (
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-marca/40 bg-marca/10 px-4 py-3">
-                <p className="text-sm text-white">
+                <p className="text-sm text-texto">
                   <span className="font-mono text-[10px] uppercase tracking-widest text-marca-claro mr-2">Mi moto</span>
                   {items.length} {items.length === 1 ? 'pieza compatible' : 'piezas compatibles'} con <strong>{motoTexto(moto)}</strong>.
                 </p>
-                <button onClick={quitarMoto} className="font-mono text-[11px] uppercase text-neutral-300 hover:text-white">Quitar filtro ✕</button>
+                <button onClick={quitarMoto} className="font-mono text-[11px] uppercase text-neutral-300 hover:text-texto">Quitar filtro ✕</button>
               </div>
             ) : (
               <div className="mb-6 rounded-lg border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-4 sm:flex sm:items-center sm:justify-between sm:gap-4" role="status">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-[#25D366]">Mi moto: {motoTexto(moto)}</p>
-                  <p className="mt-1 text-sm text-white">Sin datos de compatibilidad para tu moto: consúltanos por WhatsApp.</p>
-                  <button onClick={quitarMoto} className="mt-1 font-mono text-[11px] uppercase text-neutral-400 hover:text-white">Ver todo sin filtro ✕</button>
+                  <p className="mt-1 text-sm text-texto">Sin datos de compatibilidad para tu moto: consúltanos por WhatsApp.</p>
+                  <button onClick={quitarMoto} className="mt-1 font-mono text-[11px] uppercase text-neutral-400 hover:text-texto">Ver todo sin filtro ✕</button>
                 </div>
                 <a
                   href={whatsappLink(`Hola Motos 360, busco ${queBusca} para mi moto ${motoTexto(moto)}. ¿Qué tienen compatible?`)}
@@ -133,9 +133,9 @@ export const CatalogPage: React.FC = () => {
           {items.length === 0 ? (
             <div className="p-8 text-center bg-superficie border border-white/10 rounded-sm">
               <Icon name="wrench" size={28} className="mx-auto text-marca mb-3" />
-              <h2 className="text-xl font-bold font-racing uppercase text-white mb-2">Sin resultados</h2>
+              <h2 className="text-xl font-bold font-racing uppercase text-texto mb-2">Sin resultados</h2>
               <p className="text-sm text-suave mb-4">No encontramos productos con esos filtros.</p>
-              <button onClick={reset} className="font-mono text-xs uppercase tracking-wider text-marca hover:text-white">Restablecer filtros</button>
+              <button onClick={reset} className="font-mono text-xs uppercase tracking-wider text-marca hover:text-texto">Restablecer filtros</button>
             </div>
           ) : (
             <div className="grid gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-4">
@@ -150,7 +150,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTanda({ clave, n: visibles + POR_PAGINA })}
-                  className="rounded-md border border-marca px-8 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-marca"
+                  className="rounded-md border border-marca px-8 py-3 font-racing text-sm font-bold uppercase tracking-wider text-texto hover:bg-marca"
                 >
                   Cargar {Math.min(POR_PAGINA, items.length - mostrar.length)} más
                 </button>

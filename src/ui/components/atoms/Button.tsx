@@ -36,9 +36,9 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-marca text-white hover:bg-marca-claro shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]',
-  secondary: 'border border-white/20 bg-black/40 text-white hover:border-marca',
-  ghost: 'text-neutral-300 hover:text-white hover:bg-white/5',
+  primary: 'bg-marca text-texto hover:bg-marca-claro shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]',
+  secondary: 'border border-white/20 bg-black/40 text-texto hover:border-marca',
+  ghost: 'text-neutral-300 hover:text-texto hover:bg-white/5',
   whatsapp: 'bg-[#25D366] text-black hover:brightness-110',
 };
 

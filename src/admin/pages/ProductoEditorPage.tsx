@@ -28,44 +28,26 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 import { useAdminToast } from '../context/AdminToastContext';
 import { adminDataService } from '../services';
 import type { AdminProducto, ProductoImagen } from '../types';
+import { CATEGORIAS_ADMIN, categoriaAdmin, urlEnTienda } from '../catalogoAdmin';
 
-// Categories mapping
-const CATEGORIAS_TREE: Record<string, string[]> = {
-  Repuestos: [
-    'Frenos y Discos',
-    'Focos delanteros',
-    'Focos traseros',
-    'Neumáticos',
-    'Reloj velocímetro',
-  ],
-  Motor: [
-    'Baterías Gel & AGM',
-    'Bujías Iridium & STD',
-    'Cerchas de partida',
-    'Empaquetaduras y Juntas',
-  ],
-  'Lubricantes y fluidos': [
-    'Aceite Motor 4T',
-    'Aceite 2T',
-    'Líquido de Frenos',
-    'Grasa de Cadena',
-    'Refrigerante',
-  ],
-  Accesorios: [
-    'Cascos Integrales',
-    'Guantes Protección',
-    'Maletas y Baúles',
-    'Candados y Seguridad',
-    'Otros Accesorios',
-  ],
-  Motos: [
-    'Calle / Urbana',
-    'Enduro / Dual Sport',
-    'Touring / Adventure',
-    'Custom / Scrambler',
-    'Cuatrimotos ATV',
-  ],
-};
+// Categorías: las mismas de la tienda (src/data/categorias.ts) más motos 0 km
+
+/** "Honda CB190R (2018-2024)" → { marca, modelo, anios }. "Todos" deja la lista de años vacía. */
+function leerCompatibilidad(texto: string) {
+  const m = texto.match(/^(\S+)\s+(.+?)\s*\(([^)]*)\)\s*$/);
+  const marca = m ? m[1] : texto.split(' ')[0];
+  const modelo = m ? m[2] : texto.split(' ').slice(1).join(' ');
+  const rango = (m ? m[3] : '').trim();
+  let anios: number[] = [];
+  const desdeHasta = rango.match(/^(\d{4})\s*-\s*(\d{4})$/);
+  if (desdeHasta) {
+    const [a, b] = [Number(desdeHasta[1]), Number(desdeHasta[2])].sort((x, y) => x - y);
+    anios = Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  } else {
+    anios = (rango.match(/\d{4}/g) || []).map(Number);
+  }
+  return { marca, modelo, anios };
+}
 
 const MARCAS_POPULARES = [
   'Honda',
@@ -167,9 +149,9 @@ export function ProductoEditorPage() {
     defaultValues: {
       nombre: '',
       sku: '',
-      categoria: 'Repuestos',
-      subcategoria: 'Frenos y Discos',
-      marca: 'Braking / BF',
+      categoria: 'repuestos',
+      subcategoria: 'frenos',
+      marca: '',
       descripcion: '',
       descripcionCorta: '',
       precio: 18900,
@@ -227,7 +209,10 @@ export function ProductoEditorPage() {
             if (prod.compatibilidad) {
               setCompatibilidades(
                 prod.compatibilidad.map(
-                  (c) => `${c.marca} ${c.modelo} (${c.anios?.join(', ') || 'Todos'})`
+                  (c) =>
+                    `${c.marca} ${c.modelo} (${
+                      c.anios?.length ? `${Math.min(...c.anios)}-${Math.max(...c.anios)}` : 'Todos'
+                    })`
                 )
               );
             }
@@ -253,14 +238,7 @@ export function ProductoEditorPage() {
 
   // Autogenerate SKU for new products based on category prefix
   const handleGenerateSku = () => {
-    const prefixes: Record<string, string> = {
-      Repuestos: 'REP',
-      Motor: 'MOT',
-      'Lubricantes y fluidos': 'LUB',
-      Accesorios: 'ACC',
-      Motos: 'MOTO',
-    };
-    const prefix = prefixes[watchedCategoria] || 'PROD';
+    const prefix = categoriaAdmin(watchedCategoria)?.prefijoSku || 'PRD';
     const rand = Math.floor(1000 + Math.random() * 9000);
     setValue('sku', `${prefix}-${rand}`);
   };
@@ -292,8 +270,8 @@ export function ProductoEditorPage() {
 
           // Browser compression to WebP (max 1600px)
           const options = {
-            maxSizeMB: 1,
-            maxWidthOrHeight: 1600,
+            maxSizeMB: 0.12,
+            maxWidthOrHeight: 1000,
             useWebWorker: true,
             fileType: 'image/webp' as const,
           };
@@ -377,14 +355,7 @@ export function ProductoEditorPage() {
       setSaving(true);
       const mappedCompat = isUniversal
         ? []
-        : compatibilidades.map((c) => {
-            const parts = c.split(' ');
-            return {
-              marca: parts[0] || 'Universal',
-              modelo: parts.slice(1).join(' ') || 'General',
-              anios: [2020, 2021, 2022, 2023, 2024],
-            };
-          });
+        : compatibilidades.map(leerCompatibilidad);
 
       const payload: any = {
         ...data,
@@ -397,23 +368,23 @@ export function ProductoEditorPage() {
         esUniversal: isUniversal,
       };
 
-      if (data.categoria === 'Motos') {
+      if (data.categoria === 'motos') {
         payload.fichaTecnica = {
           cilindrada: parseInt(cilindrada, 10) || 150,
           potencia,
           peso,
           frenos,
           transmision,
-          tipo: tipoMoto,
+          tipo: data.subcategoria || tipoMoto,
         };
       }
 
       if (isEditing && id) {
         await adminDataService.updateProducto(id, payload);
-        showToast('success', 'Producto actualizado correctamente.');
+        showToast('success', 'Cambios guardados. Ya se ven en la tienda.');
       } else {
         await adminDataService.createProducto(payload);
-        showToast('success', 'Producto creado exitosamente.');
+        showToast('success', data.estado === 'publicado' ? 'Producto creado y publicado en la tienda.' : 'Producto guardado como borrador.');
       }
 
       navigate('/admin/productos');
@@ -459,6 +430,16 @@ export function ProductoEditorPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          {isEditing && id && (
+            <a
+              href={urlEnTienda({ id, categoria: watchedCategoria })}
+              target="_blank"
+              rel="noreferrer"
+              className="px-4 py-2 rounded-xl border border-[#E4DDD6] bg-white text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
+            >
+              Ver en la tienda
+            </a>
+          )}
           <Link
             to="/admin/productos"
             className="px-4 py-2 rounded-xl border border-[#E4DDD6] bg-white text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
@@ -490,7 +471,7 @@ export function ProductoEditorPage() {
                   1. Galería de Imágenes (Hasta 8)
                 </h2>
                 <p className="text-xs text-[#5B5650]">
-                  Arrastra o haz clic. Se comprimen automáticamente a WebP de alta definición.
+                  Arrastra o haz clic. Se achican solas para que carguen rápido. La marcada como principal es la que se ve en la tienda.
                 </p>
               </div>
               <span className="text-xs font-mono font-bold text-[#5B5650]">
@@ -632,14 +613,14 @@ export function ProductoEditorPage() {
                   onChange={(e) => {
                     const cat = e.target.value;
                     setValue('categoria', cat);
-                    const subList = CATEGORIAS_TREE[cat] || [];
-                    setValue('subcategoria', subList[0] || '');
+                    const subList = categoriaAdmin(cat)?.subcategorias || [];
+                    setValue('subcategoria', subList[0]?.slug || '');
                   }}
                   className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
                 >
-                  {Object.keys(CATEGORIAS_TREE).map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
+                  {CATEGORIAS_ADMIN.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.nombre}
                     </option>
                   ))}
                 </select>
@@ -654,9 +635,9 @@ export function ProductoEditorPage() {
                   {...register('subcategoria')}
                   className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
                 >
-                  {(CATEGORIAS_TREE[watchedCategoria] || []).map((sub) => (
-                    <option key={sub} value={sub}>
-                      {sub}
+                  {(categoriaAdmin(watchedCategoria)?.subcategorias || []).map((sub) => (
+                    <option key={sub.slug} value={sub.slug}>
+                      {sub.nombre}
                     </option>
                   ))}
                 </select>
@@ -912,7 +893,7 @@ export function ProductoEditorPage() {
           </div>
 
           {/* SECTION 6: FICHA TÉCNICA (SOLO SI CATEGORIA === MOTOS) */}
-          {watchedCategoria === 'Motos' && (
+          {watchedCategoria === 'motos' && (
             <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
               <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
                 6. Ficha Técnica de la Motocicleta
@@ -995,7 +976,7 @@ export function ProductoEditorPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
-                  Stock Inicial *
+                  {isEditing ? 'Unidades en bodega *' : 'Unidades iniciales *'}
                 </label>
                 <input
                   type="number"

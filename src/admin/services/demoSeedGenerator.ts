@@ -11,6 +11,9 @@ import type {
   StoreConfig,
 } from '../types';
 
+/** Primera oración de una descripción, para el resumen corto del panel. */
+const primeraFrase = (texto?: string) => (texto || '').split(/(?<=\.)\s/)[0]?.trim() || '';
+
 const COMUNAS_SANTIAGO = [
   'Santiago Centro', 'San Miguel', 'Ñuñoa', 'Providencia', 'Macul',
   'La Florida', 'Puente Alto', 'Maipú', 'Estación Central', 'Recoleta',
@@ -47,10 +50,10 @@ export function generateSeedData(): {
     const sku = `${prefix}-${String(skuCounter++).padStart(4, '0')}`;
     const costo = Math.round((p.precioOferta || p.precio) * 0.62); // ~38% margen bruto
 
-    // Generar intencionalmente algunos productos con stock bajo o agotado para probar las alertas
-    let stock = 8 + (idx % 20);
-    if (idx === 2 || idx === 11 || idx === 25) stock = 1; // Stock bajo (< 3)
-    if (idx === 7 || idx === 19) stock = 0; // Agotado
+    // Stock del catálogo; unos pocos quedan bajos o agotados para que se vean las alertas del panel
+    let stock = typeof p.stock === 'number' ? p.stock : 8 + (idx % 20);
+    if (idx === 2 || idx === 11 || idx === 25) stock = Math.min(stock, 1);
+    if (idx === 7 || idx === 19) stock = 0;
 
     const pasilloLetra = String.fromCharCode(65 + (idx % 6));
     const estanteNum = (idx % 8) + 1;
@@ -62,23 +65,28 @@ export function generateSeedData(): {
       slug: p.id,
       categoria: p.categoria || 'repuestos',
       subcategoria: p.subcategoria || '',
-      marca: p.marca || 'Genérica',
-      descripcionCorta: `Repuesto de alta durabilidad para motocicletas. Stock físico garantizado en bodega central Lira 683.`,
-      descripcion: `<p>Componente certificado con garantía legal de 6 meses. Inspeccionado en mesón de ventas.</p><ul><li>Máxima precisión de calce</li><li>Material resistente al desgaste</li></ul>`,
+      marca: p.marca || 'Genérico',
+      descripcionCorta: primeraFrase(p.descripcion) || p.nombre,
+      descripcion: p.descripcion || p.nombre,
       precio: p.precio,
       precioOferta: p.precioOferta || null,
       costo,
       stock,
       stockMinimo: 3,
       ubicacionBodega: `Pasillo ${pasilloLetra}-0${estanteNum}`,
-      compatibilidad: [
-        { marca: 'Universal', modelo: 'Motos estándar', anios: [2018, 2019, 2020, 2021, 2022, 2023, 2024] }
-      ],
-      esUniversal: true,
+      // Compatibilidad real: la entrega el dueño (hoy vacía, ver docs/DATOS-POR-CONFIRMAR.md)
+      compatibilidad: (p.compatibilidad || []).map((c: any) => ({
+        marca: c.marca,
+        modelo: c.modelo,
+        anios: c.anioDesde && c.anioHasta
+          ? Array.from({ length: c.anioHasta - c.anioDesde + 1 }, (_, i) => c.anioDesde + i)
+          : [],
+      })),
+      esUniversal: false,
       estado: 'publicado',
       destacado: idx < 6,
       imagenes: [
-        { id: `img-${p.id}-1`, productoId: p.id, url: p.imagenSm || p.imagenPrincipal || '/img/placeholder.webp', orden: 0, esPrincipal: true }
+        { id: `img-${p.id}-1`, productoId: p.id, url: p.imagen || p.imagenSm || '/img/placeholder.webp', orden: 0, esPrincipal: true }
       ],
       demo: true,
       createdAt: new Date(Date.now() - 180 * 86400000).toISOString(),
@@ -99,8 +107,8 @@ export function generateSeedData(): {
       categoria: 'motos',
       subcategoria: m.tipo,
       marca: m.marca,
-      descripcionCorta: `Motocicleta 0 km con homologación nacional y factura inmediata en sala de ventas Lira 683.`,
-      descripcion: `<p>Modelo ${m.modelo} año ${m.anio}. Potencia: ${m.potencia}, Frenos: ${m.freno}.</p>`,
+      descripcionCorta: primeraFrase(m.descripcion) || `${m.marca} ${m.modelo} ${m.anio}`,
+      descripcion: m.descripcion || `${m.marca} ${m.modelo} ${m.anio}.`,
       precio: m.precio,
       costo,
       stock: idx === 1 ? 1 : 2 + (idx % 3),
@@ -118,9 +126,13 @@ export function generateSeedData(): {
       },
       estado: 'publicado',
       destacado: true,
-      imagenes: [
-        { id: `img-${m.id}-1`, productoId: m.id, url: m.imagenSm || m.imagenPrincipal || '/img/placeholder.webp', orden: 0, esPrincipal: true }
-      ],
+      imagenes: (m.imagenes?.length ? m.imagenes : [m.imagenPrincipal]).map((url, i) => ({
+        id: `img-${m.id}-${i + 1}`,
+        productoId: m.id,
+        url: url || '/img/placeholder.webp',
+        orden: i,
+        esPrincipal: i === 0,
+      })),
       demo: true,
       createdAt: new Date(Date.now() - 180 * 86400000).toISOString(),
       updatedAt: new Date().toISOString(),

@@ -23,16 +23,19 @@ import type {
   CrearVentaInput,
 } from './DataService';
 import { generateSeedData } from './demoSeedGenerator';
+import { CLAVE_INVENTARIO_ADMIN, CLAVE_INVENTARIO_VERSION, EVENTO_INVENTARIO } from '@/data/inventario-admin';
+import { CLAVE_KARDEX_ADMIN, CLAVE_VENTAS_ADMIN, leerPedidosWeb, registrarPedidoEnPanel } from '@/data/pedidos-web';
 
 const STORAGE_KEYS = {
-  PRODUCTOS: 'motos360_admin_productos',
-  KARDEX: 'motos360_admin_kardex',
-  VENTAS: 'motos360_admin_ventas',
+  PRODUCTOS: CLAVE_INVENTARIO_ADMIN, // la tienda lee esta misma clave
+  KARDEX: CLAVE_KARDEX_ADMIN,
+  VENTAS: CLAVE_VENTAS_ADMIN,
   CLIENTES: 'motos360_admin_clientes',
   CAMPANAS: 'motos360_admin_campanas',
   AUDITORIA: 'motos360_admin_auditoria',
   CONFIG: 'motos360_admin_config',
-  INITIALIZED: 'motos360_admin_initialized_v1',
+  // v2: el inventario inicial sale del catálogo real (nombres, descripciones, stock y fotos)
+  INITIALIZED: CLAVE_INVENTARIO_VERSION,
 };
 
 export class MockDataService implements DataService {
@@ -46,6 +49,12 @@ export class MockDataService implements DataService {
     if (!initialized) {
       this.resetDemoData();
     }
+    this.importarPedidosWeb();
+  }
+
+  /** Trae al panel los pedidos hechos en la tienda de este navegador que todavía no están en Ventas. */
+  private importarPedidosWeb() {
+    [...leerPedidosWeb()].reverse().forEach((p) => registrarPedidoEnPanel(p));
   }
 
   public async resetDemoData(): Promise<void> {
@@ -58,6 +67,8 @@ export class MockDataService implements DataService {
     localStorage.setItem(STORAGE_KEYS.AUDITORIA, JSON.stringify(seed.auditoria));
     localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(seed.config));
     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+    window.dispatchEvent(new Event(EVENTO_INVENTARIO));
+    this.importarPedidosWeb();
   }
 
   private getItem<T>(key: string, fallback: T): T {
@@ -70,7 +81,20 @@ export class MockDataService implements DataService {
   }
 
   private setItem<T>(key: string, value: T): void {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      if (err instanceof DOMException && (err.name === 'QuotaExceededError' || err.code === 22)) {
+        throw new Error(
+          'el navegador se quedó sin espacio para guardar fotos en esta demo. Usa fotos más livianas o borra algunas imágenes antiguas.'
+        );
+      }
+      throw err;
+    }
+    // Avisa a la tienda que el inventario cambió
+    if (key === STORAGE_KEYS.PRODUCTOS && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(EVENTO_INVENTARIO));
+    }
   }
 
   // ==========================================
@@ -306,6 +330,7 @@ export class MockDataService implements DataService {
   // ==========================================
 
   public async getVentas(params?: VentasQueryParams): Promise<PaginatedResult<Venta>> {
+    this.importarPedidosWeb();
     let list = this.getItem<Venta[]>(STORAGE_KEYS.VENTAS, []);
 
     if (params) {
@@ -960,8 +985,8 @@ export class MockDataService implements DataService {
         registroId,
         accion,
         usuarioNombre: 'Administrador Motos 360',
-        datosAnteriores: anterior,
-        datosNuevos: nuevo,
+        datosAnteriores: sinFotos(anterior),
+        datosNuevos: sinFotos(nuevo),
         ipOrigen: '190.161.42.18',
         createdAt: new Date().toISOString(),
       });
@@ -974,3 +999,13 @@ export class MockDataService implements DataService {
   }
 }
 
+/** La auditoría guarda los datos sin las fotos subidas, para no llenar el almacenamiento del navegador. */
+function sinFotos(registro: any) {
+  if (!registro || !Array.isArray(registro.imagenes)) return registro;
+  return {
+    ...registro,
+    imagenes: registro.imagenes.map((img: any) =>
+      typeof img?.url === 'string' && img.url.startsWith('data:') ? { ...img, url: '(foto subida)' } : img
+    ),
+  };
+}

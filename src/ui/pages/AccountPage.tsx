@@ -1,3 +1,4 @@
+import { ETIQUETA_ESTADO, estadoPedido, type EstadoPedido } from '../../data/pedidos-web';
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bike, ClipboardList, Package, Plus, Search, Trash2 } from 'lucide-react';
@@ -19,7 +20,7 @@ const TABS: { id: Tab; label: string; icon: typeof Package }[] = [
 ];
 
 const input =
-  'w-full rounded-md border border-white/15 bg-tarjeta px-3 py-2 text-sm text-white placeholder:text-suave focus:border-marca focus:outline-none';
+  'w-full rounded-md border border-white/15 bg-tarjeta px-3 py-2 text-sm text-texto placeholder:text-suave focus:border-marca focus:outline-none';
 const label = 'block font-mono text-[11px] uppercase tracking-wider text-suave mb-1';
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
@@ -53,7 +54,7 @@ export const AccountPage: React.FC = () => {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-marca">Mi cuenta</p>
-            <h1 className="font-racing text-4xl font-extrabold uppercase text-white sm:text-5xl">Hola, {usuario.nombre.split(' ')[0]}</h1>
+            <h1 className="font-racing text-4xl font-extrabold uppercase text-texto sm:text-5xl">Hola, {usuario.nombre.split(' ')[0]}</h1>
           </div>
           <button type="button" onClick={salir} className="font-mono text-xs uppercase tracking-wider text-suave hover:text-red-400">Cerrar sesión</button>
         </div>
@@ -67,7 +68,7 @@ export const AccountPage: React.FC = () => {
                 {iniciales(usuario.nombre) || '?'}
               </span>
               <div className="min-w-0">
-                <p className="truncate font-racing text-lg font-bold uppercase text-white">{usuario.nombre}</p>
+                <p className="truncate font-racing text-lg font-bold uppercase text-texto">{usuario.nombre}</p>
                 <p className="truncate font-mono text-xs text-suave">{usuario.email}</p>
               </div>
             </div>
@@ -83,7 +84,7 @@ export const AccountPage: React.FC = () => {
               <label htmlFor="cu-tel" className={label}>Teléfono</label>
               <input id="cu-tel" type="tel" placeholder="+56 9 ..." value={telefono} onChange={(e) => setTelefono(e.target.value)} className={input} />
             </div>
-            <button type="submit" className="w-full rounded-md bg-marca py-2.5 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-marca-claro">
+            <button type="submit" className="w-full rounded-md bg-marca py-2.5 font-racing text-sm font-bold uppercase tracking-wider text-texto hover:bg-marca-claro">
               Guardar cambios
             </button>
           </form>
@@ -97,7 +98,7 @@ export const AccountPage: React.FC = () => {
                   type="button"
                   aria-selected={tab === id}
                   onClick={() => setParams({ tab: id }, { replace: true })}
-                  className={`flex shrink-0 items-center gap-1.5 sm:gap-2 border-b-2 px-2.5 sm:px-4 py-3 font-racing text-xs sm:text-sm font-bold uppercase tracking-wider ${tab === id ? 'border-marca text-white' : 'border-transparent text-suave hover:text-white'}`}
+                  className={`flex shrink-0 items-center gap-1.5 sm:gap-2 border-b-2 px-2.5 sm:px-4 py-3 font-racing text-xs sm:text-sm font-bold uppercase tracking-wider ${tab === id ? 'border-marca text-texto' : 'border-transparent text-suave hover:text-texto'}`}
                 >
                   <I size={15} className="hidden sm:block" /> {l}
                   <span className="font-mono text-[10px] opacity-70">
@@ -127,7 +128,7 @@ export const AccountPage: React.FC = () => {
                           </span>
                           <span className="font-mono text-[11px] text-suave">{fecha(c.fecha)}</span>
                         </div>
-                        <p className="mt-1 font-racing text-lg font-bold uppercase text-white">{c.titulo}</p>
+                        <p className="mt-1 font-racing text-lg font-bold uppercase text-texto">{c.titulo}</p>
                         <dl className="mt-1 grid gap-x-4 text-xs text-neutral-300 sm:grid-cols-2">
                           {Object.entries(c.datos).filter(([, v]) => v).map(([k, v]) => (
                             <div key={k} className="flex gap-1"><dt className="text-suave">{k}:</dt><dd>{v}</dd></div>
@@ -154,6 +155,19 @@ const Vacio: React.FC<{ texto: string; children?: React.ReactNode }> = ({ texto,
   </div>
 );
 
+const TONO_ESTADO: Record<EstadoPedido, string> = {
+  pendiente: 'border-amber-500/30 bg-amber-950/60 text-amber-300',
+  pagada: 'border-acento/30 bg-acento/10 text-acento',
+  despachada: 'border-acento/30 bg-acento/10 text-acento',
+  entregada: 'border-emerald-500/30 bg-emerald-950/60 text-emerald-400',
+  anulada: 'border-white/15 bg-white/5 text-suave',
+};
+
+/** Estado que marca la tienda desde su panel (demo: se lee en este mismo navegador). */
+const EstadoPedidoBadge: React.FC<{ estado: EstadoPedido }> = ({ estado }) => (
+  <span className={`rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase ${TONO_ESTADO[estado]}`}>{ETIQUETA_ESTADO[estado]}</span>
+);
+
 const MisPedidos: React.FC<{ pedidos: Pedido[] }> = ({ pedidos }) => {
   if (pedidos.length === 0) {
     return (
@@ -170,21 +184,21 @@ const MisPedidos: React.FC<{ pedidos: Pedido[] }> = ({ pedidos }) => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-bold text-marca-claro">{p.numero}</span>
-                <span className="rounded-sm border border-emerald-500/30 bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] uppercase text-emerald-400">Recibido (simulado)</span>
+                <EstadoPedidoBadge estado={estadoPedido(p)} />
               </div>
               <p className="mt-1 font-mono text-[11px] text-suave">
-                {fecha(p.fecha)} · {p.entrega.tipo === 'retiro' ? `Retiro en ${CONTACTO.direccion}` : `Despacho a ${p.entrega.comuna}`} · {p.pago === 'webpay' ? 'Tarjeta' : 'Transferencia'}
+                {fecha(p.fecha)} · {p.entrega.tipo === 'retiro' ? `Retiro en ${CONTACTO.direccion}` : `Despacho a ${p.entrega.comuna}`} · {p.pago === 'webpay' ? 'Webpay' : p.pago === 'mercadopago' ? 'Mercado Pago' : 'Transferencia'}
               </p>
             </div>
             <div className="text-right">
-              <p className="font-racing text-xl font-bold text-white tabular-nums">{formatCLP(p.total)}</p>
+              <p className="font-racing text-xl font-bold text-texto tabular-nums">{formatCLP(p.total)}</p>
               {p.envio === null && <p className="font-mono text-[10px] text-suave">+ despacho por confirmar</p>}
             </div>
           </div>
           <ul className="mt-3 space-y-1 border-t border-white/10 pt-3 text-sm text-neutral-300">
             {p.lineas.map((l) => (
               <li key={l.id} className="flex justify-between gap-3">
-                <Link to={`/producto/${l.id}`} className="min-w-0 truncate hover:text-white">{l.cantidad} × {l.nombre}</Link>
+                <Link to={l.tipo === 'moto' ? `/motos/${l.id}` : `/producto/${l.id}`} className="min-w-0 truncate hover:text-texto">{l.cantidad} × {l.nombre}</Link>
                 <span className="shrink-0 font-mono tabular-nums">{formatCLP(l.precioUnitario * l.cantidad)}</span>
               </li>
             ))}
@@ -218,7 +232,7 @@ const MiGarage: React.FC<{ email: string; garage: MotoGarage[]; onAviso: (m: str
           {garage.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-superficie p-4">
               <div className="min-w-0">
-                <p className="truncate font-racing text-lg font-bold uppercase text-white">{m.marca} {m.modelo}</p>
+                <p className="truncate font-racing text-lg font-bold uppercase text-texto">{m.marca} {m.modelo}</p>
                 <p className="font-mono text-xs text-suave">{m.anio}</p>
                 <Link
                   to={`/repuestos?moto=${encodeURIComponent(motoParam({ marca: m.marca, modelo: m.modelo, anio: Number(m.anio) || undefined }))}`}
@@ -262,7 +276,7 @@ const MiGarage: React.FC<{ email: string; garage: MotoGarage[]; onAviso: (m: str
             {anios.map((a) => <option key={a}>{a}</option>)}
           </select>
         </div>
-        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-md bg-marca px-4 py-2.5 font-racing text-sm font-bold uppercase text-white hover:bg-marca-claro">
+        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-md bg-marca px-4 py-2.5 font-racing text-sm font-bold uppercase text-texto hover:bg-marca-claro">
           <Plus size={15} /> Agregar
         </button>
       </form>

@@ -18,7 +18,7 @@ export const Toast: React.FC = () => {
       {toast && (
         <div
           key={toast.id}
-          className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-marca/50 bg-superficie p-4 text-white shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_35%,transparent)] animate-[toast-in_200ms_ease-out]"
+          className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-marca/50 bg-superficie p-4 text-texto shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_35%,transparent)] animate-[toast-in_200ms_ease-out]"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
             <Icon name="check" size={18} />
@@ -27,7 +27,7 @@ export const Toast: React.FC = () => {
             <p className="font-mono text-[11px] uppercase tracking-widest text-marca">{toast.title}</p>
             <p className="mt-0.5 text-sm text-neutral-200">{toast.message}</p>
           </div>
-          <button onClick={hideToast} aria-label="Cerrar aviso" className="p-1 text-neutral-400 hover:text-white">
+          <button onClick={hideToast} aria-label="Cerrar aviso" className="p-1 text-neutral-400 hover:text-texto">
             <Icon name="x" size={16} />
           </button>
         </div>

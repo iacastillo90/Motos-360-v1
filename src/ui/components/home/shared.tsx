@@ -18,7 +18,7 @@ export const SectionHeader: React.FC<{
         <span className="w-2 h-2 bg-marca" />
         <span>{eyebrow}</span>
       </div>
-      <H className={`${size === 'lg' ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-3xl'} font-extrabold uppercase tracking-tight text-white font-racing leading-[0.95]`}>
+      <H className={`${size === 'lg' ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-3xl'} font-extrabold uppercase tracking-tight text-texto font-racing leading-[0.95]`}>
         {title} {highlight && <span className="text-marca">{highlight}</span>}
       </H>
       {description && <p className="mt-3 text-sm sm:text-base text-suave leading-relaxed">{description}</p>}

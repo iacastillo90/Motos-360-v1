@@ -14,7 +14,7 @@ const PIEZAS = [
 ];
 
 const selectCls =
-  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 pl-3 pr-9 text-sm font-semibold text-white focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 pl-3 pr-9 text-sm font-semibold text-texto focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
 
 /** Buscador por moto (demo 1 + datos de compatibilidad del demo 2). */
 export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
@@ -56,7 +56,7 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
           <SlidersHorizontal size={18} />
         </span>
         <div>
-          <p className="font-racing text-xl font-extrabold uppercase italic leading-none text-white">Buscador por moto</p>
+          <p className="font-racing text-xl font-extrabold uppercase italic leading-none text-texto">Buscador por moto</p>
           <p className="text-[11px] text-neutral-400 mt-1">Encuentra piezas compatibles con tu modelo</p>
         </div>
       </div>
@@ -91,7 +91,7 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
       </div>
       <button
         type="submit"
-        className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-md bg-marca hover:bg-marca-claro py-3 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] transition-colors"
+        className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-md bg-marca hover:bg-marca-claro py-3 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] transition-colors"
       >
         <Search size={17} />
         Buscar repuestos compatibles

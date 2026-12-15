@@ -52,7 +52,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       />
 
       {/* Drawer Panel - Full height mobile drawer */}
-      <div className="relative w-full h-full max-w-sm bg-superficie border-l border-marca/30 text-white flex flex-col shadow-2xl z-10 overflow-hidden">
+      <div className="relative w-full h-full max-w-sm bg-superficie border-l border-marca/30 text-texto flex flex-col shadow-2xl z-10 overflow-hidden">
         {/* Drawer Header */}
         <div className="p-4 sm:p-5 border-b border-white/10 bg-fondo flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -64,7 +64,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           <button
             onClick={onClose}
             aria-label="Cerrar carrito"
-            className="p-1 text-neutral-400 hover:text-white rounded hover:bg-white/10 transition-colors"
+            className="p-1 text-neutral-400 hover:text-texto rounded hover:bg-white/10 transition-colors"
           >
             <Icon name="x" size={18} />
           </button>
@@ -103,7 +103,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <Link to={line.href} onClick={onClose} className="text-xs font-bold text-white uppercase font-racing leading-tight hover:text-marca-claro line-clamp-2">
+                    <Link to={line.href} onClick={onClose} className="text-xs font-bold text-texto uppercase font-racing leading-tight hover:text-marca-claro line-clamp-2">
                       {line.nombre}
                     </Link>
                     <button
@@ -120,16 +120,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <div className="flex items-center border border-white/15 rounded-xs overflow-hidden bg-fondo">
                       <button
                         onClick={() => onUpdateQuantity(line.item.id, line.item.cantidad - 1)}
-                        className="px-2 py-0.5 text-xs text-neutral-300 hover:text-white hover:bg-white/10"
+                        className="px-2 py-0.5 text-xs text-neutral-300 hover:text-texto hover:bg-white/10"
                         aria-label="Restar uno"
                       >
                         −
                       </button>
-                      <span className="px-2 text-xs font-mono font-bold text-white">{line.item.cantidad}</span>
+                      <span className="px-2 text-xs font-mono font-bold text-texto">{line.item.cantidad}</span>
                       <button
                         onClick={() => onUpdateQuantity(line.item.id, line.item.cantidad + 1)}
                         disabled={line.item.cantidad >= line.stock}
-                        className="px-2 py-0.5 text-xs text-neutral-300 hover:text-white hover:bg-white/10 disabled:opacity-30"
+                        className="px-2 py-0.5 text-xs text-neutral-300 hover:text-texto hover:bg-white/10 disabled:opacity-30"
                         aria-label="Sumar uno"
                       >
                         +
@@ -163,14 +163,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               {!envio.gratis && (
                 <div className="pt-1">
                   <p className="text-[11px] text-neutral-300">
-                    Te faltan <strong className="text-white">{formatCLP(envio.faltante)}</strong> para envío gratis en la RM (sobre {formatCLP(envio.umbral)}).
+                    Te faltan <strong className="text-texto">{formatCLP(envio.faltante)}</strong> para envío gratis en la RM (sobre {formatCLP(envio.umbral)}).
                   </p>
                   <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(envio.progreso * 100)}>
                     <div className="h-full bg-marca" style={{ width: `${envio.progreso * 100}%` }} />
                   </div>
                 </div>
               )}
-              <div className="flex justify-between text-white font-bold text-base pt-2 border-t border-white/10">
+              <div className="flex justify-between text-texto font-bold text-base pt-2 border-t border-white/10">
                 <span className="font-racing uppercase tracking-wider">Total</span>
                 <span className="font-racing text-marca-claro text-lg sm:text-xl tabular-nums">
                   {formatCLP(total)}

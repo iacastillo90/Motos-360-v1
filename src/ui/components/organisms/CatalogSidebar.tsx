@@ -26,7 +26,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
 }) => {
   const linkCls = (activo: boolean) =>
     `flex items-center justify-between w-full px-3 py-2 text-xs font-mono uppercase tracking-wider rounded-xs border transition-colors ${
-      activo ? 'bg-marca border-marca text-white' : 'bg-tarjeta border-white/10 text-neutral-300 hover:border-marca/60 hover:text-white'
+      activo ? 'bg-marca border-marca text-texto' : 'bg-tarjeta border-white/10 text-neutral-300 hover:border-marca/60 hover:text-texto'
     }`;
 
   return (
@@ -48,7 +48,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Nombre o marca"
-                className="w-full bg-tarjeta border border-white/15 focus:border-marca pl-8 pr-3 py-2 text-xs text-white rounded-xs focus:outline-none font-mono placeholder:text-suave"
+                className="w-full bg-tarjeta border border-white/15 focus:border-marca pl-8 pr-3 py-2 text-xs text-texto rounded-xs focus:outline-none font-mono placeholder:text-suave"
               />
             </div>
           </div>
@@ -74,7 +74,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
             <p className="text-[11px] font-mono uppercase text-suave tracking-wider mb-2">Subcategorías</p>
             <ul className="space-y-1">
               <li>
-                <Link to={familia.href} onClick={onClose} className={`block px-2 py-1.5 text-xs font-mono rounded-xs ${!subcategoria ? 'text-marca-claro' : 'text-neutral-300 hover:text-white'}`}>
+                <Link to={familia.href} onClick={onClose} className={`block px-2 py-1.5 text-xs font-mono rounded-xs ${!subcategoria ? 'text-marca-claro' : 'text-neutral-300 hover:text-texto'}`}>
                   Todo {familia.nombre.toLowerCase()}
                 </Link>
               </li>
@@ -84,7 +84,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                     to={`${familia.href}/${s.slug}`}
                     onClick={onClose}
                     aria-current={subcategoria === s.slug ? 'page' : undefined}
-                    className={`flex justify-between px-2 py-1.5 text-xs font-mono rounded-xs ${subcategoria === s.slug ? 'text-marca-claro bg-marca/10' : 'text-neutral-300 hover:text-white'}`}
+                    className={`flex justify-between px-2 py-1.5 text-xs font-mono rounded-xs ${subcategoria === s.slug ? 'text-marca-claro bg-marca/10' : 'text-neutral-300 hover:text-texto'}`}
                   >
                     <span>{s.nombre}</span>
                     <span className="opacity-60">{contarPorFamilia(familia.id, [s.slug])}</span>
@@ -101,7 +101,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               id="catalogo-orden"
               value={orden}
               onChange={(e) => onOrdenChange(e.target.value as OrdenCatalogo)}
-              className="w-full bg-tarjeta border border-white/15 px-3 py-2 text-xs text-white rounded-xs focus:outline-none focus:border-marca font-mono"
+              className="w-full bg-tarjeta border border-white/15 px-3 py-2 text-xs text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
             >
               <option value="destacados">Destacados</option>
               <option value="precio-asc">Menor precio</option>

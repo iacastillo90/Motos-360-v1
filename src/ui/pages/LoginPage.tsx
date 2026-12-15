@@ -31,7 +31,7 @@ export const LoginPage: React.FC = () => {
   if (usuario) return <Navigate to={next} replace />;
 
   return (
-    <div className="min-h-screen bg-fondo text-white flex flex-col justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen bg-fondo text-texto flex flex-col justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Background ambient lighting */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[450px] sm:h-[450px] lg:w-[600px] lg:h-[600px] bg-marca/10 rounded-full blur-2xl lg:blur-3xl pointer-events-none" />
 
@@ -44,7 +44,7 @@ export const LoginPage: React.FC = () => {
           />
         </Link>
         <Badge variant="outline" className="mb-2">MI CUENTA</Badge>
-        <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-white">
+        <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-texto">
           {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
         </h2>
         <p className="text-[10px] sm:text-xs text-suave mt-1 font-mono">
@@ -63,7 +63,7 @@ export const LoginPage: React.FC = () => {
                   className="space-y-4"
                   onSubmit={(e) => { e.preventDefault(); setRecovery('sent'); }}
                 >
-                  <h3 className="font-racing text-lg font-bold uppercase text-white">Recuperar clave</h3>
+                  <h3 className="font-racing text-lg font-bold uppercase text-texto">Recuperar clave</h3>
                   <p className="text-xs text-suave">Ingresa el correo de tu cuenta y te enviaremos un enlace para crear una clave nueva.</p>
                   <div>
                     <label htmlFor="recuperar-email" className="block text-[10px] sm:text-xs font-mono uppercase text-suave mb-1.5">Correo electrónico</label>
@@ -73,7 +73,7 @@ export const LoginPage: React.FC = () => {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                      className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-texto rounded-xs focus:outline-none font-mono"
                     />
                   </div>
                   <Button type="submit" variant="primary" size="md" fullWidth>
@@ -85,12 +85,12 @@ export const LoginPage: React.FC = () => {
                   <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-950/60 text-emerald-400">
                     <Icon name="check" size={22} />
                   </span>
-                  <h3 className="mt-3 font-racing text-lg font-bold uppercase text-white">Revisa tu correo</h3>
+                  <h3 className="mt-3 font-racing text-lg font-bold uppercase text-texto">Revisa tu correo</h3>
                   <p className="mt-1 text-xs text-suave">Si {email} tiene una cuenta, recibirás un enlace para crear una clave nueva.</p>
                   <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-marca-claro">Demostración: no se envía ningún correo</p>
                 </div>
               )}
-              <button type="button" onClick={() => setRecovery('off')} className="w-full text-[10px] sm:text-xs text-suave hover:text-white font-mono">
+              <button type="button" onClick={() => setRecovery('off')} className="w-full text-[10px] sm:text-xs text-suave hover:text-texto font-mono">
                 ← Volver a iniciar sesión
               </button>
             </div>
@@ -107,7 +107,7 @@ export const LoginPage: React.FC = () => {
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                  className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-texto rounded-xs focus:outline-none font-mono"
                 />
               </div>
             )}
@@ -122,7 +122,7 @@ export const LoginPage: React.FC = () => {
                   value={telefono}
                   onChange={(e) => setTelefono(e.target.value)}
                   placeholder="+56 9 ..."
-                  className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                  className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-texto rounded-xs focus:outline-none font-mono"
                 />
               </div>
             )}
@@ -136,7 +136,7 @@ export const LoginPage: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-texto rounded-xs focus:outline-none font-mono"
               />
             </div>
 
@@ -149,7 +149,7 @@ export const LoginPage: React.FC = () => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-texto rounded-xs focus:outline-none font-mono"
               />
             </div>
 
@@ -177,7 +177,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsRegister(!isRegister)}
-              className="text-[10px] sm:text-xs text-suave hover:text-white font-mono"
+              className="text-[10px] sm:text-xs text-suave hover:text-texto font-mono"
             >
               {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate aquí'}
             </button>

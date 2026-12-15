@@ -12,7 +12,7 @@ import { Button } from '../atoms/Button';
 import { Badge } from '../atoms/Badge';
 import { Price } from '../atoms/Price';
 import { ProductImage } from '../atoms/ProductImage';
-import { MOTOS_DATA } from '../../../data/motos-data';
+import { MOTOS as MOTOS_DATA } from '../../../data/catalogo';
 import type { Moto } from '../../../data/types';
 import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
 import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';
@@ -38,7 +38,7 @@ export const BenefitsStrip: React.FC = () => (
             <I size={20} />
           </span>
           <div className="min-w-0">
-            <p className="font-racing text-base font-bold uppercase leading-tight text-white">{title}</p>
+            <p className="font-racing text-base font-bold uppercase leading-tight text-texto">{title}</p>
             <p className="text-[11px] text-suave leading-snug">{text}</p>
           </div>
         </div>
@@ -79,7 +79,7 @@ export const CategoryBento: React.FC = () => (
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">
               <span className="inline-block mb-2 rounded-sm bg-marca/15 border border-marca/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-marca-claro">{b.count}</span>
-              <h3 className={`font-racing font-extrabold uppercase text-white leading-none ${b.big ? 'text-4xl' : 'text-2xl'}`}>{b.title}</h3>
+              <h3 className={`font-racing font-extrabold uppercase text-texto leading-none ${b.big ? 'text-4xl' : 'text-2xl'}`}>{b.title}</h3>
               <p className="mt-1 text-xs text-neutral-300">{b.sub}</p>
               <span className="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-marca group-hover:gap-2.5 transition-all">
                 Ver catálogo <ArrowRight size={13} />
@@ -105,7 +105,7 @@ export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
     </Link>
     <div className="flex flex-1 flex-col p-4">
       <p className="font-mono text-[10px] uppercase tracking-widest text-suave">{moto.marca}</p>
-      <h3 className="mt-1 font-racing text-xl font-bold uppercase leading-tight text-white">
+      <h3 className="mt-1 font-racing text-xl font-bold uppercase leading-tight text-texto">
         <Link to={`/motos/${moto.id}`} className="hover:text-marca-claro">{moto.nombre}</Link>
       </h3>
       <div className="mt-3 grid grid-cols-3 gap-2 rounded-md border border-white/10 bg-black/40 p-2 font-mono text-[10px] text-neutral-300">
@@ -180,7 +180,7 @@ const Countdown: React.FC = () => {
       <span className="font-mono text-[10px] uppercase tracking-widest text-suave mr-1">Terminan en</span>
       {parts.map(([l, v]) => (
         <span key={l} className="flex min-w-[46px] flex-col items-center rounded-md border border-marca/40 bg-superficie px-2 py-1">
-          <span className="font-racing text-xl font-extrabold tabular-nums text-white leading-none">{String(v).padStart(2, '0')}</span>
+          <span className="font-racing text-xl font-extrabold tabular-nums text-texto leading-none">{String(v).padStart(2, '0')}</span>
           <span className="font-mono text-[9px] uppercase text-suave">{l}</span>
         </span>
       ))}
@@ -226,7 +226,7 @@ export const WholesaleSection: React.FC = () => (
         <div className="flex items-center gap-2 text-xs font-mono text-marca uppercase tracking-widest mb-3">
           <Building2 size={14} /> Talleres · Tiendas · Flotas
         </div>
-        <h2 className="text-4xl sm:text-6xl font-extrabold uppercase tracking-tight text-white font-racing leading-[0.92]">
+        <h2 className="text-4xl sm:text-6xl font-extrabold uppercase tracking-tight text-texto font-racing leading-[0.92]">
           ¿Tienes taller o tienda? <span className="text-marca neon-text-glow">Compra por mayor</span>
         </h2>
         <p className="mt-4 text-sm sm:text-base text-neutral-300 max-w-xl">
@@ -243,7 +243,7 @@ export const WholesaleSection: React.FC = () => (
         {WHOLESALE_POINTS.map(({ icon: I, title, text }) => (
           <div key={title} className="rounded-xl border border-white/10 bg-black/40 p-5">
             <I size={22} className="text-marca" />
-            <h3 className="mt-3 font-racing text-xl font-bold uppercase text-white">{title}</h3>
+            <h3 className="mt-3 font-racing text-xl font-bold uppercase text-texto">{title}</h3>
             <p className="mt-1 text-xs text-suave leading-relaxed">{text}</p>
           </div>
         ))}
@@ -267,7 +267,7 @@ const MARCAS: { nombre: string; logo?: string }[] = [
 
 const MarcasRow: React.FC = () => (
   <div className="flex flex-col md:flex-row items-center gap-8">
-    <p className="shrink-0 font-racing text-xl font-bold uppercase leading-tight text-white text-center md:text-left">
+    <p className="shrink-0 font-racing text-xl font-bold uppercase leading-tight text-texto text-center md:text-left">
       Marcas que <span className="text-marca">trabajamos</span>
     </p>
     <div className="grid flex-1 grid-cols-3 sm:grid-cols-6 items-center gap-6">
@@ -275,7 +275,7 @@ const MarcasRow: React.FC = () => (
         m.logo ? (
           <img key={m.nombre} src={`/img/marcas/${m.logo}-trans.webp`} alt={m.nombre} loading="lazy" className="mx-auto h-8 sm:h-9 w-auto object-contain opacity-80 grayscale brightness-[3] hover:opacity-100 hover:grayscale-0 hover:brightness-100 transition-all" />
         ) : (
-          <span key={m.nombre} className="text-center font-racing text-lg sm:text-xl font-extrabold uppercase italic tracking-wide text-white/70 hover:text-white transition-colors">{m.nombre}</span>
+          <span key={m.nombre} className="text-center font-racing text-lg sm:text-xl font-extrabold uppercase italic tracking-wide text-texto/70 hover:text-texto transition-colors">{m.nombre}</span>
         ),
       )}
     </div>
@@ -310,10 +310,10 @@ export const WhyMotos360: React.FC = () => (
       <div className="grid gap-5 md:grid-cols-3">
         {PASOS.map(({ icon: I, title, text }, i) => (
           <div key={title} className="relative rounded-xl border border-white/10 bg-superficie p-6">
-            <span className="absolute right-5 top-4 font-racing text-6xl font-black text-white/5">0{i + 1}</span>
-            <span className="flex h-11 w-11 items-center justify-center rounded-md bg-marca text-white shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_50%,transparent)]"><I size={20} /></span>
+            <span className="absolute right-5 top-4 font-racing text-6xl font-black text-texto/5">0{i + 1}</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-md bg-marca text-texto shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_50%,transparent)]"><I size={20} /></span>
             <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-marca">Paso 0{i + 1}</p>
-            <h3 className="mt-1 font-racing text-2xl font-bold uppercase text-white">{title}</h3>
+            <h3 className="mt-1 font-racing text-2xl font-bold uppercase text-texto">{title}</h3>
             <p className="mt-2 text-sm text-suave leading-relaxed">{text}</p>
           </div>
         ))}
@@ -323,7 +323,7 @@ export const WhyMotos360: React.FC = () => (
           <div key={title} className="flex items-start gap-3">
             <I size={22} className="mt-0.5 shrink-0 text-marca" />
             <div>
-              <h3 className="font-racing text-lg font-bold uppercase text-white">{title}</h3>
+              <h3 className="font-racing text-lg font-bold uppercase text-texto">{title}</h3>
               <p className="text-xs text-suave leading-relaxed">{text}</p>
             </div>
           </div>
@@ -349,7 +349,7 @@ export const Testimonios: React.FC = () => (
             </div>
             <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-neutral-200">“{t.texto}”</blockquote>
             <figcaption className="mt-5 border-t border-white/10 pt-4">
-              <p className="font-racing text-lg font-bold uppercase text-white">{t.nombre}</p>
+              <p className="font-racing text-lg font-bold uppercase text-texto">{t.nombre}</p>
               <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{t.detalle} · {t.producto}</p>
             </figcaption>
           </figure>
@@ -377,7 +377,7 @@ export const VisitUs: React.FC = () => (
               <I size={18} className="mt-0.5 shrink-0 text-marca" />
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-widest text-suave">{label}</p>
-                <p className="text-sm text-white">{value}</p>
+                <p className="text-sm text-texto">{value}</p>
               </div>
             </div>
           ))}
@@ -390,14 +390,14 @@ export const VisitUs: React.FC = () => (
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-marca/40 bg-marca/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-marca-claro">
           <Wrench size={12} /> Servicio técnico personalizado
         </span>
-        <h3 className="mt-4 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">¿Tienes el repuesto <span className="text-marca">en mano?</span></h3>
+        <h3 className="mt-4 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-texto">¿Tienes el repuesto <span className="text-marca">en mano?</span></h3>
         <p className="mt-4 text-sm text-neutral-300 leading-relaxed">
           Envíanos una foto del código del repuesto viejo o de la patente de tu moto. Nuestro equipo busca la pieza idéntica en inventario en menos de 5 minutos.
         </p>
         <Button variant="whatsapp" size="lg" className="mt-6" href={whatsappLink('Hola Motos 360, les envío la foto de mi repuesto para cotizar')} leftIcon={<WhatsAppIcon size={18} />}>
           Consultar por WhatsApp ahora
         </Button>
-        <a href={`tel:${CONTACTO.telefono}`} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-black/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white hover:border-marca">
+        <a href={`tel:${CONTACTO.telefono}`} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-black/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto hover:border-marca">
           <Phone size={16} className="text-marca" /> Llamar al local
         </a>
       </div>
@@ -414,7 +414,7 @@ export const FloatingContact: React.FC = () => (
     target="_blank"
     rel="noopener noreferrer"
     aria-label="Escríbenos por WhatsApp"
-    className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_30px_rgba(37,211,102,0.45)] hover:scale-105 transition-transform"
+    className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-texto shadow-[0_8px_30px_rgba(37,211,102,0.45)] hover:scale-105 transition-transform"
   >
     <WhatsAppIcon size={28} />
   </a>

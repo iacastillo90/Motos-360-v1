@@ -1,4 +1,5 @@
-import React, { useEffect, lazy, Suspense } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
+import { EVENTO_INVENTARIO } from '../../data/inventario-admin';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
@@ -18,6 +19,9 @@ const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
 const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
 const MayoristasPage = pagina(() => import('../pages/MayoristasPage'), 'MayoristasPage');
 const NotFoundPage = pagina(() => import('../pages/MayoristasPage'), 'NotFoundPage');
+const TerminosPage = pagina(() => import('../pages/LegalPages'), 'TerminosPage');
+const PrivacidadPage = pagina(() => import('../pages/LegalPages'), 'PrivacidadPage');
+const CambiosPage = pagina(() => import('../pages/LegalPages'), 'CambiosPage');
 
 // Panel administrativo (heredado del demo 2), cargado bajo demanda
 const AdminApp = lazy(() => import('../../admin/AdminApp'));
@@ -49,13 +53,25 @@ function ScrollToTop() {
   return null;
 }
 
+/** Si el dueño edita el inventario en otra pestaña, la tienda se vuelve a dibujar con los datos nuevos. */
+function useVersionInventario() {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const subir = () => setVersion((v) => v + 1);
+    window.addEventListener(EVENTO_INVENTARIO + ':tienda', subir);
+    return () => window.removeEventListener(EVENTO_INVENTARIO + ':tienda', subir);
+  }, []);
+  return version;
+}
+
 export const AppRouter: React.FC = () => {
+  const version = useVersionInventario();
   return (
     <BrowserRouter>
       <ScrollToTop />
       <StoreProvider>
         <Suspense fallback={<div className="min-h-screen bg-fondo" />}>
-        <Routes>
+        <Routes key={version}>
           <Route path="/" element={<HomePage />} />
           <Route path="/nosotros" element={<AboutUsPage />} />
           <Route path="/quienes-somos" element={<Navigate to="/nosotros" replace />} />
@@ -79,6 +95,10 @@ export const AppRouter: React.FC = () => {
           <Route path="/catalog/:category" element={<CatalogRedirect />} />
           <Route path="/catalog/:category/:subcategory" element={<CatalogRedirect />} />
           <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogRedirect />} />
+
+          <Route path="/terminos" element={<TerminosPage />} />
+          <Route path="/privacidad" element={<PrivacidadPage />} />
+          <Route path="/cambios-y-devoluciones" element={<CambiosPage />} />
 
           <Route path="/login" element={<LoginPage />} />
           <Route path="/cuenta" element={<RutaProtegida><AccountPage /></RutaProtegida>} />

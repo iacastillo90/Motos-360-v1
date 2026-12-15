@@ -87,7 +87,7 @@ export interface CrearVentaInput {
   clienteEmail?: string;
   clienteTelefono?: string;
   canal: 'web' | 'whatsapp' | 'local';
-  metodoPago: 'webpay' | 'debito' | 'credito' | 'transferencia' | 'efectivo';
+  metodoPago: 'webpay' | 'mercadopago' | 'debito' | 'credito' | 'transferencia' | 'efectivo';
   descuento: number;
   costoEnvio: number;
   retiroEnTienda: boolean;

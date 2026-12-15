@@ -19,6 +19,8 @@ export interface MotoGarage {
 
 export interface LineaPedido {
   id: string;
+  /** 'moto' enlaza a la ficha de la moto; sin tipo es un producto del catálogo. */
+  tipo?: 'producto' | 'moto';
   nombre: string;
   cantidad: number;
   precioUnitario: number;
@@ -33,7 +35,7 @@ export interface Pedido {
   fecha: string; // ISO
   cliente: Usuario;
   entrega: Entrega;
-  pago: 'webpay' | 'transferencia';
+  pago: 'webpay' | 'mercadopago' | 'transferencia';
   lineas: LineaPedido[];
   subtotal: number;
   /** null = despacho por calcular (lo confirma la tienda) */
