@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CartItem } from '../../../core/application/useProducts';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
@@ -26,6 +27,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [workshopName, setWorkshopName] = useState('');
   const [phone, setPhone] = useState('');
 
+  const navigate = useNavigate();
+
+  // Escape cierra el carrito y el fondo no se desplaza mientras está abierto
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleCheckout = (e: React.FormEvent) => {
@@ -42,7 +55,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex lg:hidden">
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Tu carrito">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
@@ -61,6 +74,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label="Cerrar carrito"
             className="p-1 text-neutral-400 hover:text-white rounded hover:bg-white/10 transition-colors"
           >
             <Icon name="x" size={18} />
@@ -95,7 +109,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <p className="text-[10px] text-[#8a8aa3] max-w-xs text-xs">
                 Selecciona componentes de alto rendimiento del catálogo.
               </p>
-              <Button variant="outline" size="sm" onClick={onClose} className="mt-2 text-xs">
+              <Button variant="outline" size="sm" onClick={() => { onClose(); navigate('/repuestos'); }} className="mt-2 text-xs">
                 Explorar Catálogo
               </Button>
             </div>

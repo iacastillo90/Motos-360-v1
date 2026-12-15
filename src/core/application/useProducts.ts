@@ -6,6 +6,12 @@ export interface CartItem {
   quantity: number;
 }
 
+export interface ToastMessage {
+  id: number;
+  title: string;
+  message: string;
+}
+
 function useStoreState() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -18,13 +24,19 @@ function useStoreState() {
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCompatibilityModalOpen, setIsCompatibilityModalOpen] = useState(false);
+  // Aviso breve (toast) compartido por todo el sitio
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const showToast = useCallback((message: string, title = 'Listo') => {
+    setToast({ id: Date.now(), title, message });
+  }, []);
+  const hideToast = useCallback(() => setToast(null), []);
   const persist = (items: CartItem[]) => {
     try { localStorage.setItem('motos360-cart', JSON.stringify(items)); } catch { /* sin almacenamiento */ }
     return items;
   };
   const update = useCallback((next: CartItem[] | ((prev: CartItem[]) => CartItem[])) =>
     setCart((prev) => persist(typeof next === 'function' ? next(prev) : next)), []);
-  return { selectedProduct, setSelectedProduct, cart, setCart: update, isCartOpen, setIsCartOpen, isCompatibilityModalOpen, setIsCompatibilityModalOpen };
+  return { selectedProduct, setSelectedProduct, cart, setCart: update, isCartOpen, setIsCartOpen, isCompatibilityModalOpen, setIsCompatibilityModalOpen, toast, showToast, hideToast };
 }
 
 type StoreState = ReturnType<typeof useStoreState>;
@@ -38,7 +50,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 export function useProducts() {
   const store = useContext(StoreContext);
   if (!store) throw new Error('useProducts debe usarse dentro de StoreProvider');
-  const { selectedProduct, setSelectedProduct, cart, setCart, isCartOpen, setIsCartOpen, isCompatibilityModalOpen, setIsCompatibilityModalOpen } = store;
+  const { selectedProduct, setSelectedProduct, cart, setCart, isCartOpen, setIsCartOpen, isCompatibilityModalOpen, setIsCompatibilityModalOpen, toast, showToast, hideToast } = store;
   const [products] = useState<Product[]>(INITIAL_PRODUCTS);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,7 +92,8 @@ export function useProducts() {
       return [...prev, { product, quantity }];
     });
     setIsCartOpen(true);
-  }, [setCart, setIsCartOpen]);
+    showToast(`${product.name} se agregó al carrito`, 'Agregado al carrito');
+  }, [setCart, setIsCartOpen, showToast]);
 
   const removeFromCart = useCallback((productId: string) => {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
@@ -132,5 +145,8 @@ export function useProducts() {
     setCompatibilityBike,
     isCompatibilityModalOpen,
     setIsCompatibilityModalOpen,
+    toast,
+    showToast,
+    hideToast,
   };
 }
