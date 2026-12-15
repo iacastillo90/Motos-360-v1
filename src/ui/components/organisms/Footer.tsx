@@ -22,7 +22,7 @@ const COLS = [
       { label: 'Quiénes somos', href: '/nosotros' },
       { label: 'Venta por mayor', href: '/mayoristas' },
       { label: 'Contacto y local', href: '/contacto' },
-      { label: 'Mi cuenta', href: '/login' },
+      { label: 'Mi cuenta', href: '/cuenta' },
     ],
   },
 ];

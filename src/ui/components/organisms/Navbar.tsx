@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useUsuario } from '../../../core/application/cuenta';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
@@ -48,8 +49,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const savedUser = (() => { try { return localStorage.getItem('motos360_user'); } catch { return null; } })();
-  const isLoggedIn = !!savedUser;
+  const usuario = useUsuario();
+  const isLoggedIn = !!usuario;
 
   // Menú móvil: bloquea el scroll de fondo y se cierra con Escape
   useEffect(() => {
@@ -145,9 +146,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 size="sm"
                 leftIcon={<Icon name="check" size={14} />}
                 onClick={() => navigate('/cuenta')}
+                aria-label={`Mi cuenta (${usuario?.nombre})`}
                 className="font-mono text-[9px] sm:text-[10px] hidden xl:flex px-1.5"
               >
-                Cuenta
+                Mi cuenta
               </Button>
             ) : (
               <Button
