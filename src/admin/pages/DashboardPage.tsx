@@ -732,7 +732,7 @@ export function DashboardPage() {
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-3">
                       <img
-                        src={tp.imagen || '/img/placeholder-part.jpg'}
+                        src={tp.imagen || '/img/placeholder.webp'}
                         alt={tp.nombre}
                         className="w-9 h-9 rounded-lg object-contain bg-[#F7F4F0] border border-[#E4DDD6]"
                       />
