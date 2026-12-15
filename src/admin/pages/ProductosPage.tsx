@@ -400,11 +400,7 @@ export function ProductosPage() {
                         <td className="py-3 px-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <a
-                              href={
-                                p.categoria === 'Motos'
-                                  ? `/motos/${p.slug || p.id}`
-                                  : `/producto/${p.id}`
-                              }
+                              href={urlEnTienda(p)}
                               target="_blank"
                               rel="noreferrer"
                               className="p-1.5 rounded-lg text-[#5B5650] hover:text-[#141414] hover:bg-[#F7F4F0]"

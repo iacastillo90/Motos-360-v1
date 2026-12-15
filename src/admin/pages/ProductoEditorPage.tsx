@@ -976,7 +976,7 @@ export function ProductoEditorPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
-                  Stock Inicial *
+                  {isEditing ? 'Unidades en bodega *' : 'Unidades iniciales *'}
                 </label>
                 <input
                   type="number"
