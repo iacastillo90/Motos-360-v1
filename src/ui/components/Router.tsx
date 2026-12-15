@@ -19,6 +19,9 @@ const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
 const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
 const MayoristasPage = pagina(() => import('../pages/MayoristasPage'), 'MayoristasPage');
 const NotFoundPage = pagina(() => import('../pages/MayoristasPage'), 'NotFoundPage');
+const TerminosPage = pagina(() => import('../pages/LegalPages'), 'TerminosPage');
+const PrivacidadPage = pagina(() => import('../pages/LegalPages'), 'PrivacidadPage');
+const CambiosPage = pagina(() => import('../pages/LegalPages'), 'CambiosPage');
 
 // Panel administrativo (heredado del demo 2), cargado bajo demanda
 const AdminApp = lazy(() => import('../../admin/AdminApp'));
@@ -92,6 +95,10 @@ export const AppRouter: React.FC = () => {
           <Route path="/catalog/:category" element={<CatalogRedirect />} />
           <Route path="/catalog/:category/:subcategory" element={<CatalogRedirect />} />
           <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogRedirect />} />
+
+          <Route path="/terminos" element={<TerminosPage />} />
+          <Route path="/privacidad" element={<PrivacidadPage />} />
+          <Route path="/cambios-y-devoluciones" element={<CambiosPage />} />
 
           <Route path="/login" element={<LoginPage />} />
           <Route path="/cuenta" element={<RutaProtegida><AccountPage /></RutaProtegida>} />

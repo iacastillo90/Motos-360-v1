@@ -24,11 +24,12 @@ import type {
 } from './DataService';
 import { generateSeedData } from './demoSeedGenerator';
 import { CLAVE_INVENTARIO_ADMIN, CLAVE_INVENTARIO_VERSION, EVENTO_INVENTARIO } from '@/data/inventario-admin';
+import { CLAVE_KARDEX_ADMIN, CLAVE_VENTAS_ADMIN, leerPedidosWeb, registrarPedidoEnPanel } from '@/data/pedidos-web';
 
 const STORAGE_KEYS = {
   PRODUCTOS: CLAVE_INVENTARIO_ADMIN, // la tienda lee esta misma clave
-  KARDEX: 'motos360_admin_kardex',
-  VENTAS: 'motos360_admin_ventas',
+  KARDEX: CLAVE_KARDEX_ADMIN,
+  VENTAS: CLAVE_VENTAS_ADMIN,
   CLIENTES: 'motos360_admin_clientes',
   CAMPANAS: 'motos360_admin_campanas',
   AUDITORIA: 'motos360_admin_auditoria',
@@ -48,6 +49,12 @@ export class MockDataService implements DataService {
     if (!initialized) {
       this.resetDemoData();
     }
+    this.importarPedidosWeb();
+  }
+
+  /** Trae al panel los pedidos hechos en la tienda de este navegador que todavía no están en Ventas. */
+  private importarPedidosWeb() {
+    [...leerPedidosWeb()].reverse().forEach((p) => registrarPedidoEnPanel(p));
   }
 
   public async resetDemoData(): Promise<void> {
@@ -61,6 +68,7 @@ export class MockDataService implements DataService {
     localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(seed.config));
     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
     window.dispatchEvent(new Event(EVENTO_INVENTARIO));
+    this.importarPedidosWeb();
   }
 
   private getItem<T>(key: string, fallback: T): T {
@@ -322,6 +330,7 @@ export class MockDataService implements DataService {
   // ==========================================
 
   public async getVentas(params?: VentasQueryParams): Promise<PaginatedResult<Venta>> {
+    this.importarPedidosWeb();
     let list = this.getItem<Venta[]>(STORAGE_KEYS.VENTAS, []);
 
     if (params) {

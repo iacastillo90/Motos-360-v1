@@ -1,3 +1,4 @@
+import { ETIQUETA_ESTADO, estadoPedido, type EstadoPedido } from '../../data/pedidos-web';
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bike, ClipboardList, Package, Plus, Search, Trash2 } from 'lucide-react';
@@ -154,6 +155,19 @@ const Vacio: React.FC<{ texto: string; children?: React.ReactNode }> = ({ texto,
   </div>
 );
 
+const TONO_ESTADO: Record<EstadoPedido, string> = {
+  pendiente: 'border-amber-500/30 bg-amber-950/60 text-amber-300',
+  pagada: 'border-acento/30 bg-acento/10 text-acento',
+  despachada: 'border-acento/30 bg-acento/10 text-acento',
+  entregada: 'border-emerald-500/30 bg-emerald-950/60 text-emerald-400',
+  anulada: 'border-white/15 bg-white/5 text-suave',
+};
+
+/** Estado que marca la tienda desde su panel (demo: se lee en este mismo navegador). */
+const EstadoPedidoBadge: React.FC<{ estado: EstadoPedido }> = ({ estado }) => (
+  <span className={`rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase ${TONO_ESTADO[estado]}`}>{ETIQUETA_ESTADO[estado]}</span>
+);
+
 const MisPedidos: React.FC<{ pedidos: Pedido[] }> = ({ pedidos }) => {
   if (pedidos.length === 0) {
     return (
@@ -170,10 +184,10 @@ const MisPedidos: React.FC<{ pedidos: Pedido[] }> = ({ pedidos }) => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-bold text-marca-claro">{p.numero}</span>
-                <span className="rounded-sm border border-emerald-500/30 bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] uppercase text-emerald-400">Recibido (simulado)</span>
+                <EstadoPedidoBadge estado={estadoPedido(p)} />
               </div>
               <p className="mt-1 font-mono text-[11px] text-suave">
-                {fecha(p.fecha)} · {p.entrega.tipo === 'retiro' ? `Retiro en ${CONTACTO.direccion}` : `Despacho a ${p.entrega.comuna}`} · {p.pago === 'webpay' ? 'Tarjeta' : 'Transferencia'}
+                {fecha(p.fecha)} · {p.entrega.tipo === 'retiro' ? `Retiro en ${CONTACTO.direccion}` : `Despacho a ${p.entrega.comuna}`} · {p.pago === 'webpay' ? 'Webpay' : p.pago === 'mercadopago' ? 'Mercado Pago' : 'Transferencia'}
               </p>
             </div>
             <div className="text-right">
@@ -184,7 +198,7 @@ const MisPedidos: React.FC<{ pedidos: Pedido[] }> = ({ pedidos }) => {
           <ul className="mt-3 space-y-1 border-t border-white/10 pt-3 text-sm text-neutral-300">
             {p.lineas.map((l) => (
               <li key={l.id} className="flex justify-between gap-3">
-                <Link to={`/producto/${l.id}`} className="min-w-0 truncate hover:text-texto">{l.cantidad} × {l.nombre}</Link>
+                <Link to={l.tipo === 'moto' ? `/motos/${l.id}` : `/producto/${l.id}`} className="min-w-0 truncate hover:text-texto">{l.cantidad} × {l.nombre}</Link>
                 <span className="shrink-0 font-mono tabular-nums">{formatCLP(l.precioUnitario * l.cantidad)}</span>
               </li>
             ))}

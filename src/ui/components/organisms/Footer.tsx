@@ -34,7 +34,7 @@ export const Footer: React.FC = () => {
   const [ok, setOk] = useState(false);
 
   return (
-    <footer className="bg-[#0a0a0c] border-t border-white/10 text-neutral-300 pt-14 pb-24 md:pb-10">
+    <footer className="bg-fondo border-t border-white/10 text-neutral-300 pt-14 pb-24 md:pb-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 pb-10 border-b border-white/10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
           <div className="space-y-4">
@@ -104,6 +104,11 @@ export const Footer: React.FC = () => {
 
         <div className="flex flex-col gap-2 pt-6 text-[11px] text-neutral-500 sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} {SITE.nombreCompleto}. Todos los derechos reservados.</p>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Políticas">
+            <Link to="/terminos" className="hover:text-marca">Términos y condiciones</Link>
+            <Link to="/privacidad" className="hover:text-marca">Privacidad</Link>
+            <Link to="/cambios-y-devoluciones" className="hover:text-marca">Cambios y devoluciones</Link>
+          </nav>
           <p className="font-mono uppercase tracking-widest">{SITE.lema}</p>
         </div>
       </div>
