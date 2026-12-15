@@ -60,11 +60,11 @@ export const CheckoutPage: React.FC = () => {
 
   const ir = (n: number) => { setPaso(n); window.scrollTo(0, 0); };
 
-  if (pedido) return <PageLayout><Confirmacion pedido={pedido} conSesion={!!usuario} /></PageLayout>;
+  if (pedido) return <PageLayout title="Carrito y pago" noindex><Confirmacion pedido={pedido} conSesion={!!usuario} /></PageLayout>;
 
   if (cartLines.length === 0) {
     return (
-      <PageLayout>
+      <PageLayout title="Carrito y pago" noindex>
         <div className="mx-auto max-w-xl px-4 py-24 text-center">
           <h1 className="font-racing text-4xl font-extrabold uppercase text-white">Tu carrito está vacío</h1>
           <p className="mt-3 text-sm text-[#8a8aa3]">Agrega repuestos, lubricantes o accesorios para comprar.</p>
@@ -75,7 +75,7 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <PageLayout>
+    <PageLayout title="Carrito y pago" noindex>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
         <p className="mb-4 rounded-md border border-[#f05212]/40 bg-[#f05212]/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-[#ff6900]">
           Demostración: compra simulada. No se cobra ni se despacha nada.

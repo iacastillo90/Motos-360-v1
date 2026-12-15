@@ -23,7 +23,7 @@ const VALORES = [
 ];
 
 export const AboutUsPage: React.FC = () => (
-  <PageLayout>
+  <PageLayout title="Quiénes somos" description="Conoce Motos 360 Importadora: años en el rubro de las motos, tienda en Lira 683, Santiago Centro, y despacho de repuestos y accesorios a todo Chile.">
     <section className="relative overflow-hidden border-b border-white/10">
       {/* CONFIRMAR foto del local: cuando el dueño entregue una foto propia del local de Lira 683, va aquí como fondo. */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(240,82,18,0.18),transparent_55%)] racing-grid-pattern" />

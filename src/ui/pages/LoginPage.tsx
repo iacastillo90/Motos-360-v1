@@ -4,8 +4,10 @@ import { iniciarSesion, useUsuario } from '../../core/application/cuenta';
 import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 export const LoginPage: React.FC = () => {
+  usePageMeta({ title: 'Ingresar', noindex: true });
   const navigate = useNavigate();
   const [params] = useSearchParams();
   // Solo rutas internas como destino de vuelta

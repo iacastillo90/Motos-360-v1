@@ -6,8 +6,9 @@ import { FloatingContact } from '../home/HomeSections';
 import { CartDrawer } from '../molecules/CartDrawer';
 import { Toast } from '../molecules/Toast';
 import { useProducts } from '../../../core/application/useProducts';
+import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
 
-export interface PageLayoutProps {
+export interface PageLayoutProps extends PageMeta {
   children: ReactNode;
   /** Muestra el carrito lateral (por defecto sí) */
   showCart?: boolean;
@@ -15,7 +16,8 @@ export interface PageLayoutProps {
 }
 
 /** Plantilla común de las páginas públicas: barras superiores, menú, footer, carrito y avisos. */
-export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = true, className = '' }) => {
+export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = true, className = '', title, description, noindex }) => {
+  usePageMeta({ title, description, noindex });
   const {
     cartLines,
     isCartOpen,

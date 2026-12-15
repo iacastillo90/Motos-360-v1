@@ -54,7 +54,7 @@ export const MotosPage: React.FC = () => {
   }, [tipo, marca, orden]);
 
   return (
-    <PageLayout>
+    <PageLayout title="Motos nuevas" description={`Showroom de ${MOTOS_DATA.length} motos nuevas de calle, deportivas y touring. Revisa la ficha técnica, cotiza por WhatsApp o reserva la tuya.`}>
       <section className="relative overflow-hidden border-b border-white/10 bg-[#0b0b0d]">
         <img src="/img/bento/bento-motos.webp" alt="" className="absolute right-0 top-0 h-full w-1/2 object-contain opacity-30 hidden md:block" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -106,7 +106,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
 
   if (!moto) {
     return (
-      <PageLayout>
+      <PageLayout title="Moto no encontrada" noindex>
         <div className="max-w-7xl mx-auto px-4 py-24 text-center">
           <h1 className="font-racing text-4xl font-extrabold uppercase text-white">Moto no encontrada</h1>
           <Button to="/motos" className="mt-6">Volver al showroom</Button>
@@ -126,7 +126,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
   const relacionadas = [...otras.filter((m) => m.tipo === moto.tipo), ...otras.filter((m) => m.tipo !== moto.tipo)].slice(0, 4);
 
   return (
-    <PageLayout>
+    <PageLayout title={`${moto.marca} ${moto.modelo}`} description={moto.descripcion}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-[#8a8aa3] hover:text-white">
           <ArrowLeft size={14} /> Showroom

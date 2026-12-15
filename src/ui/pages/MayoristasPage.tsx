@@ -21,7 +21,7 @@ export const MayoristasPage: React.FC = () => {
   const toggle = (i: string) => setIntereses((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
 
   return (
-    <PageLayout>
+    <PageLayout title="Venta por mayor" description="Precios mayoristas en repuestos, lubricantes y accesorios para talleres y tiendas de motos. Cotiza tu pedido y te respondemos en el día.">
       <section className="relative overflow-hidden border-b border-white/10 bg-[#140B06]">
         <div className="absolute -left-40 -bottom-40 h-[420px] w-[420px] rounded-full bg-[#f05212]/10 blur-3xl" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -163,7 +163,7 @@ export const MayoristasPage: React.FC = () => {
 };
 
 export const NotFoundPage: React.FC = () => (
-  <PageLayout>
+  <PageLayout title="Página no encontrada" noindex>
     <div className="max-w-7xl mx-auto px-4 py-28 text-center">
       <p className="font-racing text-[120px] font-black leading-none text-[#f05212] neon-text-glow">404</p>
       <h1 className="mt-2 font-racing text-4xl font-extrabold uppercase text-white">Esta ruta no existe</h1>

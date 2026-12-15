@@ -51,7 +51,7 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <PageLayout>
+    <PageLayout title="Contacto" description="Escríbenos por WhatsApp, llámanos o visítanos en Lira 683, Santiago Centro. Te ayudamos a encontrar el repuesto o la moto que buscas.">
       {/* Hero Section / Header */}
       <section className="relative py-16 sm:py-24 bg-[#0f0f0f] overflow-hidden">
         {/* Background ambient lighting */}

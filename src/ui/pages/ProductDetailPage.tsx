@@ -26,7 +26,7 @@ export const ProductDetailPage: React.FC = () => {
 
   if (!producto) {
     return (
-      <PageLayout>
+      <PageLayout title="Producto no encontrado" noindex>
         <section className="mx-auto max-w-3xl px-4 py-24 text-center">
           <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">Producto no encontrado</p>
           <h1 className="mt-3 font-racing text-4xl font-extrabold uppercase text-white">Este producto ya no está en el catálogo</h1>
@@ -55,7 +55,7 @@ export const ProductDetailPage: React.FC = () => {
   ];
 
   return (
-    <PageLayout>
+    <PageLayout title={producto.nombre} description={producto.descripcion || `${producto.nombre} ${producto.marca} en Motos 360. ${sub?.nombre ?? familia.nombre} con despacho a todo Chile y retiro en Lira 683, Santiago Centro.`}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Migas de pan */}
         <nav aria-label="Ruta" className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8a8aa3]">

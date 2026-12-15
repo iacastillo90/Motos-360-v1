@@ -15,6 +15,13 @@ import { whatsappLink } from '../../config/site';
 const POR_PAGINA = 24;
 
 /** Catálogo de productos por familia (/repuestos, /lubricantes, /accesorios) y subcategoría. */
+/** Texto para buscadores de cada familia */
+const DESC_FAMILIA: Record<string, string> = {
+  repuestos: 'frenos, neumáticos, focos, baterías, bujías y más repuestos.',
+  lubricantes: 'aceites de motor 4T y 2T, lubricantes de cadena, líquidos de freno y refrigerantes.',
+  accesorios: 'cascos, maletas, baúles y más accesorios.',
+};
+
 export const CatalogPage: React.FC = () => {
   const { subcategory } = useParams<{ subcategory?: string }>();
   const { pathname, search } = useLocation();
@@ -61,7 +68,7 @@ export const CatalogPage: React.FC = () => {
   const queBusca = (sub?.nombre ?? familia.nombre).toLowerCase();
 
   return (
-    <PageLayout>
+    <PageLayout title={sub ? `${sub.nombre} · ${familia.nombre}` : familia.nombre} description={`${sub?.nombre ?? familia.nombre} para tu moto en Motos 360: ${DESC_FAMILIA[familia.id]} Despacho a todo Chile y venta por mayor.`}>
       <div className="flex flex-col lg:flex-row">
         <CatalogSidebar
           familia={familia}

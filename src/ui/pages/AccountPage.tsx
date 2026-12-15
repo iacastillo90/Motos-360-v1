@@ -48,7 +48,7 @@ export const AccountPage: React.FC = () => {
   const salir = () => cerrarSesion(); // la ruta protegida lleva al inicio
 
   return (
-    <PageLayout>
+    <PageLayout title="Mi cuenta" noindex>
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
