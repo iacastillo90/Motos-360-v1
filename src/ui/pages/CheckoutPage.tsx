@@ -11,10 +11,10 @@ import { ProductImage } from '../components/atoms/ProductImage';
 const PASOS = ['Carrito', 'Tus datos', 'Entrega', 'Pago'] as const;
 
 const input =
-  'w-full rounded-md border border-white/15 bg-[#1d1d22] px-3 py-2.5 text-sm text-white placeholder:text-[#8a8aa3] focus:border-[#f05212] focus:outline-none';
-const label = 'block font-mono text-[11px] uppercase tracking-wider text-[#8a8aa3] mb-1.5';
+  'w-full rounded-md border border-white/15 bg-tarjeta px-3 py-2.5 text-sm text-white placeholder:text-suave focus:border-marca focus:outline-none';
+const label = 'block font-mono text-[11px] uppercase tracking-wider text-suave mb-1.5';
 const btnPrimario =
-  'inline-flex items-center justify-center gap-2 rounded-md bg-[#f05212] px-6 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-[#ff6900] disabled:opacity-40 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 rounded-md bg-marca px-6 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-marca-claro disabled:opacity-40 disabled:cursor-not-allowed';
 const btnSecundario =
   'inline-flex items-center justify-center rounded-md border border-white/20 px-5 py-3 font-mono text-xs uppercase tracking-wider text-neutral-300 hover:border-white/50 hover:text-white';
 
@@ -60,14 +60,14 @@ export const CheckoutPage: React.FC = () => {
 
   const ir = (n: number) => { setPaso(n); window.scrollTo(0, 0); };
 
-  if (pedido) return <PageLayout><Confirmacion pedido={pedido} conSesion={!!usuario} /></PageLayout>;
+  if (pedido) return <PageLayout title="Carrito y pago" noindex><Confirmacion pedido={pedido} conSesion={!!usuario} /></PageLayout>;
 
   if (cartLines.length === 0) {
     return (
-      <PageLayout>
+      <PageLayout title="Carrito y pago" noindex>
         <div className="mx-auto max-w-xl px-4 py-24 text-center">
           <h1 className="font-racing text-4xl font-extrabold uppercase text-white">Tu carrito está vacío</h1>
-          <p className="mt-3 text-sm text-[#8a8aa3]">Agrega repuestos, lubricantes o accesorios para comprar.</p>
+          <p className="mt-3 text-sm text-suave">Agrega repuestos, lubricantes o accesorios para comprar.</p>
           <Link to="/repuestos" className={`${btnPrimario} mt-6`}>Ver catálogo</Link>
         </div>
       </PageLayout>
@@ -75,9 +75,9 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <PageLayout>
+    <PageLayout title="Carrito y pago" noindex>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
-        <p className="mb-4 rounded-md border border-[#f05212]/40 bg-[#f05212]/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-[#ff6900]">
+        <p className="mb-4 rounded-md border border-marca/40 bg-marca/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-marca-claro">
           Demostración: compra simulada. No se cobra ni se despacha nada.
         </p>
         <h1 className="font-racing text-4xl font-extrabold uppercase text-white sm:text-5xl">Finalizar compra</h1>
@@ -93,9 +93,9 @@ export const CheckoutPage: React.FC = () => {
                 aria-current={i === paso ? 'step' : undefined}
                 className="w-full text-left disabled:cursor-default"
               >
-                <span className={`block h-1 rounded-full ${i <= paso ? 'bg-[#f05212]' : 'bg-white/10'}`} />
-                <span className={`mt-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider sm:text-xs ${i === paso ? 'text-white' : 'text-[#8a8aa3]'}`}>
-                  {i < paso ? <Check size={12} className="text-[#f05212]" /> : <span>{i + 1}.</span>} {p}
+                <span className={`block h-1 rounded-full ${i <= paso ? 'bg-marca' : 'bg-white/10'}`} />
+                <span className={`mt-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider sm:text-xs ${i === paso ? 'text-white' : 'text-suave'}`}>
+                  {i < paso ? <Check size={12} className="text-marca" /> : <span>{i + 1}.</span>} {p}
                 </span>
               </button>
             </li>
@@ -108,13 +108,13 @@ export const CheckoutPage: React.FC = () => {
               <div className="space-y-3">
                 <h2 className="font-racing text-2xl font-bold uppercase text-white">Revisa tu carrito</h2>
                 {cartLines.map((l) => (
-                  <div key={l.item.id} className="flex gap-3 rounded-lg border border-white/10 bg-[#140B06] p-3">
+                  <div key={l.item.id} className="flex gap-3 rounded-lg border border-white/10 bg-superficie p-3">
                     <Link to={l.href} className="w-20 shrink-0 overflow-hidden rounded-md">
                       <ProductImage src={l.imagen} alt={l.nombre} pad="sm" />
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link to={l.href} className="font-racing text-base font-bold uppercase leading-tight text-white hover:text-[#ff6900]">{l.nombre}</Link>
-                      <p className="font-mono text-[11px] text-[#8a8aa3]">{l.detalle} · {formatCLP(l.precioUnitario)} c/u</p>
+                      <Link to={l.href} className="font-racing text-base font-bold uppercase leading-tight text-white hover:text-marca-claro">{l.nombre}</Link>
+                      <p className="font-mono text-[11px] text-suave">{l.detalle} · {formatCLP(l.precioUnitario)} c/u</p>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <div className="flex items-center rounded-md border border-white/15">
                           <button type="button" aria-label={`Quitar una unidad de ${l.nombre}`} onClick={() => updateQuantity(l.item.id, l.item.cantidad - 1)} className="p-2 text-neutral-300 hover:text-white"><Minus size={14} /></button>
@@ -122,7 +122,7 @@ export const CheckoutPage: React.FC = () => {
                           <button type="button" aria-label={`Agregar una unidad de ${l.nombre}`} disabled={l.item.cantidad >= l.stock} onClick={() => updateQuantity(l.item.id, l.item.cantidad + 1)} className="p-2 text-neutral-300 hover:text-white disabled:opacity-30"><Plus size={14} /></button>
                         </div>
                         <span className="font-racing text-lg font-bold text-white tabular-nums">{formatCLP(l.subtotal)}</span>
-                        <button type="button" aria-label={`Eliminar ${l.nombre}`} onClick={() => removeFromCart(l.item.id)} className="p-2 text-[#8a8aa3] hover:text-red-400"><Trash2 size={15} /></button>
+                        <button type="button" aria-label={`Eliminar ${l.nombre}`} onClick={() => removeFromCart(l.item.id)} className="p-2 text-suave hover:text-red-400"><Trash2 size={15} /></button>
                       </div>
                     </div>
                   </div>
@@ -138,8 +138,8 @@ export const CheckoutPage: React.FC = () => {
               <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); ir(2); }}>
                 <h2 className="font-racing text-2xl font-bold uppercase text-white">Tus datos</h2>
                 {!usuario && (
-                  <p className="text-sm text-[#8a8aa3]">
-                    ¿Ya tienes cuenta? <Link to="/login?next=/checkout" className="text-[#ff6900] hover:underline">Inicia sesión</Link> y verás este pedido en Mis pedidos.
+                  <p className="text-sm text-suave">
+                    ¿Ya tienes cuenta? <Link to="/login?next=/checkout" className="text-marca-claro hover:underline">Inicia sesión</Link> y verás este pedido en Mis pedidos.
                   </p>
                 )}
                 <div>
@@ -172,11 +172,11 @@ export const CheckoutPage: React.FC = () => {
                     { v: 'retiro', icon: Store, t: 'Retiro en tienda', d: `${CONTACTO.direccion} · ${CONTACTO.horarioSemana}` },
                     { v: 'despacho', icon: Truck, t: 'Despacho a domicilio', d: SITE.despacho },
                   ] as const).map(({ v, icon: I, t, d }) => (
-                    <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-4 ${tipoEntrega === v ? 'border-[#f05212] bg-[#f05212]/10' : 'border-white/15 bg-[#140B06] hover:border-white/40'}`}>
-                      <input type="radio" name="entrega" value={v} checked={tipoEntrega === v} onChange={() => setTipoEntrega(v)} className="mt-1 accent-[#f05212]" />
+                    <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-4 ${tipoEntrega === v ? 'border-marca bg-marca/10' : 'border-white/15 bg-superficie hover:border-white/40'}`}>
+                      <input type="radio" name="entrega" value={v} checked={tipoEntrega === v} onChange={() => setTipoEntrega(v)} className="mt-1 accent-marca" />
                       <span>
-                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-white"><I size={16} className="text-[#f05212]" /> {t}</span>
-                        <span className="mt-0.5 block text-xs text-[#8a8aa3]">{d}</span>
+                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-white"><I size={16} className="text-marca" /> {t}</span>
+                        <span className="mt-0.5 block text-xs text-suave">{d}</span>
                       </span>
                     </label>
                   ))}
@@ -200,7 +200,7 @@ export const CheckoutPage: React.FC = () => {
                         </select>
                       </div>
                     </div>
-                    <p className="text-xs text-[#8a8aa3]">
+                    <p className="text-xs text-suave">
                       {envio === 0
                         ? 'Tu despacho es gratis.'
                         : enRM
@@ -219,8 +219,8 @@ export const CheckoutPage: React.FC = () => {
             {paso === 3 && (
               <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); confirmar(); }}>
                 <h2 className="font-racing text-2xl font-bold uppercase text-white">Pago</h2>
-                <p className="rounded-md border border-white/15 bg-[#140B06] px-4 py-3 text-sm text-neutral-300">
-                  <strong className="text-[#ff6900]">Pago simulado.</strong> Este sitio es una demostración: al confirmar no se cobra nada y no se pide ningún dato de tarjeta.
+                <p className="rounded-md border border-white/15 bg-superficie px-4 py-3 text-sm text-neutral-300">
+                  <strong className="text-marca-claro">Pago simulado.</strong> Este sitio es una demostración: al confirmar no se cobra nada y no se pide ningún dato de tarjeta.
                 </p>
                 <fieldset className="grid gap-3 sm:grid-cols-2">
                   <legend className="sr-only">Medio de pago</legend>
@@ -228,11 +228,11 @@ export const CheckoutPage: React.FC = () => {
                     { v: 'webpay', icon: CreditCard, t: 'Tarjeta (Webpay)', d: 'Débito o crédito, simulado' },
                     { v: 'transferencia', icon: Landmark, t: 'Transferencia', d: 'Te enviaríamos los datos, simulado' },
                   ] as const).map(({ v, icon: I, t, d }) => (
-                    <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-4 ${pago === v ? 'border-[#f05212] bg-[#f05212]/10' : 'border-white/15 bg-[#140B06] hover:border-white/40'}`}>
-                      <input type="radio" name="pago" value={v} checked={pago === v} onChange={() => setPago(v)} className="mt-1 accent-[#f05212]" />
+                    <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-4 ${pago === v ? 'border-marca bg-marca/10' : 'border-white/15 bg-superficie hover:border-white/40'}`}>
+                      <input type="radio" name="pago" value={v} checked={pago === v} onChange={() => setPago(v)} className="mt-1 accent-marca" />
                       <span>
-                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-white"><I size={16} className="text-[#f05212]" /> {t}</span>
-                        <span className="mt-0.5 block text-xs text-[#8a8aa3]">{d}</span>
+                        <span className="flex items-center gap-2 font-racing text-base font-bold uppercase text-white"><I size={16} className="text-marca" /> {t}</span>
+                        <span className="mt-0.5 block text-xs text-suave">{d}</span>
                       </span>
                     </label>
                   ))}
@@ -246,7 +246,7 @@ export const CheckoutPage: React.FC = () => {
           </section>
 
           {/* Resumen */}
-          <aside className="h-fit rounded-lg border border-white/10 bg-[#140B06] p-5 lg:sticky lg:top-24" aria-label="Resumen del pedido">
+          <aside className="h-fit rounded-lg border border-white/10 bg-superficie p-5 lg:sticky lg:top-24" aria-label="Resumen del pedido">
             <h2 className="font-racing text-lg font-bold uppercase text-white">Resumen</h2>
             <ul className="mt-3 space-y-2 border-b border-white/10 pb-3 text-sm">
               {cartLines.map((l) => (
@@ -257,13 +257,13 @@ export const CheckoutPage: React.FC = () => {
               ))}
             </ul>
             <dl className="mt-3 space-y-1.5 font-mono text-xs">
-              <div className="flex justify-between text-[#8a8aa3]"><dt>Subtotal</dt><dd className="tabular-nums">{formatCLP(cartTotal)}</dd></div>
-              <div className="flex justify-between text-[#8a8aa3]">
+              <div className="flex justify-between text-suave"><dt>Subtotal</dt><dd className="tabular-nums">{formatCLP(cartTotal)}</dd></div>
+              <div className="flex justify-between text-suave">
                 <dt>{tipoEntrega === 'retiro' ? 'Retiro en tienda' : 'Despacho'}</dt>
                 <dd className={envio === 0 ? 'text-emerald-400' : ''}>{envio === 0 ? 'Gratis' : 'Por confirmar'}</dd>
               </div>
               <div className="flex justify-between border-t border-white/10 pt-2 font-racing text-lg font-bold text-white">
-                <dt className="uppercase">Total</dt><dd className="tabular-nums text-[#ff6900]">{formatCLP(total)}</dd>
+                <dt className="uppercase">Total</dt><dd className="tabular-nums text-marca-claro">{formatCLP(total)}</dd>
               </div>
             </dl>
           </aside>
@@ -284,8 +284,8 @@ const Confirmacion: React.FC<{ pedido: Pedido; conSesion: boolean }> = ({ pedido
         <Check size={26} />
       </span>
       <h1 className="mt-4 font-racing text-4xl font-extrabold uppercase text-white">Pedido recibido</h1>
-      <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-[#ff6900]">Demostración: pedido simulado, no se cobró nada</p>
-      <p className="mt-6 font-mono text-xs uppercase tracking-wider text-[#8a8aa3]">Número de pedido</p>
+      <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-marca-claro">Demostración: pedido simulado, no se cobró nada</p>
+      <p className="mt-6 font-mono text-xs uppercase tracking-wider text-suave">Número de pedido</p>
       <p className="font-racing text-3xl font-bold text-white">{pedido.numero}</p>
       <p className="mt-4 text-sm text-neutral-300">{pedido.lineas.reduce((a, l) => a + l.cantidad, 0)} productos · {formatCLP(pedido.total)} · {entrega}</p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -299,7 +299,7 @@ const Confirmacion: React.FC<{ pedido: Pedido; conSesion: boolean }> = ({ pedido
           <WhatsAppIcon size={16} /> Avisar por WhatsApp
         </a>
       </div>
-      {!conSesion && <p className="mt-4 text-xs text-[#8a8aa3]">Inicia sesión con {pedido.cliente.email} para ver este pedido en tu cuenta.</p>}
+      {!conSesion && <p className="mt-4 text-xs text-suave">Inicia sesión con {pedido.cliente.email} para ver este pedido en tu cuenta.</p>}
     </div>
   );
 };

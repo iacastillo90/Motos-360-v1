@@ -15,6 +15,13 @@ import { whatsappLink } from '../../config/site';
 const POR_PAGINA = 24;
 
 /** Catálogo de productos por familia (/repuestos, /lubricantes, /accesorios) y subcategoría. */
+/** Texto para buscadores de cada familia */
+const DESC_FAMILIA: Record<string, string> = {
+  repuestos: 'frenos, neumáticos, focos, baterías, bujías y más repuestos.',
+  lubricantes: 'aceites de motor 4T y 2T, lubricantes de cadena, líquidos de freno y refrigerantes.',
+  accesorios: 'cascos, maletas, baúles y más accesorios.',
+};
+
 export const CatalogPage: React.FC = () => {
   const { subcategory } = useParams<{ subcategory?: string }>();
   const { pathname, search } = useLocation();
@@ -61,7 +68,7 @@ export const CatalogPage: React.FC = () => {
   const queBusca = (sub?.nombre ?? familia.nombre).toLowerCase();
 
   return (
-    <PageLayout>
+    <PageLayout title={sub ? `${sub.nombre} · ${familia.nombre}` : familia.nombre} description={`${sub?.nombre ?? familia.nombre} para tu moto en Motos 360: ${DESC_FAMILIA[familia.id]} Despacho a todo Chile y venta por mayor.`}>
       <div className="flex flex-col lg:flex-row">
         <CatalogSidebar
           familia={familia}
@@ -78,12 +85,12 @@ export const CatalogPage: React.FC = () => {
         <section className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono text-[#f05212] uppercase tracking-widest mb-2">
-                <span className="w-2 h-2 bg-[#f05212]" />
+              <div className="flex items-center gap-2 text-xs font-mono text-marca uppercase tracking-widest mb-2">
+                <span className="w-2 h-2 bg-marca" />
                 <span>{sub ? familia.nombre : 'Catálogo'}</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white font-racing leading-[0.95]">{titulo}</h1>
-              <p className="mt-2 font-mono text-xs text-[#8a8aa3]">{items.length} {items.length === 1 ? 'producto' : 'productos'}</p>
+              <p className="mt-2 font-mono text-xs text-suave">{items.length} {items.length === 1 ? 'producto' : 'productos'}</p>
             </div>
             <button
               type="button"
@@ -97,9 +104,9 @@ export const CatalogPage: React.FC = () => {
           {/* Filtro por moto */}
           {moto && (
             hayDatos ? (
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#f05212]/40 bg-[#f05212]/10 px-4 py-3">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-marca/40 bg-marca/10 px-4 py-3">
                 <p className="text-sm text-white">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-[#ff6900] mr-2">Mi moto</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-marca-claro mr-2">Mi moto</span>
                   {items.length} {items.length === 1 ? 'pieza compatible' : 'piezas compatibles'} con <strong>{motoTexto(moto)}</strong>.
                 </p>
                 <button onClick={quitarMoto} className="font-mono text-[11px] uppercase text-neutral-300 hover:text-white">Quitar filtro ✕</button>
@@ -124,11 +131,11 @@ export const CatalogPage: React.FC = () => {
           )}
 
           {items.length === 0 ? (
-            <div className="p-8 text-center bg-[#140B06] border border-white/10 rounded-sm">
-              <Icon name="wrench" size={28} className="mx-auto text-[#f05212] mb-3" />
+            <div className="p-8 text-center bg-superficie border border-white/10 rounded-sm">
+              <Icon name="wrench" size={28} className="mx-auto text-marca mb-3" />
               <h2 className="text-xl font-bold font-racing uppercase text-white mb-2">Sin resultados</h2>
-              <p className="text-sm text-[#8a8aa3] mb-4">No encontramos productos con esos filtros.</p>
-              <button onClick={reset} className="font-mono text-xs uppercase tracking-wider text-[#f05212] hover:text-white">Restablecer filtros</button>
+              <p className="text-sm text-suave mb-4">No encontramos productos con esos filtros.</p>
+              <button onClick={reset} className="font-mono text-xs uppercase tracking-wider text-marca hover:text-white">Restablecer filtros</button>
             </div>
           ) : (
             <div className="grid gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-4">
@@ -138,12 +145,12 @@ export const CatalogPage: React.FC = () => {
 
           {items.length > 0 && (
             <div className="mt-8 flex flex-col items-center gap-3">
-              <p className="font-mono text-xs text-[#8a8aa3]" aria-live="polite">Mostrando {mostrar.length} de {items.length}</p>
+              <p className="font-mono text-xs text-suave" aria-live="polite">Mostrando {mostrar.length} de {items.length}</p>
               {mostrar.length < items.length && (
                 <button
                   type="button"
                   onClick={() => setTanda({ clave, n: visibles + POR_PAGINA })}
-                  className="rounded-md border border-[#f05212] px-8 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-[#f05212]"
+                  className="rounded-md border border-marca px-8 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-marca"
                 >
                   Cargar {Math.min(POR_PAGINA, items.length - mostrar.length)} más
                 </button>

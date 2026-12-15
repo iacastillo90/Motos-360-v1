@@ -9,7 +9,7 @@ import { Badge } from '../components/atoms/Badge';
 import { Price } from '../components/atoms/Price';
 import { ProductImage } from '../components/atoms/ProductImage';
 import { SectionHeader } from '../components/home/shared';
-import { descuentoPct, getMoto, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
+import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
 import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../config/site';
 import { useProducts } from '../../core/application/useProducts';
@@ -26,12 +26,12 @@ export const ProductDetailPage: React.FC = () => {
 
   if (!producto) {
     return (
-      <PageLayout>
+      <PageLayout title="Producto no encontrado" noindex>
         <section className="mx-auto max-w-3xl px-4 py-24 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">Producto no encontrado</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-marca">Producto no encontrado</p>
           <h1 className="mt-3 font-racing text-4xl font-extrabold uppercase text-white">Este producto ya no está en el catálogo</h1>
           <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-            <Link to="/repuestos" className="rounded-md bg-[#f05212] px-6 py-3 font-racing font-bold uppercase tracking-wider text-white hover:bg-[#ff6900]">Ver repuestos</Link>
+            <Link to="/repuestos" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase tracking-wider text-white hover:bg-marca-claro">Ver repuestos</Link>
             <a href={whatsappLink('Hola Motos 360, busco un producto que no encontré en el catálogo')} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase tracking-wider text-white hover:border-[#25D366]">Consultar por WhatsApp</a>
           </div>
         </section>
@@ -48,17 +48,17 @@ export const ProductDetailPage: React.FC = () => {
 
   const filas: [string, string][] = [
     ['SKU', sku],
-    ['Marca', producto.marca],
+    ...(marcaVisible(producto) ? [['Marca', producto.marca] as [string, string]] : []),
     ['Familia', familia.nombre],
     ['Subcategoría', sub?.nombre ?? producto.subcategoria],
     ...(producto.specs ?? []).map((s) => [s.nombre, s.valor] as [string, string]),
   ];
 
   return (
-    <PageLayout>
+    <PageLayout title={producto.nombre} description={producto.descripcion || `${producto.nombre} ${producto.marca} en Motos 360. ${sub?.nombre ?? familia.nombre} con despacho a todo Chile y retiro en Lira 683, Santiago Centro.`}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Migas de pan */}
-        <nav aria-label="Ruta" className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8a8aa3]">
+        <nav aria-label="Ruta" className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-suave">
           <Link to="/" className="hover:text-white">Inicio</Link>
           <ChevronRight size={12} />
           <Link to={familia.href} className="hover:text-white">{familia.nombre}</Link>
@@ -75,8 +75,9 @@ export const ProductDetailPage: React.FC = () => {
 
           {/* Compra */}
           <div className="flex flex-col">
-            <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">{producto.marca} · {sub?.nombre ?? familia.nombre}</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-marca">{[marcaVisible(producto), sub?.nombre ?? familia.nombre].filter(Boolean).join(' · ')}</p>
             <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">{producto.nombre}</h1>
+            {producto.descripcion && <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-neutral-300">{producto.descripcion}</p>}
 
             <Price value={precioFinal(producto)} antes={producto.precioOferta ? producto.precio : undefined} size="lg" className="mt-5" />
             <p className={`mt-3 inline-flex items-center gap-1.5 font-mono text-xs ${agotado ? 'text-red-400' : 'text-emerald-400'}`}>
@@ -84,8 +85,8 @@ export const ProductDetailPage: React.FC = () => {
             </p>
 
             {/* Compatibilidad */}
-            <div className="mt-6 rounded-md border border-white/10 bg-[#140B06] p-4">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-[#8a8aa3]">Compatibilidad</p>
+            <div className="mt-6 rounded-md border border-white/10 bg-superficie p-4">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-suave">Compatibilidad</p>
               {conDatos ? (
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {producto.compatibilidad.map((c, i) => (
@@ -103,7 +104,7 @@ export const ProductDetailPage: React.FC = () => {
 
             {/* Cantidad y agregar */}
             <div className="mt-6 flex flex-col sm:flex-row gap-3">
-              <div className="flex h-12 items-center justify-between rounded-md border border-white/15 bg-[#0f0f0f] sm:w-36">
+              <div className="flex h-12 items-center justify-between rounded-md border border-white/15 bg-fondo sm:w-36">
                 <button type="button" onClick={() => setCantidad((c) => Math.max(1, c - 1))} className="h-full px-4 text-neutral-300 hover:text-white" aria-label="Restar uno"><Minus size={16} /></button>
                 <span className="font-mono text-base font-bold text-white" aria-live="polite">{cantidad}</span>
                 <button type="button" onClick={() => setCantidad((c) => Math.min(producto.stock, c + 1))} disabled={cantidad >= producto.stock} className="h-full px-4 text-neutral-300 hover:text-white disabled:opacity-30" aria-label="Sumar uno"><Plus size={16} /></button>
@@ -123,19 +124,19 @@ export const ProductDetailPage: React.FC = () => {
             </Button>
 
             <ul className="mt-6 space-y-2 text-sm text-neutral-300">
-              <li className="flex items-center gap-2"><Store size={16} className="text-[#f05212]" /> Retiro en tienda: {CONTACTO.direccion}</li>
-              <li className="flex items-center gap-2"><Truck size={16} className="text-[#f05212]" /> {SITE.despacho}</li>
+              <li className="flex items-center gap-2"><Store size={16} className="text-marca" /> Retiro en tienda: {CONTACTO.direccion}</li>
+              <li className="flex items-center gap-2"><Truck size={16} className="text-marca" /> {SITE.despacho}</li>
             </ul>
           </div>
         </div>
 
         {/* Ficha técnica */}
-        <section className="mt-12 rounded-xl border border-white/10 bg-[#140B06] p-5 sm:p-8">
+        <section className="mt-12 rounded-xl border border-white/10 bg-superficie p-5 sm:p-8">
           <h2 className="font-racing text-2xl font-extrabold uppercase text-white">Ficha técnica</h2>
           <dl className="mt-4 divide-y divide-white/10">
             {filas.map(([k, v]) => (
               <div key={k} className="grid grid-cols-2 gap-4 py-2.5 font-mono text-xs">
-                <dt className="uppercase tracking-wider text-[#8a8aa3]">{k}</dt>
+                <dt className="uppercase tracking-wider text-suave">{k}</dt>
                 <dd className="text-right text-white">{v}</dd>
               </div>
             ))}

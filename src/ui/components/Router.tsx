@@ -2,16 +2,22 @@ import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
-import { ProductDetailPage } from '../pages/ProductDetailPage';
-import { CatalogPage } from '../pages/CatalogPage';
-import { LoginPage } from '../pages/LoginPage';
-import { AccountPage } from '../pages/AccountPage';
-import { AboutUsPage } from '../pages/AboutUsPage';
-import { ContactPage } from '../pages/ContactPage';
-import { CheckoutPage } from '../pages/CheckoutPage';
 import { sesionRecienCerrada, useUsuario } from '../../core/application/cuenta';
-import { MotosPage, MotoDetailPage } from '../pages/MotosPages';
-import { MayoristasPage, NotFoundPage } from '../pages/MayoristasPage';
+
+// El resto de las páginas se descarga al entrar a ellas, para que la home cargue más rápido
+const pagina = <K extends string>(cargar: () => Promise<Record<K, React.ComponentType>>, nombre: K) =>
+  lazy(() => cargar().then((m) => ({ default: m[nombre] })));
+const ProductDetailPage = pagina(() => import('../pages/ProductDetailPage'), 'ProductDetailPage');
+const CatalogPage = pagina(() => import('../pages/CatalogPage'), 'CatalogPage');
+const LoginPage = pagina(() => import('../pages/LoginPage'), 'LoginPage');
+const AccountPage = pagina(() => import('../pages/AccountPage'), 'AccountPage');
+const AboutUsPage = pagina(() => import('../pages/AboutUsPage'), 'AboutUsPage');
+const ContactPage = pagina(() => import('../pages/ContactPage'), 'ContactPage');
+const CheckoutPage = pagina(() => import('../pages/CheckoutPage'), 'CheckoutPage');
+const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
+const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
+const MayoristasPage = pagina(() => import('../pages/MayoristasPage'), 'MayoristasPage');
+const NotFoundPage = pagina(() => import('../pages/MayoristasPage'), 'NotFoundPage');
 
 // Panel administrativo (heredado del demo 2), cargado bajo demanda
 const AdminApp = lazy(() => import('../../admin/AdminApp'));
@@ -48,6 +54,7 @@ export const AppRouter: React.FC = () => {
     <BrowserRouter>
       <ScrollToTop />
       <StoreProvider>
+        <Suspense fallback={<div className="min-h-screen bg-fondo" />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/nosotros" element={<AboutUsPage />} />
@@ -87,6 +94,7 @@ export const AppRouter: React.FC = () => {
           />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </StoreProvider>
     </BrowserRouter>
   );

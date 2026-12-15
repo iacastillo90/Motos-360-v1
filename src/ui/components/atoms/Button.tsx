@@ -27,7 +27,7 @@ type AsAnchor = BaseProps & { href: string; to?: undefined } & React.AnchorHTMLA
 export type ButtonProps = AsButton | AsLink | AsAnchor;
 
 const BASE =
-  'inline-flex items-center justify-center font-racing font-bold uppercase tracking-wider transition-all duration-200 select-none whitespace-nowrap rounded-md active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff6900]';
+  'inline-flex items-center justify-center font-racing font-bold uppercase tracking-wider transition-all duration-200 select-none whitespace-nowrap rounded-md active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-claro';
 
 const SIZES: Record<ButtonSize, string> = {
   sm: 'text-xs px-3 py-2 gap-1.5',
@@ -36,8 +36,8 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-[#f05212] text-white hover:bg-[#ff6900] shadow-[0_0_18px_rgba(240,82,18,0.35)]',
-  secondary: 'border border-white/20 bg-black/40 text-white hover:border-[#f05212]',
+  primary: 'bg-marca text-white hover:bg-marca-claro shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]',
+  secondary: 'border border-white/20 bg-black/40 text-white hover:border-marca',
   ghost: 'text-neutral-300 hover:text-white hover:bg-white/5',
   whatsapp: 'bg-[#25D366] text-black hover:brightness-110',
 };

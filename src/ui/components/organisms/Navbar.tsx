@@ -65,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const closeMobileMenu = () => { setMobileMenuOpen(false); setOpenDropdown(null); };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#0f0f0f]/85 backdrop-blur-md transition-all">
+    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-fondo/85 backdrop-blur-md transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4 h-16 sm:h-20">
           {/* Zone 1: Brand Logo */}
@@ -108,12 +108,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                           ${isActive ? 'opacity-100 visible translate-y-0' : 'opacity-0 visible -translate-y-2 pointer-events-none'}
                         `}
                       >
-                        <div className="bg-[#140B06] border border-white/10 rounded-sm shadow-xl py-2">
+                        <div className="bg-superficie border border-white/10 rounded-sm shadow-xl py-2">
                         {item.children.map((child) => (
                           <Link
                             key={child.label}
                             to={child.href}
-                            className="block px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-[#1d1d22] hover:text-white transition-colors"
+                            className="block px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-tarjeta hover:text-white transition-colors"
                             onClick={() => setOpenDropdown(null)}
                           >
                             {child.label}
@@ -172,7 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Icon name="shoppingCart" size={16} />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 sm:-top-1.5 -right-1.5 sm:-right-1.5 px-1 sm:px-1.5 py-0.5 bg-[#f05212] text-white text-[8px] sm:text-[10px] font-bold rounded-full shadow-[0_0_8px_#f05212] flex items-center justify-center min-w-[14px] sm:min-w-[18px] h-[14px] sm:h-[18px]">
+                <span className="absolute -top-1 -right-1 sm:-top-1.5 -right-1.5 sm:-right-1.5 px-1 sm:px-1.5 py-0.5 bg-marca text-white text-[8px] sm:text-[10px] font-bold rounded-full shadow-[0_0_8px_var(--color-marca)] flex items-center justify-center min-w-[14px] sm:min-w-[18px] h-[14px] sm:h-[18px]">
                   {cartCount > 9 ? '9+' : cartCount}
                 </span>
               )}
@@ -200,7 +200,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="absolute inset-0" onClick={closeMobileMenu} />
 
           {/* Panel */}
-          <div id="menu-movil" className="relative h-full w-[85%] max-w-[320px] bg-[#140B06] border-l border-white/10 shadow-2xl overflow-y-auto">
+          <div id="menu-movil" className="relative h-full w-[85%] max-w-[320px] bg-superficie border-l border-white/10 shadow-2xl overflow-y-auto">
             <div className="flex items-center justify-between h-16 px-4 border-b border-white/10">
               <Logo className="h-8 w-auto" />
               <button onClick={closeMobileMenu} aria-label="Cerrar menú" className="p-2 text-neutral-300 hover:text-white rounded">
@@ -218,7 +218,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <>
                         <button
                           onClick={() => setOpenDropdown(isOpen ? null : item.label)}
-                          className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-[#ff6900]"
+                          className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-marca-claro"
                         >
                           <span className="text-xs sm:text-sm">{item.label}</span>
                           <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} size={14} />
@@ -230,7 +230,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 key={child.label}
                                 to={child.href}
                                 onClick={closeMobileMenu}
-                                className="block px-3 py-1.5 text-sm font-medium text-neutral-300 hover:text-[#ff6900] transition-colors"
+                                className="block px-3 py-1.5 text-sm font-medium text-neutral-300 hover:text-marca-claro transition-colors"
                               >
                                 {child.label}
                               </Link>
@@ -242,7 +242,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Link
                         to={item.href!}
                         onClick={closeMobileMenu}
-                        className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-[#ff6900]"
+                        className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-marca-claro"
                       >
                         <span className="text-xs sm:text-sm">{item.label}</span>
                       </Link>
@@ -255,7 +255,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Link
                   to={isLoggedIn ? '/cuenta' : '/login'}
                   onClick={closeMobileMenu}
-                  className="block px-3 py-2 text-sm font-semibold uppercase font-racing text-[#ff6900]"
+                  className="block px-3 py-2 text-sm font-semibold uppercase font-racing text-marca-claro"
                 >
                   {isLoggedIn ? 'Mi Cuenta' : 'Acceso / Registro'}
                 </Link>

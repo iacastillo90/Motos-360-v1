@@ -6,8 +6,9 @@ import { FloatingContact } from '../home/HomeSections';
 import { CartDrawer } from '../molecules/CartDrawer';
 import { Toast } from '../molecules/Toast';
 import { useProducts } from '../../../core/application/useProducts';
+import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
 
-export interface PageLayoutProps {
+export interface PageLayoutProps extends PageMeta {
   children: ReactNode;
   /** Muestra el carrito lateral (por defecto sí) */
   showCart?: boolean;
@@ -15,7 +16,8 @@ export interface PageLayoutProps {
 }
 
 /** Plantilla común de las páginas públicas: barras superiores, menú, footer, carrito y avisos. */
-export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = true, className = '' }) => {
+export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = true, className = '', title, description, noindex }) => {
+  usePageMeta({ title, description, noindex });
   const {
     cartLines,
     isCartOpen,
@@ -29,7 +31,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = tru
   } = useProducts();
 
   return (
-    <div className={`min-h-screen bg-[#0f0f0f] text-white flex flex-col selection:bg-[#f05212] selection:text-white overflow-x-hidden ${className}`}>
+    <div className={`min-h-screen bg-fondo text-white flex flex-col selection:bg-marca selection:text-white overflow-x-hidden ${className}`}>
       <TopBars />
       <Navbar cartCount={cartCount} onOpenCart={() => setIsCartOpen(true)} />
 
