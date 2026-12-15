@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CartItem } from '../../../core/application/useProducts';
+
+import { Link } from 'react-router-dom';
+import type { CartLine } from '../../../core/application/useProducts';
+import { formatCLP } from '../../../config/site';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 
 export interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  items: CartItem[];
+  items: CartLine[];
+  envio: { umbral: number; gratis: boolean; faltante: number; progreso: number };
   onUpdateQuantity: (id: string, q: number) => void;
   onRemoveItem: (id: string) => void;
   onClearCart: () => void;
@@ -22,6 +26,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onClearCart,
   total,
+  envio,
 }) => {
   const [orderSent, setOrderSent] = useState(false);
   const [workshopName, setWorkshopName] = useState('');
@@ -114,68 +119,56 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </Button>
             </div>
           ) : (
-            items.map((item) => (
+            items.map((line) => (
               <div
-                key={item.product.id}
-                className="p-3 bg-[#1d1d22] border border-white/10 rounded-sm flex gap-2.5 relative group"
+                key={line.item.tipo + line.item.id}
+                className="p-3 bg-[#1d1d22] border border-white/10 rounded-sm flex gap-3 relative group"
               >
-                <div className="w-10 h-10 bg-[#140B06] border border-[#f05212]/30 flex items-center justify-center text-[#ff6900] shrink-0 rounded-xs">
-                  <Icon
-                    name={
-                      item.product.category === 'battery'
-                        ? 'battery'
-                        : item.product.category === 'filter'
-                        ? 'flame'
-                        : item.product.category === 'chain'
-                        ? 'layers'
-                        : 'zap'
-                    }
-                    size={18}
-                  />
-                </div>
+                <Link
+                  to={line.href}
+                  onClick={onClose}
+                  className="w-16 h-16 shrink-0 rounded-sm bg-white/[0.04] border border-white/10 p-1.5"
+                >
+                  <img src={line.imagen} alt={line.nombre} className="h-full w-full object-contain" loading="lazy" />
+                </Link>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-[11px] sm:text-xs font-bold text-white uppercase font-racing truncate">
-                      {item.product.name}
-                    </h4>
+                    <Link to={line.href} onClick={onClose} className="text-xs font-bold text-white uppercase font-racing leading-tight hover:text-[#ff6900] line-clamp-2">
+                      {line.nombre}
+                    </Link>
                     <button
-                      onClick={() => onRemoveItem(item.product.id)}
+                      onClick={() => onRemoveItem(line.item.id)}
                       className="text-[#8a8aa3] hover:text-red-400 p-0.5"
-                      title="Eliminar"
+                      aria-label={`Quitar ${line.nombre} del carrito`}
                     >
-                      <Icon name="x" size={12} />
+                      <Icon name="x" size={14} />
                     </button>
                   </div>
-                  <span className="text-[9px] text-[#8a8aa3] block font-mono">
-                    SKU: {item.product.sku}
-                  </span>
+                  <span className="text-[10px] text-[#8a8aa3] block font-mono">{line.detalle}</span>
 
-                  <div className="flex items-center justify-between mt-2.5">
+                  <div className="flex items-center justify-between mt-2">
                     <div className="flex items-center border border-white/15 rounded-xs overflow-hidden bg-[#0f0f0f]">
                       <button
-                        onClick={() =>
-                          onUpdateQuantity(item.product.id, item.quantity - 1)
-                        }
-                        className="px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white hover:bg-white/10"
+                        onClick={() => onUpdateQuantity(line.item.id, line.item.cantidad - 1)}
+                        className="px-2 py-0.5 text-xs text-neutral-300 hover:text-white hover:bg-white/10"
+                        aria-label="Restar uno"
                       >
-                        -
+                        −
                       </button>
-                      <span className="px-1.5 text-[10px] font-mono font-bold text-white">
-                        {item.quantity}
-                      </span>
+                      <span className="px-2 text-xs font-mono font-bold text-white">{line.item.cantidad}</span>
                       <button
-                        onClick={() =>
-                          onUpdateQuantity(item.product.id, item.quantity + 1)
-                        }
-                        className="px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white hover:bg-white/10"
+                        onClick={() => onUpdateQuantity(line.item.id, line.item.cantidad + 1)}
+                        disabled={line.item.cantidad >= line.stock}
+                        className="px-2 py-0.5 text-xs text-neutral-300 hover:text-white hover:bg-white/10 disabled:opacity-30"
+                        aria-label="Sumar uno"
                       >
                         +
                       </button>
                     </div>
 
                     <span className="font-racing font-bold text-sm sm:text-base tabular-nums">
-                      ${(item.product.price * item.quantity).toLocaleString('es-CL')}
+                      {formatCLP(line.subtotal)}
                     </span>
                   </div>
                 </div>
@@ -190,16 +183,28 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#8a8aa3] text-[10px] font-mono">
                 <span>Subtotal</span>
-                <span className="font-mono tabular-nums">${total.toLocaleString('es-CL')}</span>
+                <span className="font-mono tabular-nums">{formatCLP(total)}</span>
               </div>
               <div className="flex justify-between text-[#8a8aa3] text-[10px] font-mono">
-                <span>Envío Courier</span>
-                <span className="text-emerald-400">GRATIS</span>
+                <span>Envío</span>
+                {envio.gratis
+                  ? <span className="text-emerald-400">GRATIS EN LA RM</span>
+                  : <span>Por calcular</span>}
               </div>
+              {!envio.gratis && (
+                <div className="pt-1">
+                  <p className="text-[11px] text-neutral-300">
+                    Te faltan <strong className="text-white">{formatCLP(envio.faltante)}</strong> para envío gratis en la RM (sobre {formatCLP(envio.umbral)}).
+                  </p>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(envio.progreso * 100)}>
+                    <div className="h-full bg-[#f05212]" style={{ width: `${envio.progreso * 100}%` }} />
+                  </div>
+                </div>
+              )}
               <div className="flex justify-between text-white font-bold text-base pt-2 border-t border-white/10">
                 <span className="font-racing uppercase tracking-wider">Total</span>
                 <span className="font-racing text-[#ff6900] text-lg sm:text-xl tabular-nums">
-                  ${total.toLocaleString('es-CL')}
+                  {formatCLP(total)}
                 </span>
               </div>
             </div>
