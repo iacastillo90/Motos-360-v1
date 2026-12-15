@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 shrink-0 group"
             onClick={() => setOpenDropdown(null)}
           >
-            <Logo className="h-9 sm:h-11 lg:h-8 xl:h-9 w-auto group-hover:opacity-90 transition-opacity" />
+            <Logo className="h-9 sm:h-11 lg:h-8 xl:h-12 w-auto group-hover:opacity-90 transition-opacity" />
           </Link>
 
           {/* Zone 2: Navigation Links - Desktop */}
@@ -140,28 +140,29 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Zone 3: Actions (Login, Cart, etc.) */}
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
-            {isLoggedIn ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon={<Icon name="check" size={14} />}
-                onClick={() => navigate('/cuenta')}
-                aria-label={`Mi cuenta (${usuario?.nombre})`}
-                className="hidden xl:inline-flex"
-              >
-                Mi cuenta
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon={<Icon name="sparkles" size={14} />}
-                onClick={() => navigate('/login')}
-                className="hidden xl:inline-flex"
-              >
-                Acceso
-              </Button>
-            )}
+            {/* Acceso: en celulares va dentro del menú, para que el logo y el carrito quepan */}
+            <div className="hidden sm:block">
+              {isLoggedIn ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Icon name="check" size={14} />}
+                  onClick={() => navigate('/cuenta')}
+                  aria-label={`Mi cuenta (${usuario?.nombre})`}
+                >
+                  Mi cuenta
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Icon name="sparkles" size={14} />}
+                  onClick={() => navigate('/login')}
+                >
+                  Acceso
+                </Button>
+              )}
+            </div>
 
             <Button
               variant="secondary"

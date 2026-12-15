@@ -68,12 +68,13 @@ export const CategoryBento: React.FC = () => (
         highlight="máquina"
         description="Motos, repuestos, lubricantes y accesorios importados directamente. Elige una familia y filtra por subcategoría o por tu modelo de moto."
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
-        {BENTO.map((b) => (
+      {/* Con un número impar de tarjetas chicas, la última ocupa todo el ancho para no dejarla sola en su fila */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {BENTO.map((b, i) => (
           <Link
             key={b.title}
             to={b.href}
-            className={`group relative overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all ${b.big ? 'sm:col-span-2 lg:row-span-2 min-h-[320px] lg:min-h-[480px]' : 'min-h-[220px]'}`}
+            className={`group relative overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all ${b.big ? 'sm:col-span-2 lg:row-span-2 min-h-[320px] lg:min-h-[480px]' : 'min-h-[220px]'} ${!b.big && i === BENTO.length - 1 && (BENTO.length - 1) % 2 === 1 ? 'sm:col-span-2 lg:col-span-4' : ''}`}
           >
             <img src={b.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain p-6 pb-24 opacity-90 transition-transform duration-500 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
