@@ -12,10 +12,11 @@ npm run dev       # http://localhost:3000
 npm run lint      # revisión de tipos
 npm run build     # genera dist/ (sitio estático)
 npm run preview
+npm test          # pruebas de la demo (tienda, panel y compra)
 ```
 
-> Sitio estático: no tiene backend. Los formularios, la cuenta y los pedidos se guardan solo en el navegador. El panel admin usa datos de prueba (`VITE_DATA_SERVICE=mock`).
-> Al publicarlo, el hosting debe redirigir todas las rutas a `index.html` (SPA).
+> Sitio estático: no tiene backend. Los formularios, la cuenta y los pedidos se guardan solo en el navegador. Lo que el dueño edita en el panel admin se ve en la tienda de ese mismo navegador. Qué está simulado y qué falta para la versión real: [docs/DEMO-FASES-5-A-7.md](docs/DEMO-FASES-5-A-7.md).
+> Vercel y Netlify ya quedan configurados para que todas las rutas lleguen a `index.html` (`vercel.json`, `public/_redirects`).
 
 ## Páginas
 
@@ -23,8 +24,9 @@ npm run preview
 - `/motos` y `/motos/:id`: showroom con filtros por tipo y marca, ficha con galería, cotización por WhatsApp y reserva
 - `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías (ej. `/repuestos/baterias`), con el filtro `?moto=` del buscador
 - `/producto/:id`: ficha de producto
-- `/mayoristas`, `/nosotros`, `/contacto`, `/login`, `/cuenta`, `/checkout`
-- `/admin`: panel de demostración (dashboard, inventario, productos, ventas, clientes, campañas, configuración)
+- `/mayoristas`, `/nosotros`, `/contacto`, `/login`, `/cuenta`, `/checkout` (pago simulado con Webpay Plus, Mercado Pago o transferencia)
+- `/terminos`, `/privacidad`, `/cambios-y-devoluciones`: borradores para revisión legal
+- `/admin`: panel del dueño (inventario, productos con fotos y precios, ventas web y del local, clientes, campañas, configuración)
 
 ## Dónde se editan los datos
 
@@ -34,7 +36,8 @@ npm run preview
 | Cifras comerciales (stock, despacho, garantía, años) y testimonios | `src/data/contenido.ts` |
 | Motos 0 km (fichas, precios, fotos) | `src/data/motos-data.ts` (el formato de cada campo está explicado al inicio del archivo) |
 | Catálogo de productos | `src/data/catalogo.json` |
-| Familias y subcategorías | `src/data/categorias.ts` |
+| Familias y subcategorías | `src/data/categorias.ts` (la tienda y el panel usan la misma lista) |
+| Tarifas de despacho por región | `src/config/envios.ts` |
 | Colores de marca | `src/index.css`, bloque «COLORES DE MARCA» (9 colores; el resto del sitio los toma de ahí) |
 | Logo e íconos | `public/brand/` (mismos nombres de archivo) y `src/ui/components/atoms/Logo.tsx` |
 
@@ -47,5 +50,5 @@ Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código
 ## Marca
 
 Logos vectoriales en `public/brand/` (`motos360-logo-*`, `motos360-emblema-*`, `motos360-icono*`).
-**Colores:** naranja `#F05212`, naranja claro `#FF6A2B`, negro `#0F0F0F`, superficie `#140B06`, texto `#F4F4F6`, gris `#8A8AA3`.
+**Colores (paleta A):** naranja `#FF5A1F`, cian de detalle `#2DE2E6`, fondo `#0B0B12`, tarjeta `#1C1C28`, texto `#F3F1EC`, gris `#A3A6BC`.
 **Tipografías:** Barlow Condensed (títulos), Plus Jakarta Sans (texto) y JetBrains Mono (datos), incluidas con `@fontsource`.
