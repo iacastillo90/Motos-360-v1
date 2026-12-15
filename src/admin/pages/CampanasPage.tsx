@@ -23,6 +23,7 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 import { useAdminToast } from '../context/AdminToastContext';
 import { adminDataService } from '../services';
 import type { Campana, AdminProducto } from '../types';
+import { MARCA } from '../../config/marca';
 
 export function CampanasPage() {
   const { isAdmin } = useAdminAuth();
@@ -450,7 +451,7 @@ export function CampanasPage() {
                   {/* Email Brand Header */}
                   <div className="bg-[#151311] text-white p-4 text-center border-b-2 border-[#F05212]">
                     <img
-                      src="/brand/motos360-logo-dark.svg"
+                      src={MARCA.logo}
                       alt="Motos 360"
                       className="h-7 mx-auto object-contain mb-1"
                     />

@@ -39,7 +39,7 @@ export const Footer: React.FC = () => {
         <div className="grid gap-10 pb-10 border-b border-white/10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
           <div className="space-y-4">
             <Link to="/" aria-label="Motos 360 inicio">
-              <Logo emblem className="h-24 w-auto" />
+              <Logo emblem className="h-32 w-auto" />
             </Link>
             <p className="text-sm text-suave leading-relaxed max-w-xs">
               Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor desde el corazón del barrio Lira.

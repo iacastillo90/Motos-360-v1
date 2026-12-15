@@ -39,7 +39,7 @@ npm test          # pruebas de la demo (tienda, panel y compra)
 | Familias y subcategorías | `src/data/categorias.ts` (la tienda y el panel usan la misma lista) |
 | Tarifas de despacho por región | `src/config/envios.ts` |
 | Colores de marca | `src/index.css`, bloque «COLORES DE MARCA» (9 colores; el resto del sitio los toma de ahí) |
-| Logo e íconos | `public/brand/` (mismos nombres de archivo) y `src/ui/components/atoms/Logo.tsx` |
+| Logo e íconos | `src/config/marca.ts` (rutas) y `public/brand/` (archivos) |
 
 Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código y reunido en [docs/DATOS-POR-CONFIRMAR.md](docs/DATOS-POR-CONFIRMAR.md).
 
@@ -49,6 +49,6 @@ Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código
 
 ## Marca
 
-Logos vectoriales en `public/brand/` (`motos360-logo-*`, `motos360-emblema-*`, `motos360-icono*`).
+Logo del piloto en `public/brand/`: `motos360-logo.webp` (horizontal, para el menú), `motos360-emblema-fondo-oscuro.webp` y `motos360-emblema-fondo-claro.webp` (ilustración sin fondo) y `motos360-icono.webp`. Favicons en `public/favicon.ico`, `public/favicon.svg` y `public/brand/` (16, 32, 48, 180, 192 y 512). Para cambiar el logo basta reemplazar esos archivos con el mismo nombre, o cambiar la ruta en `src/config/marca.ts`.
 **Colores (paleta A):** naranja `#FF5A1F`, cian de detalle `#2DE2E6`, fondo `#0B0B12`, tarjeta `#1C1C28`, texto `#F3F1EC`, gris `#A3A6BC`.
 **Tipografías:** Barlow Condensed (títulos), Plus Jakarta Sans (texto) y JetBrains Mono (datos), incluidas con `@fontsource`.
