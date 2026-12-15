@@ -4,6 +4,10 @@ import { Check, ChevronRight, Minus, Plus, ShoppingCart, Store, Truck } from 'lu
 import { PageLayout } from '../components/templates/PageLayout';
 import { ProductoCard } from '../components/molecules/ProductoCard';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
+import { Button } from '../components/atoms/Button';
+import { Badge } from '../components/atoms/Badge';
+import { Price } from '../components/atoms/Price';
+import { ProductImage } from '../components/atoms/ProductImage';
 import { SectionHeader } from '../components/home/shared';
 import { descuentoPct, getMoto, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
@@ -65,20 +69,16 @@ export const ProductDetailPage: React.FC = () => {
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           {/* Imagen */}
-          <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
-            <img src={producto.imagenLg || producto.imagen} alt={producto.nombre} className="h-full w-full object-contain p-8 sm:p-12" />
-            {pct > 0 && <span className="absolute left-4 top-4 rounded-sm bg-[#f05212] px-2.5 py-1 font-mono text-xs font-bold text-white">-{pct}%</span>}
-          </div>
+          <ProductImage src={producto.imagenLg || producto.imagen} alt={producto.nombre} pad="lg" lazy={false} className="rounded-xl border border-white/10">
+            {pct > 0 && <Badge className="absolute left-4 top-4 text-xs">-{pct}%</Badge>}
+          </ProductImage>
 
           {/* Compra */}
           <div className="flex flex-col">
             <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">{producto.marca} · {sub?.nombre ?? familia.nombre}</p>
             <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">{producto.nombre}</h1>
 
-            <div className="mt-5 flex items-end gap-3">
-              <p className="font-racing text-4xl font-extrabold text-white tabular-nums leading-none">{formatCLP(precioFinal(producto))}</p>
-              {producto.precioOferta && <p className="pb-1 text-sm text-neutral-500 line-through tabular-nums">{formatCLP(producto.precio)}</p>}
-            </div>
+            <Price value={precioFinal(producto)} antes={producto.precioOferta ? producto.precio : undefined} size="lg" className="mt-5" />
             <p className={`mt-3 inline-flex items-center gap-1.5 font-mono text-xs ${agotado ? 'text-red-400' : 'text-emerald-400'}`}>
               {agotado ? 'Agotado por ahora' : <><Check size={14} /> {producto.stock} unidades disponibles</>}
             </p>
@@ -108,23 +108,19 @@ export const ProductDetailPage: React.FC = () => {
                 <span className="font-mono text-base font-bold text-white" aria-live="polite">{cantidad}</span>
                 <button type="button" onClick={() => setCantidad((c) => Math.min(producto.stock, c + 1))} disabled={cantidad >= producto.stock} className="h-full px-4 text-neutral-300 hover:text-white disabled:opacity-30" aria-label="Sumar uno"><Plus size={16} /></button>
               </div>
-              <button
-                type="button"
-                disabled={agotado}
-                onClick={() => addToCart(producto.id, 'producto', cantidad)}
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-md bg-[#f05212] px-6 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(240,82,18,0.4)] hover:bg-[#ff6900] disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <ShoppingCart size={18} /> Agregar al carrito · {formatCLP(precioFinal(producto) * cantidad)}
-              </button>
+              <Button size="lg" className="h-12 flex-1" disabled={agotado} onClick={() => addToCart(producto.id, 'producto', cantidad)} leftIcon={<ShoppingCart size={18} />}>
+                Agregar al carrito · {formatCLP(precioFinal(producto) * cantidad)}
+              </Button>
             </div>
-            <a
+            <Button
+              variant="secondary"
+              size="lg"
+              className="mt-3 h-12"
               href={whatsappLink(`Hola Motos 360, ¿el producto "${producto.nombre}" (${sku}) le sirve a mi moto? Mi moto es: `)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#25D366]/60 px-6 font-racing text-base font-bold uppercase tracking-wider text-[#25D366] hover:bg-[#25D366] hover:text-black transition-colors"
+              leftIcon={<WhatsAppIcon size={18} className="text-[#25D366]" />}
             >
-              <WhatsAppIcon size={18} /> ¿Le sirve a mi moto? Pregúntanos
-            </a>
+              ¿Le sirve a mi moto? Pregúntanos
+            </Button>
 
             <ul className="mt-6 space-y-2 text-sm text-neutral-300">
               <li className="flex items-center gap-2"><Store size={16} className="text-[#f05212]" /> Retiro en tienda: {CONTACTO.direccion}</li>

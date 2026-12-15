@@ -38,7 +38,7 @@ export const ReservaMoto: React.FC<{ moto: Moto; onClose: () => void }> = ({ mot
         'Teléfono': telefono.trim(),
         'Fecha preferida': fechaVisita ? new Date(`${fechaVisita}T12:00`).toLocaleDateString('es-CL') : '',
         Comentario: comentario.trim(),
-        'Precio de lista': formatCLP(moto.precio),
+        'Precio de lista': moto.precio > 0 ? formatCLP(moto.precio) : 'A consultar',
       },
     };
     guardarCotizacion(c);

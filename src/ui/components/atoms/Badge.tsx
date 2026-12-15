@@ -1,32 +1,21 @@
 import React from 'react';
 
+/** Etiqueta pequeña. accent = naranja (ofertas, tipo de moto) · dark · outline · success. */
 export interface BadgeProps {
   children: React.ReactNode;
-  variant?: 'orange' | 'dark' | 'outline' | 'competition';
+  variant?: 'accent' | 'dark' | 'outline' | 'success';
   className?: string;
 }
 
-export const Badge: React.FC<BadgeProps> = ({
-  children,
-  variant = 'orange',
-  className = '',
-}) => {
-  const variantClasses = {
-    orange:
-      'bg-[#f05212]/15 text-[#f05212] border border-[#f05212]/30',
-    competition:
-      'bg-[#140B06] text-[#ff6900] border-l-2 border-l-[#f05212] border-t border-r border-b border-[#f05212]/30 shadow-[0_0_10px_rgba(240,82,18,0.2)]',
-    dark:
-      'bg-[#1d1d22] text-neutral-300 border border-white/10',
-    outline:
-      'bg-transparent text-white/90 border border-white/20',
-  }[variant];
-
-  return (
-    <span
-      className={`inline-flex items-center text-[10px] tracking-widest font-semibold uppercase px-2 py-0.5 rounded-sm select-none ${variantClasses} ${className}`}
-    >
-      {children}
-    </span>
-  );
+const VARIANTS = {
+  accent: 'bg-[#f05212] text-white',
+  dark: 'bg-black/60 text-neutral-300 border border-white/10',
+  outline: 'bg-[#f05212]/10 text-[#ff6900] border border-[#f05212]/40',
+  success: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
 };
+
+export const Badge: React.FC<BadgeProps> = ({ children, variant = 'accent', className = '' }) => (
+  <span className={`inline-flex items-center rounded-sm px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${VARIANTS[variant]} ${className}`}>
+    {children}
+  </span>
+);

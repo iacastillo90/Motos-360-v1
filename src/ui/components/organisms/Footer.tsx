@@ -11,7 +11,7 @@ const COLS = [
     links: [
       { label: 'Motos 0 km', href: '/motos' },
       { label: 'Repuestos y frenos', href: '/repuestos' },
-      { label: 'Baterías y bujías', href: '/repuestos/baterias' },
+      { label: 'Baterías', href: '/repuestos/baterias' },
       { label: 'Lubricantes y fluidos', href: '/lubricantes' },
       { label: 'Cascos y accesorios', href: '/accesorios' },
     ],

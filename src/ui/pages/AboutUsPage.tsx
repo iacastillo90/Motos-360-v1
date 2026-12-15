@@ -1,16 +1,18 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { Award, Truck, ShieldCheck, Ship, Users, Wrench, ArrowRight } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
 import { SectionHeader } from '../components/home/shared';
 import { BrandsStrip, VisitUs } from '../components/home/HomeSections';
 import { Logo } from '../components/atoms/Logo';
+import { Button } from '../components/atoms/Button';
+import { MOTOS_DATA } from '../../data/motos-data';
+import { CIFRAS } from '../../data/contenido';
 
 const STATS = [
-  { value: '20+', label: 'Años en el rubro' },
-  { value: '5.000+', label: 'Repuestos en stock' },
-  { value: '12', label: 'Modelos 0 km' },
-  { value: '16', label: 'Regiones con despacho' },
+  { value: CIFRAS.aniosEnRubro, label: 'Años en el rubro' },
+  { value: CIFRAS.repuestosEnStock, label: 'Repuestos en stock' },
+  { value: String(MOTOS_DATA.length), label: 'Modelos 0 km' },
+  { value: String(CIFRAS.regionesDespacho), label: 'Regiones con despacho' },
 ];
 
 const VALORES = [
@@ -23,8 +25,8 @@ const VALORES = [
 export const AboutUsPage: React.FC = () => (
   <PageLayout>
     <section className="relative overflow-hidden border-b border-white/10">
-      <img src="/img/nosotros/fachada-tienda-lira.webp" alt="Local de Motos 360 en Lira 683" className="absolute inset-0 h-full w-full object-cover opacity-25" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0f0f0f] via-[#0f0f0f]/85 to-[#0f0f0f]/40" />
+      {/* CONFIRMAR foto del local: cuando el dueño entregue una foto propia del local de Lira 683, va aquí como fondo. */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(240,82,18,0.18),transparent_55%)] racing-grid-pattern" />
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 grid gap-10 lg:grid-cols-[1.3fr_1fr] items-center">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-[#f05212] uppercase tracking-widest mb-3">
@@ -86,8 +88,8 @@ export const AboutUsPage: React.FC = () => (
           ))}
         </div>
         <div className="mt-10 flex flex-col sm:flex-row gap-3">
-          <Link to="/repuestos" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#f05212] px-7 py-3.5 font-racing font-bold uppercase tracking-wider text-white hover:bg-[#ff6900]">Ver catálogo <ArrowRight size={16} /></Link>
-          <Link to="/mayoristas" className="inline-flex items-center justify-center gap-2 rounded-md border border-white/20 px-7 py-3.5 font-racing font-bold uppercase tracking-wider text-white hover:border-[#f05212]">Programa mayorista</Link>
+          <Button size="lg" to="/repuestos" rightIcon={<ArrowRight size={16} />}>Ver catálogo</Button>
+          <Button size="lg" variant="secondary" to="/mayoristas">Programa mayorista</Button>
         </div>
       </div>
     </section>

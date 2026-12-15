@@ -6,6 +6,8 @@ import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
 import { MotoFinder } from '../home/MotoFinder';
+import { MOTOS_DATA } from '../../../data/motos-data';
+import { CIFRAS } from '../../../data/contenido';
 
 export interface HeroSectionProps {
   onExploreCatalog: () => void;
@@ -210,24 +212,23 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           >
             <Button
               variant="primary"
-              size="sm"
-              neonGlow
+              size="md"
               rightIcon={<Icon name="arrowRight" size={14} />}
               onClick={() => {
                 triggerBurst();
                 onExploreCatalog();
               }}
-              className="font-racing uppercase tracking-wider text-xs sm:text-sm px-6 sm:px-8 py-2.5 sm:py-3.5 w-full sm:w-auto shadow-[0_0_20px_rgba(240,82,18,0.5)] hover:shadow-[0_0_30px_rgba(240,82,18,0.8)]"
+              className="w-full sm:w-auto"
             >
               Ver Catálogo
             </Button>
 
             <Button
               variant="secondary"
-              size="sm"
+              size="md"
               leftIcon={<Icon name="wrench" size={14} />}
               onClick={() => navigate('/mayoristas')}
-              className="font-racing uppercase tracking-wider text-xs sm:text-sm px-4 sm:px-6 py-2.5 sm:py-3.5 bg-black/60 backdrop-blur-md border border-white/20 hover:border-[#ff6900]/60 shadow-lg text-white w-full sm:w-auto"
+              className="w-full sm:w-auto backdrop-blur-md"
             >
               Soy Mayorista
             </Button>
@@ -243,7 +244,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           >
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                +5.000<span className="text-[#f05212] text-xl ml-0.5"></span>
+                {CIFRAS.repuestosEnStock}
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
                 Repuestos en stock
@@ -251,7 +252,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                12<span className="text-[#f05212] text-xl ml-0.5"></span>
+                {MOTOS_DATA.length}
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
                 Modelos 0 km
@@ -259,7 +260,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                24-48<span className="text-[#f05212] text-xl ml-0.5">h</span>
+                {CIFRAS.despacho.replace(' h', '')}<span className="text-[#f05212] text-xl ml-0.5">h</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
                 Despacho a todo Chile
@@ -267,7 +268,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <div>
               <span className="block font-racing text-2xl sm:text-3xl font-bold text-white tabular-nums">
-                6<span className="text-[#f05212] text-xl ml-0.5">meses</span>
+                {CIFRAS.garantiaMeses}<span className="text-[#f05212] text-xl ml-0.5">meses</span>
               </span>
               <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
                 Garantía
