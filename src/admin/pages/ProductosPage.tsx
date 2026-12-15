@@ -42,6 +42,35 @@ export function ProductosPage() {
   // Selected items for bulk operations
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkAction, setBulkAction] = useState<string>('');
+  const [bulkPct, setBulkPct] = useState<string>('');
+
+  // Edición rápida del precio desde la lista
+  const [editPrecioId, setEditPrecioId] = useState<string | null>(null);
+  const [precioDraft, setPrecioDraft] = useState('');
+
+  const empezarEditarPrecio = (p: AdminProducto) => {
+    setEditPrecioId(p.id);
+    setPrecioDraft(String(p.precio));
+  };
+
+  const guardarPrecio = async (p: AdminProducto) => {
+    const nuevo = Math.round(Number(precioDraft.replace(/[^0-9]/g, '')));
+    setEditPrecioId(null);
+    if (!nuevo || nuevo === p.precio) return;
+    if (nuevo < 100) {
+      showToast('error', 'El precio debe ser de al menos $100.');
+      return;
+    }
+    try {
+      // Si la oferta queda igual o más cara que el nuevo precio, se quita para no mostrar un descuento falso
+      const quitarOferta = !!p.precioOferta && p.precioOferta >= nuevo;
+      await adminDataService.updateProducto(p.id, { precio: nuevo, ...(quitarOferta ? { precioOferta: null } : {}) });
+      showToast('success', `Precio de "${p.nombre}" actualizado a $${nuevo.toLocaleString('es-CL')}${quitarOferta ? ' (se quitó la oferta)' : ''}.`);
+      await fetchProducts();
+    } catch (err: any) {
+      showToast('error', 'No se pudo guardar el precio: ' + err.message);
+    }
+  };
 
   const fetchProducts = async () => {
     try {
@@ -106,6 +135,34 @@ export function ProductosPage() {
           await adminDataService.updateProducto(id, { estado: 'archivado' });
         }
         showToast('success', `${selectedIds.length} productos archivados.`);
+      } else if (bulkAction === 'precio') {
+        const pct = Number(bulkPct.replace(',', '.'));
+        if (!pct || pct <= -90 || pct > 300) {
+          showToast('error', 'Escribe un porcentaje válido, por ejemplo 5 para subir o -10 para bajar.');
+          return;
+        }
+        const factor = 1 + pct / 100;
+        const redondear = (v: number) => Math.max(100, Math.round((v * factor) / 100) * 100);
+        const elegidos = productos.filter((p) => selectedIds.includes(p.id));
+        const ejemplo = elegidos[0];
+        const resumen = ejemplo
+          ? `\nEjemplo: ${ejemplo.nombre}: $${ejemplo.precio.toLocaleString('es-CL')} → $${redondear(ejemplo.precio).toLocaleString('es-CL')}`
+          : '';
+        if (
+          !window.confirm(
+            `¿${pct > 0 ? 'Subir' : 'Bajar'} ${Math.abs(pct)}% el precio de ${elegidos.length} productos? Las ofertas cambian en la misma proporción y los precios se redondean a $100.${resumen}`
+          )
+        ) {
+          return;
+        }
+        for (const p of elegidos) {
+          await adminDataService.updateProducto(p.id, {
+            precio: redondear(p.precio),
+            ...(p.precioOferta ? { precioOferta: redondear(p.precioOferta) } : {}),
+          });
+        }
+        showToast('success', `Precios de ${elegidos.length} productos ${pct > 0 ? 'subidos' : 'bajados'} ${Math.abs(pct)}%.`);
+        setBulkPct('');
       } else if (bulkAction === 'eliminar') {
         if (!isAdmin) {
           showToast('error', 'Solo el Administrador puede eliminar productos.');
@@ -260,8 +317,23 @@ export function ProductosPage() {
               <option value="">Acción masiva...</option>
               <option value="publicar">Publicar</option>
               <option value="archivar">Archivar</option>
+              <option value="precio">Cambiar precios en %</option>
               {isAdmin && <option value="eliminar">Eliminar</option>}
             </select>
+            {bulkAction === 'precio' && (
+              <label className="flex items-center gap-1 text-xs font-semibold text-[#5B5650]">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={bulkPct}
+                  onChange={(e) => setBulkPct(e.target.value)}
+                  placeholder="+5 o -10"
+                  aria-label="Porcentaje de cambio de precio"
+                  className="w-20 px-2 py-1 rounded-lg border border-[#E4DDD6] bg-white text-xs font-mono"
+                />
+                %
+              </label>
+            )}
             <button
               type="button"
               onClick={handleApplyBulk}
@@ -329,7 +401,7 @@ export function ProductosPage() {
                           <div className="flex items-center gap-3">
                             <div className="relative">
                               <img
-                                src={p.imagenes[0]?.url || '/img/placeholder-part.jpg'}
+                                src={p.imagenes[0]?.url || '/img/placeholder.webp'}
                                 alt={p.nombre}
                                 className="w-11 h-11 rounded-xl object-contain bg-[#F7F4F0] border border-[#E4DDD6]"
                               />
@@ -362,9 +434,33 @@ export function ProductosPage() {
                           {nombreCategoria(p.categoria)}
                         </td>
                         <td className="py-3 px-3 text-right">
-                          <span className="font-mono font-bold text-xs text-[#141414]">
-                            ${p.precio.toLocaleString('es-CL')}
-                          </span>
+                          {editPrecioId === p.id ? (
+                            <input
+                              autoFocus
+                              type="text"
+                              inputMode="numeric"
+                              value={precioDraft}
+                              onChange={(e) => setPrecioDraft(e.target.value)}
+                              onBlur={() => guardarPrecio(p)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                                if (e.key === 'Escape') setEditPrecioId(null);
+                              }}
+                              aria-label={`Nuevo precio de ${p.nombre}`}
+                              className="w-24 px-2 py-1 rounded-lg border border-[#F05212] bg-white text-right font-mono text-xs font-bold focus:outline-none"
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => empezarEditarPrecio(p)}
+                              title="Clic para cambiar el precio"
+                              aria-label={`Cambiar precio de ${p.nombre}`}
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono font-bold text-xs text-[#141414] hover:bg-orange-50 hover:text-[#F05212] group/precio"
+                            >
+                              ${p.precio.toLocaleString('es-CL')}
+                              <Edit size={11} className="opacity-0 group-hover/precio:opacity-100 transition-opacity" />
+                            </button>
+                          )}
                           {p.precioOferta && (
                             <div className="font-mono text-[10px] text-[#F05212] font-semibold">
                               Oferta: ${p.precioOferta.toLocaleString('es-CL')}
@@ -455,7 +551,7 @@ export function ProductosPage() {
 
               <div className="relative aspect-square w-full rounded-2xl bg-[#F7F4F0] p-4 mb-3 flex items-center justify-center overflow-hidden border border-[#E4DDD6]">
                 <img
-                  src={p.imagenes[0]?.url || '/img/placeholder-part.jpg'}
+                  src={p.imagenes[0]?.url || '/img/placeholder.webp'}
                   alt={p.nombre}
                   className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform"
                 />

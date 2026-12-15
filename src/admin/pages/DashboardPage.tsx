@@ -90,7 +90,10 @@ export function DashboardPage() {
         { Métrica: 'Ticket Promedio ($)', Valor: metrics.ticketPromedio, CambioPct: `${metrics.ticketPromedioDiff}%` },
         { Métrica: 'Unidades Vendidas', Valor: metrics.unidadesVendidas, CambioPct: `${metrics.unidadesVendidasDiff}%` },
         ...(isAdmin
-          ? [{ Métrica: 'Margen Bruto ($)', Valor: metrics.margenBruto, CambioPct: `${metrics.margenBrutoDiff}%` }]
+          ? [
+              { Métrica: 'Margen Bruto (%)', Valor: metrics.margenBruto, CambioPct: `${metrics.margenBrutoDiff} pts` },
+              { Métrica: 'Ganancia Bruta ($)', Valor: metrics.margenBrutoMonto ?? 0, CambioPct: '' },
+            ]
           : []),
         { Métrica: 'Clientes Nuevos', Valor: metrics.clientesNuevos, CambioPct: `${metrics.clientesNuevosDiff}%` },
         { Métrica: 'Productos Stock Bajo', Valor: metrics.stockBajoCount, CambioPct: '-' },
@@ -165,6 +168,7 @@ export function DashboardPage() {
     unidadesVendidasDiff,
     margenBruto,
     margenBrutoDiff,
+    margenBrutoMonto,
     clientesNuevos,
     clientesNuevosDiff,
     stockBajoCount,
@@ -358,13 +362,13 @@ export function DashboardPage() {
             </div>
             <div className="mt-4">
               <div className="font-mono text-2xl font-black text-[#141414]">
-                {formatCLP(margenBruto)}
+                {margenBruto}%
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold">
                 <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 font-mono text-[11px]">
-                  {margenBrutoDiff}% vs ant.
+                  {margenBrutoDiff > 0 ? '+' : ''}{margenBrutoDiff} pts
                 </span>
-                <span className="text-[#5B5650]/80">ganancia neta</span>
+                <span className="text-[#5B5650]/80">{formatCLP(margenBrutoMonto ?? 0)} de ganancia</span>
               </div>
             </div>
           </div>
@@ -732,7 +736,7 @@ export function DashboardPage() {
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-3">
                       <img
-                        src={tp.imagen || '/img/placeholder-part.jpg'}
+                        src={tp.imagen || '/img/placeholder.webp'}
                         alt={tp.nombre}
                         className="w-9 h-9 rounded-lg object-contain bg-[#F7F4F0] border border-[#E4DDD6]"
                       />

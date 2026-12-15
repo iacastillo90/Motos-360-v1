@@ -299,7 +299,7 @@ export function InventarioPage() {
         header: 'Foto',
         cell: (info) => {
           const imgs = info.getValue();
-          const url = imgs?.[0]?.url || '/img/placeholder-part.jpg';
+          const url = imgs?.[0]?.url || '/img/placeholder.webp';
           return (
             <img
               src={url}

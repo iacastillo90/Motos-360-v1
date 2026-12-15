@@ -685,15 +685,18 @@ export class MockDataService implements DataService {
     });
 
     let unidadesAnterior = 0;
+    let costoTotalAnterior = 0;
     ventasAnterior.forEach((v) => {
       v.items.forEach((it) => {
         unidadesAnterior += it.cantidad;
+        costoTotalAnterior += it.costoSnapshot * it.cantidad;
       });
     });
     const unidadesVendidasDiff = unidadesAnterior > 0 ? Math.round(((unidadesActual - unidadesAnterior) / unidadesAnterior) * 100) : 0;
 
     const margenBrutoVal = totalActual - costoTotalActual;
     const margenBrutoPorc = totalActual > 0 ? Math.round((margenBrutoVal / totalActual) * 100) : 0;
+    const margenAnteriorPorc = totalAnterior > 0 ? Math.round(((totalAnterior - costoTotalAnterior) / totalAnterior) * 100) : 0;
 
     // Clientes nuevos
     const clientesNuevos = clientes.filter((c) => {
@@ -867,7 +870,8 @@ export class MockDataService implements DataService {
       unidadesVendidas: unidadesActual,
       unidadesVendidasDiff,
       margenBruto: margenBrutoPorc,
-      margenBrutoDiff: 0,
+      margenBrutoDiff: totalAnterior > 0 ? margenBrutoPorc - margenAnteriorPorc : 0,
+      margenBrutoMonto: margenBrutoVal,
       clientesNuevos,
       clientesNuevosDiff: 0,
       stockBajoCount,

@@ -136,6 +136,48 @@ await go('/accesorios/cascos');
 await sleep(500);
 check('tienda: producto borrado desaparece', !text().includes('Casco abatible de prueba'));
 
+// 10. Precio rápido desde la lista y cambio de precios en %
+await go('/admin/productos');
+await esperar(() => !!$$('button').find((b) => b.getAttribute('aria-label') === 'Cambiar precio de Pastillas de freno CBF trapezoidales'));
+const btnPrecio = $$('button').find((b) => b.getAttribute('aria-label') === 'Cambiar precio de Pastillas de freno CBF trapezoidales');
+check('lista: el precio se puede editar con un clic', !!btnPrecio);
+if (btnPrecio) {
+  await click(btnPrecio);
+  const inp = document.querySelector('input[aria-label="Nuevo precio de Pastillas de freno CBF trapezoidales"]');
+  check('lista: aparece el campo de precio', !!inp);
+  if (inp) {
+    setValor(inp, '12990');
+    inp.dispatchEvent(new w.FocusEvent('blur', { bubbles: true }));
+    inp.dispatchEvent(new w.FocusEvent('focusout', { bubbles: true }));
+    await sleep(400);
+  }
+  await go('/producto/repuestos-frenos-02');
+  await esperar(() => /12\.990/.test(text()));
+  check('tienda: precio cambiado desde la lista', /12\.990/.test(text()));
+}
+
+await go('/admin/productos');
+await esperar(() => !!document.querySelector('input[placeholder="Buscar por SKU, nombre, marca..."]'));
+setValor(document.querySelector('input[placeholder="Buscar por SKU, nombre, marca..."]'), 'trapezoidales');
+await sleep(200);
+const todos = document.querySelector('thead input[type="checkbox"]');
+if (todos) await click(todos);
+const accion = $$('select').find((sel) => [...sel.options].some((o) => o.value === 'precio'));
+check('lista: acción masiva de precios en %', !!accion);
+if (accion) {
+  setValor(accion, 'precio');
+  await sleep(150);
+  setValor(document.querySelector('input[aria-label="Porcentaje de cambio de precio"]'), '10');
+  const confirmOriginal = w.confirm;
+  w.confirm = () => true;
+  await click(boton(/^aplicar$/i));
+  await sleep(500);
+  w.confirm = confirmOriginal;
+  await go('/producto/repuestos-frenos-02');
+  await esperar(() => /14\.300/.test(text()));
+  check('tienda: precio subido 10% y redondeado a $100', /14\.300/.test(text()), (text().match(/\$\s?[\d.]+/g) || []).slice(0, 3).join(' '));
+}
+
 console.log(`\n${ok} OK, ${fail} FAIL`);
 await close();
 process.exit(fail ? 1 : 0);
