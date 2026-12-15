@@ -7,7 +7,7 @@ import { SectionHeader } from '../components/home/shared';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { MOTOS_DATA } from '../../data/motos-data';
 import { formatCLP, whatsappLink } from '../../config/site';
-import { useProducts } from '../../core/application/useProducts';
+import { ReservaMoto } from '../components/molecules/ReservaMoto';
 
 const TIPOS = [
   { id: 'todas', label: 'Todas' },
@@ -82,7 +82,7 @@ export const MotosPage: React.FC = () => {
 export const MotoDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const moto = MOTOS_DATA.find((m) => m.id === id);
-  const { addToCart } = useProducts();
+  const [reservando, setReservando] = useState(false);
 
   if (!moto) {
     return (
@@ -135,10 +135,11 @@ export const MotoDetailPage: React.FC = () => {
               <a href={whatsappLink(`Hola Motos 360, quiero cotizar la ${moto.nombre} (${moto.anio})`)} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#25D366] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-black hover:brightness-110">
                 <WhatsAppIcon size={18} /> Cotizar por WhatsApp
               </a>
-              <button onClick={() => addToCart(moto.id, 'moto')} className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#f05212] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white hover:bg-[#ff6900]">
+              <button type="button" aria-expanded={reservando} aria-controls="reserva" onClick={() => setReservando(true)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#f05212] px-6 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white hover:bg-[#ff6900]">
                 Reservar
               </button>
             </div>
+            {reservando && <ReservaMoto key={moto.id} moto={moto} onClose={() => setReservando(false)} />}
             <div className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[
                 { icon: ShieldCheck, t: 'Garantía de fábrica' },

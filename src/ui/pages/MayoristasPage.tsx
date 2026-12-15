@@ -5,6 +5,7 @@ import { SectionHeader } from '../components/home/shared';
 import { WHOLESALE_POINTS, BrandsStrip } from '../components/home/HomeSections';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { CONTACTO, whatsappLink } from '../../config/site';
+import { guardarCotizacion, nuevoNumero, useUsuario, type Cotizacion } from '../../core/application/cuenta';
 
 const TIPOS_NEGOCIO = ['Taller mecánico', 'Tienda de repuestos', 'Flota / delivery', 'Distribuidor regional', 'Otro'];
 const INTERESES = ['Repuestos', 'Motor y encendido', 'Lubricantes', 'Neumáticos', 'Cascos y accesorios', 'Motos 0 km'];
@@ -13,7 +14,8 @@ const input =
   'w-full rounded-md border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-[#f05212] focus:outline-none';
 
 export const MayoristasPage: React.FC = () => {
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<Cotizacion | null>(null);
+  const usuario = useUsuario();
   const [intereses, setIntereses] = useState<string[]>([]);
 
   const toggle = (i: string) => setIntereses((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
@@ -73,27 +75,60 @@ export const MayoristasPage: React.FC = () => {
             <div className="flex h-full flex-col items-center justify-center py-16 text-center">
               <CheckCircle2 size={48} className="text-emerald-400" />
               <h3 className="mt-4 font-racing text-3xl font-extrabold uppercase text-white">Solicitud recibida</h3>
-              <p className="mt-2 max-w-sm text-sm text-neutral-300">Un ejecutivo de Motos 360 te contactará en menos de 24 horas hábiles con la lista de precios mayorista.</p>
-              <button onClick={() => setSent(false)} className="mt-6 font-mono text-xs uppercase text-[#f05212]">Enviar otra solicitud</button>
+              <p className="mt-2 font-mono text-xs text-[#8a8aa3]">N° de solicitud <span className="font-bold text-white">{sent.numero}</span></p>
+              <p className="mt-2 max-w-sm text-sm text-neutral-300">Un ejecutivo de Motos 360 te contactará al {sent.datos['Teléfono']} con la lista de precios mayorista.</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-[#ff6900]">Demostración: la solicitud queda solo en este navegador</p>
+              <a
+                href={whatsappLink(
+                  `Hola Motos 360, quiero la lista mayorista (solicitud ${sent.numero}). ` +
+                  `${sent.datos['Razón social']}, RUT ${sent.datos.RUT}, ${sent.datos['Tipo de negocio']} en ${sent.datos.Ciudad}. ` +
+                  `Contacto: ${sent.datos.Contacto}, ${sent.datos['Teléfono']}.` +
+                  (sent.datos.Intereses ? ` Me interesa: ${sent.datos.Intereses}.` : '') +
+                  (sent.datos.Volumen ? ` Volumen: ${sent.datos.Volumen}.` : '')
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#25D366] px-6 py-3 font-racing text-sm font-bold uppercase tracking-wider text-black hover:brightness-110"
+              >
+                <WhatsAppIcon size={16} /> Enviar también por WhatsApp
+              </a>
+              <button onClick={() => { setSent(null); setIntereses([]); }} className="mt-4 font-mono text-xs uppercase text-[#f05212]">Enviar otra solicitud</button>
             </div>
           ) : (
             <form
-              onSubmit={(e) => { e.preventDefault(); setSent(true); }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const v = (k: string) => String(f.get(k) ?? '').trim();
+                const c: Cotizacion = {
+                  numero: nuevoNumero('C'),
+                  fecha: new Date().toISOString(),
+                  tipo: 'mayorista',
+                  titulo: `Lista mayorista · ${v('razon')}`,
+                  email: v('email'),
+                  datos: {
+                    'Razón social': v('razon'), RUT: v('rut'), 'Tipo de negocio': v('tipo'), Contacto: v('contacto'),
+                    Ciudad: v('ciudad'), 'Teléfono': v('telefono'), Intereses: intereses.join(', '), Volumen: v('volumen'), Comentarios: v('comentarios'),
+                  },
+                };
+                guardarCotizacion(c);
+                setSent(c);
+              }}
               className="grid gap-4 sm:grid-cols-2"
             >
               <h3 className="sm:col-span-2 font-racing text-3xl font-extrabold uppercase text-white">Solicitar lista mayorista</h3>
-              <label className="sm:col-span-2 text-xs text-neutral-400">Razón social<input required className={`${input} mt-1`} placeholder="Taller Los Andes SpA" /></label>
-              <label className="text-xs text-neutral-400">RUT empresa<input required className={`${input} mt-1`} placeholder="76.123.456-7" /></label>
+              <label className="sm:col-span-2 text-xs text-neutral-400">Razón social<input name="razon" required className={`${input} mt-1`} placeholder="Taller Los Andes SpA" /></label>
+              <label className="text-xs text-neutral-400">RUT empresa<input name="rut" required className={`${input} mt-1`} placeholder="76.123.456-7" /></label>
               <label className="text-xs text-neutral-400">Tipo de negocio
-                <select required className={`${input} mt-1`} defaultValue="">
+                <select name="tipo" required className={`${input} mt-1`} defaultValue="">
                   <option value="" disabled>Selecciona</option>
                   {TIPOS_NEGOCIO.map((t) => <option key={t}>{t}</option>)}
                 </select>
               </label>
-              <label className="text-xs text-neutral-400">Nombre de contacto<input required className={`${input} mt-1`} placeholder="Nombre y apellido" /></label>
-              <label className="text-xs text-neutral-400">Ciudad / región<input required className={`${input} mt-1`} placeholder="Concepción, Biobío" /></label>
-              <label className="text-xs text-neutral-400">Correo<input required type="email" className={`${input} mt-1`} placeholder="compras@taller.cl" /></label>
-              <label className="text-xs text-neutral-400">Teléfono / WhatsApp<input required className={`${input} mt-1`} placeholder="+56 9 ..." /></label>
+              <label className="text-xs text-neutral-400">Nombre de contacto<input name="contacto" required defaultValue={usuario?.nombre} className={`${input} mt-1`} placeholder="Nombre y apellido" /></label>
+              <label className="text-xs text-neutral-400">Ciudad / región<input name="ciudad" required className={`${input} mt-1`} placeholder="Concepción, Biobío" /></label>
+              <label className="text-xs text-neutral-400">Correo<input name="email" required type="email" defaultValue={usuario?.email} className={`${input} mt-1`} placeholder="compras@taller.cl" /></label>
+              <label className="text-xs text-neutral-400">Teléfono / WhatsApp<input name="telefono" type="tel" required defaultValue={usuario?.telefono} className={`${input} mt-1`} placeholder="+56 9 ..." /></label>
               <fieldset className="sm:col-span-2">
                 <legend className="text-xs text-neutral-400 mb-2">¿Qué te interesa comprar?</legend>
                 <div className="flex flex-wrap gap-2">
@@ -105,7 +140,7 @@ export const MayoristasPage: React.FC = () => {
                 </div>
               </fieldset>
               <label className="sm:col-span-2 text-xs text-neutral-400">Volumen mensual estimado
-                <select className={`${input} mt-1`} defaultValue="">
+                <select name="volumen" className={`${input} mt-1`} defaultValue="">
                   <option value="">Selecciona un rango</option>
                   <option>Menos de $500.000</option>
                   <option>$500.000 a $2.000.000</option>
@@ -113,11 +148,11 @@ export const MayoristasPage: React.FC = () => {
                   <option>Más de $5.000.000</option>
                 </select>
               </label>
-              <label className="sm:col-span-2 text-xs text-neutral-400">Comentarios<textarea rows={3} className={`${input} mt-1`} placeholder="Marcas o modelos que atiendes, productos que más rotan..." /></label>
+              <label className="sm:col-span-2 text-xs text-neutral-400">Comentarios<textarea name="comentarios" rows={3} className={`${input} mt-1`} placeholder="Marcas o modelos que atiendes, productos que más rotan..." /></label>
               <button type="submit" className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-md bg-[#f05212] py-3.5 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(240,82,18,0.45)] hover:bg-[#ff6900]">
                 <Send size={16} /> Enviar solicitud
               </button>
-              <p className="sm:col-span-2 text-[11px] text-neutral-500">Prototipo estático: el formulario aún no envía datos.</p>
+              <p className="sm:col-span-2 text-[11px] text-neutral-500">Demostración: la solicitud queda guardada solo en este navegador y en tu cuenta.</p>
             </form>
           )}
         </div>
