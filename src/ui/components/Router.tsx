@@ -1,19 +1,45 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
-import { ProductDetailPage } from '../pages/ProductDetailPage';
-import { CatalogPage } from '../pages/CatalogPage';
-import { CatalogItemDetailPage } from '../pages/CatalogItemDetailPage';
-import { LoginPage } from '../pages/LoginPage';
-import { AccountPage } from '../pages/AccountPage';
-import { AboutUsPage } from '../pages/AboutUsPage';
-import { ContactPage } from '../pages/ContactPage';
-import { MotosPage, MotoDetailPage } from '../pages/MotosPages';
-import { MayoristasPage, NotFoundPage } from '../pages/MayoristasPage';
+import { sesionRecienCerrada, useUsuario } from '../../core/application/cuenta';
+
+// El resto de las páginas se descarga al entrar a ellas, para que la home cargue más rápido
+const pagina = <K extends string>(cargar: () => Promise<Record<K, React.ComponentType>>, nombre: K) =>
+  lazy(() => cargar().then((m) => ({ default: m[nombre] })));
+const ProductDetailPage = pagina(() => import('../pages/ProductDetailPage'), 'ProductDetailPage');
+const CatalogPage = pagina(() => import('../pages/CatalogPage'), 'CatalogPage');
+const LoginPage = pagina(() => import('../pages/LoginPage'), 'LoginPage');
+const AccountPage = pagina(() => import('../pages/AccountPage'), 'AccountPage');
+const AboutUsPage = pagina(() => import('../pages/AboutUsPage'), 'AboutUsPage');
+const ContactPage = pagina(() => import('../pages/ContactPage'), 'ContactPage');
+const CheckoutPage = pagina(() => import('../pages/CheckoutPage'), 'CheckoutPage');
+const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
+const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
+const MayoristasPage = pagina(() => import('../pages/MayoristasPage'), 'MayoristasPage');
+const NotFoundPage = pagina(() => import('../pages/MayoristasPage'), 'NotFoundPage');
 
 // Panel administrativo (heredado del demo 2), cargado bajo demanda
 const AdminApp = lazy(() => import('../../admin/AdminApp'));
+
+/** Rutas antiguas /catalog/... → rutas actuales por familia (las ids antiguas no existen en catalogo.json). */
+function CatalogRedirect() {
+  const { category, subcategory } = useParams<{ category?: string; subcategory?: string }>();
+  const { search } = useLocation();
+  if (!category) return <Navigate to="/repuestos" replace />;
+  if (category === 'motos') return <Navigate to="/motos" replace />;
+  const familia = ['repuestos', 'lubricantes', 'accesorios'].includes(category) ? category : 'repuestos';
+  return <Navigate to={`/${familia}${subcategory ? `/${subcategory}` : ''}${search}`} replace />;
+}
+
+/** Mi cuenta solo con sesión: sin sesión, va a /login y vuelve después. */
+function RutaProtegida({ children }: { children: React.ReactElement }) {
+  const usuario = useUsuario();
+  const { pathname, search } = useLocation();
+  if (!usuario && sesionRecienCerrada()) return <Navigate to="/" replace />;
+  if (!usuario) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
+  return children;
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -28,6 +54,7 @@ export const AppRouter: React.FC = () => {
     <BrowserRouter>
       <ScrollToTop />
       <StoreProvider>
+        <Suspense fallback={<div className="min-h-screen bg-fondo" />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/nosotros" element={<AboutUsPage />} />
@@ -47,13 +74,15 @@ export const AppRouter: React.FC = () => {
           <Route path="/repuestos/:subcategory" element={<CatalogPage />} />
           <Route path="/lubricantes/:subcategory" element={<CatalogPage />} />
           <Route path="/accesorios/:subcategory" element={<CatalogPage />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/catalog/:category" element={<CatalogPage />} />
-          <Route path="/catalog/:category/:subcategory" element={<CatalogPage />} />
-          <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogItemDetailPage />} />
+          {/* Rutas antiguas */}
+          <Route path="/catalog" element={<CatalogRedirect />} />
+          <Route path="/catalog/:category" element={<CatalogRedirect />} />
+          <Route path="/catalog/:category/:subcategory" element={<CatalogRedirect />} />
+          <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogRedirect />} />
 
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/cuenta" element={<AccountPage />} />
+          <Route path="/cuenta" element={<RutaProtegida><AccountPage /></RutaProtegida>} />
+          <Route path="/checkout" element={<CheckoutPage />} />
 
           <Route
             path="/admin/*"
@@ -65,6 +94,7 @@ export const AppRouter: React.FC = () => {
           />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </StoreProvider>
     </BrowserRouter>
   );

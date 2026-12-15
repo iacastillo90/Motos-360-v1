@@ -1,65 +1,68 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'neon';
+/**
+ * Botón único del sitio.
+ *  - variant: primary (naranja), secondary (borde), ghost (texto), whatsapp (verde)
+ *  - size: sm | md | lg
+ *  - to: enlace interno (react-router) · href: enlace externo (abre en otra pestaña)
+ *  Sin to/href se dibuja un <button>.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'whatsapp';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface BaseProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  neonGlow?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   fullWidth?: boolean;
+  className?: string;
+  children: React.ReactNode;
 }
 
-export const Button: React.FC<ButtonProps> = ({
-  children,
-  variant = 'primary',
-  size = 'md',
-  neonGlow = false,
-  leftIcon,
-  rightIcon,
-  fullWidth = false,
-  className = '',
-  disabled,
-  ...rest
-}) => {
-  const baseClasses =
-    'relative inline-flex items-center justify-center font-medium tracking-wide transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none whitespace-nowrap active:scale-[0.98]';
+type AsButton = BaseProps & React.ButtonHTMLAttributes<HTMLButtonElement> & { to?: undefined; href?: undefined };
+type AsLink = BaseProps & { to: string; href?: undefined } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>;
+type AsAnchor = BaseProps & { href: string; to?: undefined } & React.AnchorHTMLAttributes<HTMLAnchorElement>;
+export type ButtonProps = AsButton | AsLink | AsAnchor;
 
-  const sizeClasses = {
-    sm: 'text-xs px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded gap-1 sm:gap-1.5',
-    md: 'text-sm sm:text-base px-4 py-2 sm:px-5 sm:py-2.5 rounded gap-2 sm:gap-2.5',
-    lg: 'text-base sm:text-lg px-6 py-3 sm:px-7 sm:py-3.5 rounded font-semibold gap-2.5 sm:gap-3',
-  }[size];
+const BASE =
+  'inline-flex items-center justify-center font-racing font-bold uppercase tracking-wider transition-all duration-200 select-none whitespace-nowrap rounded-md active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-claro';
 
-  const variantClasses = {
-    primary:
-      'bg-[#f05212] hover:bg-[#ff6900] text-white font-semibold ' +
-      (neonGlow
-        ? 'shadow-[0_0_20px_rgba(240,82,18,0.6)] hover:shadow-[0_0_30px_rgba(240,82,18,0.85)]'
-        : 'hover:shadow-[0_0_15px_rgba(240,82,18,0.4)]'),
-    neon:
-      'bg-transparent text-[#f05212] border border-[#f05212] hover:bg-[#f05212] hover:text-white shadow-[0_0_18px_rgba(240,82,18,0.45)] hover:shadow-[0_0_28px_rgba(240,82,18,0.8)] font-semibold',
-    secondary:
-      'bg-[#1d1d22] hover:bg-[#282830] text-white border border-white/10 hover:border-[#f05212]/40',
-    outline:
-      'bg-transparent text-white border border-white/20 hover:border-[#f05212] hover:text-[#ff6900]',
-    ghost:
-      'bg-transparent text-neutral-300 hover:text-white hover:bg-white/5',
-  }[variant];
+const SIZES: Record<ButtonSize, string> = {
+  sm: 'text-xs px-3 py-2 gap-1.5',
+  md: 'text-sm px-5 py-3 gap-2',
+  lg: 'text-base px-7 py-3.5 gap-2.5',
+};
 
-  const widthClass = fullWidth ? 'w-full' : '';
+const VARIANTS: Record<ButtonVariant, string> = {
+  primary: 'bg-marca text-white hover:bg-marca-claro shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]',
+  secondary: 'border border-white/20 bg-black/40 text-white hover:border-marca',
+  ghost: 'text-neutral-300 hover:text-white hover:bg-white/5',
+  whatsapp: 'bg-[#25D366] text-black hover:brightness-110',
+};
 
-  return (
-    <button
-      className={`${baseClasses} ${sizeClasses} ${variantClasses} ${widthClass} ${className}`}
-      disabled={disabled}
-      {...rest}
-    >
+export const buttonClasses = (variant: ButtonVariant = 'primary', size: ButtonSize = 'md', fullWidth = false, extra = '') =>
+  `${BASE} ${SIZES[size]} ${VARIANTS[variant]} ${fullWidth ? 'w-full' : ''} ${extra}`.trim();
+
+export const Button: React.FC<ButtonProps> = (props) => {
+  const { variant = 'primary', size = 'md', leftIcon, rightIcon, fullWidth = false, className = '', children, ...rest } = props;
+  const cls = buttonClasses(variant, size, fullWidth, className);
+  const content = (
+    <>
       {leftIcon && <span className="shrink-0">{leftIcon}</span>}
-      <span className="text-center">{children}</span>
+      <span>{children}</span>
       {rightIcon && <span className="shrink-0">{rightIcon}</span>}
-    </button>
+    </>
   );
+  if ('to' in rest && rest.to !== undefined) {
+    const { to, ...a } = rest as AsLink;
+    return <Link to={to} className={cls} {...a}>{content}</Link>;
+  }
+  if ('href' in rest && rest.href !== undefined) {
+    const a = rest as AsAnchor;
+    return <a target="_blank" rel="noopener noreferrer" className={cls} {...a}>{content}</a>;
+  }
+  const b = rest as AsButton;
+  return <button type="button" className={cls} {...b}>{content}</button>;
 };

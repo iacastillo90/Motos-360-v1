@@ -7,7 +7,7 @@ import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 /** Barra de anuncio + barra de información (del demo 1), con el estilo del demo 3. */
 export const TopBars: React.FC = () => (
   <div className="relative z-50">
-    <div className="bg-[#f05212] text-white">
+    <div className="bg-marca text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-semibold text-center">
         <span className="hidden sm:inline-flex px-2 py-0.5 rounded-sm bg-black/25 font-mono text-[10px] tracking-widest">
           IMPORTADORA DIRECTA
@@ -19,7 +19,7 @@ export const TopBars: React.FC = () => (
         </span>
       </div>
     </div>
-    <div className="hidden md:block bg-[#140B06] border-b border-white/10">
+    <div className="hidden md:block bg-superficie border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between text-[11px] font-mono text-neutral-400">
         <div className="flex items-center gap-5">
           <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-white transition-colors">
@@ -27,20 +27,20 @@ export const TopBars: React.FC = () => (
             Asesoría técnica: <span className="text-white">{CONTACTO.whatsappTexto}</span>
           </a>
           <a href={SITE.mapsLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-white transition-colors">
-            <MapPin size={13} className="text-[#f05212]" />
+            <MapPin size={13} className="text-marca" />
             Local: <span className="text-white">{CONTACTO.direccion}</span>
           </a>
           <span className="hidden lg:flex items-center gap-1.5">
-            <Clock size={13} className="text-[#f05212]" />
+            <Clock size={13} className="text-marca" />
             {CONTACTO.horarioSemana}
           </span>
         </div>
         <div className="flex items-center gap-5">
           <span className="hidden lg:flex items-center gap-1.5">
-            <CreditCard size={13} className="text-[#f05212]" />
+            <CreditCard size={13} className="text-marca" />
             {SITE.cuotas}
           </span>
-          <Link to="/mayoristas" className="flex items-center gap-1.5 text-[#ff6900] hover:text-white transition-colors font-bold">
+          <Link to="/mayoristas" className="flex items-center gap-1.5 text-marca-claro hover:text-white transition-colors font-bold">
             <Building2 size={13} />
             Venta por mayor
           </Link>

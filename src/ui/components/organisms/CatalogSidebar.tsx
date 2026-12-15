@@ -1,209 +1,121 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { CatalogCategory, CATALOG_CATEGORIES } from '../../../core/domain/models/Catalog';
+import { Link } from 'react-router-dom';
+import { Bike } from 'lucide-react';
+import { FAMILIAS, type Familia } from '../../../data/categorias';
+import { contarPorFamilia } from '../../../data/catalogo';
 import { Icon } from '../atoms/Icon';
 import { Button } from '../atoms/Button';
 
+export type OrdenCatalogo = 'destacados' | 'precio-asc' | 'precio-desc' | 'nombre';
+
 interface CatalogSidebarProps {
-  selectedCategory: CatalogCategory;
-  onSelectCategory: (category: CatalogCategory) => void;
+  familia: Familia;
+  subcategoria?: string;
   searchQuery: string;
-  onSearchChange: (query: string) => void;
-  sortBy: 'recent' | 'name-asc' | 'name-desc';
-  onSortChange: (sort: 'recent' | 'name-asc' | 'name-desc') => void;
+  onSearchChange: (q: string) => void;
+  orden: OrdenCatalogo;
+  onOrdenChange: (o: OrdenCatalogo) => void;
+  onReset: () => void;
   isOpen: boolean;
   onClose: () => void;
 }
 
-const SUBCATEGORIES: Record<CatalogCategory, string[]> = {
-  motos: ['Deportivas', 'Naked', 'Trail / Adventure', 'Custom', 'Scooter', 'Clásicas'],
-  repuestos: [
-    'Reloj Velocímetro',
-    'Neumáticos',
-    'Frenos',
-    'Focos Traseros',
-    'Focos Delanteros',
-    'Empaquetaduras',
-    'Cercha de Partida',
-    'Bujias',
-    'Baterias'
-  ],
-  accesorios: ['Maletas', 'Cascos', 'Otros'],
-  lubricantes: ['Aceites de Motor', 'Líquidos de Frenos', 'Refrigerantes', 'Grasas'],
-};
-
+/** Filtros del catálogo. Familias y subcategorías salen de src/data/categorias.ts */
 export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
-  selectedCategory,
-  onSelectCategory,
-  searchQuery,
-  onSearchChange,
-  sortBy,
-  onSortChange,
-  isOpen,
-  onClose,
+  familia, subcategoria, searchQuery, onSearchChange, orden, onOrdenChange, onReset, isOpen, onClose,
 }) => {
-  const navigate = useNavigate();
-  const subcategories = SUBCATEGORIES[selectedCategory] || [];
+  const linkCls = (activo: boolean) =>
+    `flex items-center justify-between w-full px-3 py-2 text-xs font-mono uppercase tracking-wider rounded-xs border transition-colors ${
+      activo ? 'bg-marca border-marca text-white' : 'bg-tarjeta border-white/10 text-neutral-300 hover:border-marca/60 hover:text-white'
+    }`;
 
   return (
     <>
-      {/* Mobile Sidebar Overlay */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 lg:hidden"
-          onClick={onClose}
-        />
-      )}
-
-      {/* Sidebar */}
+      {isOpen && <div className="lg:hidden fixed inset-0 z-40 bg-black/70" onClick={onClose} aria-hidden="true" />}
       <aside
-        className={`
-          fixed inset-y-0 left-0 z-40 lg:z-auto w-full max-w-xs lg:w-72 lg:relative lg:sticky lg:top-24 h-[calc(100vh-6rem)] lg:h-auto
-          bg-[#140B06] border-r border-white/10 transform transition-transform duration-300 ease-in-out
-          ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        `}
+        aria-label="Filtros del catálogo"
+        className={`${isOpen ? 'fixed inset-y-0 left-0 z-50 w-[85%] max-w-xs overflow-y-auto' : 'hidden'} lg:static lg:block lg:w-72 lg:shrink-0 bg-superficie border-r border-white/10`}
       >
-        <div className="p-4 lg:p-6 space-y-6 overflow-y-auto h-full">
-
-          {/* Search Box */}
-          <div className="space-y-2">
-            <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-1">
-              Buscar en Catálogo
-            </label>
+        <div className="p-5 space-y-6 lg:sticky lg:top-20">
+          {/* Búsqueda */}
+          <div>
+            <label htmlFor="catalogo-buscar" className="block text-[11px] font-mono uppercase text-suave tracking-wider mb-2">Buscar en {familia.nombre.toLowerCase()}</label>
             <div className="relative">
+              <Icon name="search" size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-suave" />
               <input
-                type="text"
-                placeholder="Modelo, referencia, pieza..."
+                id="catalogo-buscar"
+                type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-3 py-2 text-xs text-white rounded-xs focus:outline-none font-mono placeholder:text-[#8a8aa3] pl-9"
+                placeholder="Nombre o marca"
+                className="w-full bg-tarjeta border border-white/15 focus:border-marca pl-8 pr-3 py-2 text-xs text-white rounded-xs focus:outline-none font-mono placeholder:text-suave"
               />
-              <Icon name="search" size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8aa3]" />
-              {searchQuery && (
-                <button
-                  onClick={() => onSearchChange('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8aa3] hover:text-white"
-                >
-                  <Icon name="x" size={12} />
-                </button>
-              )}
             </div>
           </div>
 
-          <div className="border-t border-white/10 pt-4" />
-
-          {/* Category Pills */}
-          <div className="space-y-2">
-            <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
-              Familia de Productos
-            </label>
-            {CATALOG_CATEGORIES.map((cat) => {
-              const isActive = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => {
-                    onSelectCategory(cat.id);
-                    onClose();
-                  }}
-                  className={`w-full flex items-center gap-2.5 lg:gap-3 px-3 py-2 lg:py-2.5 text-xs lg:text-sm font-semibold tracking-wider uppercase font-racing transition-all rounded-xs ${
-                    isActive
-                      ? 'bg-[#f05212] text-white shadow-[0_0_15px_rgba(240,82,18,0.5)] border border-[#ff6900]'
-                      : 'bg-[#1d1d22] text-neutral-300 hover:text-white hover:bg-[#140B06] border border-white/10'
-                  }`}
-                >
-                  <Icon name={cat.icon as any} size={14} />
-                  <span className="flex-1 text-left">{cat.label}</span>
-                </button>
-              );
-            })}
+          {/* Familias */}
+          <div>
+            <p className="text-[11px] font-mono uppercase text-suave tracking-wider mb-2">Familia de productos</p>
+            <div className="space-y-1.5">
+              <Link to="/motos" className={linkCls(false)} onClick={onClose}>
+                <span className="flex items-center gap-2"><Bike size={14} /> Motos 0 km</span>
+              </Link>
+              {FAMILIAS.map((f) => (
+                <Link key={f.id} to={f.href} className={linkCls(f.id === familia.id)} onClick={onClose} aria-current={f.id === familia.id && !subcategoria ? 'page' : undefined}>
+                  <span>{f.nombre}</span>
+                  <span className="opacity-70">{contarPorFamilia(f.id)}</span>
+                </Link>
+              ))}
+            </div>
           </div>
 
-          <div className="border-t border-white/10 pt-4" />
+          {/* Subcategorías de la familia actual */}
+          <div>
+            <p className="text-[11px] font-mono uppercase text-suave tracking-wider mb-2">Subcategorías</p>
+            <ul className="space-y-1">
+              <li>
+                <Link to={familia.href} onClick={onClose} className={`block px-2 py-1.5 text-xs font-mono rounded-xs ${!subcategoria ? 'text-marca-claro' : 'text-neutral-300 hover:text-white'}`}>
+                  Todo {familia.nombre.toLowerCase()}
+                </Link>
+              </li>
+              {familia.subcategorias.map((s) => (
+                <li key={s.slug}>
+                  <Link
+                    to={`${familia.href}/${s.slug}`}
+                    onClick={onClose}
+                    aria-current={subcategoria === s.slug ? 'page' : undefined}
+                    className={`flex justify-between px-2 py-1.5 text-xs font-mono rounded-xs ${subcategoria === s.slug ? 'text-marca-claro bg-marca/10' : 'text-neutral-300 hover:text-white'}`}
+                  >
+                    <span>{s.nombre}</span>
+                    <span className="opacity-60">{contarPorFamilia(familia.id, [s.slug])}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          {/* Subcategory Filters */}
-          {subcategories.length > 0 && (
-            <>
-              <div className="space-y-2">
-                <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
-                  Subcategorías
-                </label>
-                <div className="grid grid-cols-1 gap-1.5 max-h-40 lg:max-h-none overflow-y-auto">
-                  {subcategories.map((sub, idx) => (
-                    <label
-                      key={idx}
-                      className="flex items-center gap-2 cursor-pointer group"
-                    >
-                      <input
-                        type="checkbox"
-                        className="w-3.5 h-3.5 lg:w-4 lg:h-4 accent-[#f05212] border-white/20 bg-[#1d1d22] rounded-xs"
-                      />
-                      <span className="text-[11px] lg:text-xs text-neutral-300 group-hover:text-white transition-colors font-mono text-xs lg:text-sm">
-                        {sub}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t border-white/10 pt-4" />
-            </>
-          )}
-
-          {/* Sort Options */}
-          <div className="space-y-2">
-            <label className="block text-[10px] lg:text-[11px] font-mono uppercase text-[#8a8aa3] tracking-wider mb-3">
-              Ordenar por
-            </label>
+          {/* Orden */}
+          <div>
+            <label htmlFor="catalogo-orden" className="block text-[11px] font-mono uppercase text-suave tracking-wider mb-2">Ordenar por</label>
             <select
-              value={sortBy}
-              onChange={(e) => onSortChange(e.target.value as 'recent' | 'name-asc' | 'name-desc')}
-              className="w-full bg-[#1d1d22] border border-white/15 px-3 py-2 text-xs text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono appearance-none"
+              id="catalogo-orden"
+              value={orden}
+              onChange={(e) => onOrdenChange(e.target.value as OrdenCatalogo)}
+              className="w-full bg-tarjeta border border-white/15 px-3 py-2 text-xs text-white rounded-xs focus:outline-none focus:border-marca font-mono"
             >
-              <option value="recent">Más Recientes</option>
-              <option value="name-asc">Nombre A-Z</option>
-              <option value="name-desc">Nombre Z-A</option>
+              <option value="destacados">Destacados</option>
+              <option value="precio-asc">Menor precio</option>
+              <option value="precio-desc">Mayor precio</option>
+              <option value="nombre">Nombre A-Z</option>
             </select>
           </div>
 
-          <div className="border-t border-white/10 pt-4" />
+          <Button variant="secondary" size="sm" fullWidth leftIcon={<Icon name="rotateCcw" size={12} />} onClick={onReset}>
+            Restablecer filtros
+          </Button>
 
-          {/* Quick Actions */}
-          <div className="space-y-2">
-            <Button
-              variant="outline"
-              size="sm"
-              fullWidth
-              leftIcon={<Icon name="rotateCcw" size={12} />}
-              onClick={() => {
-                onSearchChange('');
-                onSelectCategory('motos');
-              }}
-            >
-              Restablecer Filtros
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              fullWidth
-              neonGlow
-              leftIcon={<Icon name="wrench" size={12} />}
-              onClick={() => {
-                onSearchChange('');
-                onClose();
-                navigate('/repuestos');
-              }}
-            >
-              Ver Todos los Repuestos
-            </Button>
-          </div>
-        </div>
-
-        {/* Mobile Close Button */}
-        <div className="lg:hidden p-4 border-t border-white/10">
-          <Button variant="ghost" size="sm" fullWidth onClick={onClose} className="text-xs">
-            <Icon name="x" size={12} className="mr-2" />
-            Cerrar Filtros
+          <Button variant="ghost" size="sm" fullWidth onClick={onClose}  className="lg:hidden">
+            <Icon name="x" size={12} className="mr-2" /> Cerrar filtros
           </Button>
         </div>
       </aside>

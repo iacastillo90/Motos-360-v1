@@ -1,38 +1,39 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, Navigate, useSearchParams } from 'react-router-dom';
+import { iniciarSesion, useUsuario } from '../../core/application/cuenta';
 import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 export const LoginPage: React.FC = () => {
+  usePageMeta({ title: 'Ingresar', noindex: true });
   const navigate = useNavigate();
-  const [email, setEmail] = useState('piloto@motos360.cl');
-  const [password, setPassword] = useState('********');
+  const [params] = useSearchParams();
+  // Solo rutas internas como destino de vuelta
+  const next = (() => { const n = params.get('next') ?? ''; return n.startsWith('/') && !n.startsWith('//') ? n : '/cuenta'; })();
+  const usuario = useUsuario();
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [password, setPassword] = useState('');
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
+  const [telefono, setTelefono] = useState('');
   // Recuperación de clave simulada: no se envía ningún correo (sitio sin backend)
   const [recovery, setRecovery] = useState<'off' | 'form' | 'sent'>('off');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate login and store in localStorage
-    localStorage.setItem(
-      'motos360_user',
-      JSON.stringify({
-        name: isRegister ? name || 'Nuevo Piloto' : 'Marc Márquez #93',
-        email,
-        role: 'Piloto Oficial / Escudería',
-        team: 'Repsol Honda Racing',
-        moto: 'Honda CBR1000RR-R SP',
-      })
-    );
-    navigate('/cuenta');
+    // Sesión simulada: los datos quedan solo en este navegador
+    iniciarSesion(email, isRegister ? { nombre: name, telefono } : undefined);
+    navigate(next, { replace: true });
   };
 
+  if (usuario) return <Navigate to={next} replace />;
+
   return (
-    <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen bg-fondo text-white flex flex-col justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Background ambient lighting */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[450px] sm:h-[450px] lg:w-[600px] lg:h-[600px] bg-[#f05212]/10 rounded-full blur-2xl lg:blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[450px] sm:h-[450px] lg:w-[600px] lg:h-[600px] bg-marca/10 rounded-full blur-2xl lg:blur-3xl pointer-events-none" />
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center mb-4 sm:mb-6">
         <Link to="/" className="inline-block mb-3">
@@ -42,19 +43,19 @@ export const LoginPage: React.FC = () => {
             className="h-10 w-auto sm:h-12 mx-auto object-contain"
           />
         </Link>
-        <Badge variant="competition" className="mb-2">ACCESO DE PILOTOS</Badge>
+        <Badge variant="outline" className="mb-2">MI CUENTA</Badge>
         <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-racing tracking-tight text-white">
-          {isRegister ? 'Registro de Nuevo Piloto' : 'Acceso a Boxes'}
+          {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
         </h2>
-        <p className="text-[10px] sm:text-xs text-[#8a8aa3] mt-1 font-mono">
+        <p className="text-[10px] sm:text-xs text-suave mt-1 font-mono">
           {isRegister
-            ? 'Crea tu cuenta para gestionar pedidos y telemetría de pista'
-            : 'Introduce tus credenciales para acceder al panel privado'}
+            ? 'Guarda tus pedidos, tus motos y tus cotizaciones'
+            : 'Revisa tus pedidos, tu garage y tus cotizaciones'}
         </p>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="bg-[#140B06] border border-[#f05212]/40 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 shadow-[0_0_30px_rgba(240,82,18,0.2)] rounded-sm">
+        <div className="bg-superficie border border-marca/40 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 shadow-[0_0_30px_color-mix(in_srgb,var(--color-marca)_20%,transparent)] rounded-sm">
           {recovery !== 'off' ? (
             <div className="space-y-4" role="region" aria-label="Recuperar clave">
               {recovery === 'form' ? (
@@ -63,19 +64,19 @@ export const LoginPage: React.FC = () => {
                   onSubmit={(e) => { e.preventDefault(); setRecovery('sent'); }}
                 >
                   <h3 className="font-racing text-lg font-bold uppercase text-white">Recuperar clave</h3>
-                  <p className="text-xs text-[#8a8aa3]">Ingresa el correo de tu cuenta y te enviaremos un enlace para crear una clave nueva.</p>
+                  <p className="text-xs text-suave">Ingresa el correo de tu cuenta y te enviaremos un enlace para crear una clave nueva.</p>
                   <div>
-                    <label htmlFor="recuperar-email" className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">Correo electrónico</label>
+                    <label htmlFor="recuperar-email" className="block text-[10px] sm:text-xs font-mono uppercase text-suave mb-1.5">Correo electrónico</label>
                     <input
                       id="recuperar-email"
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                      className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
                     />
                   </div>
-                  <Button type="submit" variant="primary" size="sm" fullWidth className="font-racing uppercase tracking-wider text-xs sm:text-sm font-bold py-2.5">
+                  <Button type="submit" variant="primary" size="md" fullWidth>
                     Enviar enlace
                   </Button>
                 </form>
@@ -85,11 +86,11 @@ export const LoginPage: React.FC = () => {
                     <Icon name="check" size={22} />
                   </span>
                   <h3 className="mt-3 font-racing text-lg font-bold uppercase text-white">Revisa tu correo</h3>
-                  <p className="mt-1 text-xs text-[#8a8aa3]">Si {email} tiene una cuenta, recibirás un enlace para crear una clave nueva.</p>
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-[#ff6900]">Demostración: no se envía ningún correo</p>
+                  <p className="mt-1 text-xs text-suave">Si {email} tiene una cuenta, recibirás un enlace para crear una clave nueva.</p>
+                  <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-marca-claro">Demostración: no se envía ningún correo</p>
                 </div>
               )}
-              <button type="button" onClick={() => setRecovery('off')} className="w-full text-[10px] sm:text-xs text-[#8a8aa3] hover:text-white font-mono">
+              <button type="button" onClick={() => setRecovery('off')} className="w-full text-[10px] sm:text-xs text-suave hover:text-white font-mono">
                 ← Volver a iniciar sesión
               </button>
             </div>
@@ -97,52 +98,64 @@ export const LoginPage: React.FC = () => {
           <form className="space-y-4" onSubmit={handleSubmit}>
             {isRegister && (
               <div>
-                <label className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">
-                  Nombre Completo / Escudería
+                <label className="block text-[10px] sm:text-xs font-mono uppercase text-suave mb-1.5">
+                  Nombre y apellido
                 </label>
                 <input
                   type="text"
                   required
+                  autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. Marc Márquez"
-                  className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                  className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                />
+              </div>
+            )}
+            {isRegister && (
+              <div>
+                <label className="block text-[10px] sm:text-xs font-mono uppercase text-suave mb-1.5">
+                  Teléfono
+                </label>
+                <input
+                  type="tel"
+                  autoComplete="tel"
+                  value={telefono}
+                  onChange={(e) => setTelefono(e.target.value)}
+                  placeholder="+56 9 ..."
+                  className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">
-                Correo Electrónico (ID Pista)
+              <label className="block text-[10px] sm:text-xs font-mono uppercase text-suave mb-1.5">
+                Correo electrónico
               </label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] sm:text-xs font-mono uppercase text-[#8a8aa3] mb-1.5">
-                Contraseña de Acceso
+              <label className="block text-[10px] sm:text-xs font-mono uppercase text-suave mb-1.5">
+                Contraseña
               </label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-[#1d1d22] border border-white/15 focus:border-[#f05212] px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
+                className="w-full bg-tarjeta border border-white/15 focus:border-marca px-2.5 py-1.5 text-xs text-white rounded-xs focus:outline-none font-mono"
               />
             </div>
 
             <div className="flex items-center justify-between text-[10px] sm:text-xs">
-              <label className="flex items-center text-[#8a8aa3] cursor-pointer">
-                <input type="checkbox" className="mr-1.5 accent-[#f05212]" />
-                Recordar credenciales
-              </label>
-              <button type="button" onClick={() => setRecovery('form')} className="text-[#ff6900] hover:underline font-mono">
+              <span className="text-suave">Demostración: tus datos quedan solo en este navegador</span>
+              <button type="button" onClick={() => setRecovery('form')} className="text-marca-claro hover:underline font-mono">
                 ¿Olvidaste tu clave?
               </button>
             </div>
@@ -151,12 +164,10 @@ export const LoginPage: React.FC = () => {
               <Button
                 type="submit"
                 variant="primary"
-                size="sm"
+                size="md"
                 fullWidth
-                neonGlow
-                className="font-racing uppercase tracking-wider text-xs sm:text-sm font-bold py-2.5"
               >
-                {isRegister ? 'Registrarme en Boxes' : 'Iniciar Sesión en Boxes'}
+                {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
               </Button>
             </div>
           </form>
@@ -166,15 +177,15 @@ export const LoginPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsRegister(!isRegister)}
-              className="text-[10px] sm:text-xs text-[#8a8aa3] hover:text-white font-mono"
+              className="text-[10px] sm:text-xs text-suave hover:text-white font-mono"
             >
-              {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿Nuevo en el equipo? Regístrate aquí'}
+              {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate aquí'}
             </button>
           </div>
 
           <div className="mt-3 text-center">
-            <Link to="/" className="text-[10px] sm:text-xs text-[#ff6900] hover:underline font-mono">
-              ← Volver a la Tienda Principal
+            <Link to="/" className="text-[10px] sm:text-xs text-marca-claro hover:underline font-mono">
+              ← Volver a la tienda
             </Link>
           </div>
         </div>

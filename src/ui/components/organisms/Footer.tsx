@@ -11,7 +11,7 @@ const COLS = [
     links: [
       { label: 'Motos 0 km', href: '/motos' },
       { label: 'Repuestos y frenos', href: '/repuestos' },
-      { label: 'Baterías y bujías', href: '/repuestos/baterias' },
+      { label: 'Baterías', href: '/repuestos/baterias' },
       { label: 'Lubricantes y fluidos', href: '/lubricantes' },
       { label: 'Cascos y accesorios', href: '/accesorios' },
     ],
@@ -22,7 +22,7 @@ const COLS = [
       { label: 'Quiénes somos', href: '/nosotros' },
       { label: 'Venta por mayor', href: '/mayoristas' },
       { label: 'Contacto y local', href: '/contacto' },
-      { label: 'Mi cuenta', href: '/login' },
+      { label: 'Mi cuenta', href: '/cuenta' },
     ],
   },
 ];
@@ -41,11 +41,11 @@ export const Footer: React.FC = () => {
             <Link to="/" aria-label="Motos 360 inicio">
               <Logo emblem className="h-24 w-auto" />
             </Link>
-            <p className="text-sm text-[#8a8aa3] leading-relaxed max-w-xs">
+            <p className="text-sm text-suave leading-relaxed max-w-xs">
               Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor desde el corazón del barrio Lira.
             </p>
             <div className="flex gap-2">
-              <a href={CONTACTO.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 hover:border-[#f05212] hover:text-white">
+              <a href={CONTACTO.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 hover:border-marca hover:text-white">
                 <Instagram size={16} />
               </a>
               <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 hover:border-[#25D366] hover:text-white">
@@ -60,7 +60,7 @@ export const Footer: React.FC = () => {
               <ul className="space-y-2.5">
                 {c.links.map((l) => (
                   <li key={l.href}>
-                    <Link to={l.href} className="text-sm text-[#8a8aa3] hover:text-[#f05212] transition-colors">{l.label}</Link>
+                    <Link to={l.href} className="text-sm text-suave hover:text-marca transition-colors">{l.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -69,11 +69,11 @@ export const Footer: React.FC = () => {
 
           <div>
             <h4 className="font-racing text-lg font-bold uppercase tracking-wide text-white mb-4">Contacto oficial</h4>
-            <ul className="space-y-2.5 text-sm text-[#8a8aa3]">
-              <li className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-[#f05212]" />{CONTACTO.direccion}</li>
-              <li className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-[#f05212]" />{CONTACTO.whatsappTexto} · {CONTACTO.telefonoTexto}</li>
-              <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-[#f05212]" />{CONTACTO.email}</li>
-              <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-[#f05212]" /><span>{CONTACTO.horarioSemana}<br />{CONTACTO.horarioSabado}</span></li>
+            <ul className="space-y-2.5 text-sm text-suave">
+              <li className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.direccion}</li>
+              <li className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.whatsappTexto} · {CONTACTO.telefonoTexto}</li>
+              <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.email}</li>
+              <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-marca" /><span>{CONTACTO.horarioSemana}<br />{CONTACTO.horarioSabado}</span></li>
             </ul>
             <form
               onSubmit={(e) => { e.preventDefault(); if (email) setOk(true); }}
@@ -84,8 +84,8 @@ export const Footer: React.FC = () => {
                 <p className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} /> ¡Listo! Te avisaremos.</p>
               ) : (
                 <div className="flex">
-                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border border-white/15 bg-black/50 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-[#f05212] focus:outline-none" />
-                  <button type="submit" aria-label="Suscribirme" className="rounded-r-md bg-[#f05212] px-3 text-white hover:bg-[#ff6900]"><Send size={16} /></button>
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border border-white/15 bg-black/50 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
+                  <button type="submit" aria-label="Suscribirme" className="rounded-r-md bg-marca px-3 text-white hover:bg-marca-claro"><Send size={16} /></button>
                 </div>
               )}
             </form>
@@ -99,7 +99,7 @@ export const Footer: React.FC = () => {
               <span key={p} className="rounded-sm border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[10px] uppercase text-neutral-300">{p}</span>
             ))}
           </div>
-          <span className="flex items-center gap-1.5 font-mono text-[11px] text-[#8a8aa3]"><Lock size={13} className="text-emerald-400" /> Conexión SSL encriptada</span>
+          <span className="flex items-center gap-1.5 font-mono text-[11px] text-suave"><Lock size={13} className="text-emerald-400" /> Conexión SSL encriptada</span>
         </div>
 
         <div className="flex flex-col gap-2 pt-6 text-[11px] text-neutral-500 sm:flex-row sm:justify-between">

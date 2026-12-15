@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* ================================================================
+   COLORES DE MARCA: se cambian solo aquí.
+   La tienda usa estas clases: bg-marca, text-marca, border-marca/40,
+   bg-fondo, bg-superficie, bg-tarjeta, text-suave...
+   El logo está en /public/brand (componente ui/components/atoms/Logo.tsx).
+   ================================================================ */
+@theme {
+  --color-marca: #f05212;        /* color principal: botones, acentos */
+  --color-marca-claro: #ff6900;  /* hover y degradados */
+  --color-marca-oscuro: #d8460c; /* presionado */
+  --color-fondo: #0f0f0f;        /* fondo de la página */
+  --color-superficie: #140b06;   /* paneles y bloques destacados */
+  --color-tarjeta: #1d1d22;      /* tarjetas */
+  --color-suave: #8a8aa3;        /* texto secundario */
+}
+
 /* Tokens compartidos (tienda + panel admin heredado del demo 2) */
 @theme {
   --color-hueso: #0A0A0C;
@@ -9,7 +25,7 @@
   --color-tinta: #F4F4F6;
   --color-grafito: #9CA3AF;
   --color-linea: #26262F;
-  --color-naranja: #F05212;
+  --color-naranja: var(--color-marca);
   --color-naranja-hover: #FF6224;
   --color-noche: #050507;
   --color-whatsapp: #25D366;
@@ -40,18 +56,18 @@
 
 @layer base {
   :root {
-    --color-primary: #f05212;
-    --color-primary-accent: #ff6900;
-    --color-dark-bg: #0f0f0f;
-    --color-dark-surface: #140b06;
-    --color-dark-card: #1d1d22;
+    --color-primary: var(--color-marca);
+    --color-primary-accent: var(--color-marca-claro);
+    --color-dark-bg: var(--color-fondo);
+    --color-dark-surface: var(--color-superficie);
+    --color-dark-card: var(--color-tarjeta);
     --color-text-main: #ffffff;
-    --color-text-muted: #8a8aa3;
-    --neon-glow: 0 0 20px rgba(240, 82, 18, 0.6);
+    --color-text-muted: var(--color-suave);
+    --neon-glow: 0 0 20px color-mix(in srgb, var(--color-marca) 60%, transparent);
   }
 
   body {
-    background-color: #0f0f0f;
+    background-color: var(--color-fondo);
     color: #ffffff;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
@@ -65,20 +81,20 @@
 @keyframes neonFlicker {
   0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% {
     opacity: 1;
-    filter: drop-shadow(0 0 16px rgba(240, 82, 18, 0.7));
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--color-marca) 70%, transparent));
   }
   20%, 21.999%, 63%, 63.999%, 65%, 69.999% {
     opacity: 0.45;
-    filter: drop-shadow(0 0 4px rgba(240, 82, 18, 0.2));
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-marca) 20%, transparent));
   }
 }
 
 @keyframes pulseGlow {
   0%, 100% {
-    box-shadow: 0 0 20px rgba(240, 82, 18, 0.4), inset 0 0 10px rgba(240, 82, 18, 0.2);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--color-marca) 40%, transparent), inset 0 0 10px color-mix(in srgb, var(--color-marca) 20%, transparent);
   }
   50% {
-    box-shadow: 0 0 35px rgba(240, 82, 18, 0.75), inset 0 0 15px rgba(240, 82, 18, 0.4);
+    box-shadow: 0 0 35px color-mix(in srgb, var(--color-marca) 75%, transparent), inset 0 0 15px color-mix(in srgb, var(--color-marca) 40%, transparent);
   }
 }
 
@@ -91,17 +107,17 @@
 }
 
 .neon-border {
-  border-color: rgba(240, 82, 18, 0.5);
-  box-shadow: 0 0 18px rgba(240, 82, 18, 0.25);
+  border-color: color-mix(in srgb, var(--color-marca) 50%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-marca) 25%, transparent);
 }
 
 .neon-border-hover:hover {
-  border-color: rgba(240, 82, 18, 0.85);
-  box-shadow: 0 0 25px rgba(240, 82, 18, 0.5);
+  border-color: color-mix(in srgb, var(--color-marca) 85%, transparent);
+  box-shadow: 0 0 25px color-mix(in srgb, var(--color-marca) 50%, transparent);
 }
 
 .neon-text-glow {
-  text-shadow: 0 0 15px rgba(240, 82, 18, 0.75), 0 0 30px rgba(240, 82, 18, 0.4);
+  text-shadow: 0 0 15px color-mix(in srgb, var(--color-marca) 75%, transparent), 0 0 30px color-mix(in srgb, var(--color-marca) 40%, transparent);
 }
 
 .racing-grid-pattern {

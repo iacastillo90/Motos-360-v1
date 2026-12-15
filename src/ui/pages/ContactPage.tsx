@@ -51,11 +51,11 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <PageLayout>
+    <PageLayout title="Contacto" description="Escríbenos por WhatsApp, llámanos o visítanos en Lira 683, Santiago Centro. Te ayudamos a encontrar el repuesto o la moto que buscas.">
       {/* Hero Section / Header */}
-      <section className="relative py-16 sm:py-24 bg-[#0f0f0f] overflow-hidden">
+      <section className="relative py-16 sm:py-24 bg-fondo overflow-hidden">
         {/* Background ambient lighting */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-gradient-to-b from-[#f05212]/10 to-transparent pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-gradient-to-b from-marca/10 to-transparent pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           <motion.div
@@ -63,11 +63,11 @@ export const ContactPage: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <Badge variant="competition" className="mb-4">CENTRO DE OPERACIONES</Badge>
+            <Badge variant="outline" className="mb-4">CENTRO DE OPERACIONES</Badge>
             <h1 className="text-4xl sm:text-6xl font-extrabold uppercase font-racing tracking-tight text-white mb-6">
-              CONTACTA CON <span className="text-[#f05212]">MOTOS 360</span>
+              CONTACTA CON <span className="text-marca">MOTOS 360</span>
             </h1>
-            <p className="text-sm sm:text-base text-[#8a8aa3] max-w-2xl mx-auto font-mono uppercase tracking-wider">
+            <p className="text-sm sm:text-base text-suave max-w-2xl mx-auto font-mono uppercase tracking-wider">
               Soporte técnico oficial, gestión de pedidos y consultas de compatibilidad para pilotos y talleres.
             </p>
           </motion.div>
@@ -75,26 +75,26 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* Info Cards Section - 3 columns */}
-      <section className="py-12 bg-[#0f0f0f]">
+      <section className="py-12 bg-fondo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-10">
             {/* Instagram Card */}
             <motion.div
               whileHover={{ y: -5 }}
-              className="bg-[#140B06] border border-white/10 p-8 rounded-sm group hover:border-[#f05212]/50 transition-all shadow-xl"
+              className="bg-superficie border border-white/10 p-8 rounded-sm group hover:border-marca/50 transition-all shadow-xl"
             >
               <div className="w-12 h-12 rounded-sm bg-gradient-to-br from-pink-600 to-purple-500 flex items-center justify-center text-white mb-6 shadow-lg">
                 <Icon name="sparkles" size={24} />
               </div>
               <h3 className="text-xl font-bold font-racing uppercase text-white mb-4">Instagram</h3>
-              <p className="text-sm text-[#8a8aa3] leading-relaxed mb-6">
+              <p className="text-sm text-suave leading-relaxed mb-6">
                 Mantente al día con nuestro contenido técnico, nuevos lanzamientos y eventos en circuito.
               </p>
               <a
                 href={CONTACTO.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-[#f05212] font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
               >
                 Síguenos ahora <Icon name="chevronRight" size={16} />
               </a>
@@ -103,18 +103,18 @@ export const ContactPage: React.FC = () => {
             {/* Email Card */}
             <motion.div
               whileHover={{ y: -5 }}
-              className="bg-[#140B06] border border-white/10 p-8 rounded-sm group hover:border-[#f05212]/50 transition-all shadow-xl"
+              className="bg-superficie border border-white/10 p-8 rounded-sm group hover:border-marca/50 transition-all shadow-xl"
             >
-              <div className="w-12 h-12 rounded-sm bg-[#f05212]/20 border border-[#f05212]/40 flex items-center justify-center text-[#ff6900] mb-6">
+              <div className="w-12 h-12 rounded-sm bg-marca/20 border border-marca/40 flex items-center justify-center text-marca-claro mb-6">
                 <Icon name="messageCircle" size={24} />
               </div>
               <h3 className="text-xl font-bold font-racing uppercase text-white mb-4">Escríbenos</h3>
-              <p className="text-sm text-[#8a8aa3] leading-relaxed mb-6">
+              <p className="text-sm text-suave leading-relaxed mb-6">
                 ¿Dudas con una pieza? Nuestro equipo de ingenieros responderá tu solicitud rápidamente.
               </p>
               <a
                 href={`mailto:${CONTACTO.email}`}
-                className="inline-flex items-center gap-2 text-[#f05212] font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
               >
                 {CONTACTO.email} <Icon name="arrowRight" size={16} />
               </a>
@@ -123,21 +123,21 @@ export const ContactPage: React.FC = () => {
             {/* Store Card */}
             <motion.div
               whileHover={{ y: -5 }}
-              className="bg-[#140B06] border border-white/10 p-8 rounded-sm group hover:border-[#f05212]/50 transition-all shadow-xl"
+              className="bg-superficie border border-white/10 p-8 rounded-sm group hover:border-marca/50 transition-all shadow-xl"
             >
-              <div className="w-12 h-12 rounded-sm bg-[#f05212]/20 border border-[#f05212]/40 flex items-center justify-center text-[#ff6900] mb-6">
+              <div className="w-12 h-12 rounded-sm bg-marca/20 border border-marca/40 flex items-center justify-center text-marca-claro mb-6">
                 <Icon name="mapPin" size={24} />
               </div>
               <h3 className="text-xl font-bold font-racing uppercase text-white mb-4">Nuestra Tienda</h3>
-              <p className="text-sm text-[#8a8aa3] leading-relaxed mb-1">
+              <p className="text-sm text-suave leading-relaxed mb-1">
                 Lira 683, Santiago Centro.
               </p>
-              <p className="text-xs text-[#8a8aa3] font-mono mb-6 uppercase">
+              <p className="text-xs text-suave font-mono mb-6 uppercase">
                 Lunes a Viernes: 09:30 a 18:00 hrs.
               </p>
               <a
                 href="#mapa"
-                className="inline-flex items-center gap-2 text-[#f05212] font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-white transition-colors"
               >
                 Ir al mapa <Icon name="arrowRight" size={16} />
               </a>
@@ -147,7 +147,7 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* Form & Map Section */}
-      <section className="py-12 lg:py-24 bg-[#0f0f0f]" id="mapa">
+      <section className="py-12 lg:py-24 bg-fondo" id="mapa">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
 
@@ -156,15 +156,15 @@ export const ContactPage: React.FC = () => {
               initial={{ opacity: 0, x: -30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              className="bg-[#140B06] border border-[#f05212]/30 p-6 sm:p-10 rounded-sm shadow-2xl relative"
+              className="bg-superficie border border-marca/30 p-6 sm:p-10 rounded-sm shadow-2xl relative"
             >
               {/* Decorative accent */}
-              <div className="absolute top-0 left-0 w-20 h-1 bg-[#f05212]" />
+              <div className="absolute top-0 left-0 w-20 h-1 bg-marca" />
 
               <h2 className="text-3xl font-extrabold uppercase font-racing text-white mb-2">
                 CONTÁCTENOS
               </h2>
-              <p className="text-sm text-[#8a8aa3] mb-8 font-mono">
+              <p className="text-sm text-suave mb-8 font-mono">
                 SOPORTE TÉCNICO Y VENTAS
               </p>
 
@@ -189,7 +189,7 @@ export const ContactPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEnviado(null)}
-                    className="mt-4 font-mono text-xs uppercase tracking-widest text-[#f05212] hover:text-white"
+                    className="mt-4 font-mono text-xs uppercase tracking-widest text-marca hover:text-white"
                   >
                     Escribir otro mensaje
                   </button>
@@ -197,7 +197,7 @@ export const ContactPage: React.FC = () => {
               ) : (
               <form className="space-y-5" onSubmit={handleSubmit}>
                 <div className="space-y-1.5">
-                  <label htmlFor="contacto-nombre" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Nombre <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-nombre" className="text-[11px] font-mono text-suave uppercase tracking-wider">Nombre <span className="text-marca">*</span></label>
                   <input
                     id="contacto-nombre"
                     type="text"
@@ -206,12 +206,12 @@ export const ContactPage: React.FC = () => {
                     value={form.nombre}
                     onChange={set('nombre')}
                     placeholder="Introduce tu nombre"
-                    className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="contacto-email" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Correo electrónico <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-email" className="text-[11px] font-mono text-suave uppercase tracking-wider">Correo electrónico <span className="text-marca">*</span></label>
                   <input
                     id="contacto-email"
                     type="email"
@@ -220,17 +220,17 @@ export const ContactPage: React.FC = () => {
                     value={form.email}
                     onChange={set('email')}
                     placeholder="Introduce tu email"
-                    className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="contacto-motivo" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Motivo <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-motivo" className="text-[11px] font-mono text-suave uppercase tracking-wider">Motivo <span className="text-marca">*</span></label>
                   <select
                     id="contacto-motivo"
                     value={form.motivo}
                     onChange={set('motivo')}
-                    className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono appearance-none"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono appearance-none"
                     required
                   >
                     <option value="">Selecciona una opción</option>
@@ -241,7 +241,7 @@ export const ContactPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="contacto-mensaje" className="text-[11px] font-mono text-[#8a8aa3] uppercase tracking-wider">Mensaje <span className="text-[#f05212]">*</span></label>
+                  <label htmlFor="contacto-mensaje" className="text-[11px] font-mono text-suave uppercase tracking-wider">Mensaje <span className="text-marca">*</span></label>
                   <textarea
                     id="contacto-mensaje"
                     rows={4}
@@ -249,7 +249,7 @@ export const ContactPage: React.FC = () => {
                     value={form.mensaje}
                     onChange={set('mensaje')}
                     placeholder="Escribe tu mensaje aquí..."
-                    className="w-full bg-[#0f0f0f] border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-[#f05212] font-mono resize-none"
+                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-white rounded-xs focus:outline-none focus:border-marca font-mono resize-none"
                   />
                 </div>
 
@@ -258,8 +258,8 @@ export const ContactPage: React.FC = () => {
                   variant="primary"
                   size="lg"
                   fullWidth
-                  neonGlow
-                  className="font-racing uppercase tracking-wider text-sm py-4"
+                  
+                 
                 >
                   Enviar Mensaje
                 </Button>
@@ -278,7 +278,7 @@ export const ContactPage: React.FC = () => {
                 <h2 className="text-3xl font-extrabold uppercase font-racing text-white mb-2">
                   ENCUÉNTRANOS
                 </h2>
-                <p className="text-sm text-[#8a8aa3] font-mono">
+                <p className="text-sm text-suave font-mono">
                   VISÍTANOS EN NUESTRO SHOWROOM PRINCIPAL
                 </p>
               </div>
@@ -297,16 +297,16 @@ export const ContactPage: React.FC = () => {
                 />
 
                 {/* Custom Overlay for Map Info (Inspired by original) */}
-                <div className="absolute top-4 left-4 right-4 sm:right-auto sm:w-64 bg-[#140B06] border border-[#f05212]/40 p-4 shadow-2xl pointer-events-none">
+                <div className="absolute top-4 left-4 right-4 sm:right-auto sm:w-64 bg-superficie border border-marca/40 p-4 shadow-2xl pointer-events-none">
                   <h4 className="text-sm font-bold font-racing text-white uppercase mb-1">Motos 360</h4>
-                  <p className="text-[10px] text-[#8a8aa3] font-mono leading-tight">
+                  <p className="text-[10px] text-suave font-mono leading-tight">
                     Lira 683, 8330553 Santiago, Región Metropolitana, Chile
                   </p>
                   <div className="mt-2 flex items-center gap-1">
                     <span className="text-[10px] text-yellow-500">★★★★★</span>
                     <span className="text-[9px] text-neutral-400 font-mono">(77 reseñas)</span>
                   </div>
-                  <div className="mt-3 py-1.5 px-3 bg-[#f05212] text-white text-[10px] font-bold font-racing uppercase tracking-wider text-center">
+                  <div className="mt-3 py-1.5 px-3 bg-marca text-white text-[10px] font-bold font-racing uppercase tracking-wider text-center">
                     Abrir en Maps
                   </div>
                 </div>
@@ -326,8 +326,8 @@ export const ContactPage: React.FC = () => {
                   }}
                   className="relative"
                 >
-                  <Icon name="zap" size={48} className="text-[#f05212]/20 absolute -right-2 -top-2 animate-pulse" />
-                  <span className="text-[10px] font-mono text-[#f05212]/60 uppercase tracking-[0.3em]">Racing Spirit</span>
+                  <Icon name="zap" size={48} className="text-marca/20 absolute -right-2 -top-2 animate-pulse" />
+                  <span className="text-[10px] font-mono text-marca/60 uppercase tracking-[0.3em]">Racing Spirit</span>
                 </motion.div>
               </div>
             </motion.div>

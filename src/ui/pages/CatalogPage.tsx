@@ -1,265 +1,163 @@
-import React, { useState, useMemo } from 'react';
-import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { CatalogCategory, CatalogItem, CATALOG_CATEGORIES, getCatalogItems } from '../../core/domain/models/Catalog';
-import { Icon } from '../components/atoms/Icon';
-import { Button } from '../components/atoms/Button';
-import { CatalogSidebar } from '../components/organisms/CatalogSidebar';
+import React, { useMemo, useState } from 'react';
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
+import { CatalogSidebar, type OrdenCatalogo } from '../components/organisms/CatalogSidebar';
+import { ProductoCard } from '../components/molecules/ProductoCard';
+import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
+import { Icon } from '../components/atoms/Icon';
+import { SUBCATEGORIA_ALIAS, esFamilia, getFamilia, getSubcategoria } from '../../data/categorias';
+import {
+  esCompatible, motoTexto, parseMotoParam, precioFinal, productosPorFamilia, tieneDatosCompatibilidad,
+} from '../../data/catalogo';
+import { whatsappLink } from '../../config/site';
 
-// Helper to format subcategory slug to display name
-const formatSubcategoryName = (slug: string): string => {
-  const mapping: Record<string, string> = {
-    'reloj-velocimetro': 'Reloj Velocímetro',
-    'focos-delanteros': 'Focos Delanteros',
-    'focos-traseros': 'Focos Traseros',
-    'neumaticos': 'Neumáticos',
-    'frenos': 'Frenos',
-    'empaquetaduras': 'Empaquetaduras',
-    'cercha-partida': 'Cercha de Partida',
-    'bujias': 'Bujías',
-    'baterias': 'Baterías',
-    'aceites': 'Aceites de Motor',
-    'liquidos': 'Líquidos de Frenos',
-    'refrigerantes': 'Refrigerantes',
-    'grasas': 'Grasas',
-    'maletas': 'Maletas',
-    'cascos': 'Cascos',
-    'otros': 'Otros',
-  };
-  if (mapping[slug]) return mapping[slug];
-  return slug.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+const POR_PAGINA = 24;
+
+/** Catálogo de productos por familia (/repuestos, /lubricantes, /accesorios) y subcategoría. */
+/** Texto para buscadores de cada familia */
+const DESC_FAMILIA: Record<string, string> = {
+  repuestos: 'frenos, neumáticos, focos, baterías, bujías y más repuestos.',
+  lubricantes: 'aceites de motor 4T y 2T, lubricantes de cadena, líquidos de freno y refrigerantes.',
+  accesorios: 'cascos, maletas, baúles y más accesorios.',
 };
 
 export const CatalogPage: React.FC = () => {
-  const { category, subcategory } = useParams<{ category?: string; subcategory?: string }>();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { subcategory } = useParams<{ subcategory?: string }>();
+  const { pathname, search } = useLocation();
   const [params, setParams] = useSearchParams();
-  const motoFiltro = params.get('moto');
-
-  // Get subcategory from route params (for dynamic routes)
-  const resolvedSubcategory = subcategory ? subcategory.toLowerCase() : undefined;
-
-  // Detect category from URL
-  const selectedCategory: CatalogCategory = React.useMemo(() => {
-    if (category && CATALOG_CATEGORIES.some(c => c.id === category)) return category as CatalogCategory;
-    {
-      const path = pathname;
-      if (path.includes('/repuestos')) return 'repuestos';
-      if (path.includes('/lubricantes')) return 'lubricantes';
-      if (path.includes('/accesorios')) return 'accesorios';
-      if (path.includes('/motos')) return 'motos';
-    }
-    return 'motos';
-  }, [category, pathname]);
-
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'recent' | 'name-asc' | 'name-desc'>('recent');
+  const [orden, setOrden] = useState<OrdenCatalogo>('destacados');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // "Cargar más": 24 por tanda; vuelve a 24 cuando cambia cualquier filtro
+  const [tanda, setTanda] = useState({ clave: '', n: POR_PAGINA });
 
-  const items = useMemo(() => {
-    let result = getCatalogItems(selectedCategory);
+  const familiaId = pathname.split('/')[1];
+  const familia = getFamilia(esFamilia(familiaId) ? familiaId : 'repuestos');
+  const moto = parseMotoParam(params.get('moto'));
 
-    // First filter by subcategory if specified in URL
-    if (resolvedSubcategory) {
-      const subcategorySlug = resolvedSubcategory;
-      result = result.filter((item) => {
-        const itemSub = (item.subcategory || '').toLowerCase();
+  // Slugs antiguos → actuales; slug desconocido → familia completa
+  const alias = subcategory ? SUBCATEGORIA_ALIAS[familia.id][subcategory] : undefined;
+  const sub = getSubcategoria(familia.id, subcategory);
 
-        // Direct match on subcategory slug
-        if (itemSub === subcategorySlug) return true;
+  const base = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let r = productosPorFamilia(familia.id, sub?.slug);
+    if (q) r = r.filter((p) => `${p.nombre} ${p.marca}`.toLowerCase().includes(q));
+    const sorted = [...r];
+    if (orden === 'precio-asc') sorted.sort((a, b) => precioFinal(a) - precioFinal(b));
+    if (orden === 'precio-desc') sorted.sort((a, b) => precioFinal(b) - precioFinal(a));
+    if (orden === 'nombre') sorted.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    return sorted;
+  }, [familia.id, sub?.slug, searchQuery, orden]);
 
-        return false;
-      });
+  // Filtro por moto: solo filtra si hay datos de compatibilidad (CONFIRMAR: los entrega el dueño)
+  const hayDatos = moto ? base.some(tieneDatosCompatibilidad) : false;
+  const items = moto && hayDatos ? base.filter((p) => esCompatible(p, moto)) : base;
 
-      // Fallback: if no exact subcategory match, just return items matching category
-      if (result.length === 0) {
-        result = getCatalogItems(selectedCategory);
-      }
-    }
+  const clave = [familia.id, sub?.slug, searchQuery, orden, params.get('moto')].join('·');
+  const visibles = tanda.clave === clave ? tanda.n : POR_PAGINA;
+  const mostrar = items.slice(0, visibles);
 
-    // Then filter by search query if specified
-    if (searchQuery.trim() && !resolvedSubcategory) {
-      const query = searchQuery.toLowerCase().trim();
-      result = result.filter((item) =>
-        item.name.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        (item.subcategory || '').toLowerCase().includes(query) ||
-        item.imageUrl.toLowerCase().includes(query)
-      );
-    }
+  if (subcategory && alias) return <Navigate to={`${familia.href}/${alias}${search}`} replace />;
+  if (subcategory && !sub) return <Navigate to={`${familia.href}${search}`} replace />;
 
-    // Sort
-    switch (sortBy) {
-      case 'name-asc':
-        result = [...result].sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'name-desc':
-        result = [...result].sort((a, b) => b.name.localeCompare(a.name));
-        break;
-      default:
-        break;
-    }
-
-    return result;
-  }, [selectedCategory, searchQuery, resolvedSubcategory, sortBy]);
-
-  const handleCategorySelect = (cat: CatalogCategory) => {
-    navigate(`/catalog/${cat}`);
-  };
+  const quitarMoto = () => { params.delete('moto'); setParams(params, { replace: true }); };
+  const reset = () => { setSearchQuery(''); setOrden('destacados'); quitarMoto(); };
+  const titulo = sub ? sub.nombre : familia.nombre;
+  const queBusca = (sub?.nombre ?? familia.nombre).toLowerCase();
 
   return (
-    <PageLayout>
-      <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col overflow-x-hidden">
-        <main className="flex-1 w-full flex flex-col lg:flex-row">
-          {/* Sidebar - Mobile: overlay drawer, Desktop: sticky sidebar */}
-          <CatalogSidebar
-            selectedCategory={selectedCategory}
-            onSelectCategory={handleCategorySelect}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            isOpen={sidebarOpen}
-            onClose={() => setSidebarOpen(false)}
-          />
+    <PageLayout title={sub ? `${sub.nombre} · ${familia.nombre}` : familia.nombre} description={`${sub?.nombre ?? familia.nombre} para tu moto en Motos 360: ${DESC_FAMILIA[familia.id]} Despacho a todo Chile y venta por mayor.`}>
+      <div className="flex flex-col lg:flex-row">
+        <CatalogSidebar
+          familia={familia}
+          subcategoria={sub?.slug}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          orden={orden}
+          onOrdenChange={setOrden}
+          onReset={reset}
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+        />
 
-          {/* Main Grid Area */}
-          <div className="flex-1 lg:ml-0 min-w-0">
-            <section className="py-10 lg:py-20 bg-[#0f0f0f] relative overflow-hidden">
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[450px] sm:h-[450px] lg:w-[600px] lg:h-[600px] bg-[#f05212]/5 rounded-full blur-2xl lg:blur-3xl pointer-events-none" />
-
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                {/* Mobile Header - simplified */}
-                <div className="lg:hidden mb-6">
-                  <div className="text-center mb-4">
-                    <span className="text-xs font-mono text-[#f05212] uppercase tracking-widest">
-                      CATÁLOGO: {CATALOG_CATEGORIES.find(c => c.id === selectedCategory)?.label}
-                    </span>
-                  </div>
-                </div>
-
-                {motoFiltro && (
-                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#f05212]/40 bg-[#f05212]/10 px-4 py-3">
-                    <p className="text-sm text-white">
-                      <span className="font-mono text-[10px] uppercase tracking-widest text-[#ff6900] mr-2">Mi moto</span>
-                      Mostrando piezas para <strong>{motoFiltro}</strong>. Confirma compatibilidad por WhatsApp antes de comprar.
-                    </p>
-                    <button onClick={() => { params.delete('moto'); setParams(params); }} className="font-mono text-[11px] uppercase text-neutral-300 hover:text-white">Quitar filtro ✕</button>
-                  </div>
-                )}
-
-                {/* Desktop Header */}
-                <div className="hidden lg:block mb-10">
-                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-6 mb-8">
-                    <div>
-                      <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-[#f05212] uppercase tracking-widest mb-2">
-                        <span className="w-1.5 h-1.5 lg:w-2 lg:h-2 bg-[#f05212] rounded-xs" />
-                        <span>CATÁLOGO DE PIEZAS</span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight text-white font-racing">
-                        {CATALOG_CATEGORIES.find(c => c.id === selectedCategory)?.label || 'CATÁLOGO'}
-                        {resolvedSubcategory && resolvedSubcategory !== '' ? ` - ${formatSubcategoryName(resolvedSubcategory)}` : ''}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-[#8a8aa3] max-w-xs sm:max-w-md mt-2">
-                        {resolvedSubcategory
-                          ? `Productos especializados en ${formatSubcategoryName(resolvedSubcategory)} con fotos reales de almacén.`
-                          : 'Explora la categoría con especificaciones técnicas, compatibilidad de modelos y fotos reales.'
-                        }
-                      </p>
-                    </div>
-
-                    {/* Search Bar */}
-                    <div className="w-full lg:w-[384px]">
-                      <div className="relative">
-                        <input
-                          type="text"
-                          placeholder="Buscar pieza, referencia o modelo..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          className="w-full bg-[#140B06] border border-white/15 focus:border-[#f05212] text-sm text-white pl-8 pr-4 py-2 rounded-xs placeholder:text-[#8a8aa3] focus:outline-none focus:shadow-[0_0_15px_rgba(240,82,18,0.25)] transition-all font-mono"
-                        />
-                        <Icon name="search" size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8a8aa3]" />
-                        {searchQuery && (
-                          <button
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8a8aa3] hover:text-white"
-                          >
-                            <Icon name="x" size={10} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Product Grid */}
-                {items.length === 0 ? (
-                  <div className="p-6 sm:p-8 text-center bg-[#140B06] border border-white/10 rounded-sm">
-                    <Icon name="wrench" size={28} className="mx-auto text-[#f05212] mb-3" />
-                    <h3 className="text-lg sm:text-xl font-bold font-racing uppercase text-white mb-2">
-                      Sin resultados
-                    </h3>
-                    <p className="text-xs text-[#8a8aa3] max-w-xs sm:max-w-md mx-auto mb-4">
-                      Prueba a limpiar la búsqueda o selecciona otra categoría.
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSearchQuery('');
-                        handleCategorySelect('motos');
-                      }}
-                    >
-                      Restablecer Filtros
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                    {items.map((item) => (
-                      <article
-                        key={item.id}
-                        className="group relative bg-[#1d1d22] border border-white/10 hover:border-[#f05212]/60 rounded-sm transition-all duration-300 hover:shadow-[0_0_24px_rgba(240,82,18,0.22)] overflow-hidden cursor-pointer"
-                        onClick={() => navigate(`/catalog/${item.category}/${item.id}`)}
-                      >
-                        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#f05212] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10" />
-
-                        <div className="relative aspect-[4/3] sm:aspect-[1/1] lg:aspect-[4/3] overflow-hidden bg-[#140B06] border-b border-white/5">
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent pointer-events-none" />
-
-                          <span className="absolute top-2 left-2 text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider text-white bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-xs border border-white/15">
-                            {item.category}
-                          </span>
-
-                          <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <span className="px-2 py-0.5 bg-[#f05212] text-white text-xs font-bold font-mono uppercase tracking-wider rounded-xs shadow-[0_0_10px_rgba(240,82,18,0.5)]">
-                              Ver
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="p-2.5 sm:p-3">
-                          <h3 className="text-xs sm:text-sm font-bold text-white tracking-wide uppercase font-racing group-hover:text-[#ff6900] transition-colors line-clamp-2">
-                            {item.name}
-                          </h3>
-                          <span className="text-[10px] text-[#8a8aa3] mt-0.5 font-mono uppercase tracking-wider block">
-                            SKU-MOTO-{item.id}
-                          </span>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
+        <section className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-mono text-marca uppercase tracking-widest mb-2">
+                <span className="w-2 h-2 bg-marca" />
+                <span>{sub ? familia.nombre : 'Catálogo'}</span>
               </div>
-            </section>
+              <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white font-racing leading-[0.95]">{titulo}</h1>
+              <p className="mt-2 font-mono text-xs text-suave">{items.length} {items.length === 1 ? 'producto' : 'productos'}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center gap-2 rounded-md border border-white/20 px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-white"
+            >
+              <SlidersHorizontal size={14} /> Filtros y orden
+            </button>
           </div>
-        </main>
+
+          {/* Filtro por moto */}
+          {moto && (
+            hayDatos ? (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-marca/40 bg-marca/10 px-4 py-3">
+                <p className="text-sm text-white">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-marca-claro mr-2">Mi moto</span>
+                  {items.length} {items.length === 1 ? 'pieza compatible' : 'piezas compatibles'} con <strong>{motoTexto(moto)}</strong>.
+                </p>
+                <button onClick={quitarMoto} className="font-mono text-[11px] uppercase text-neutral-300 hover:text-white">Quitar filtro ✕</button>
+              </div>
+            ) : (
+              <div className="mb-6 rounded-lg border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-4 sm:flex sm:items-center sm:justify-between sm:gap-4" role="status">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-[#25D366]">Mi moto: {motoTexto(moto)}</p>
+                  <p className="mt-1 text-sm text-white">Sin datos de compatibilidad para tu moto: consúltanos por WhatsApp.</p>
+                  <button onClick={quitarMoto} className="mt-1 font-mono text-[11px] uppercase text-neutral-400 hover:text-white">Ver todo sin filtro ✕</button>
+                </div>
+                <a
+                  href={whatsappLink(`Hola Motos 360, busco ${queBusca} para mi moto ${motoTexto(moto)}. ¿Qué tienen compatible?`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 sm:mt-0 inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing text-sm font-bold uppercase tracking-wider text-black hover:brightness-110"
+                >
+                  <WhatsAppIcon size={16} /> Consultar por WhatsApp
+                </a>
+              </div>
+            )
+          )}
+
+          {items.length === 0 ? (
+            <div className="p-8 text-center bg-superficie border border-white/10 rounded-sm">
+              <Icon name="wrench" size={28} className="mx-auto text-marca mb-3" />
+              <h2 className="text-xl font-bold font-racing uppercase text-white mb-2">Sin resultados</h2>
+              <p className="text-sm text-suave mb-4">No encontramos productos con esos filtros.</p>
+              <button onClick={reset} className="font-mono text-xs uppercase tracking-wider text-marca hover:text-white">Restablecer filtros</button>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-4">
+              {mostrar.map((p) => <ProductoCard key={p.id} p={p} />)}
+            </div>
+          )}
+
+          {items.length > 0 && (
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <p className="font-mono text-xs text-suave" aria-live="polite">Mostrando {mostrar.length} de {items.length}</p>
+              {mostrar.length < items.length && (
+                <button
+                  type="button"
+                  onClick={() => setTanda({ clave, n: visibles + POR_PAGINA })}
+                  className="rounded-md border border-marca px-8 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-marca"
+                >
+                  Cargar {Math.min(POR_PAGINA, items.length - mostrar.length)} más
+                </button>
+              )}
+            </div>
+          )}
+        </section>
       </div>
     </PageLayout>
   );

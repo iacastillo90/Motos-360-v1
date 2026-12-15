@@ -16,9 +16,9 @@ export const NeonText: React.FC<NeonTextProps> = ({
   as: Component = 'span',
 }) => {
   const glowClasses = {
-    subtle: 'text-[#f05212] [text-shadow:0_0_10px_rgba(240,82,18,0.5)]',
-    medium: 'text-[#f05212] [text-shadow:0_0_15px_rgba(240,82,18,0.7),0_0_30px_rgba(240,82,18,0.4)]',
-    intense: 'text-[#ff6900] [text-shadow:0_0_10px_#f05212,0_0_25px_rgba(240,82,18,0.85),0_0_40px_rgba(255,105,0,0.6)]',
+    subtle: 'text-marca [text-shadow:0_0_10px_color-mix(in_srgb,var(--color-marca)_50%,transparent)]',
+    medium: 'text-marca [text-shadow:0_0_15px_color-mix(in_srgb,var(--color-marca)_70%,transparent),0_0_30px_color-mix(in_srgb,var(--color-marca)_40%,transparent)]',
+    intense: 'text-marca-claro [text-shadow:0_0_10px_var(--color-marca),0_0_25px_color-mix(in_srgb,var(--color-marca)_85%,transparent),0_0_40px_color-mix(in_srgb,var(--color-marca-claro)_60%,transparent)]',
   }[glow];
 
   const flickerClass = flicker ? 'animate-neon-flicker' : '';
