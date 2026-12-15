@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, Navigate, useSearchParams } from 'react-router-dom';
 import { iniciarSesion, useUsuario } from '../../core/application/cuenta';
-import { Button } from '../components/atoms/Button';
+import { Button, buttonClasses } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -189,6 +189,22 @@ export const LoginPage: React.FC = () => {
               ← Volver a la tienda
             </Link>
           </div>
+        </div>
+
+        {/* Solo para la demo: atajo al panel del dueño */}
+        <div
+          role="region"
+          aria-label="Acceso demo al panel del dueño"
+          className="mt-4 border border-dashed border-marca/50 bg-superficie/60 px-4 py-4 sm:px-6 rounded-sm text-center"
+        >
+          <Badge variant="outline" className="mb-2">SOLO DEMO</Badge>
+          <p className="text-[10px] sm:text-xs text-suave font-mono mb-3">
+            ¿Eres el dueño? Entra al panel para ver métricas y editar productos, fotos y precios.
+          </p>
+          <Link to="/admin/login" className={buttonClasses('secondary', 'md', true, 'gap-2')}>
+            <Icon name="shield" size={16} />
+            Entrar al panel de administración
+          </Link>
         </div>
       </div>
     </div>
