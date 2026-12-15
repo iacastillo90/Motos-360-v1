@@ -12,6 +12,8 @@ import {
 } from '../../data/catalogo';
 import { whatsappLink } from '../../config/site';
 
+const POR_PAGINA = 24;
+
 /** Catálogo de productos por familia (/repuestos, /lubricantes, /accesorios) y subcategoría. */
 export const CatalogPage: React.FC = () => {
   const { subcategory } = useParams<{ subcategory?: string }>();
@@ -20,6 +22,8 @@ export const CatalogPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [orden, setOrden] = useState<OrdenCatalogo>('destacados');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // "Cargar más": 24 por tanda; vuelve a 24 cuando cambia cualquier filtro
+  const [tanda, setTanda] = useState({ clave: '', n: POR_PAGINA });
 
   const familiaId = pathname.split('/')[1];
   const familia = getFamilia(esFamilia(familiaId) ? familiaId : 'repuestos');
@@ -43,6 +47,10 @@ export const CatalogPage: React.FC = () => {
   // Filtro por moto: solo filtra si hay datos de compatibilidad (CONFIRMAR: los entrega el dueño)
   const hayDatos = moto ? base.some(tieneDatosCompatibilidad) : false;
   const items = moto && hayDatos ? base.filter((p) => esCompatible(p, moto)) : base;
+
+  const clave = [familia.id, sub?.slug, searchQuery, orden, params.get('moto')].join('·');
+  const visibles = tanda.clave === clave ? tanda.n : POR_PAGINA;
+  const mostrar = items.slice(0, visibles);
 
   if (subcategory && alias) return <Navigate to={`${familia.href}/${alias}${search}`} replace />;
   if (subcategory && !sub) return <Navigate to={`${familia.href}${search}`} replace />;
@@ -124,7 +132,22 @@ export const CatalogPage: React.FC = () => {
             </div>
           ) : (
             <div className="grid gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-4">
-              {items.map((p) => <ProductoCard key={p.id} p={p} />)}
+              {mostrar.map((p) => <ProductoCard key={p.id} p={p} />)}
+            </div>
+          )}
+
+          {items.length > 0 && (
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <p className="font-mono text-xs text-[#8a8aa3]" aria-live="polite">Mostrando {mostrar.length} de {items.length}</p>
+              {mostrar.length < items.length && (
+                <button
+                  type="button"
+                  onClick={() => setTanda({ clave, n: visibles + POR_PAGINA })}
+                  className="rounded-md border border-[#f05212] px-8 py-3 font-racing text-sm font-bold uppercase tracking-wider text-white hover:bg-[#f05212]"
+                >
+                  Cargar {Math.min(POR_PAGINA, items.length - mostrar.length)} más
+                </button>
+              )}
             </div>
           )}
         </section>

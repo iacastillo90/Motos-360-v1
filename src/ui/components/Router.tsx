@@ -8,6 +8,8 @@ import { LoginPage } from '../pages/LoginPage';
 import { AccountPage } from '../pages/AccountPage';
 import { AboutUsPage } from '../pages/AboutUsPage';
 import { ContactPage } from '../pages/ContactPage';
+import { CheckoutPage } from '../pages/CheckoutPage';
+import { sesionRecienCerrada, useUsuario } from '../../core/application/cuenta';
 import { MotosPage, MotoDetailPage } from '../pages/MotosPages';
 import { MayoristasPage, NotFoundPage } from '../pages/MayoristasPage';
 
@@ -22,6 +24,15 @@ function CatalogRedirect() {
   if (category === 'motos') return <Navigate to="/motos" replace />;
   const familia = ['repuestos', 'lubricantes', 'accesorios'].includes(category) ? category : 'repuestos';
   return <Navigate to={`/${familia}${subcategory ? `/${subcategory}` : ''}${search}`} replace />;
+}
+
+/** Mi cuenta solo con sesión: sin sesión, va a /login y vuelve después. */
+function RutaProtegida({ children }: { children: React.ReactElement }) {
+  const usuario = useUsuario();
+  const { pathname, search } = useLocation();
+  if (!usuario && sesionRecienCerrada()) return <Navigate to="/" replace />;
+  if (!usuario) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
+  return children;
 }
 
 function ScrollToTop() {
@@ -63,7 +74,8 @@ export const AppRouter: React.FC = () => {
           <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogRedirect />} />
 
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/cuenta" element={<AccountPage />} />
+          <Route path="/cuenta" element={<RutaProtegida><AccountPage /></RutaProtegida>} />
+          <Route path="/checkout" element={<CheckoutPage />} />
 
           <Route
             path="/admin/*"
