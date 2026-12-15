@@ -220,8 +220,12 @@ export interface DashboardMetrics {
   ticketPromedioDiff: number;
   unidadesVendidas: number;
   unidadesVendidasDiff: number;
+  /** Margen bruto en % de las ventas del período */
   margenBruto: number;
+  /** Diferencia en puntos porcentuales frente al período anterior */
   margenBrutoDiff: number;
+  /** Ganancia bruta en pesos (ventas menos costo) */
+  margenBrutoMonto?: number;
   clientesNuevos: number;
   clientesNuevosDiff: number;
   stockBajoCount: number;
