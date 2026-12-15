@@ -1,59 +1,76 @@
-import type { Categoria } from './types';
+import type { FamiliaId } from './types';
 
-export const CATEGORIAS: Categoria[] = [
-  {
-    id: 'motos',
-    nombre: 'Motos',
-    slug: 'motos',
-    icono: 'Bike',
-    subcategorias: [],
-    count: 12,
-  },
+/**
+ * Lista única de familias y subcategorías del sitio.
+ * El menú, el sidebar del catálogo, el bento, el buscador por moto y las rutas leen de aquí.
+ * Los slugs son los mismos que usa src/data/catalogo.json en `subcategoria`.
+ */
+export interface Subcategoria {
+  slug: string;
+  nombre: string;
+}
+
+export interface Familia {
+  id: FamiliaId;
+  nombre: string;
+  /** Ruta de la familia: /repuestos, /lubricantes, /accesorios */
+  href: string;
+  subcategorias: Subcategoria[];
+}
+
+export const FAMILIAS: Familia[] = [
   {
     id: 'repuestos',
     nombre: 'Repuestos',
-    slug: 'repuestos',
-    icono: 'Wrench',
+    href: '/repuestos',
     subcategorias: [
-      { id: 'frenos', nombre: 'Frenos', slug: 'frenos' },
-      { id: 'focos-delanteros', nombre: 'Focos Delanteros', slug: 'focos-delanteros' },
-      { id: 'focos-traseros', nombre: 'Focos Traseros', slug: 'focos-traseros' },
-      { id: 'neumaticos', nombre: 'Neumáticos', slug: 'neumaticos' },
-      { id: 'reloj-velocimetro', nombre: 'Reloj Velocímetro', slug: 'reloj-velocimetro' },
+      { slug: 'frenos', nombre: 'Frenos' },
+      { slug: 'neumaticos', nombre: 'Neumáticos' },
+      { slug: 'focos-delanteros', nombre: 'Focos delanteros' },
+      { slug: 'focos-traseros', nombre: 'Focos traseros' },
+      { slug: 'reloj-velocimetro', nombre: 'Reloj velocímetro' },
+      { slug: 'baterias', nombre: 'Baterías' },
+      { slug: 'bujias', nombre: 'Bujías' },
+      { slug: 'cerchas-de-partida', nombre: 'Cerchas de partida' },
+      { slug: 'empaquetaduras', nombre: 'Empaquetaduras' },
     ],
-    count: 50,
-  },
-  {
-    id: 'motor',
-    nombre: 'Motor',
-    slug: 'motor',
-    icono: 'Cog',
-    subcategorias: [
-      { id: 'baterias', nombre: 'Baterías', slug: 'baterias' },
-      { id: 'bujias', nombre: 'Bujías', slug: 'bujias' },
-      { id: 'cerchas-de-partida', nombre: 'Cerchas de Partida', slug: 'cerchas-de-partida' },
-      { id: 'empaquetaduras', nombre: 'Empaquetaduras', slug: 'empaquetaduras' },
-    ],
-    count: 35,
   },
   {
     id: 'lubricantes',
-    nombre: 'Lubricantes y Fluidos',
-    slug: 'lubricantes',
-    icono: 'Droplets',
-    subcategorias: [],
-    count: 25,
+    nombre: 'Lubricantes y fluidos',
+    href: '/lubricantes',
+    subcategorias: [
+      { slug: '4t', nombre: 'Aceite de motor 4T' },
+      { slug: '2t', nombre: 'Aceite 2T' },
+      { slug: 'transmision', nombre: 'Transmisión y limpieza' },
+      { slug: 'frenos', nombre: 'Frenos e hidráulicos' },
+      { slug: 'cadena', nombre: 'Cadena y grasas' },
+      { slug: 'refrigerante', nombre: 'Refrigerantes' },
+    ],
   },
   {
     id: 'accesorios',
     nombre: 'Accesorios',
-    slug: 'accesorios',
-    icono: 'HardHat',
+    href: '/accesorios',
     subcategorias: [
-      { id: 'cascos', nombre: 'Cascos', slug: 'cascos' },
-      { id: 'maletas', nombre: 'Maletas', slug: 'maletas' },
-      { id: 'general', nombre: 'Otros', slug: 'general' },
+      { slug: 'cascos', nombre: 'Cascos' },
+      { slug: 'maletas', nombre: 'Maletas y baúles' },
+      { slug: 'general', nombre: 'Otros accesorios' },
     ],
-    count: 52,
   },
 ];
+
+/** Slugs antiguos (menú y demo 3) que se redirigen a los actuales. */
+export const SUBCATEGORIA_ALIAS: Record<FamiliaId, Record<string, string>> = {
+  repuestos: { 'cercha-partida': 'cerchas-de-partida' },
+  lubricantes: { aceites: '4t', liquidos: 'frenos', refrigerantes: 'refrigerante', grasas: 'cadena' },
+  accesorios: { otros: 'general' },
+};
+
+export const esFamilia = (id: string | undefined): id is FamiliaId =>
+  !!id && FAMILIAS.some((f) => f.id === id);
+
+export const getFamilia = (id: FamiliaId): Familia => FAMILIAS.find((f) => f.id === id)!;
+
+export const getSubcategoria = (familia: FamiliaId, slug: string | undefined): Subcategoria | undefined =>
+  slug ? getFamilia(familia).subcategorias.find((s) => s.slug === slug) : undefined;

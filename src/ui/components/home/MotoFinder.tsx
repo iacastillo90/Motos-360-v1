@@ -2,16 +2,15 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import { MARCAS_MODELOS } from '../../../data/marcas-modelos';
+import { FAMILIAS } from '../../../data/categorias';
+import { motoParam } from '../../../data/catalogo';
 
+// Opciones de pieza desde la lista única de categorías (src/data/categorias.ts)
 const PIEZAS = [
-  { label: 'Todas las categorías', href: '/repuestos' },
-  { label: 'Frenos', href: '/repuestos/frenos' },
-  { label: 'Neumáticos', href: '/repuestos/neumaticos' },
-  { label: 'Baterías', href: '/repuestos/baterias' },
-  { label: 'Bujías', href: '/repuestos/bujias' },
-  { label: 'Iluminación', href: '/repuestos/focos-delanteros' },
-  { label: 'Lubricantes', href: '/lubricantes' },
-  { label: 'Accesorios', href: '/accesorios' },
+  ...FAMILIAS.map((f) => ({ label: `Todos: ${f.nombre.toLowerCase()}`, href: f.href })),
+  ...FAMILIAS.flatMap((f) =>
+    f.subcategorias.map((s) => ({ label: `${f.nombre} · ${s.nombre}`, href: `${f.href}/${s.slug}` }))
+  ),
 ];
 
 const selectCls =
@@ -30,7 +29,8 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const moto = [marca, modelo, anio].filter(Boolean).join(' ');
+    // ?moto=Marca|Modelo|Año (lo interpreta el catálogo para filtrar por compatibilidad)
+    const moto = marca ? motoParam({ marca, modelo: modelo || undefined, anio: anio ? Number(anio) : undefined }) : '';
     navigate(moto ? `${pieza}?moto=${encodeURIComponent(moto)}` : pieza);
   };
 
@@ -46,7 +46,9 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
 
   return (
     <form
+      id="buscador"
       onSubmit={submit}
+      aria-label="Buscador por moto"
       className="w-full rounded-xl border border-[#f05212]/40 bg-[#140B06]/85 backdrop-blur-md p-4 sm:p-5 shadow-[0_0_40px_rgba(240,82,18,0.18)]"
     >
       <div className="flex items-center gap-3 mb-4">

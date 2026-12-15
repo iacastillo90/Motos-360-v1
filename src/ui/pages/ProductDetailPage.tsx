@@ -1,258 +1,159 @@
-import React, { useEffect } from 'react';
-import { ProductDetailModal } from '../components/organisms/ProductDetailModal';
-import { Button } from '../components/atoms/Button';
-import { Icon } from '../components/atoms/Icon';
-import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { Check, ChevronRight, Minus, Plus, ShoppingCart, Store, Truck } from 'lucide-react';
+import { PageLayout } from '../components/templates/PageLayout';
+import { ProductoCard } from '../components/molecules/ProductoCard';
+import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
+import { SectionHeader } from '../components/home/shared';
+import { descuentoPct, getMoto, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
+import { getFamilia, getSubcategoria } from '../../data/categorias';
+import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../config/site';
 import { useProducts } from '../../core/application/useProducts';
-import { Product } from '../../core/domain/models/Product';
-import { Badge } from '../components/atoms/Badge';
 
-export interface ProductDetailPageProps {
-  /** Optional product ID from URL params or initial props */
-  productId?: string;
-  /** Optional initial product data if not fetched from URL */
-  initialProduct?: Product;
-}
+/** Ficha única de producto (todo lo que no es moto). Fuente: src/data/catalogo.json */
+export const ProductDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const { addToCart } = useProducts();
+  const [cantidad, setCantidad] = useState(1);
+  const producto = getProducto(id);
 
-export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
-  productId: initialProductId,
-  initialProduct,
-}) => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { id: urlProductId } = useParams<{ id: string }>();
+  // Las motos tienen su propia ficha
+  if (!producto && getMoto(id)) return <Navigate to={`/motos/${id}`} replace />;
 
-  // Get products from hook
-  const {
-    products,
-    selectedCategory,
-    setSelectedCategory,
-    searchQuery,
-    setSearchQuery,
-    selectedProduct,
-    setSelectedProduct,
-    cart,
-    isCartOpen,
-    setIsCartOpen,
-    addToCart,
-    removeFromCart,
-    updateQuantity,
-    clearCart,
-    cartTotal,
-    cartCount,
-    compatibilityBike,
-    setCompatibilityBike,
-    isCompatibilityModalOpen,
-    setIsCompatibilityModalOpen,
-  } = useProducts();
-
-  // Determine which product to display
-  // Priority: URL param > initial prop > first matching product
-  const productFromUrl = urlProductId
-    ? products.find((p) => p.id === urlProductId) || null
-    : null;
-
-  const product = initialProduct || productFromUrl || (products.length > 0 ? products[0] : null);
-
-  // Handle navigation from URL param
-  useEffect(() => {
-    if (urlProductId && !initialProduct && selectedProduct?.id !== urlProductId) {
-      // Navigate to a product detail route with the ID
-      navigate(`/producto/${urlProductId}`, { replace: true });
-    }
-  }, [urlProductId, initialProduct, selectedProduct?.id, navigate]);
-
-  // Update selected product state when product changes
-  useEffect(() => {
-    if (product) {
-      setSelectedProduct(product);
-    }
-  }, [product, setSelectedProduct]);
-
-  if (!product) {
-    return null;
+  if (!producto) {
+    return (
+      <PageLayout>
+        <section className="mx-auto max-w-3xl px-4 py-24 text-center">
+          <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">Producto no encontrado</p>
+          <h1 className="mt-3 font-racing text-4xl font-extrabold uppercase text-white">Este producto ya no está en el catálogo</h1>
+          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
+            <Link to="/repuestos" className="rounded-md bg-[#f05212] px-6 py-3 font-racing font-bold uppercase tracking-wider text-white hover:bg-[#ff6900]">Ver repuestos</Link>
+            <a href={whatsappLink('Hola Motos 360, busco un producto que no encontré en el catálogo')} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase tracking-wider text-white hover:border-[#25D366]">Consultar por WhatsApp</a>
+          </div>
+        </section>
+      </PageLayout>
+    );
   }
 
-  // Open compatibility modal
-  const handleOpenCompatibility = () => {
-    setIsCompatibilityModalOpen(true);
-    setCompatibilityBike(product.compatibility?.[0] || '');
-  };
+  const familia = getFamilia(producto.categoria);
+  const sub = getSubcategoria(producto.categoria, producto.subcategoria);
+  const pct = descuentoPct(producto);
+  const agotado = producto.stock <= 0;
+  const conDatos = tieneDatosCompatibilidad(producto);
+  const sku = producto.sku ?? producto.id.toUpperCase();
+
+  const filas: [string, string][] = [
+    ['SKU', sku],
+    ['Marca', producto.marca],
+    ['Familia', familia.nombre],
+    ['Subcategoría', sub?.nombre ?? producto.subcategoria],
+    ...(producto.specs ?? []).map((s) => [s.nombre, s.valor] as [string, string]),
+  ];
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] text-white overflow-x-hidden">
-      {/* Product detail content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12">
+    <PageLayout>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {/* Migas de pan */}
+        <nav aria-label="Ruta" className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8a8aa3]">
+          <Link to="/" className="hover:text-white">Inicio</Link>
+          <ChevronRight size={12} />
+          <Link to={familia.href} className="hover:text-white">{familia.nombre}</Link>
+          {sub && (<><ChevronRight size={12} /><Link to={`${familia.href}/${sub.slug}`} className="hover:text-white">{sub.nombre}</Link></>)}
+          <ChevronRight size={12} />
+          <span className="text-neutral-300 truncate max-w-[16rem]" aria-current="page">{producto.nombre}</span>
+        </nav>
 
-        {/* Product Image Header */}
-        <div className="mb-6 sm:mb-8">
-          <img
-            src={product.imageUrl || '/assets/Hero.jpeg'}
-            alt={product.name}
-            className="w-full h-64 sm:h-72 lg:h-80 object-cover rounded-lg mb-4 sm:mb-6 border border-white/10"
-          />
-          <div className="flex items-center gap-2 sm:gap-3">
-            <span className="text-[10px] sm:text-xs text-[#8a8aa3] uppercase tracking-wider font-mono">SKU: {product.sku}</span>
-            <Badge variant="competition" className="text-[9px] sm:text-[10px]">FICHA HOMO</Badge>
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+          {/* Imagen */}
+          <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+            <img src={producto.imagenLg || producto.imagen} alt={producto.nombre} className="h-full w-full object-contain p-8 sm:p-12" />
+            {pct > 0 && <span className="absolute left-4 top-4 rounded-sm bg-[#f05212] px-2.5 py-1 font-mono text-xs font-bold text-white">-{pct}%</span>}
           </div>
-        </div>
 
-        {/* Product Details */}
-        <div className="grid max-w-3xl mx-auto">
+          {/* Compra */}
+          <div className="flex flex-col">
+            <p className="font-mono text-xs uppercase tracking-widest text-[#f05212]">{producto.marca} · {sub?.nombre ?? familia.nombre}</p>
+            <h1 className="mt-2 font-racing text-4xl sm:text-5xl font-extrabold uppercase leading-[0.95] text-white">{producto.nombre}</h1>
 
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold uppercase font-racing text-white tracking-tight mb-3 sm:mb-4">
-            {product.name}
-          </h1>
+            <div className="mt-5 flex items-end gap-3">
+              <p className="font-racing text-4xl font-extrabold text-white tabular-nums leading-none">{formatCLP(precioFinal(producto))}</p>
+              {producto.precioOferta && <p className="pb-1 text-sm text-neutral-500 line-through tabular-nums">{formatCLP(producto.precio)}</p>}
+            </div>
+            <p className={`mt-3 inline-flex items-center gap-1.5 font-mono text-xs ${agotado ? 'text-red-400' : 'text-emerald-400'}`}>
+              {agotado ? 'Agotado por ahora' : <><Check size={14} /> {producto.stock} unidades disponibles</>}
+            </p>
 
-          <p className="text-sm text-[#ff6900] font-mono mb-4 sm:mb-6">
-            {product.subtitle}
-          </p>
-
-          {/* Price */}
-          <div className="mb-4 sm:mb-6">
-            <span className="text-[10px] sm:text-xs uppercase tracking-wider block mb-1">Precio Pista</span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl lg:text-4xl font-bold font-racing text-white tabular-nums tracking-wide">
-                ${product.price.toLocaleString('es-CL')}
-              </span>
-              {product.originalPrice && (
-                <span className="text-xs text-[#8a8aa3] line-through tabular-nums font-mono">
-                  ${product.originalPrice.toLocaleString('es-CL')}
-                </span>
+            {/* Compatibilidad */}
+            <div className="mt-6 rounded-md border border-white/10 bg-[#140B06] p-4">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-[#8a8aa3]">Compatibilidad</p>
+              {conDatos ? (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {producto.compatibilidad.map((c, i) => (
+                    <li key={i} className="rounded-sm border border-white/15 px-2 py-1 font-mono text-[11px] text-neutral-200">
+                      {c.marca} {c.modelo}{c.anioDesde ? ` ${c.anioDesde}${c.anioHasta && c.anioHasta !== c.anioDesde ? `–${c.anioHasta}` : ''}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-neutral-300">
+                  Aún no publicamos la compatibilidad de este producto. Escríbenos con tu marca, modelo y año y te confirmamos antes de comprar.
+                </p>
               )}
             </div>
-          </div>
 
-          {/* Category Tag */}
-          {product.category && (
-            <div className="mb-4 sm:mb-6">
-              <Badge variant={product.category === 'battery' ? 'competition' : 'orange'} className="text-xs">
-                {product.category}
-              </Badge>
-            </div>
-          )}
-
-          {/* Description */}
-          <p className="text-neutral-300 leading-relaxed mb-6 sm:mb-8 text-xs sm:text-sm">
-            {product.description}
-          </p>
-
-          {/* Key Features - Mobile responsive grid */}
-          {product.features.length > 0 && (
-            <div className="mb-6 sm:mb-8">
-              <h4 className="text-xs font-mono uppercase text-[#8a8aa3] tracking-wider mb-2.5">
-                Características
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {product.features.map((feat, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-1.5 p-1.5 bg-[#1d1d22] border border-white/5 rounded-xs"
-                  >
-                    <span className="text-[#f05212] shrink-0 mt-0.5">•</span>
-                    <span className="text-[10px] sm:text-xs text-neutral-200">{feat}</span>
-                  </div>
-                ))}
+            {/* Cantidad y agregar */}
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+              <div className="flex h-12 items-center justify-between rounded-md border border-white/15 bg-[#0f0f0f] sm:w-36">
+                <button type="button" onClick={() => setCantidad((c) => Math.max(1, c - 1))} className="h-full px-4 text-neutral-300 hover:text-white" aria-label="Restar uno"><Minus size={16} /></button>
+                <span className="font-mono text-base font-bold text-white" aria-live="polite">{cantidad}</span>
+                <button type="button" onClick={() => setCantidad((c) => Math.min(producto.stock, c + 1))} disabled={cantidad >= producto.stock} className="h-full px-4 text-neutral-300 hover:text-white disabled:opacity-30" aria-label="Sumar uno"><Plus size={16} /></button>
               </div>
-            </div>
-          )}
-
-          {/* Technical Specs - Responsive table */}
-          {product.specs.length > 0 && (
-            <div className="mb-6 sm:mb-8">
-              <h4 className="text-xs font-mono uppercase text-[#8a8aa3] tracking-wider mb-2.5">
-                Especificaciones Técnicas
-              </h4>
-              <div className="border border-white/10 rounded-xs overflow-hidden">
-                <table className="w-full text-[10px] sm:text-xs">
-                  <tbody>
-                    {product.specs.map((s, idx) => (
-                      <tr
-                        key={idx}
-                        className={idx % 2 === 0 ? 'bg-[#1d1d22]/80' : 'bg-[#140B06]'}
-                      >
-                        <td className="py-1.5 px-2.5 sm:px-3 font-mono text-[#8a8aa3] border-b border-white/5">
-                          {s.label}
-                        </td>
-                        <td className="py-1.5 px-2.5 sm:px-3 font-mono font-semibold text-white border-b border-white/5">
-                          {s.value}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* Compatibility Info */}
-          {product.compatibility.length > 0 && (
-            <div className="mb-6 sm:mb-8">
-              <h4 className="text-xs font-mono uppercase text-[#8a8aa3] tracking-wider mb-2.5">
-                Motos Compatibles
-              </h4>
-              <div className="flex flex-wrap gap-1.5">
-                {product.compatibility.map((c, idx) => (
-                  <span
-                    key={idx}
-                    className="px-1.5 py-0.5 bg-[#1d1d22] border border-white/10 text-[9px] sm:text-[10px] text-neutral-300 font-mono rounded-xs"
-                  >
-                    {c}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="pt-4 sm:pt-6 border-t border-white/10">
-            <div className="flex items-center gap-2.5 mb-3">
-              <span className="text-xs font-mono text-[#8a8aa3] uppercase">Cantidad:</span>
-              <div className="flex items-center border border-white/20 rounded-xs overflow-hidden bg-[#1d1d22]">
-                <button
-                  onClick={() => updateQuantity(product.id, 1)}
-                  className="px-2 py-0.5 text-sm text-neutral-300 hover:text-white hover:bg-white/10"
-                >
-                  -
-                </button>
-                <span className="px-2 text-sm font-mono font-bold text-white">
-                  1
-                </span>
-                <button
-                  onClick={() => updateQuantity(product.id, -1)}
-                  className="px-2 py-0.5 text-sm text-neutral-300 hover:text-white hover:bg-white/10"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <div className="flex gap-2 sm:gap-3">
-              <Button variant="outline" size="sm" onClick={() => {} }>
-                Ficha Técnica
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                neonGlow
-                leftIcon={<Icon name="shoppingBag" size={12} />}
-                onClick={() => addToCart(product)}
-                className="font-racing uppercase tracking-wider text-xs sm:text-sm flex-1 sm:flex-initial w-full sm:w-auto"
+              <button
+                type="button"
+                disabled={agotado}
+                onClick={() => addToCart(producto.id, 'producto', cantidad)}
+                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-md bg-[#f05212] px-6 font-racing text-base font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(240,82,18,0.4)] hover:bg-[#ff6900] disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Añadir Carrito
-              </Button>
+                <ShoppingCart size={18} /> Agregar al carrito · {formatCLP(precioFinal(producto) * cantidad)}
+              </button>
             </div>
+            <a
+              href={whatsappLink(`Hola Motos 360, ¿el producto "${producto.nombre}" (${sku}) le sirve a mi moto? Mi moto es: `)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#25D366]/60 px-6 font-racing text-base font-bold uppercase tracking-wider text-[#25D366] hover:bg-[#25D366] hover:text-black transition-colors"
+            >
+              <WhatsAppIcon size={18} /> ¿Le sirve a mi moto? Pregúntanos
+            </a>
+
+            <ul className="mt-6 space-y-2 text-sm text-neutral-300">
+              <li className="flex items-center gap-2"><Store size={16} className="text-[#f05212]" /> Retiro en tienda: {CONTACTO.direccion}</li>
+              <li className="flex items-center gap-2"><Truck size={16} className="text-[#f05212]" /> {SITE.despacho}</li>
+            </ul>
           </div>
         </div>
 
-        {/* Product Detail Modal */}
-        <ProductDetailModal
-          product={product}
-          onClose={() => {}}
-          onAddToCart={(p, qty) => addToCart(p, qty)}
-          onOpenCompatibility={handleOpenCompatibility}
-        />
+        {/* Ficha técnica */}
+        <section className="mt-12 rounded-xl border border-white/10 bg-[#140B06] p-5 sm:p-8">
+          <h2 className="font-racing text-2xl font-extrabold uppercase text-white">Ficha técnica</h2>
+          <dl className="mt-4 divide-y divide-white/10">
+            {filas.map(([k, v]) => (
+              <div key={k} className="grid grid-cols-2 gap-4 py-2.5 font-mono text-xs">
+                <dt className="uppercase tracking-wider text-[#8a8aa3]">{k}</dt>
+                <dd className="text-right text-white">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Relacionados */}
+        <section className="mt-14">
+          <SectionHeader eyebrow={sub?.nombre ?? familia.nombre} title="También te puede" highlight="servir" />
+          <div className="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-4">
+            {relacionados(producto).map((p) => <ProductoCard key={p.id} p={p} />)}
+          </div>
+        </section>
       </div>
-    </div>
+    </PageLayout>
   );
 };

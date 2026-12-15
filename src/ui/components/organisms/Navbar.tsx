@@ -4,11 +4,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Logo } from '../atoms/Logo';
+import { FAMILIAS } from '../../../data/categorias';
 
 export interface NavbarProps {
   cartCount: number;
   onOpenCart: () => void;
-  onOpenCompatibility: () => void;
 }
 
 interface NavItem {
@@ -17,43 +17,24 @@ interface NavItem {
   children?: { label: string; href: string }[];
 }
 
+const familiaItem = (id: 'repuestos' | 'lubricantes' | 'accesorios', verTodos: string): NavItem => {
+  const f = FAMILIAS.find((x) => x.id === id)!;
+  return {
+    label: f.id === 'lubricantes' ? 'Lubricantes' : f.nombre,
+    children: [
+      { label: verTodos, href: f.href },
+      ...f.subcategorias.map((s) => ({ label: s.nombre, href: `${f.href}/${s.slug}` })),
+    ],
+  };
+};
+
+// El menú se arma desde src/data/categorias.ts (lista única de subcategorías)
 const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/' },
   { label: 'Motos', href: '/motos' },
-  {
-    label: 'Repuestos',
-    children: [
-      { label: 'Ver todos los repuestos', href: '/repuestos' },
-      { label: 'Frenos', href: '/repuestos/frenos' },
-      { label: 'Neumáticos', href: '/repuestos/neumaticos' },
-      { label: 'Focos Delanteros', href: '/repuestos/focos-delanteros' },
-      { label: 'Focos Traseros', href: '/repuestos/focos-traseros' },
-      { label: 'Reloj Velocímetro', href: '/repuestos/reloj-velocimetro' },
-      { label: 'Baterías', href: '/repuestos/baterias' },
-      { label: 'Bujías', href: '/repuestos/bujias' },
-      { label: 'Cercha de Partida', href: '/repuestos/cercha-partida' },
-      { label: 'Empaquetaduras', href: '/repuestos/empaquetaduras' },
-    ],
-  },
-  {
-    label: 'Lubricantes',
-    children: [
-      { label: 'Ver todos', href: '/lubricantes' },
-      { label: 'Aceites de Motor', href: '/lubricantes/aceites' },
-      { label: 'Líquidos de Frenos', href: '/lubricantes/liquidos' },
-      { label: 'Refrigerantes', href: '/lubricantes/refrigerantes' },
-      { label: 'Grasas', href: '/lubricantes/grasas' },
-    ],
-  },
-  {
-    label: 'Accesorios',
-    children: [
-      { label: 'Ver todos', href: '/accesorios' },
-      { label: 'Maletas', href: '/accesorios/maletas' },
-      { label: 'Cascos', href: '/accesorios/cascos' },
-      { label: 'Otros', href: '/accesorios/otros' },
-    ],
-  },
+  familiaItem('repuestos', 'Ver todos los repuestos'),
+  familiaItem('lubricantes', 'Ver todos los lubricantes'),
+  familiaItem('accesorios', 'Ver todos los accesorios'),
   { label: 'Mayoristas', href: '/mayoristas' },
   { label: 'Nosotros', href: '/nosotros' },
   { label: 'Contacto', href: '/contacto' },
@@ -62,7 +43,6 @@ const NAV_ITEMS: NavItem[] = [
 export const Navbar: React.FC<NavbarProps> = ({
   cartCount,
   onOpenCart,
-  onOpenCompatibility,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
