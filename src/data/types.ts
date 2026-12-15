@@ -39,7 +39,7 @@ export interface Producto {
 export interface Moto {
   id: string;
   nombre: string;
-  tipo: 'calle' | 'enduro' | 'touring' | 'custom' | 'atv';
+  tipo: 'calle' | 'deportiva' | 'touring' | 'enduro' | 'custom' | 'atv';
   marca: string;
   modelo: string;
   anio: number;
@@ -47,7 +47,9 @@ export interface Moto {
   potencia: string;
   peso: string;
   freno: string;
+  /** Pesos chilenos. 0 = "Precio a consultar". */
   precio: number;
+  descripcion: string;
   imagenes: string[];
   imagenPrincipal: string;
   imagenSm: string;
