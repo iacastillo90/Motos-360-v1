@@ -83,7 +83,7 @@ export function AdminLoginPage() {
             Panel Administrativo
           </div>
           <p className="mt-2 text-xs text-[#5B5650] font-cuerpo">
-            Lira 683, Santiago Centro · Gestión de Inventario y Ventas
+            Lira 683, Santiago Centro · Gestión de Productos, Bodega y Ventas
           </p>
         </div>
 

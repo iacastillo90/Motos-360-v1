@@ -77,7 +77,7 @@ export function AdminHeader({ onOpenCommand, onOpenPOS }: AdminHeaderProps) {
             type="button"
             onClick={() => setShowBellMenu(!showBellMenu)}
             className="relative rounded-full border border-[#E4DDD6] bg-white p-2 text-[#5B5650] hover:text-[#141414] hover:border-naranja transition-colors"
-            title="Alertas de inventario y stock mínimo"
+            title="Alertas de bodega y stock mínimo"
           >
             <Bell size={18} />
             {stockBajo.length > 0 && (
@@ -99,7 +99,7 @@ export function AdminHeader({ onOpenCommand, onOpenPOS }: AdminHeaderProps) {
                   type="button"
                   onClick={() => {
                     setShowBellMenu(false);
-                    navigate('/admin/inventario?status=bajo');
+                    navigate('/admin/bodega?stock=bajo');
                   }}
                   className="text-[11px] font-mono text-[#5B5650] hover:text-naranja underline"
                 >

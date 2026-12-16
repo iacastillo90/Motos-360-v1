@@ -115,7 +115,7 @@ export function VentasPage() {
     if (!selectedVenta) return;
     if (
       !window.confirm(
-        `¿Seguro que deseas ANULAR la venta ${selectedVenta.numero}? El stock de los productos vendidos se reintegrará automáticamente al inventario.`
+        `¿Seguro que deseas ANULAR la venta ${selectedVenta.numero}? El stock de los productos vendidos se reintegrará automáticamente a la bodega.`
       )
     ) {
       return;
@@ -130,7 +130,7 @@ export function VentasPage() {
       setSelectedVenta(updated);
       showToast(
         'success',
-        `Venta ${selectedVenta.numero} anulada. El stock fue devuelto al inventario.`
+        `Venta ${selectedVenta.numero} anulada. El stock fue devuelto a la bodega.`
       );
       await fetchVentas();
     } catch (err: any) {

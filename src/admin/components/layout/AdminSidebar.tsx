@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Boxes,
+  Warehouse,
   Package,
   ShoppingCart,
   Users,
@@ -28,7 +28,7 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
 
   const navItems = [
     { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, exact: true },
-    { label: 'Inventario', to: '/admin/inventario', icon: Boxes },
+    { label: 'Bodega', to: '/admin/bodega', icon: Warehouse },
     { label: 'Productos', to: '/admin/productos', icon: Package },
     { label: 'Ventas & POS', to: '/admin/ventas', icon: ShoppingCart },
     { label: 'Clientes', to: '/admin/clientes', icon: Users },
