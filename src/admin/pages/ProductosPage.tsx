@@ -218,7 +218,7 @@ export function ProductosPage() {
             Catálogo de Productos
           </h1>
           <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
-            Gestiona la publicación, especificaciones, precios y multimedia de los productos.
+            Lo que ve el cliente en la tienda: fotos, textos, precios y publicación. Las unidades se cuentan en Bodega.
           </p>
         </div>
 

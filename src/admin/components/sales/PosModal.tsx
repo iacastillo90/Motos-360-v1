@@ -237,7 +237,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
             </p>
             <p className="text-sm text-[#5B5650] max-w-md">
               Total cobrado: <strong>${completedVenta.total.toLocaleString('es-CL')}</strong> mediante{' '}
-              <span className="uppercase font-mono font-bold">{completedVenta.metodoPago}</span>. El inventario se actualizó automáticamente en el kárdex.
+              <span className="uppercase font-mono font-bold">{completedVenta.metodoPago}</span>. El stock de bodega se actualizó automáticamente en el kárdex.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-4">

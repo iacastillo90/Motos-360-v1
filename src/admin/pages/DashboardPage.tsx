@@ -189,7 +189,7 @@ export function DashboardPage() {
             Dashboard Ejecutivo
           </h1>
           <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
-            Métricas de ventas, inventario y rendimiento en tienda física y canales digitales.
+            Métricas de ventas, bodega y rendimiento en tienda física y canales digitales.
           </p>
         </div>
 
@@ -399,7 +399,7 @@ export function DashboardPage() {
 
         {/* Productos Stock Bajo */}
         <Link
-          to="/admin/inventario?stock=bajo"
+          to="/admin/bodega?stock=bajo"
           className="bg-white rounded-2xl p-5 border border-[#E4DDD6] hover:border-amber-400 shadow-sm flex flex-col justify-between group transition-all"
         >
           <div className="flex items-center justify-between">
@@ -423,7 +423,7 @@ export function DashboardPage() {
 
         {/* Productos Sin Stock */}
         <Link
-          to="/admin/inventario?stock=agotado"
+          to="/admin/bodega?stock=agotado"
           className="bg-white rounded-2xl p-5 border border-[#E4DDD6] hover:border-red-400 shadow-sm flex flex-col justify-between group transition-all"
         >
           <div className="flex items-center justify-between">
@@ -709,10 +709,10 @@ export function DashboardPage() {
             </p>
           </div>
           <Link
-            to="/admin/inventario"
+            to="/admin/bodega"
             className="text-xs font-bold text-[#F05212] hover:underline flex items-center gap-1"
           >
-            Ver inventario completo <ArrowRight size={14} />
+            Ver bodega completa <ArrowRight size={14} />
           </Link>
         </div>
 
@@ -810,7 +810,7 @@ export function DashboardPage() {
           </div>
 
           <Link
-            to="/admin/inventario?stock=bajo"
+            to="/admin/bodega?stock=bajo"
             className="mt-4 pt-3 border-t border-[#E4DDD6] text-xs font-bold text-[#F05212] hover:underline flex items-center justify-between"
           >
             Ver todos los críticos <ArrowRight size={14} />

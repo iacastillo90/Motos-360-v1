@@ -1,17 +1,23 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AdminAuthProvider } from './context/AdminAuthContext';
 import { AdminToastProvider } from './context/AdminToastContext';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { InventarioPage } from './pages/InventarioPage';
+import { BodegaPage } from './pages/BodegaPage';
 import { ProductosPage } from './pages/ProductosPage';
 import { ProductoEditorPage } from './pages/ProductoEditorPage';
 import { VentasPage } from './pages/VentasPage';
 import { ClientesPage } from './pages/ClientesPage';
 import { CampanasPage } from './pages/CampanasPage';
 import { ConfiguracionPage } from './pages/ConfiguracionPage';
+
+/** La antigua ruta /admin/inventario ahora es Bodega (se conservan los filtros). */
+function RedirigeABodega() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: '/admin/bodega', search }} replace />;
+}
 
 /** Panel administrativo de Motos 360 (rutas bajo /admin). */
 export default function AdminApp() {
@@ -28,7 +34,8 @@ export default function AdminApp() {
             }
           >
             <Route index element={<DashboardPage />} />
-            <Route path="inventario" element={<InventarioPage />} />
+            <Route path="bodega" element={<BodegaPage />} />
+            <Route path="inventario" element={<RedirigeABodega />} />
             <Route path="productos" element={<ProductosPage />} />
             <Route path="productos/nuevo" element={<ProductoEditorPage />} />
             <Route path="productos/:id" element={<ProductoEditorPage />} />

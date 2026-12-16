@@ -25,6 +25,16 @@ await click(boton(/acceso r[aá]pido.*admin|administrador/i) || boton(/admin/i))
 await sleep(800);
 check('login admin', !path().startsWith('/admin/login'), path());
 
+// 2b. Bodega: separada de Productos, sin precios ni "Nuevo Producto"
+await esperar(() => $$('a').some((a) => a.textContent.trim() === 'Bodega'));
+check('menú: dice Bodega y no Inventario', $$('a').some((a) => a.textContent.trim() === 'Bodega') && !$$('a').some((a) => a.textContent.trim() === 'Inventario'));
+await go('/admin/inventario?stock=bajo');
+await esperar(() => path().startsWith('/admin/bodega') && text().includes('Unidades en bodega'));
+check('bodega: la ruta antigua lleva a Bodega con su filtro', path() === '/admin/bodega?stock=bajo', path());
+check('bodega: resumen arriba', ['Unidades en bodega', 'Valor en bodega', 'Bajo el mínimo', 'Agotados'].every((s) => text().includes(s)));
+check('bodega: sin columna de precio ni botón Nuevo Producto', !$$('th').some((th) => th.textContent.trim() === 'Precio') && !text().includes('Nuevo Producto'));
+check('bodega: indica que fotos y precios se cambian en Productos', text().includes('Bodega solo cuenta unidades'));
+
 // 3. Lista de productos con categorías legibles
 await go('/admin/productos');
 await esperar(() => text().includes('Pastillas de freno CBF'));

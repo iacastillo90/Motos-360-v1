@@ -7,7 +7,10 @@ import {
   Filter,
   Download,
   Upload,
-  Plus,
+  Warehouse,
+  PackageX,
+  TrendingDown,
+  Tag,
   ArrowUpDown,
   History,
   AlertTriangle,
@@ -39,7 +42,7 @@ import type { AdminProducto, MovimientoStock } from '../types';
 
 const columnHelper = createColumnHelper<AdminProducto>();
 
-export function InventarioPage() {
+export function BodegaPage() {
   const { isAdmin, user } = useAdminAuth();
   const { showToast } = useAdminToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -100,6 +103,19 @@ export function InventarioPage() {
       setSelectedStockStatus(st);
     }
   }, [searchParams]);
+
+  // Resumen de bodega (sobre todos los productos, no sobre el filtro)
+  const resumen = useMemo(() => {
+    let unidades = 0, valor = 0, bajo = 0, agotados = 0, ok = 0;
+    for (const p of productos) {
+      unidades += p.stock;
+      valor += p.stock * (p.costo || 0);
+      if (p.stock === 0) agotados++;
+      else if (p.stock <= p.stockMinimo) bajo++;
+      else ok++;
+    }
+    return { unidades, valor, bajo, agotados, ok, productos: productos.length };
+  }, [productos]);
 
   // Filtered dataset
   const filteredData = useMemo(() => {
@@ -189,8 +205,6 @@ export function InventarioPage() {
           'Stock Actual': p.stock,
           'Stock Mínimo': p.stockMinimo,
           EstadoStock: p.stock === 0 ? 'Agotado' : p.stock <= p.stockMinimo ? 'Bajo' : 'OK',
-          'Precio Venta': p.precio,
-          'Precio Oferta': p.precioOferta || '',
           Publicación: p.estado,
           'Ubicación Bodega': p.ubicacionBodega || 'Lira 683',
         };
@@ -203,12 +217,12 @@ export function InventarioPage() {
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(rows);
-      XLSX.utils.book_append_sheet(wb, ws, 'Inventario');
+      XLSX.utils.book_append_sheet(wb, ws, 'Bodega');
       XLSX.writeFile(
         wb,
-        `Motos360_Inventario_${format(new Date(), 'yyyy-MM-dd_HHmm')}.xlsx`
+        `Motos360_Bodega_${format(new Date(), 'yyyy-MM-dd_HHmm')}.xlsx`
       );
-      showToast('success', 'Inventario exportado a Excel.');
+      showToast('success', 'Bodega exportada a Excel.');
     } catch (err: any) {
       showToast('error', 'Error al exportar: ' + err.message);
     }
@@ -410,24 +424,6 @@ export function InventarioPage() {
           );
         },
       }),
-      columnHelper.accessor('precio', {
-        header: 'Precio',
-        cell: (info) => {
-          const p = info.row.original;
-          return (
-            <div>
-              <span className="font-mono text-xs font-bold text-[#141414]">
-                ${p.precio.toLocaleString('es-CL')}
-              </span>
-              {p.precioOferta && (
-                <div className="font-mono text-[11px] text-[#F05212] font-semibold">
-                  Oferta: ${p.precioOferta.toLocaleString('es-CL')}
-                </div>
-              )}
-            </div>
-          );
-        },
-      }),
       ...(isAdmin
         ? [
             columnHelper.accessor('costo', {
@@ -465,7 +461,7 @@ export function InventarioPage() {
                   setAdjustMotivo('');
                 }}
                 className="px-2.5 py-1.5 rounded-lg bg-orange-50 text-[#F05212] hover:bg-[#F05212] hover:text-white transition-colors text-xs font-bold"
-                title="Ajuste rápido de inventario"
+                title="Ajuste rápido de stock"
               >
                 Ajustar
               </button>
@@ -513,10 +509,10 @@ export function InventarioPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="font-titulo text-2xl md:text-3xl font-black text-[#141414] uppercase tracking-tight flex items-center gap-2">
-            Control de Inventario & Kárdex
+            Bodega
           </h1>
           <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
-            Auditoría de existencias físicas en Lira 683, reposición y movimientos de stock.
+            Unidades físicas en Lira 683: cuánto hay, dónde está, ingresos, ajustes y su historial.
           </p>
         </div>
 
@@ -539,14 +535,76 @@ export function InventarioPage() {
             Exportar Excel
           </button>
 
-          <Link
-            to="/admin/productos/nuevo"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#F05212] px-4 py-2 text-xs font-bold text-white uppercase hover:bg-[#d8460c] transition-all shadow-md active:scale-95"
-          >
-            <Plus size={16} />
-            Nuevo Producto
-          </Link>
         </div>
+      </div>
+
+      {/* Resumen de bodega */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+            <Warehouse size={14} className="text-[#F05212]" /> Unidades en bodega
+          </div>
+          <div className="mt-1 font-titulo text-2xl font-black text-[#141414]">
+            {resumen.unidades.toLocaleString('es-CL')}
+          </div>
+          <div className="text-[11px] text-[#5B5650]">{resumen.productos} productos distintos</div>
+        </div>
+        {isAdmin ? (
+          <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+              <Boxes size={14} className="text-[#F05212]" /> Valor en bodega
+            </div>
+            <div className="mt-1 font-titulo text-2xl font-black text-[#141414]">
+              ${resumen.valor.toLocaleString('es-CL')}
+            </div>
+            <div className="text-[11px] text-[#5B5650]">A precio de costo</div>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+              <CheckCircle2 size={14} className="text-emerald-600" /> Stock óptimo
+            </div>
+            <div className="mt-1 font-titulo text-2xl font-black text-[#141414]">{resumen.ok}</div>
+            <div className="text-[11px] text-[#5B5650]">productos sobre el mínimo</div>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setSelectedStockStatus('bajo')}
+          className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-colors hover:border-amber-400 ${
+            selectedStockStatus === 'bajo' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-[#E4DDD6]'
+          }`}
+        >
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+            <TrendingDown size={14} className="text-amber-500" /> Bajo el mínimo
+          </div>
+          <div className="mt-1 font-titulo text-2xl font-black text-amber-600">{resumen.bajo}</div>
+          <div className="text-[11px] text-[#5B5650]">Toca para ver cuáles reponer</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSelectedStockStatus('agotado')}
+          className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-colors hover:border-red-400 ${
+            selectedStockStatus === 'agotado' ? 'border-red-400 ring-2 ring-red-100' : 'border-[#E4DDD6]'
+          }`}
+        >
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+            <PackageX size={14} className="text-red-500" /> Agotados
+          </div>
+          <div className="mt-1 font-titulo text-2xl font-black text-red-600">{resumen.agotados}</div>
+          <div className="text-[11px] text-[#5B5650]">Toca para verlos</div>
+        </button>
+      </div>
+
+      <div className="flex items-start gap-2 rounded-xl border border-dashed border-[#E4DDD6] bg-[#F7F4F0] px-4 py-2.5 text-xs text-[#5B5650]">
+        <Tag size={14} className="mt-0.5 shrink-0 text-[#F05212]" />
+        <span>
+          Bodega solo cuenta unidades. Para cambiar fotos, textos o precios, o crear un producto nuevo, entra a{' '}
+          <Link to="/admin/productos" className="font-bold text-[#F05212] hover:underline">
+            Productos
+          </Link>
+          .
+        </span>
       </div>
 
       {/* Filters & Search Toolbar */}
@@ -713,7 +771,7 @@ export function InventarioPage() {
                       { id: 'entrada', label: 'Entrada (+)', desc: 'Recepción proveedor' },
                       { id: 'devolucion', label: 'Devolución (+)', desc: 'Reintegro de cliente' },
                       { id: 'merma', label: 'Merma (-)', desc: 'Dañado / Pérdida' },
-                      { id: 'ajuste', label: 'Ajuste Kárdex', desc: 'Inventario físico' },
+                      { id: 'ajuste', label: 'Ajuste Kárdex', desc: 'Conteo físico' },
                     ] as const
                   ).map((t) => (
                     <button
