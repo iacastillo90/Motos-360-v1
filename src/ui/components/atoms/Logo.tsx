@@ -4,7 +4,7 @@ import { MARCA } from '../../../config/marca';
 export interface LogoProps {
   /** Color del fondo donde va el logo. */
   variant?: 'dark' | 'light';
-  /** true: ilustración completa del piloto. false: logo horizontal. */
+  /** true: logo completo con la frase «Pasión que te mueve». false: logo sin la frase, para el menú. */
   emblem?: boolean;
   className?: string;
 }

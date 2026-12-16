@@ -41,7 +41,7 @@ export const LoginPage: React.FC = () => {
           <img
             src={MARCA.logo}
             alt="Motos 360 Logo"
-            className="h-10 w-auto sm:h-12 mx-auto object-contain"
+            className="h-20 w-auto sm:h-24 mx-auto object-contain"
           />
         </Link>
         <Badge variant="outline" className="mb-2">MI CUENTA</Badge>

@@ -49,7 +49,7 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
             <img
               src={collapsed ? MARCA.icono : MARCA.logo}
               alt={`${MARCA.alt}, panel`}
-              className={`${collapsed ? 'h-9 w-9 rounded-lg' : 'h-6 w-auto'} object-contain shrink-0`}
+              className={`${collapsed ? 'h-9 w-9 rounded-lg' : 'h-11 w-auto'} object-contain shrink-0`}
             />
             {!collapsed && (
               <span className="font-titulo text-xs font-black tracking-widest uppercase text-naranja bg-naranja/10 px-2 py-0.5 rounded border border-naranja/30">
