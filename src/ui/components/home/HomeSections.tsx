@@ -51,13 +51,21 @@ export const BenefitsStrip: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* 3 · Categorías en bento                                              */
 /* ------------------------------------------------------------------ */
-const BENTO = [
-  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true },
-  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos` },
-  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias'])} productos` },
-  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: `${contarPorFamilia('lubricantes')} productos` },
-  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: `${contarPorFamilia('accesorios', ['cascos'])} modelos` },
-  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: `${contarPorFamilia('accesorios', ['maletas'])} modelos` },
+const BENTO: {
+  title: string;
+  sub: string;
+  href: string;
+  img: string;
+  count: string;
+  big?: boolean;
+  imgClass: string;
+}[] = [
+  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'h-[78%] px-6 pt-6 pb-4' },
+  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos`, imgClass: 'h-[68%] px-6 pt-2' },
+  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: 'h-[62%] px-6 pt-4' },
+  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: `${contarPorFamilia('lubricantes')} productos`, imgClass: 'h-[68%] px-6 pt-2' },
+  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: 'h-[78%] px-4 -mt-2' },
+  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'h-[56%] px-8 pt-5' },
 ];
 
 export const CategoryBento: React.FC = () => (
@@ -69,16 +77,21 @@ export const CategoryBento: React.FC = () => (
         highlight="máquina"
         description="Motos, repuestos, lubricantes y accesorios importados directamente. Elige una familia y filtra por subcategoría o por tu modelo de moto."
       />
-      {/* Con un número impar de tarjetas chicas, la última ocupa todo el ancho para no dejarla sola en su fila */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {BENTO.map((b, i) => (
+      {/* Grilla de 3 columnas desde md: Motos (2x2) + 2 tarjetas a la derecha + 3 iguales abajo, sin huérfanas */}
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+        {BENTO.map((b) => (
           <Link
             key={b.title}
             to={b.href}
-            className={`group relative overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all ${b.big ? 'sm:col-span-2 lg:row-span-2 min-h-[320px] lg:min-h-[480px]' : 'min-h-[220px]'} ${!b.big && i === BENTO.length - 1 && (BENTO.length - 1) % 2 === 1 ? 'sm:col-span-2 lg:col-span-4' : ''}`}
+            className={`group relative overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all ${b.big ? 'md:col-span-2 md:row-span-2 min-h-[260px] md:min-h-[496px]' : 'min-h-[240px]'}`}
           >
-            <img src={b.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain p-6 pb-24 opacity-90 transition-transform duration-500 group-hover:scale-105" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+            <img
+              src={b.img}
+              alt=""
+              loading="lazy"
+              className={`pointer-events-none absolute inset-x-0 top-0 mx-auto w-full object-contain opacity-95 transition-transform duration-500 group-hover:scale-105 ${b.imgClass}`}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">
               <span className="inline-block mb-2 rounded-sm bg-marca/15 border border-marca/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-marca-claro">{b.count}</span>
               <h3 className={`font-racing font-extrabold uppercase text-texto leading-none ${b.big ? 'text-4xl' : 'text-2xl'}`}>{b.title}</h3>
