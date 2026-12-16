@@ -453,7 +453,7 @@ export function CampanasPage() {
                     <img
                       src={MARCA.logo}
                       alt="Motos 360"
-                      className="h-7 mx-auto object-contain mb-1"
+                      className="h-12 mx-auto object-contain mb-1"
                     />
                     <p className="text-[10px] text-white/60">
                       Lira 683, Santiago Centro · Especialistas en Repuestos & Motos

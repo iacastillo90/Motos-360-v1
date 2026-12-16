@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 shrink-0 group"
             onClick={() => setOpenDropdown(null)}
           >
-            <Logo className="h-9 sm:h-11 lg:h-8 xl:h-12 w-auto group-hover:opacity-90 transition-opacity" />
+            <Logo className="h-14 sm:h-[68px] lg:h-14 xl:h-[68px] w-auto group-hover:opacity-90 transition-opacity" />
           </Link>
 
           {/* Zone 2: Navigation Links - Desktop */}
@@ -203,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Panel */}
           <div id="menu-movil" className="relative h-full w-[85%] max-w-[320px] bg-superficie border-l border-white/10 shadow-2xl overflow-y-auto">
             <div className="flex items-center justify-between h-16 px-4 border-b border-white/10">
-              <Logo className="h-8 w-auto" />
+              <Logo className="h-12 w-auto" />
               <button onClick={closeMobileMenu} aria-label="Cerrar menú" className="p-2 text-neutral-300 hover:text-texto rounded">
                 <Icon name="x" size={22} />
               </button>
