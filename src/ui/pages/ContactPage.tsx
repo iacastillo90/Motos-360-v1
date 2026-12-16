@@ -6,6 +6,7 @@ import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
 import { motion } from 'motion/react';
+import { Instagram, Mail, MapPin } from 'lucide-react';
 
 const MOTIVOS: Record<string, string> = {
   tecnico: 'Consulta técnica',
@@ -33,6 +34,71 @@ function mensajeWhatsApp(f: ContactForm) {
     `Mensaje: ${f.mensaje}`,
   ].join('\n');
 }
+
+// Canales de contacto que se muestran como tarjetas
+const CANALES = [
+  {
+    titulo: 'WhatsApp',
+    etiqueta: 'Respuesta rápida',
+    dato: CONTACTO.whatsappTexto,
+    texto: 'Cotiza, confirma compatibilidad con tu modelo y año, o pregunta por stock.',
+    accion: 'Escribir ahora',
+    href: whatsappLink(),
+    externo: true,
+    icon: <WhatsAppIcon size={26} />,
+    icono: 'bg-gradient-to-br from-[#25D366] to-[#128C7E] shadow-[0_0_24px_rgba(37,211,102,0.35)]',
+    luz: 'bg-[#25D366]',
+    linea: 'bg-gradient-to-r from-[#25D366] to-transparent',
+    borde: 'hover:border-[#25D366]/60',
+    boton: 'bg-[#25D366] text-black group-hover:brightness-110',
+  },
+  {
+    titulo: 'Escríbenos',
+    etiqueta: 'Correo',
+    dato: CONTACTO.email,
+    texto: '¿Dudas con una pieza o un pedido? Te respondemos en horario de atención.',
+    accion: 'Enviar correo',
+    href: `mailto:${CONTACTO.email}`,
+    externo: false,
+    icon: <Mail size={24} />,
+    icono: 'bg-gradient-to-br from-marca to-marca-oscuro shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_40%,transparent)]',
+    luz: 'bg-marca',
+    linea: 'bg-gradient-to-r from-marca to-transparent',
+    borde: 'hover:border-marca/60',
+    boton: 'bg-marca/15 border border-marca/50 text-texto group-hover:bg-marca',
+  },
+  {
+    titulo: 'Nuestra tienda',
+    etiqueta: 'Barrio Lira',
+    dato: CONTACTO.direccion,
+    extra: `${CONTACTO.horarioSemana} · Fono ${CONTACTO.telefonoTexto}`,
+    texto: 'Showroom de motos, mesón técnico y retiro inmediato de tu pedido.',
+    accion: 'Ver en el mapa',
+    href: '#mapa',
+    externo: false,
+    icon: <MapPin size={24} />,
+    icono: 'bg-gradient-to-br from-neutral-500 to-neutral-800 shadow-[0_0_24px_rgba(201,206,214,0.25)]',
+    luz: 'bg-acento',
+    linea: 'bg-gradient-to-r from-acento to-transparent',
+    borde: 'hover:border-acento/60',
+    boton: 'bg-white/5 border border-white/20 text-texto group-hover:bg-white/15',
+  },
+  {
+    titulo: 'Instagram',
+    etiqueta: 'Novedades',
+    dato: CONTACTO.instagramTexto,
+    texto: 'Llegadas de contenedor, ofertas de la semana y motos nuevas en el showroom.',
+    accion: 'Seguir',
+    href: CONTACTO.instagram,
+    externo: true,
+    icon: <Instagram size={24} />,
+    icono: 'bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] shadow-[0_0_24px_rgba(221,42,123,0.35)]',
+    luz: 'bg-[#dd2a7b]',
+    linea: 'bg-gradient-to-r from-[#dd2a7b] to-transparent',
+    borde: 'hover:border-[#dd2a7b]/60',
+    boton: 'bg-white/5 border border-white/20 text-texto group-hover:bg-gradient-to-r group-hover:from-[#f58529] group-hover:via-[#dd2a7b] group-hover:to-[#8134af] group-hover:border-transparent',
+  },
+];
 
 export const ContactPage: React.FC = () => {
   const [form, setForm] = useState<ContactForm>(EMPTY_FORM);
@@ -74,74 +140,44 @@ export const ContactPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Info Cards Section - 3 columns */}
-      <section className="py-12 bg-fondo">
+      {/* Tarjetas de contacto: cada una es un acceso directo al canal */}
+      <section className="pb-12 pt-2 bg-fondo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-10">
-            {/* Instagram Card */}
-            <motion.div
-              whileHover={{ y: -5 }}
-              className="bg-superficie border border-white/10 p-8 rounded-sm group hover:border-marca/50 transition-all shadow-xl"
-            >
-              <div className="w-12 h-12 rounded-sm bg-gradient-to-br from-pink-600 to-purple-500 flex items-center justify-center text-texto mb-6 shadow-lg">
-                <Icon name="sparkles" size={24} />
-              </div>
-              <h3 className="text-xl font-bold font-racing uppercase text-texto mb-4">Instagram</h3>
-              <p className="text-sm text-suave leading-relaxed mb-6">
-                Mantente al día con nuestro contenido técnico, nuevos lanzamientos y eventos en circuito.
-              </p>
-              <a
-                href={CONTACTO.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-texto transition-colors"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+            {CANALES.map((c, i) => (
+              <motion.a
+                key={c.titulo}
+                href={c.href}
+                target={c.externo ? '_blank' : undefined}
+                rel={c.externo ? 'noopener noreferrer' : undefined}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className={`group relative flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie p-6 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1.5 ${c.borde}`}
               >
-                Síguenos ahora <Icon name="chevronRight" size={16} />
-              </a>
-            </motion.div>
+                {/* Luz de color en la esquina y línea superior */}
+                <span className={`pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full blur-3xl opacity-40 transition-opacity duration-300 group-hover:opacity-80 ${c.luz}`} />
+                <span className={`absolute inset-x-0 top-0 h-[3px] ${c.linea}`} />
 
-            {/* Email Card */}
-            <motion.div
-              whileHover={{ y: -5 }}
-              className="bg-superficie border border-white/10 p-8 rounded-sm group hover:border-marca/50 transition-all shadow-xl"
-            >
-              <div className="w-12 h-12 rounded-sm bg-marca/20 border border-marca/40 flex items-center justify-center text-marca-claro mb-6">
-                <Icon name="messageCircle" size={24} />
-              </div>
-              <h3 className="text-xl font-bold font-racing uppercase text-texto mb-4">Escríbenos</h3>
-              <p className="text-sm text-suave leading-relaxed mb-6">
-                ¿Dudas con una pieza? Nuestro equipo de ingenieros responderá tu solicitud rápidamente.
-              </p>
-              <a
-                href={`mailto:${CONTACTO.email}`}
-                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-texto transition-colors"
-              >
-                {CONTACTO.email} <Icon name="arrowRight" size={16} />
-              </a>
-            </motion.div>
+                <div className="relative flex items-center justify-between">
+                  <span className={`flex h-14 w-14 items-center justify-center rounded-xl text-texto shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${c.icono}`}>
+                    {c.icon}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-suave">{c.etiqueta}</span>
+                </div>
 
-            {/* Store Card */}
-            <motion.div
-              whileHover={{ y: -5 }}
-              className="bg-superficie border border-white/10 p-8 rounded-sm group hover:border-marca/50 transition-all shadow-xl"
-            >
-              <div className="w-12 h-12 rounded-sm bg-marca/20 border border-marca/40 flex items-center justify-center text-marca-claro mb-6">
-                <Icon name="mapPin" size={24} />
-              </div>
-              <h3 className="text-xl font-bold font-racing uppercase text-texto mb-4">Nuestra Tienda</h3>
-              <p className="text-sm text-suave leading-relaxed mb-1">
-                Lira 683, Santiago Centro.
-              </p>
-              <p className="text-xs text-suave font-mono mb-6 uppercase">
-                Lunes a Viernes: 09:30 a 18:00 hrs.
-              </p>
-              <a
-                href="#mapa"
-                className="inline-flex items-center gap-2 text-marca font-bold font-racing uppercase tracking-wider hover:text-texto transition-colors"
-              >
-                Ir al mapa <Icon name="arrowRight" size={16} />
-              </a>
-            </motion.div>
+                <h3 className="relative mt-6 font-racing text-2xl font-extrabold uppercase leading-none text-texto">{c.titulo}</h3>
+                <p className="relative mt-2 break-words font-semibold text-texto/90">{c.dato}</p>
+                {c.extra && <p className="relative mt-1 font-mono text-[11px] uppercase tracking-wider text-suave">{c.extra}</p>}
+                <p className="relative mt-3 flex-1 text-sm leading-relaxed text-suave">{c.texto}</p>
+
+                <span className={`relative mt-6 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-racing text-sm font-bold uppercase tracking-wider transition-all duration-300 ${c.boton}`}>
+                  {c.accion}
+                  <Icon name="arrowRight" size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
+              </motion.a>
+            ))}
           </div>
         </div>
       </section>

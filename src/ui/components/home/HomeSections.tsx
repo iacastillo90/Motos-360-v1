@@ -256,32 +256,51 @@ export const WholesaleSection: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* Marcas (también en Nosotros)                                         */
 /* ------------------------------------------------------------------ */
-// Marcas que aparecen en las fotos del catálogo. Con logo: el archivo en /img/marcas/{logo}-trans.webp
-const MARCAS: { nombre: string; logo?: string }[] = [
-  { nombre: 'Ipone', logo: 'ipone' },
-  { nombre: 'NPC', logo: 'npc' },
+// Marcas que aparecen en las fotos del catálogo. Se muestran como nombre, porque
+// los logos que tenemos (/img/marcas) son muy chicos para verse bien en grande.
+const MARCAS: { nombre: string }[] = [
+  { nombre: 'Ipone' },
+  { nombre: 'NPC' },
   { nombre: 'Acerbis' },
   { nombre: 'ProTaper' },
   { nombre: 'Quick Starter' },
   { nombre: 'Xtrong' },
 ];
 
-const MarcasRow: React.FC = () => (
-  <div className="flex flex-col md:flex-row items-center gap-8">
-    <p className="shrink-0 font-racing text-xl font-bold uppercase leading-tight text-texto text-center md:text-left">
-      Marcas que <span className="text-marca">trabajamos</span>
-    </p>
-    <div className="grid flex-1 grid-cols-3 sm:grid-cols-6 items-center gap-6">
-      {MARCAS.map((m) =>
-        m.logo ? (
-          <img key={m.nombre} src={`/img/marcas/${m.logo}-trans.webp`} alt={m.nombre} loading="lazy" className="mx-auto h-8 sm:h-9 w-auto object-contain opacity-80 grayscale brightness-[3] hover:opacity-100 hover:grayscale-0 hover:brightness-100 transition-all" />
-        ) : (
-          <span key={m.nombre} className="text-center font-racing text-lg sm:text-xl font-extrabold uppercase italic tracking-wide text-texto/70 hover:text-texto transition-colors">{m.nombre}</span>
-        ),
-      )}
-    </div>
+// Carrusel continuo: la lista se repite para que el recorrido no tenga cortes
+// (la mitad del carril es una vuelta completa). Se detiene al pasar el mouse.
+const MarcaTile: React.FC<{ nombre: string }> = ({ nombre }) => (
+  <div className="group flex h-20 w-44 sm:w-52 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie px-5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_25%,transparent)]">
+    <span className="font-racing text-xl font-extrabold uppercase italic tracking-wide text-texto/70 transition-colors duration-300 group-hover:text-texto">{nombre}</span>
   </div>
 );
+
+const MarcasRow: React.FC = () => {
+  const vuelta = [...MARCAS, ...MARCAS];
+  return (
+    <div>
+      <div className="mb-6 flex items-center justify-center md:justify-start gap-3">
+        <span className="h-px w-8 bg-marca" />
+        <p className="font-racing text-xl font-bold uppercase leading-tight text-texto">
+          Marcas que <span className="text-marca">trabajamos</span>
+        </p>
+      </div>
+      <div
+        className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+        role="region"
+        aria-label="Marcas que trabajamos"
+      >
+        <div className="animate-marcas flex w-max gap-4 py-2">
+          {[...vuelta, ...vuelta].map((m, i) => (
+            <div key={i} aria-hidden={i >= MARCAS.length ? true : undefined}>
+              <MarcaTile nombre={m.nombre} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const BrandsStrip: React.FC = () => (
   <section className="bg-fondo border-b border-white/10 py-10">

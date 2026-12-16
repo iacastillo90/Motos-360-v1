@@ -14,7 +14,7 @@ const PIEZAS = [
 ];
 
 const selectCls =
-  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 pl-3 pr-9 text-sm font-semibold text-texto focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 lg:py-2 pl-3 pr-9 text-sm font-semibold text-texto focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
 
 /** Buscador por moto (demo 1 + datos de compatibilidad del demo 2). */
 export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
@@ -49,9 +49,9 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
       id="buscador"
       onSubmit={submit}
       aria-label="Buscador por moto"
-      className="w-full rounded-xl border border-marca/40 bg-superficie/85 backdrop-blur-md p-4 sm:p-5 shadow-[0_0_40px_color-mix(in_srgb,var(--color-marca)_18%,transparent)]"
+      className="w-full rounded-xl border border-marca/40 bg-superficie/85 backdrop-blur-md p-4 sm:p-5 lg:p-4 shadow-[0_0_40px_color-mix(in_srgb,var(--color-marca)_18%,transparent)]"
     >
-      <div className="flex items-center gap-3 mb-4">
+      <div className="flex items-center gap-3 mb-4 lg:mb-3">
         <span className="flex h-9 w-9 items-center justify-center rounded-md bg-marca/15 border border-marca/40 text-marca">
           <SlidersHorizontal size={18} />
         </span>
@@ -60,7 +60,7 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
           <p className="text-[11px] text-neutral-400 mt-1">Encuentra piezas compatibles con tu modelo</p>
         </div>
       </div>
-      <div className={`grid gap-3 ${compact ? 'sm:grid-cols-2 lg:grid-cols-4' : ''}`}>
+      <div className={`grid gap-3 lg:gap-2 ${compact ? 'sm:grid-cols-2 lg:grid-cols-4' : ''}`}>
         {field(
           '1. Marca',
           <select className={selectCls} value={marca} onChange={(e) => { setMarca(e.target.value); setModelo(''); setAnio(''); }} aria-label="Marca de tu moto">
@@ -91,7 +91,7 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
       </div>
       <button
         type="submit"
-        className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-md bg-marca hover:bg-marca-claro py-3 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] transition-colors"
+        className="mt-4 lg:mt-3 w-full inline-flex items-center justify-center gap-2 rounded-md bg-marca hover:bg-marca-claro py-3 lg:py-2.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] transition-colors"
       >
         <Search size={17} />
         Buscar repuestos compatibles
