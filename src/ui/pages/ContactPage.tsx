@@ -40,7 +40,7 @@ const CANALES = [
   {
     titulo: 'WhatsApp',
     etiqueta: 'Respuesta rápida',
-    dato: CONTACTO.whatsappTexto,
+    dato: CONTACTO.whatsapps.map((w) => w.texto).join('\n'),
     texto: 'Cotiza, confirma compatibilidad con tu modelo y año, o pregunta por stock.',
     accion: 'Escribir ahora',
     href: whatsappLink(),
@@ -168,7 +168,7 @@ export const ContactPage: React.FC = () => {
                 </div>
 
                 <h3 className="relative mt-6 font-racing text-2xl font-extrabold uppercase leading-none text-texto">{c.titulo}</h3>
-                <p className="relative mt-2 break-words font-semibold text-texto/90">{c.dato}</p>
+                <p className="relative mt-2 whitespace-pre-line break-words font-semibold text-texto/90">{c.dato}</p>
                 {c.extra && <p className="relative mt-1 font-mono text-[11px] uppercase tracking-wider text-suave">{c.extra}</p>}
                 <p className="relative mt-3 flex-1 text-sm leading-relaxed text-suave">{c.texto}</p>
 

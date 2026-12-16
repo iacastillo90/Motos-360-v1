@@ -17,8 +17,15 @@ export const SITE = {
 } as const;
 
 export const CONTACTO = {
-  whatsapp: '56939126349', // CONFIRMAR
-  whatsappTexto: '+56 9 3912 6349',
+  // Los dos WhatsApp de la empresa, dados por el dueño. Al tocar cualquier botón de WhatsApp
+  // se abre un selector para elegir a cuál escribir (ver WhatsAppSelector).
+  whatsapps: [
+    { numero: '56987654987', texto: '+56 9 8765 4987' },
+    { numero: '56966028916', texto: '+56 9 6602 8916' },
+  ],
+  // Primer número: es el destino del enlace si el selector no se puede abrir.
+  whatsapp: '56987654987',
+  whatsappTexto: '+56 9 8765 4987 / +56 9 6602 8916',
   telefono: '+56226656175', // CONFIRMAR
   telefonoTexto: '+56 2 2665 6175',
   direccion: 'Lira 683, Santiago Centro',
@@ -32,8 +39,8 @@ export const CONTACTO = {
   instagramTexto: '@motos360.cl', // CONFIRMAR
 } as const;
 
-export function whatsappLink(mensaje = 'Hola Motos 360, quiero hacer una consulta') {
-  return `https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(mensaje)}`;
+export function whatsappLink(mensaje = 'Hola Motos 360, quiero hacer una consulta', numero: string = CONTACTO.whatsapp) {
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
 
 export function formatCLP(value: number) {
