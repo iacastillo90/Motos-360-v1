@@ -3,18 +3,18 @@
   /* Colores primarios */
   --color-primary: var(--color-marca);
   --color-primary-accent: var(--color-marca-claro);
-  --color-primary-dark: #c9450f;
+  --color-primary-dark: var(--color-marca-oscuro);
 
   /* Fondo y superficies */
   --color-dark-bg: var(--color-fondo);
   --color-dark-surface: var(--color-superficie);
   --color-dark-card: var(--color-tarjeta);
-  --color-dark-surface-2: #1a1a1a;
+  --color-dark-surface-2: #18181d;
 
   /* Texto */
   --color-text-main: #ffffff;
   --color-text-muted: var(--color-suave);
-  --color-text-secondary: #c7c7d1;
+  --color-text-secondary: #c9ced6;
 
   /* Estados */
   --color-success: #10b981;

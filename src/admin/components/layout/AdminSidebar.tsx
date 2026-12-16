@@ -38,7 +38,7 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
 
   return (
     <aside
-      className={`fixed top-0 bottom-0 left-0 z-30 flex flex-col justify-between bg-[#151311] text-white/80 border-r border-white/10 transition-all duration-300 ${
+      className={`fixed top-0 bottom-0 left-0 z-30 flex flex-col justify-between bg-[#121216] text-white/80 border-r border-white/10 transition-all duration-300 ${
         collapsed ? 'w-20' : 'w-64'
       }`}
     >
@@ -91,7 +91,7 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
                   <>
                     {/* Active orange left bar */}
                     {isActive && (
-                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-naranja shadow-[0_0_8px_rgba(240,82,18,0.8)]" />
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-naranja shadow-[0_0_8px_rgba(232,32,42,0.8)]" />
                     )}
                     <Icon
                       size={20}

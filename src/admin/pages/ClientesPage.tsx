@@ -196,7 +196,7 @@ export function ClientesPage() {
           <h1 className="font-titulo text-2xl md:text-3xl font-black text-[#141414] uppercase tracking-tight">
             Gestión de Clientes & CRM
           </h1>
-          <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
+          <p className="text-xs md:text-sm text-[#575C66] font-cuerpo">
             Fidelización, historial de motos registradas y consentimiento según Leyes 19.628 / 21.719.
           </p>
         </div>
@@ -205,16 +205,16 @@ export function ClientesPage() {
           <button
             type="button"
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E4DDD6] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DFE2E7] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
           >
-            <Download size={14} className="text-[#F05212]" />
+            <Download size={14} className="text-[#E8202A]" />
             Exportar Clientes
           </button>
 
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#F05212] px-4 py-2 text-xs font-bold text-white uppercase hover:bg-[#d8460c] transition-all shadow-md active:scale-95"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E8202A] px-4 py-2 text-xs font-bold text-white uppercase hover:bg-[#C4141D] transition-all shadow-md active:scale-95"
           >
             <Plus size={16} />
             Nuevo Cliente
@@ -223,17 +223,17 @@ export function ClientesPage() {
       </div>
 
       {/* Filters Toolbar */}
-      <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-4 border border-[#DFE2E7] shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 flex-wrap">
           {/* Search */}
           <div className="relative min-w-[240px] flex-1">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]" />
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por nombre, email, teléfono, moto..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+              className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
             />
           </div>
 
@@ -241,7 +241,7 @@ export function ClientesPage() {
           <select
             value={selectedSuscrito}
             onChange={(e) => setSelectedSuscrito(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+            className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
           >
             <option value="todos">Todos los Estados Newsletter</option>
             <option value="si">Suscritos (Consentimiento Ley 19.628)</option>
@@ -252,7 +252,7 @@ export function ClientesPage() {
           <select
             value={selectedComuna}
             onChange={(e) => setSelectedComuna(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+            className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
           >
             <option value="todos">Todas las Comunas</option>
             <option value="Santiago Centro">Santiago Centro</option>
@@ -267,10 +267,10 @@ export function ClientesPage() {
       </div>
 
       {/* Main Table */}
-      <div className="bg-white rounded-3xl border border-[#E4DDD6] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-[#DFE2E7] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-cuerpo">
-            <thead className="bg-[#F7F4F0] border-b border-[#E4DDD6] text-[#5B5650] font-bold uppercase tracking-wider">
+            <thead className="bg-[#F5F6F8] border-b border-[#DFE2E7] text-[#575C66] font-bold uppercase tracking-wider">
               <tr>
                 <th className="py-3 px-4">Cliente</th>
                 <th className="py-3 px-3">Contacto</th>
@@ -280,51 +280,51 @@ export function ClientesPage() {
                 <th className="py-3 px-4 text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4DDD6]/60">
+            <tbody className="divide-y divide-[#DFE2E7]/60">
               {filteredClientes.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5B5650]">
+                  <td colSpan={6} className="py-12 text-center text-[#575C66]">
                     No se encontraron clientes registrados con los filtros aplicados.
                   </td>
                 </tr>
               ) : (
                 filteredClientes.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#F7F4F0]/60 transition-colors">
+                  <tr key={c.id} className="hover:bg-[#F5F6F8]/60 transition-colors">
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#141414] text-sm">{c.nombre}</div>
-                      <div className="text-[11px] text-[#5B5650]">
+                      <div className="text-[11px] text-[#575C66]">
                         Registrado: {format(new Date(c.createdAt), 'dd-MM-yyyy', { locale: es })}
                       </div>
                     </td>
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-1.5 text-[#141414] font-medium">
-                        <Mail size={12} className="text-[#5B5650]" />
+                        <Mail size={12} className="text-[#575C66]" />
                         <span>{c.email}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[#5B5650] text-[11px] font-mono mt-0.5">
-                        <Phone size={12} className="text-[#5B5650]" />
+                      <div className="flex items-center gap-1.5 text-[#575C66] text-[11px] font-mono mt-0.5">
+                        <Phone size={12} className="text-[#575C66]" />
                         <span>{c.telefono}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-[#5B5650] font-medium">
+                    <td className="py-3 px-3 text-[#575C66] font-medium">
                       <span className="flex items-center gap-1">
-                        <MapPin size={12} className="text-[#F05212]" />
+                        <MapPin size={12} className="text-[#E8202A]" />
                         {c.comuna}
                       </span>
                     </td>
                     <td className="py-3 px-3">
                       {c.motoModelo ? (
                         <div className="flex items-center gap-1.5">
-                          <Bike size={14} className="text-[#F05212] shrink-0" />
+                          <Bike size={14} className="text-[#E8202A] shrink-0" />
                           <span className="font-semibold text-[#141414]">
                             {c.motoMarca} {c.motoModelo}{' '}
-                            <span className="font-mono text-[11px] text-[#5B5650]">
+                            <span className="font-mono text-[11px] text-[#575C66]">
                               ({c.motoAnio})
                             </span>
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[#5B5650] italic">Sin moto asociada</span>
+                        <span className="text-[#575C66] italic">Sin moto asociada</span>
                       )}
                     </td>
                     <td className="py-3 px-3 text-center">
@@ -333,7 +333,7 @@ export function ClientesPage() {
                           <CheckCircle2 size={11} /> Suscrito
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-stone-200 text-[#5B5650] font-bold text-[10px] uppercase">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-stone-200 text-[#575C66] font-bold text-[10px] uppercase">
                           <XCircle size={11} /> No suscrito
                         </span>
                       )}
@@ -342,7 +342,7 @@ export function ClientesPage() {
                       <button
                         type="button"
                         onClick={() => openEditModal(c)}
-                        className="px-3 py-1.5 rounded-lg border border-[#E4DDD6] text-xs font-bold text-[#141414] hover:border-naranja hover:bg-white transition-colors"
+                        className="px-3 py-1.5 rounded-lg border border-[#DFE2E7] text-xs font-bold text-[#141414] hover:border-naranja hover:bg-white transition-colors"
                       >
                         Editar
                       </button>
@@ -353,7 +353,7 @@ export function ClientesPage() {
             </tbody>
           </table>
         </div>
-        <div className="p-4 border-t border-[#E4DDD6] text-xs text-[#5B5650] flex justify-between">
+        <div className="p-4 border-t border-[#DFE2E7] text-xs text-[#575C66] flex justify-between">
           <span>Total: {filteredClientes.length} clientes en CRM</span>
           <span>Motos 360 Lira 683</span>
         </div>
@@ -362,15 +362,15 @@ export function ClientesPage() {
       {/* CREATE / EDIT CLIENT MODAL */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg bg-white rounded-3xl p-6 shadow-2xl border border-[#E4DDD6]">
-            <div className="flex items-center justify-between border-b border-[#E4DDD6] pb-3">
+          <div className="w-full max-w-lg bg-white rounded-3xl p-6 shadow-2xl border border-[#DFE2E7]">
+            <div className="flex items-center justify-between border-b border-[#DFE2E7] pb-3">
               <h3 className="font-titulo text-lg font-bold text-[#141414] uppercase">
                 {editingClient ? 'Editar Ficha de Cliente' : 'Registrar Nuevo Cliente'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-[#5B5650] hover:text-[#141414]"
+                className="text-[#575C66] hover:text-[#141414]"
               >
                 <X size={20} />
               </button>
@@ -378,7 +378,7 @@ export function ClientesPage() {
 
             <form onSubmit={handleSaveClient} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Nombre Completo *
                 </label>
                 <input
@@ -386,14 +386,14 @@ export function ClientesPage() {
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
                   placeholder="Ej: Claudio Valenzuela"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Correo Electrónico *
                   </label>
                   <input
@@ -401,31 +401,31 @@ export function ClientesPage() {
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
                     placeholder="claudio@gmail.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Teléfono Celular
                   </label>
                   <input
                     type="text"
                     value={formTelefono}
                     onChange={(e) => setFormTelefono(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-mono focus:bg-white focus:outline-none focus:border-[#F05212]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-mono focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Comuna (Región Metropolitana o Regiones)
                 </label>
                 <select
                   value={formComuna}
                   onChange={(e) => setFormComuna(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold"
                 >
                   <option value="Santiago Centro">Santiago Centro</option>
                   <option value="Providencia">Providencia</option>
@@ -444,19 +444,19 @@ export function ClientesPage() {
               </div>
 
               {/* Motorcycle Details */}
-              <div className="p-3.5 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6] space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7] space-y-2.5">
                 <span className="text-xs font-bold uppercase text-[#141414] block">
                   Motocicleta Principal (Garage)
                 </span>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[10px] text-[#5B5650] uppercase font-bold">
+                    <label className="block text-[10px] text-[#575C66] uppercase font-bold">
                       Marca
                     </label>
                     <select
                       value={formMotoMarca}
                       onChange={(e) => setFormMotoMarca(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E4DDD6] text-xs bg-white"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#DFE2E7] text-xs bg-white"
                     >
                       <option value="Honda">Honda</option>
                       <option value="Yamaha">Yamaha</option>
@@ -469,7 +469,7 @@ export function ClientesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[#5B5650] uppercase font-bold">
+                    <label className="block text-[10px] text-[#575C66] uppercase font-bold">
                       Modelo
                     </label>
                     <input
@@ -477,18 +477,18 @@ export function ClientesPage() {
                       value={formMotoModelo}
                       onChange={(e) => setFormMotoModelo(e.target.value)}
                       placeholder="Ej: CB190R"
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E4DDD6] text-xs bg-white"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#DFE2E7] text-xs bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-[#5B5650] uppercase font-bold">
+                    <label className="block text-[10px] text-[#575C66] uppercase font-bold">
                       Año
                     </label>
                     <input
                       type="number"
                       value={formMotoAno}
                       onChange={(e) => setFormMotoAno(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E4DDD6] text-xs bg-white font-mono"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#DFE2E7] text-xs bg-white font-mono"
                     />
                   </div>
                 </div>
@@ -501,9 +501,9 @@ export function ClientesPage() {
                     type="checkbox"
                     checked={formSuscrito}
                     onChange={(e) => setFormSuscrito(e.target.checked)}
-                    className="rounded text-[#F05212] focus:ring-[#F05212] mt-0.5"
+                    className="rounded text-[#E8202A] focus:ring-[#E8202A] mt-0.5"
                   />
-                  <div className="text-[11px] text-[#5B5650]">
+                  <div className="text-[11px] text-[#575C66]">
                     <strong className="text-[#141414]">Consentimiento Explícito de Comunicaciones</strong>
                     <p>
                       El cliente autoriza el envío de ofertas y promociones técnicas por correo electrónico
@@ -513,18 +513,18 @@ export function ClientesPage() {
                 </label>
               </div>
 
-              <div className="pt-3 border-t border-[#E4DDD6] flex justify-end gap-2">
+              <div className="pt-3 border-t border-[#DFE2E7] flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#575C66] hover:bg-[#F5F6F8]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2 rounded-xl bg-[#F05212] text-xs font-bold text-white uppercase hover:bg-[#d8460c] disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#E8202A] text-xs font-bold text-white uppercase hover:bg-[#C4141D] disabled:opacity-50"
                 >
                   {isSaving ? 'Guardando...' : 'Guardar Cliente'}
                 </button>

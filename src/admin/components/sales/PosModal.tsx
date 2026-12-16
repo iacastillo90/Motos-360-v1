@@ -196,11 +196,11 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="w-full max-w-6xl max-h-[92vh] rounded-[24px] bg-[#FFFFFF] border border-[#E4DDD6] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-6xl max-h-[92vh] rounded-[24px] bg-[#FFFFFF] border border-[#DFE2E7] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4DDD6] bg-[#151311] text-white">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DFE2E7] bg-[#121216] text-white">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-naranja text-white font-bold">
               <ShoppingCart size={20} />
@@ -235,7 +235,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
             <p className="font-mono text-lg font-bold text-naranja">
               Comprobante Interno: {completedVenta.numero}
             </p>
-            <p className="text-sm text-[#5B5650] max-w-md">
+            <p className="text-sm text-[#575C66] max-w-md">
               Total cobrado: <strong>${completedVenta.total.toLocaleString('es-CL')}</strong> mediante{' '}
               <span className="uppercase font-mono font-bold">{completedVenta.metodoPago}</span>. El stock de bodega se actualizó automáticamente en el kárdex.
             </p>
@@ -244,7 +244,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E4DDD6] bg-white px-5 py-2.5 text-xs font-bold font-mono text-[#141414] hover:bg-[#F7F4F0] shadow-sm"
+                className="inline-flex items-center gap-2 rounded-full border border-[#DFE2E7] bg-white px-5 py-2.5 text-xs font-bold font-mono text-[#141414] hover:bg-[#F5F6F8] shadow-sm"
               >
                 <Printer size={16} className="text-naranja" />
                 <span>Imprimir Comprobante</span>
@@ -263,18 +263,18 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-[#E4DDD6]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-[#DFE2E7]">
             {/* Left 7 cols: Product Search & Grid */}
-            <div className="lg:col-span-7 p-5 flex flex-col overflow-hidden bg-[#F7F4F0]/40">
+            <div className="lg:col-span-7 p-5 flex flex-col overflow-hidden bg-[#F5F6F8]/40">
               {/* Search Bar */}
               <div className="relative mb-4">
-                <Search size={18} className="absolute left-3.5 top-3 text-[#5B5650]" />
+                <Search size={18} className="absolute left-3.5 top-3 text-[#575C66]" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Escanear o buscar por SKU, nombre, marca..."
-                  className="w-full rounded-xl border border-[#E4DDD6] bg-white py-2.5 pl-10 pr-4 text-xs sm:text-sm text-[#141414] placeholder-[#5B5650] focus:border-naranja focus:outline-none shadow-sm"
+                  className="w-full rounded-xl border border-[#DFE2E7] bg-white py-2.5 pl-10 pr-4 text-xs sm:text-sm text-[#141414] placeholder-[#575C66] focus:border-naranja focus:outline-none shadow-sm"
                   autoFocus
                 />
               </div>
@@ -293,7 +293,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                         className={`group flex flex-col justify-between rounded-xl border p-3 text-left transition-all ${
                           isOutOfStock
                             ? 'opacity-40 bg-gray-100 border-gray-200 cursor-not-allowed'
-                            : 'bg-white border-[#E4DDD6] hover:border-naranja hover:shadow-md'
+                            : 'bg-white border-[#DFE2E7] hover:border-naranja hover:shadow-md'
                         }`}
                       >
                         <div className="h-16 w-full flex items-center justify-center p-1 overflow-hidden">
@@ -304,7 +304,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                           />
                         </div>
                         <div className="mt-2 w-full">
-                          <span className="font-mono text-[10px] text-[#5B5650] block truncate">
+                          <span className="font-mono text-[10px] text-[#575C66] block truncate">
                             {prod.sku}
                           </span>
                           <p className="text-xs font-bold text-[#141414] line-clamp-2 leading-tight">
@@ -316,7 +316,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                             </span>
                             <span
                               className={`text-[10px] font-bold ${
-                                prod.stock <= 2 ? 'text-[#C0392B]' : 'text-[#5B5650]'
+                                prod.stock <= 2 ? 'text-[#C0392B]' : 'text-[#575C66]'
                               }`}
                             >
                               {prod.stock} un.
@@ -334,8 +334,8 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
             <div className="lg:col-span-5 p-5 flex flex-col justify-between bg-white overflow-y-auto">
               <div>
                 {/* Client Selection */}
-                <div className="mb-4 pb-3 border-b border-[#E4DDD6]">
-                  <div className="flex items-center justify-between text-xs font-mono uppercase text-[#5B5650] font-bold mb-1.5">
+                <div className="mb-4 pb-3 border-b border-[#DFE2E7]">
+                  <div className="flex items-center justify-between text-xs font-mono uppercase text-[#575C66] font-bold mb-1.5">
                     <span>Cliente</span>
                     <button
                       type="button"
@@ -347,13 +347,13 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                   </div>
 
                   {showNewClientForm ? (
-                    <form onSubmit={handleCreateClientQuick} className="space-y-2 p-3 bg-[#F7F4F0] rounded-xl border border-[#E4DDD6] text-xs">
+                    <form onSubmit={handleCreateClientQuick} className="space-y-2 p-3 bg-[#F5F6F8] rounded-xl border border-[#DFE2E7] text-xs">
                       <input
                         type="text"
                         placeholder="Nombre completo"
                         value={newClientName}
                         onChange={(e) => setNewClientName(e.target.value)}
-                        className="w-full rounded-lg border border-[#E4DDD6] bg-white p-2"
+                        className="w-full rounded-lg border border-[#DFE2E7] bg-white p-2"
                         required
                       />
                       <input
@@ -361,7 +361,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                         placeholder="correo@ejemplo.cl"
                         value={newClientEmail}
                         onChange={(e) => setNewClientEmail(e.target.value)}
-                        className="w-full rounded-lg border border-[#E4DDD6] bg-white p-2"
+                        className="w-full rounded-lg border border-[#DFE2E7] bg-white p-2"
                         required
                       />
                       <div className="flex gap-2">
@@ -370,14 +370,14 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                           placeholder="Teléfono"
                           value={newClientPhone}
                           onChange={(e) => setNewClientPhone(e.target.value)}
-                          className="w-1/2 rounded-lg border border-[#E4DDD6] bg-white p-2"
+                          className="w-1/2 rounded-lg border border-[#DFE2E7] bg-white p-2"
                         />
                         <input
                           type="text"
                           placeholder="Moto (ej: Honda CB190R)"
                           value={newClientMoto}
                           onChange={(e) => setNewClientMoto(e.target.value)}
-                          className="w-1/2 rounded-lg border border-[#E4DDD6] bg-white p-2"
+                          className="w-1/2 rounded-lg border border-[#DFE2E7] bg-white p-2"
                         />
                       </div>
                       <button
@@ -394,7 +394,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                         const found = clientes.find((c) => c.id === e.target.value);
                         setSelectedCliente(found || null);
                       }}
-                      className="w-full rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] py-2 px-3 text-xs font-semibold text-[#141414] focus:outline-none"
+                      className="w-full rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] py-2 px-3 text-xs font-semibold text-[#141414] focus:outline-none"
                     >
                       <option value="">Cliente Ocasional en Mostrador</option>
                       {clientes.map((c) => (
@@ -409,27 +409,27 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                 {/* Items in Cart */}
                 <div className="space-y-2 max-h-56 overflow-y-auto pr-1 mb-4">
                   {cart.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-[#5B5650] font-mono">
+                    <div className="py-8 text-center text-xs text-[#575C66] font-mono">
                       Carro vacío. Haz clic en los productos para agregarlos.
                     </div>
                   ) : (
                     cart.map((item) => (
                       <div
                         key={item.producto.id}
-                        className="flex items-center justify-between p-2 rounded-xl bg-[#F7F4F0] border border-[#E4DDD6] text-xs"
+                        className="flex items-center justify-between p-2 rounded-xl bg-[#F5F6F8] border border-[#DFE2E7] text-xs"
                       >
                         <div className="min-w-0 pr-2">
                           <p className="font-bold text-[#141414] truncate">{item.producto.nombre}</p>
-                          <p className="font-mono text-[10px] text-[#5B5650]">
+                          <p className="font-mono text-[10px] text-[#575C66]">
                             ${item.precioUnitario.toLocaleString('es-CL')} c/u
                           </p>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <div className="flex items-center border border-[#E4DDD6] rounded-lg bg-white overflow-hidden">
+                          <div className="flex items-center border border-[#DFE2E7] rounded-lg bg-white overflow-hidden">
                             <button
                               type="button"
                               onClick={() => updateQuantity(item.producto.id, -1)}
-                              className="px-2 py-1 text-[#5B5650] hover:bg-gray-100"
+                              className="px-2 py-1 text-[#575C66] hover:bg-gray-100"
                             >
                               <Minus size={12} />
                             </button>
@@ -439,7 +439,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                             <button
                               type="button"
                               onClick={() => updateQuantity(item.producto.id, 1)}
-                              className="px-2 py-1 text-[#5B5650] hover:bg-gray-100"
+                              className="px-2 py-1 text-[#575C66] hover:bg-gray-100"
                             >
                               <Plus size={12} />
                             </button>
@@ -462,10 +462,10 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
               </div>
 
               {/* Payment Methods & Totals */}
-              <div className="pt-3 border-t border-[#E4DDD6] space-y-3">
+              <div className="pt-3 border-t border-[#DFE2E7] space-y-3">
                 {/* Payment Selector */}
                 <div>
-                  <span className="text-[11px] font-mono uppercase text-[#5B5650] font-bold block mb-1.5">
+                  <span className="text-[11px] font-mono uppercase text-[#575C66] font-bold block mb-1.5">
                     Método de Pago
                   </span>
                   <div className="grid grid-cols-4 gap-1.5 text-xs font-mono">
@@ -477,7 +477,7 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
                         className={`py-2 px-1 rounded-xl border text-center font-bold capitalize transition-colors ${
                           metodoPago === metodo
                             ? 'bg-naranja text-white border-naranja shadow-sm'
-                            : 'bg-[#F7F4F0] text-[#5B5650] border-[#E4DDD6] hover:bg-white hover:text-[#141414]'
+                            : 'bg-[#F5F6F8] text-[#575C66] border-[#DFE2E7] hover:bg-white hover:text-[#141414]'
                         }`}
                       >
                         {metodo}
@@ -488,21 +488,21 @@ export function PosModal({ isOpen, onClose, onSaleComplete }: PosModalProps) {
 
                 {/* Subtotal & Discount */}
                 <div className="space-y-1 text-xs font-mono">
-                  <div className="flex justify-between text-[#5B5650]">
+                  <div className="flex justify-between text-[#575C66]">
                     <span>Subtotal:</span>
                     <span>${subtotal.toLocaleString('es-CL')}</span>
                   </div>
-                  <div className="flex justify-between items-center text-[#5B5650]">
+                  <div className="flex justify-between items-center text-[#575C66]">
                     <span>Descuento ($):</span>
                     <input
                       type="number"
                       min={0}
                       value={descuento}
                       onChange={(e) => setDescuento(Number(e.target.value) || 0)}
-                      className="w-24 rounded border border-[#E4DDD6] bg-white px-2 py-0.5 text-right font-mono"
+                      className="w-24 rounded border border-[#DFE2E7] bg-white px-2 py-0.5 text-right font-mono"
                     />
                   </div>
-                  <div className="flex justify-between items-center text-base font-bold text-[#141414] pt-2 border-t border-[#E4DDD6]">
+                  <div className="flex justify-between items-center text-base font-bold text-[#141414] pt-2 border-t border-[#DFE2E7]">
                     <span>TOTAL:</span>
                     <span className="text-xl text-naranja font-black">
                       ${total.toLocaleString('es-CL')}

@@ -183,7 +183,7 @@ export function VentasPage() {
           <h1 className="font-titulo text-2xl md:text-3xl font-black text-[#141414] uppercase tracking-tight">
             Historial de Ventas & Pedidos
           </h1>
-          <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
+          <p className="text-xs md:text-sm text-[#575C66] font-cuerpo">
             Auditoría de boletas, ventas en mesón Lira 683, WhatsApp y tienda web.
           </p>
         </div>
@@ -192,26 +192,26 @@ export function VentasPage() {
           <button
             type="button"
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E4DDD6] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DFE2E7] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
           >
-            <Download size={14} className="text-[#F05212]" />
+            <Download size={14} className="text-[#E8202A]" />
             Exportar Excel
           </button>
         </div>
       </div>
 
       {/* Filters Toolbar */}
-      <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-4 border border-[#DFE2E7] shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 flex-wrap">
           {/* Search */}
           <div className="relative min-w-[240px] flex-1">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]" />
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por N.º venta (TM-...), cliente..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+              className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
             />
           </div>
 
@@ -219,7 +219,7 @@ export function VentasPage() {
           <select
             value={selectedEstado}
             onChange={(e) => setSelectedEstado(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+            className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
           >
             <option value="todos">Todos los Estados</option>
             <option value="pendiente">Pendiente</option>
@@ -233,7 +233,7 @@ export function VentasPage() {
           <select
             value={selectedCanal}
             onChange={(e) => setSelectedCanal(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+            className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
           >
             <option value="todos">Todos los Canales</option>
             <option value="local">Local (Mesón Lira)</option>
@@ -245,7 +245,7 @@ export function VentasPage() {
           <select
             value={selectedMetodo}
             onChange={(e) => setSelectedMetodo(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+            className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
           >
             <option value="todos">Todos los Métodos</option>
             <option value="efectivo">Efectivo</option>
@@ -257,10 +257,10 @@ export function VentasPage() {
       </div>
 
       {/* Main Table */}
-      <div className="bg-white rounded-3xl border border-[#E4DDD6] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-[#DFE2E7] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-cuerpo">
-            <thead className="bg-[#F7F4F0] border-b border-[#E4DDD6] text-[#5B5650] font-bold uppercase tracking-wider">
+            <thead className="bg-[#F5F6F8] border-b border-[#DFE2E7] text-[#575C66] font-bold uppercase tracking-wider">
               <tr>
                 <th className="py-3 px-4">N.º Venta</th>
                 <th className="py-3 px-3">Fecha & Hora</th>
@@ -273,10 +273,10 @@ export function VentasPage() {
                 <th className="py-3 px-4 text-right">Detalle</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4DDD6]/60">
+            <tbody className="divide-y divide-[#DFE2E7]/60">
               {filteredVentas.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-[#5B5650]">
+                  <td colSpan={9} className="py-12 text-center text-[#575C66]">
                     No se encontraron ventas con los criterios indicados.
                   </td>
                 </tr>
@@ -285,19 +285,19 @@ export function VentasPage() {
                   <tr
                     key={v.id}
                     onClick={() => setSelectedVenta(v)}
-                    className="hover:bg-[#F7F4F0]/70 cursor-pointer transition-colors"
+                    className="hover:bg-[#F5F6F8]/70 cursor-pointer transition-colors"
                   >
                     <td className="py-3 px-4 font-mono font-bold text-[#141414]">
                       {v.numero}
                     </td>
-                    <td className="py-3 px-3 font-mono text-[#5B5650]">
+                    <td className="py-3 px-3 font-mono text-[#575C66]">
                       {format(new Date(v.createdAt), 'dd-MM-yyyy HH:mm', { locale: es })}
                     </td>
                     <td className="py-3 px-3">
                       <div className="font-bold text-[#141414]">
                         {v.clienteNombre || 'Cliente Mesón'}
                       </div>
-                      <div className="text-[11px] text-[#5B5650]">
+                      <div className="text-[11px] text-[#575C66]">
                         Santiago Centro
                       </div>
                     </td>
@@ -314,11 +314,11 @@ export function VentasPage() {
                         {v.canal}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-[#5B5650]">
+                    <td className="py-3 px-3 text-[#575C66]">
                       {v.items.length} producto{v.items.length > 1 ? 's' : ''} (
                       {v.items.reduce((s, it) => s + it.cantidad, 0)} un.)
                     </td>
-                    <td className="py-3 px-3 font-medium capitalize text-[#5B5650]">
+                    <td className="py-3 px-3 font-medium capitalize text-[#575C66]">
                       {v.metodoPago}
                     </td>
                     <td className="py-3 px-3 text-right font-mono font-black text-sm text-[#141414]">
@@ -346,7 +346,7 @@ export function VentasPage() {
                           e.stopPropagation();
                           setSelectedVenta(v);
                         }}
-                        className="p-1.5 rounded-lg text-[#5B5650] hover:text-[#141414] hover:bg-stone-200"
+                        className="p-1.5 rounded-lg text-[#575C66] hover:text-[#141414] hover:bg-stone-200"
                         title="Ver detalle de venta"
                       >
                         <Eye size={16} />
@@ -358,7 +358,7 @@ export function VentasPage() {
             </tbody>
           </table>
         </div>
-        <div className="p-4 border-t border-[#E4DDD6] text-xs text-[#5B5650] flex justify-between">
+        <div className="p-4 border-t border-[#DFE2E7] text-xs text-[#575C66] flex justify-between">
           <span>Total: {filteredVentas.length} registros</span>
           <span>Boletas y Comprobantes Motos 360</span>
         </div>
@@ -369,10 +369,10 @@ export function VentasPage() {
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col justify-between overflow-hidden">
             {/* Drawer Header */}
-            <div className="p-6 border-b border-[#E4DDD6] bg-[#F7F4F0] flex items-center justify-between">
+            <div className="p-6 border-b border-[#DFE2E7] bg-[#F5F6F8] flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm px-2 py-0.5 rounded bg-[#151311] text-white font-bold">
+                  <span className="font-mono text-sm px-2 py-0.5 rounded bg-[#121216] text-white font-bold">
                     {selectedVenta.numero}
                   </span>
                   <span
@@ -387,7 +387,7 @@ export function VentasPage() {
                     {selectedVenta.estado}
                   </span>
                 </div>
-                <p className="text-xs text-[#5B5650] mt-1 font-mono">
+                <p className="text-xs text-[#575C66] mt-1 font-mono">
                   {format(new Date(selectedVenta.createdAt), 'EEEE dd MMMM yyyy · HH:mm', {
                     locale: es,
                   })}
@@ -398,7 +398,7 @@ export function VentasPage() {
                 <button
                   type="button"
                   onClick={handlePrintReceipt}
-                  className="p-2 rounded-xl bg-white border border-[#E4DDD6] text-[#5B5650] hover:text-[#141414] hover:border-naranja shadow-sm"
+                  className="p-2 rounded-xl bg-white border border-[#DFE2E7] text-[#575C66] hover:text-[#141414] hover:border-naranja shadow-sm"
                   title="Imprimir comprobante térmico"
                 >
                   <Printer size={16} />
@@ -416,10 +416,10 @@ export function VentasPage() {
             {/* Drawer Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Customer Box */}
-              <div className="p-4 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6] space-y-2">
+              <div className="p-4 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-[#5B5650] flex items-center gap-1.5">
-                    <User size={14} className="text-[#F05212]" />
+                  <span className="text-xs font-bold uppercase text-[#575C66] flex items-center gap-1.5">
+                    <User size={14} className="text-[#E8202A]" />
                     Datos del Cliente
                   </span>
                   <span className="text-[11px] font-semibold text-[#141414]">
@@ -431,12 +431,12 @@ export function VentasPage() {
                     {selectedVenta.clienteNombre || 'Cliente Mostrador / Anónimo'}
                   </p>
                   {selectedVenta.clienteEmail && (
-                    <p className="text-[#5B5650] flex items-center gap-1">
+                    <p className="text-[#575C66] flex items-center gap-1">
                       <Mail size={12} /> {selectedVenta.clienteEmail}
                     </p>
                   )}
                   {selectedVenta.clienteTelefono && (
-                    <p className="text-[#5B5650] flex items-center gap-1">
+                    <p className="text-[#575C66] flex items-center gap-1">
                       <Phone size={12} /> {selectedVenta.clienteTelefono}
                     </p>
                   )}
@@ -445,10 +445,10 @@ export function VentasPage() {
 
               {/* Items breakdown */}
               <div>
-                <h4 className="font-titulo text-xs uppercase font-bold text-[#5B5650] mb-3">
+                <h4 className="font-titulo text-xs uppercase font-bold text-[#575C66] mb-3">
                   Productos Vendidos ({selectedVenta.items.length})
                 </h4>
-                <div className="divide-y divide-[#E4DDD6] border border-[#E4DDD6] rounded-2xl overflow-hidden">
+                <div className="divide-y divide-[#DFE2E7] border border-[#DFE2E7] rounded-2xl overflow-hidden">
                   {selectedVenta.items.map((it) => (
                     <div
                       key={it.id}
@@ -458,7 +458,7 @@ export function VentasPage() {
                         <p className="font-bold text-[#141414] truncate">
                           {it.nombreSnapshot}
                         </p>
-                        <p className="text-[11px] text-[#5B5650] font-mono">
+                        <p className="text-[11px] text-[#575C66] font-mono">
                           {it.cantidad} un. × ${it.precioUnitario.toLocaleString('es-CL')}
                         </p>
                       </div>
@@ -471,8 +471,8 @@ export function VentasPage() {
               </div>
 
               {/* Financial Totals */}
-              <div className="p-4 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6] space-y-2 text-xs">
-                <div className="flex justify-between text-[#5B5650]">
+              <div className="p-4 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7] space-y-2 text-xs">
+                <div className="flex justify-between text-[#575C66]">
                   <span>Subtotal Neto</span>
                   <span className="font-mono">
                     ${selectedVenta.subtotal.toLocaleString('es-CL')}
@@ -486,7 +486,7 @@ export function VentasPage() {
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between text-[#5B5650]">
+                <div className="flex justify-between text-[#575C66]">
                   <span>
                     Entrega:{' '}
                     {selectedVenta.retiroEnTienda ? 'Retiro en Lira 683' : 'Despacho'}
@@ -497,13 +497,13 @@ export function VentasPage() {
                       : 'Gratis'}
                   </span>
                 </div>
-                <div className="pt-2 border-t border-[#E4DDD6] flex justify-between text-sm font-black text-[#141414]">
+                <div className="pt-2 border-t border-[#DFE2E7] flex justify-between text-sm font-black text-[#141414]">
                   <span>Total Pagado</span>
-                  <span className="font-mono text-[#F05212]">
+                  <span className="font-mono text-[#E8202A]">
                     ${selectedVenta.total.toLocaleString('es-CL')}
                   </span>
                 </div>
-                <div className="pt-1 text-[11px] text-[#5B5650] flex items-center gap-1">
+                <div className="pt-1 text-[11px] text-[#575C66] flex items-center gap-1">
                   <CreditCard size={12} />
                   <span>Método de pago:</span>
                   <strong className="capitalize text-[#141414]">
@@ -515,7 +515,7 @@ export function VentasPage() {
               {/* Status Update Actions */}
               {selectedVenta.estado !== 'anulada' && (
                 <div className="space-y-3 pt-2">
-                  <h4 className="font-titulo text-xs uppercase font-bold text-[#5B5650]">
+                  <h4 className="font-titulo text-xs uppercase font-bold text-[#575C66]">
                     Cambiar Estado de la Venta
                   </h4>
                   <div className="grid grid-cols-2 gap-2">
@@ -560,7 +560,7 @@ export function VentasPage() {
                     <Ban size={16} />
                     <span>Anulación y Devolución de Stock</span>
                   </div>
-                  <p className="text-[11px] text-[#5B5650]">
+                  <p className="text-[11px] text-[#575C66]">
                     Al anular, el sistema restituye automáticamente las cantidades vendidas
                     al stock de cada producto y crea el registro de devolución en el kárdex.
                   </p>
@@ -577,11 +577,11 @@ export function VentasPage() {
             </div>
 
             {/* Drawer Footer */}
-            <div className="p-4 border-t border-[#E4DDD6] bg-[#F7F4F0] flex justify-between">
+            <div className="p-4 border-t border-[#DFE2E7] bg-[#F5F6F8] flex justify-between">
               <button
                 type="button"
                 onClick={() => setSelectedVenta(null)}
-                className="w-full py-2.5 rounded-xl bg-[#151311] text-white text-xs font-bold uppercase tracking-wider"
+                className="w-full py-2.5 rounded-xl bg-[#121216] text-white text-xs font-bold uppercase tracking-wider"
               >
                 Cerrar Detalle
               </button>

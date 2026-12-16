@@ -387,7 +387,7 @@ export const VisitUs: React.FC = () => (
           <iframe title="Mapa Motos 360" src={SITE.mapsEmbed} className="h-full w-full grayscale invert-[0.9] contrast-[0.9]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
         </div>
       </div>
-      <div className="flex flex-col justify-center rounded-2xl border border-marca/40 bg-gradient-to-br from-[#1a0d06] to-fondo p-6 sm:p-10 neon-border">
+      <div className="flex flex-col justify-center rounded-2xl border border-marca/40 bg-gradient-to-br from-[#1a0709] to-fondo p-6 sm:p-10 neon-border">
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-marca/40 bg-marca/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-marca-claro">
           <Wrench size={12} /> Servicio técnico personalizado
         </span>

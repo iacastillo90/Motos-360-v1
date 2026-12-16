@@ -107,7 +107,7 @@ export const AppRouter: React.FC = () => {
           <Route
             path="/admin/*"
             element={
-              <Suspense fallback={<div className="min-h-screen bg-[#0A0A0C]" />}>
+              <Suspense fallback={<div className="min-h-screen bg-[#0B0B0E]" />}>
                 <AdminApp />
               </Suspense>
             }

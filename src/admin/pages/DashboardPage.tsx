@@ -146,13 +146,13 @@ export function DashboardPage() {
   if (loading && !metrics) {
     return (
       <div className="space-y-6 animate-pulse">
-        <div className="h-10 w-64 bg-[#E4DDD6] rounded-xl" />
+        <div className="h-10 w-64 bg-[#DFE2E7] rounded-xl" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="h-28 bg-[#E4DDD6] rounded-2xl" />
+            <div key={i} className="h-28 bg-[#DFE2E7] rounded-2xl" />
           ))}
         </div>
-        <div className="h-80 bg-[#E4DDD6] rounded-3xl" />
+        <div className="h-80 bg-[#DFE2E7] rounded-3xl" />
       </div>
     );
   }
@@ -188,14 +188,14 @@ export function DashboardPage() {
           <h1 className="font-titulo text-2xl md:text-3xl font-black text-[#141414] uppercase tracking-tight">
             Dashboard Ejecutivo
           </h1>
-          <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
+          <p className="text-xs md:text-sm text-[#575C66] font-cuerpo">
             Métricas de ventas, bodega y rendimiento en tienda física y canales digitales.
           </p>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
           {/* Period selector buttons */}
-          <div className="inline-flex rounded-xl bg-white p-1 border border-[#E4DDD6] shadow-sm">
+          <div className="inline-flex rounded-xl bg-white p-1 border border-[#DFE2E7] shadow-sm">
             {(
               [
                 { id: 'hoy' as const, label: 'Hoy' },
@@ -210,8 +210,8 @@ export function DashboardPage() {
                 onClick={() => setPeriodo(p.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   periodo === p.id
-                    ? 'bg-[#151311] text-white shadow-sm'
-                    : 'text-[#5B5650] hover:text-[#141414]'
+                    ? 'bg-[#121216] text-white shadow-sm'
+                    : 'text-[#575C66] hover:text-[#141414]'
                 }`}
               >
                 {p.label}
@@ -223,9 +223,9 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E4DDD6] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:bg-[#F7F4F0] hover:border-naranja transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DFE2E7] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:bg-[#F5F6F8] hover:border-naranja transition-colors shadow-sm"
           >
-            <Download size={14} className="text-[#F05212]" />
+            <Download size={14} className="text-[#E8202A]" />
             Exportar Resumen
           </button>
         </div>
@@ -234,12 +234,12 @@ export function DashboardPage() {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Ventas Totales */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-5 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
               Ventas Totales
             </span>
-            <div className="p-2 rounded-xl bg-orange-50 text-[#F05212]">
+            <div className="p-2 rounded-xl bg-red-50 text-[#E8202A]">
               <DollarSign size={18} />
             </div>
           </div>
@@ -257,15 +257,15 @@ export function DashboardPage() {
                   <TrendingDown size={14} className="mr-0.5" /> {ventasTotalesDiff}%
                 </span>
               )}
-              <span className="text-[#5B5650]/80">vs período anterior</span>
+              <span className="text-[#575C66]/80">vs período anterior</span>
             </div>
           </div>
         </div>
 
         {/* N.º de Ventas */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-5 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
               N.º Transacciones
             </span>
             <div className="p-2 rounded-xl bg-blue-50 text-[#2563EB]">
@@ -286,15 +286,15 @@ export function DashboardPage() {
                   <TrendingDown size={14} className="mr-0.5" /> {ventasCountDiff}%
                 </span>
               )}
-              <span className="text-[#5B5650]/80">vs período anterior</span>
+              <span className="text-[#575C66]/80">vs período anterior</span>
             </div>
           </div>
         </div>
 
         {/* Ticket Promedio */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-5 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
               Ticket Promedio
             </span>
             <div className="p-2 rounded-xl bg-amber-50 text-[#D98E04]">
@@ -315,15 +315,15 @@ export function DashboardPage() {
                   <TrendingDown size={14} className="mr-0.5" /> {ticketPromedioDiff}%
                 </span>
               )}
-              <span className="text-[#5B5650]/80">vs período anterior</span>
+              <span className="text-[#575C66]/80">vs período anterior</span>
             </div>
           </div>
         </div>
 
         {/* Unidades Vendidas */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-5 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
               Unidades Vendidas
             </span>
             <div className="p-2 rounded-xl bg-emerald-50 text-[#1E8E4F]">
@@ -344,16 +344,16 @@ export function DashboardPage() {
                   <TrendingDown size={14} className="mr-0.5" /> {unidadesVendidasDiff}%
                 </span>
               )}
-              <span className="text-[#5B5650]/80">vs período anterior</span>
+              <span className="text-[#575C66]/80">vs período anterior</span>
             </div>
           </div>
         </div>
 
         {/* Margen Bruto (solo admin) */}
         {isAdmin && (
-          <div className="bg-white rounded-2xl p-5 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+          <div className="bg-white rounded-2xl p-5 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
                 Margen Bruto (Admin)
               </span>
               <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
@@ -368,19 +368,19 @@ export function DashboardPage() {
                 <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 font-mono text-[11px]">
                   {margenBrutoDiff > 0 ? '+' : ''}{margenBrutoDiff} pts
                 </span>
-                <span className="text-[#5B5650]/80">{formatCLP(margenBrutoMonto ?? 0)} de ganancia</span>
+                <span className="text-[#575C66]/80">{formatCLP(margenBrutoMonto ?? 0)} de ganancia</span>
               </div>
             </div>
           </div>
         )}
 
         {/* Clientes Nuevos */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-5 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
               Clientes Nuevos
             </span>
-            <div className="p-2 rounded-xl bg-cyan-50 text-cyan-600">
+            <div className="p-2 rounded-xl bg-slate-100 text-slate-600">
               <Users size={18} />
             </div>
           </div>
@@ -392,7 +392,7 @@ export function DashboardPage() {
               <span className="flex items-center text-[#1E8E4F]">
                 <TrendingUp size={14} className="mr-0.5" /> +{clientesNuevosDiff}%
               </span>
-              <span className="text-[#5B5650]/80">captados</span>
+              <span className="text-[#575C66]/80">captados</span>
             </div>
           </div>
         </div>
@@ -400,10 +400,10 @@ export function DashboardPage() {
         {/* Productos Stock Bajo */}
         <Link
           to="/admin/bodega?stock=bajo"
-          className="bg-white rounded-2xl p-5 border border-[#E4DDD6] hover:border-amber-400 shadow-sm flex flex-col justify-between group transition-all"
+          className="bg-white rounded-2xl p-5 border border-[#DFE2E7] hover:border-amber-400 shadow-sm flex flex-col justify-between group transition-all"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
               Stock Bajo
             </span>
             <div className="p-2 rounded-xl bg-amber-50 text-[#D98E04] group-hover:scale-110 transition-transform">
@@ -414,7 +414,7 @@ export function DashboardPage() {
             <div className="font-mono text-2xl font-black text-[#D98E04]">
               {stockBajoCount}
             </div>
-            <div className="mt-2 text-xs font-semibold text-[#5B5650] flex items-center gap-1">
+            <div className="mt-2 text-xs font-semibold text-[#575C66] flex items-center gap-1">
               <span>Bajo el mínimo</span>
               <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
             </div>
@@ -424,10 +424,10 @@ export function DashboardPage() {
         {/* Productos Sin Stock */}
         <Link
           to="/admin/bodega?stock=agotado"
-          className="bg-white rounded-2xl p-5 border border-[#E4DDD6] hover:border-red-400 shadow-sm flex flex-col justify-between group transition-all"
+          className="bg-white rounded-2xl p-5 border border-[#DFE2E7] hover:border-red-400 shadow-sm flex flex-col justify-between group transition-all"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#5B5650]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#575C66]">
               Sin Stock
             </span>
             <div className="p-2 rounded-xl bg-red-50 text-[#C0392B] group-hover:scale-110 transition-transform">
@@ -438,7 +438,7 @@ export function DashboardPage() {
             <div className="font-mono text-2xl font-black text-[#C0392B]">
               {agotadosCount}
             </div>
-            <div className="mt-2 text-xs font-semibold text-[#5B5650] flex items-center gap-1">
+            <div className="mt-2 text-xs font-semibold text-[#575C66] flex items-center gap-1">
               <span>Agotados en bodega</span>
               <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
             </div>
@@ -449,24 +449,24 @@ export function DashboardPage() {
       {/* Main Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Line Chart: Ventas por día vs Período Anterior (2 cols) */}
-        <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm">
+        <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="font-titulo text-lg font-bold text-[#141414]">
                 Evolución de Ventas Diarias
               </h2>
-              <p className="text-xs text-[#5B5650]">
+              <p className="text-xs text-[#575C66]">
                 Comparativa de ingresos diarios frente al período homólogo previo
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs font-semibold">
               <div className="flex items-center gap-1.5">
-                <span className="w-3 h-1 bg-[#F05212] rounded-full" />
+                <span className="w-3 h-1 bg-[#E8202A] rounded-full" />
                 <span>Actual</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-1 bg-stone-300 rounded-full border-b border-dashed border-stone-500" />
-                <span className="text-[#5B5650]">Anterior</span>
+                <span className="text-[#575C66]">Anterior</span>
               </div>
             </div>
           </div>
@@ -474,26 +474,26 @@ export function DashboardPage() {
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={ventasPorDia} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0ebe5" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ECEEF2" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  stroke="#5B5650"
+                  stroke="#575C66"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: '#E4DDD6' }}
+                  axisLine={{ stroke: '#DFE2E7' }}
                 />
                 <YAxis
-                  stroke="#5B5650"
+                  stroke="#575C66"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: '#E4DDD6' }}
+                  axisLine={{ stroke: '#DFE2E7' }}
                   tickFormatter={(val) => `$${(val / 1000).toFixed(0)}k`}
                 />
                 <Tooltip
                   formatter={(val: any) => [formatCLP(Number(val)), 'Total']}
                   labelFormatter={(lbl) => `Día: ${lbl}`}
                   contentStyle={{
-                    backgroundColor: '#151311',
+                    backgroundColor: '#121216',
                     borderRadius: '12px',
                     color: '#fff',
                     border: 'none',
@@ -503,7 +503,7 @@ export function DashboardPage() {
                 <Line
                   type="monotone"
                   dataKey="ventasAnterior"
-                  stroke="#A8A29E"
+                  stroke="#A3A7B0"
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   dot={false}
@@ -512,9 +512,9 @@ export function DashboardPage() {
                 <Line
                   type="monotone"
                   dataKey="ventasActual"
-                  stroke="#F05212"
+                  stroke="#E8202A"
                   strokeWidth={3}
-                  dot={{ r: 3, fill: '#F05212' }}
+                  dot={{ r: 3, fill: '#E8202A' }}
                   activeDot={{ r: 6 }}
                   name="Período Actual"
                 />
@@ -524,12 +524,12 @@ export function DashboardPage() {
         </div>
 
         {/* Stacked Bar Chart: Ventas por Canal (1 col) */}
-        <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div>
             <h2 className="font-titulo text-lg font-bold text-[#141414]">
               Ventas por Canal
             </h2>
-            <p className="text-xs text-[#5B5650]">
+            <p className="text-xs text-[#575C66]">
               Distribución de ingresos: Mesón Lira, WhatsApp y Web
             </p>
           </div>
@@ -537,10 +537,10 @@ export function DashboardPage() {
           <div className="h-64 w-full mt-4">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={ventasPorCanal} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0ebe5" vertical={false} />
-                <XAxis dataKey="fecha" stroke="#5B5650" fontSize={11} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ECEEF2" vertical={false} />
+                <XAxis dataKey="fecha" stroke="#575C66" fontSize={11} tickLine={false} />
                 <YAxis
-                  stroke="#5B5650"
+                  stroke="#575C66"
                   fontSize={11}
                   tickLine={false}
                   tickFormatter={(val) => `$${(val / 1000000).toFixed(1)}M`}
@@ -548,21 +548,21 @@ export function DashboardPage() {
                 <Tooltip
                   formatter={(val: any) => [formatCLP(Number(val)), 'Ventas']}
                   contentStyle={{
-                    backgroundColor: '#151311',
+                    backgroundColor: '#121216',
                     borderRadius: '12px',
                     color: '#fff',
                     border: 'none',
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="local" stackId="a" fill="#F05212" name="Local Lira" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="local" stackId="a" fill="#E8202A" name="Local Lira" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="whatsapp" stackId="a" fill="#1E8E4F" name="WhatsApp" />
                 <Bar dataKey="web" stackId="a" fill="#2563EB" name="Web" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#E4DDD6] flex justify-between text-xs text-[#5B5650]">
+          <div className="mt-4 pt-3 border-t border-[#DFE2E7] flex justify-between text-xs text-[#575C66]">
             <span>Local: <strong>68%</strong></span>
             <span>WhatsApp: <strong>22%</strong></span>
             <span>Web: <strong>10%</strong></span>
@@ -573,11 +573,11 @@ export function DashboardPage() {
       {/* Categories Bar & Day x Hour Heatmap */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Horizontal Bar Chart: Ventas por Categoría */}
-        <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm">
+        <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm">
           <h2 className="font-titulo text-lg font-bold text-[#141414]">
             Ventas por Categoría
           </h2>
-          <p className="text-xs text-[#5B5650] mb-4">
+          <p className="text-xs text-[#575C66] mb-4">
             Rendimiento ordenado por facturación en CLP
           </p>
           <div className="h-64 w-full">
@@ -587,49 +587,49 @@ export function DashboardPage() {
                 data={ventasPorCategoria}
                 margin={{ top: 5, right: 20, left: 40, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0ebe5" />
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#ECEEF2" />
                 <XAxis
                   type="number"
-                  stroke="#5B5650"
+                  stroke="#575C66"
                   fontSize={11}
                   tickFormatter={(val) => `$${(val / 1000).toFixed(0)}k`}
                 />
                 <YAxis
                   type="category"
                   dataKey="categoria"
-                  stroke="#5B5650"
+                  stroke="#575C66"
                   fontSize={11}
                   tickLine={false}
                 />
                 <Tooltip
                   formatter={(val: any) => [formatCLP(Number(val)), 'Total']}
                   contentStyle={{
-                    backgroundColor: '#151311',
+                    backgroundColor: '#121216',
                     borderRadius: '12px',
                     color: '#fff',
                     border: 'none',
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="total" fill="#151311" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="total" fill="#121216" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Heatmap: Días y Horas con más ventas (Sábado Mañana pico chileno retail) */}
-        <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-titulo text-lg font-bold text-[#141414]">
                   Horas y Días con Más Ventas
                 </h2>
-                <p className="text-xs text-[#5B5650]">
+                <p className="text-xs text-[#575C66]">
                   Mapa de afluencia en tienda (Lira 683) y canales remotos
                 </p>
               </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-orange-100 text-[#F05212] font-bold">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-red-100 text-[#E8202A] font-bold">
                 Pico: Sáb 10:00 - 13:00
               </span>
             </div>
@@ -638,7 +638,7 @@ export function DashboardPage() {
             <div className="mt-6 overflow-x-auto">
               <div className="min-w-[420px]">
                 {/* Hours row */}
-                <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-mono text-[#5B5650] mb-1">
+                <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-mono text-[#575C66] mb-1">
                   <div className="text-left font-bold pl-1">Día</div>
                   <div>10:00</div>
                   <div>12:00</div>
@@ -660,11 +660,11 @@ export function DashboardPage() {
 
                       const colors = [
                         'bg-stone-100 text-stone-600',
-                        'bg-orange-100 text-orange-700',
-                        'bg-orange-200 text-orange-800',
-                        'bg-orange-300 text-orange-900',
-                        'bg-orange-400 text-white font-bold',
-                        'bg-[#F05212] text-white font-black',
+                        'bg-red-100 text-red-700',
+                        'bg-red-200 text-red-800',
+                        'bg-red-300 text-red-900',
+                        'bg-red-400 text-white font-bold',
+                        'bg-[#E8202A] text-white font-black',
                       ];
 
                       return (
@@ -686,11 +686,11 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-[#5B5650] pt-4 border-t border-[#E4DDD6] mt-4">
+          <div className="flex items-center justify-between text-[11px] text-[#575C66] pt-4 border-t border-[#DFE2E7] mt-4">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded bg-orange-100 inline-block" /> Baja
-              <span className="w-2.5 h-2.5 rounded bg-orange-300 inline-block ml-2" /> Media
-              <span className="w-2.5 h-2.5 rounded bg-[#F05212] inline-block ml-2" /> Alta demanda
+              <span className="w-2.5 h-2.5 rounded bg-red-100 inline-block" /> Baja
+              <span className="w-2.5 h-2.5 rounded bg-red-300 inline-block ml-2" /> Media
+              <span className="w-2.5 h-2.5 rounded bg-[#E8202A] inline-block ml-2" /> Alta demanda
             </span>
             <span>Atención mesón: Lun-Sáb</span>
           </div>
@@ -698,19 +698,19 @@ export function DashboardPage() {
       </div>
 
       {/* Top 10 Productos Más Vendidos */}
-      <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm">
+      <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-titulo text-lg font-bold text-[#141414]">
               Top 10 Productos Más Vendidos
             </h2>
-            <p className="text-xs text-[#5B5650]">
+            <p className="text-xs text-[#575C66]">
               Artículos de mayor rotación y volumen en el período seleccionado
             </p>
           </div>
           <Link
             to="/admin/bodega"
-            className="text-xs font-bold text-[#F05212] hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#E8202A] hover:underline flex items-center gap-1"
           >
             Ver bodega completa <ArrowRight size={14} />
           </Link>
@@ -719,7 +719,7 @@ export function DashboardPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-cuerpo">
             <thead>
-              <tr className="border-b border-[#E4DDD6] text-[#5B5650] uppercase tracking-wider font-semibold">
+              <tr className="border-b border-[#DFE2E7] text-[#575C66] uppercase tracking-wider font-semibold">
                 <th className="py-3 px-3">#</th>
                 <th className="py-3 px-3">Producto</th>
                 <th className="py-3 px-3">SKU</th>
@@ -727,10 +727,10 @@ export function DashboardPage() {
                 <th className="py-3 px-3 text-right">Facturación</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4DDD6]/60">
+            <tbody className="divide-y divide-[#DFE2E7]/60">
               {topProductos.map((tp, idx) => (
-                <tr key={tp.id} className="hover:bg-[#F7F4F0]/60 transition-colors">
-                  <td className="py-3 px-3 font-mono font-bold text-[#5B5650]">
+                <tr key={tp.id} className="hover:bg-[#F5F6F8]/60 transition-colors">
+                  <td className="py-3 px-3 font-mono font-bold text-[#575C66]">
                     #{idx + 1}
                   </td>
                   <td className="py-3 px-3">
@@ -738,20 +738,20 @@ export function DashboardPage() {
                       <img
                         src={tp.imagen || '/img/placeholder.webp'}
                         alt={tp.nombre}
-                        className="w-9 h-9 rounded-lg object-contain bg-[#F7F4F0] border border-[#E4DDD6]"
+                        className="w-9 h-9 rounded-lg object-contain bg-[#F5F6F8] border border-[#DFE2E7]"
                       />
                       <div className="font-bold text-[#141414] line-clamp-1">
                         {tp.nombre}
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-3 font-mono text-[#5B5650]">
+                  <td className="py-3 px-3 font-mono text-[#575C66]">
                     {tp.sku}
                   </td>
                   <td className="py-3 px-3 text-right font-mono font-bold text-[#141414]">
                     {tp.unidades} un.
                   </td>
-                  <td className="py-3 px-3 text-right font-mono font-black text-[#F05212]">
+                  <td className="py-3 px-3 text-right font-mono font-black text-[#E8202A]">
                     {formatCLP(tp.total)}
                   </td>
                 </tr>
@@ -764,7 +764,7 @@ export function DashboardPage() {
       {/* Lateral Action Panels */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Panel 1: Reponer pronto */}
-        <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-titulo text-base font-bold text-[#141414] flex items-center gap-2">
@@ -775,7 +775,7 @@ export function DashboardPage() {
                 {reponerPronto.length} ítems
               </span>
             </div>
-            <p className="text-xs text-[#5B5650] mb-4">
+            <p className="text-xs text-[#575C66] mb-4">
               Productos con stock igual o inferior al umbral mínimo establecido.
             </p>
 
@@ -783,13 +783,13 @@ export function DashboardPage() {
               {reponerPronto.slice(0, 4).map((p) => (
                 <div
                   key={p.id}
-                  className="p-3 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6] flex items-center justify-between gap-3"
+                  className="p-3 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7] flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[#141414] truncate">
                       {p.nombre}
                     </p>
-                    <p className="text-[11px] font-mono text-[#5B5650]">
+                    <p className="text-[11px] font-mono text-[#575C66]">
                       SKU: {p.sku} · Stock: <strong className="text-[#D98E04]">{p.stock}</strong> / Min: {p.stockMinimo}
                     </p>
                   </div>
@@ -799,7 +799,7 @@ export function DashboardPage() {
                       setSelectedProductForAdjust(p);
                       setAdjustQty(p.stockMinimo * 2);
                     }}
-                    className="shrink-0 p-2 rounded-xl bg-white border border-[#E4DDD6] text-[#141414] hover:bg-[#F05212] hover:text-white transition-colors"
+                    className="shrink-0 p-2 rounded-xl bg-white border border-[#DFE2E7] text-[#141414] hover:bg-[#E8202A] hover:text-white transition-colors"
                     title="Registrar entrada de stock"
                   >
                     <PlusCircle size={16} />
@@ -811,25 +811,25 @@ export function DashboardPage() {
 
           <Link
             to="/admin/bodega?stock=bajo"
-            className="mt-4 pt-3 border-t border-[#E4DDD6] text-xs font-bold text-[#F05212] hover:underline flex items-center justify-between"
+            className="mt-4 pt-3 border-t border-[#DFE2E7] text-xs font-bold text-[#E8202A] hover:underline flex items-center justify-between"
           >
             Ver todos los críticos <ArrowRight size={14} />
           </Link>
         </div>
 
         {/* Panel 2: Últimas 8 Ventas */}
-        <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-titulo text-base font-bold text-[#141414] flex items-center gap-2">
                 <ShoppingCart size={18} className="text-[#2563EB]" />
                 Últimas Ventas
               </h3>
-              <Link to="/admin/ventas" className="text-xs text-[#5B5650] hover:text-[#141414]">
+              <Link to="/admin/ventas" className="text-xs text-[#575C66] hover:text-[#141414]">
                 Ver todas
               </Link>
             </div>
-            <p className="text-xs text-[#5B5650] mb-4">
+            <p className="text-xs text-[#575C66] mb-4">
               Transacciones en tiempo real con canal y estado de pago.
             </p>
 
@@ -837,7 +837,7 @@ export function DashboardPage() {
               {recentVentas.slice(0, 4).map((v) => (
                 <div
                   key={v.id}
-                  className="p-2.5 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6] flex items-center justify-between"
+                  className="p-2.5 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7] flex items-center justify-between"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -856,7 +856,7 @@ export function DashboardPage() {
                         {v.canal}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#5B5650] truncate max-w-[130px]">
+                    <div className="text-[11px] text-[#575C66] truncate max-w-[130px]">
                       {v.clienteNombre || 'Cliente Mesón'}
                     </div>
                   </div>
@@ -883,25 +883,25 @@ export function DashboardPage() {
 
           <Link
             to="/admin/ventas"
-            className="mt-4 pt-3 border-t border-[#E4DDD6] text-xs font-bold text-[#2563EB] hover:underline flex items-center justify-between"
+            className="mt-4 pt-3 border-t border-[#DFE2E7] text-xs font-bold text-[#2563EB] hover:underline flex items-center justify-between"
           >
             Historial completo de ventas <ArrowRight size={14} />
           </Link>
         </div>
 
         {/* Panel 3: Productos sin movimiento 60 días */}
-        <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-titulo text-base font-bold text-[#141414] flex items-center gap-2">
-                <Boxes size={18} className="text-[#5B5650]" />
+                <Boxes size={18} className="text-[#575C66]" />
                 Sin Rotación (60 días)
               </h3>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-stone-200 text-[#5B5650] font-bold">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-stone-200 text-[#575C66] font-bold">
                 {stagnantProducts.length}
               </span>
             </div>
-            <p className="text-xs text-[#5B5650] mb-4">
+            <p className="text-xs text-[#575C66] mb-4">
               Capital inmovilizado sugerido para promociones o liquidación.
             </p>
 
@@ -909,17 +909,17 @@ export function DashboardPage() {
               {stagnantProducts.map((p) => (
                 <div
                   key={p.id}
-                  className="p-2.5 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6] flex items-center justify-between text-xs"
+                  className="p-2.5 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7] flex items-center justify-between text-xs"
                 >
                   <div className="min-w-0 pr-2">
                     <p className="font-semibold text-[#141414] truncate">{p.nombre}</p>
-                    <p className="text-[10px] text-[#5B5650] font-mono">
+                    <p className="text-[10px] text-[#575C66] font-mono">
                       Stock: {p.stock} un. · {formatCLP(p.precio)}
                     </p>
                   </div>
                   <Link
                     to={`/admin/productos/${p.id}`}
-                    className="shrink-0 text-[11px] font-bold text-[#F05212] hover:underline"
+                    className="shrink-0 text-[11px] font-bold text-[#E8202A] hover:underline"
                   >
                     Crear Oferta
                   </Link>
@@ -928,7 +928,7 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#E4DDD6] text-xs text-[#5B5650] flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-[#DFE2E7] text-xs text-[#575C66] flex items-center justify-between">
             <span>Recomendación:</span>
             <span className="font-bold text-[#141414]">Aplicar 15% Descuento</span>
           </div>
@@ -938,17 +938,17 @@ export function DashboardPage() {
       {/* Quick Restock Entry Modal */}
       {selectedProductForAdjust && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#E4DDD6]">
+          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#DFE2E7]">
             <h3 className="font-titulo text-lg font-bold text-[#141414] uppercase">
               Registrar Entrada de Stock
             </h3>
-            <p className="text-xs text-[#5B5650] mt-1">
+            <p className="text-xs text-[#575C66] mt-1">
               Producto: <strong>{selectedProductForAdjust.nombre}</strong> (SKU: {selectedProductForAdjust.sku})
             </p>
 
             <form onSubmit={handleQuickRestockSubmit} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Cantidad a Ingresar
                 </label>
                 <input
@@ -956,17 +956,17 @@ export function DashboardPage() {
                   min="1"
                   value={adjustQty}
                   onChange={(e) => setAdjustQty(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-sm font-bold focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-sm font-bold focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   required
                 />
-                <p className="text-[11px] text-[#5B5650] mt-1">
+                <p className="text-[11px] text-[#575C66] mt-1">
                   Stock actual: {selectedProductForAdjust.stock} → Resultante:{' '}
                   <strong>{selectedProductForAdjust.stock + adjustQty} un.</strong>
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Motivo de Entrada
                 </label>
                 <input
@@ -974,7 +974,7 @@ export function DashboardPage() {
                   value={adjustMotivo}
                   onChange={(e) => setAdjustMotivo(e.target.value)}
                   placeholder="Ej: Factura Proveedor Asia Pacífico #4910"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   required
                 />
               </div>
@@ -983,14 +983,14 @@ export function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedProductForAdjust(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#575C66] hover:bg-[#F5F6F8]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isAdjusting}
-                  className="px-5 py-2 rounded-xl bg-[#F05212] text-xs font-bold text-white uppercase hover:bg-[#d8460c] disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#E8202A] text-xs font-bold text-white uppercase hover:bg-[#C4141D] disabled:opacity-50"
                 >
                   {isAdjusting ? 'Guardando...' : 'Confirmar Entrada'}
                 </button>

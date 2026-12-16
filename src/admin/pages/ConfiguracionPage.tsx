@@ -129,7 +129,7 @@ export function ConfiguracionPage() {
 
   if (loading && !config) {
     return (
-      <div className="py-16 text-center text-xs text-[#5B5650] animate-pulse">
+      <div className="py-16 text-center text-xs text-[#575C66] animate-pulse">
         Cargando opciones del sistema...
       </div>
     );
@@ -143,7 +143,7 @@ export function ConfiguracionPage() {
           <h1 className="font-titulo text-2xl md:text-3xl font-black text-[#141414] uppercase tracking-tight">
             Configuración & Auditoría del Sistema
           </h1>
-          <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
+          <p className="text-xs md:text-sm text-[#575C66] font-cuerpo">
             Parámetros del local en Lira 683, políticas de despacho, roles y registro de auditoría.
           </p>
         </div>
@@ -162,7 +162,7 @@ export function ConfiguracionPage() {
       </div>
 
       {/* Tabs navigation */}
-      <div className="flex items-center gap-2 border-b border-[#E4DDD6] pb-1 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-[#DFE2E7] pb-1 overflow-x-auto">
         {(
           [
             { id: 'tienda', label: 'Datos de la Tienda', icon: Store },
@@ -180,8 +180,8 @@ export function ConfiguracionPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive
-                  ? 'bg-[#151311] text-white shadow-sm'
-                  : 'text-[#5B5650] hover:bg-white hover:text-[#141414]'
+                  ? 'bg-[#121216] text-white shadow-sm'
+                  : 'text-[#575C66] hover:bg-white hover:text-[#141414]'
               }`}
             >
               <Icon size={15} />
@@ -194,101 +194,101 @@ export function ConfiguracionPage() {
       {/* TAB 1: DATOS DE LA TIENDA */}
       {activeTab === 'tienda' && (
         <form onSubmit={handleSaveConfig} className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               Información Legal y Comercial de Motos 360
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Razón Social / Nombre Comercial
                 </label>
                 <input
                   type="text"
                   value={nombreTienda}
                   onChange={(e) => setNombreTienda(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   RUT de la Empresa
                 </label>
                 <input
                   type="text"
                   value={rut}
                   onChange={(e) => setRut(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-mono font-bold focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-mono font-bold focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+              <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                 Dirección del Local Físico
               </label>
               <div className="relative">
-                <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]" />
+                <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]" />
                 <input
                   type="text"
                   value={direccion}
                   onChange={(e) => setDireccion(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Teléfono Fijo
                 </label>
                 <input
                   type="text"
                   value={telefono}
                   onChange={(e) => setTelefono(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-mono"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   WhatsApp de Ventas
                 </label>
                 <input
                   type="text"
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-mono"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Correo Electrónico
                 </label>
                 <input
                   type="email"
                   value={emailContacto}
                   onChange={(e) => setEmailContacto(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+              <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                 Horario de Atención en Mesón Lira 683
               </label>
               <div className="relative">
-                <Clock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]" />
+                <Clock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]" />
                 <input
                   type="text"
                   value={horario}
                   onChange={(e) => setHorario(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
               </div>
             </div>
@@ -298,7 +298,7 @@ export function ConfiguracionPage() {
             <button
               type="submit"
               disabled={saving || !isAdmin}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#F05212] px-6 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-[#d8460c] transition-all shadow-md disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#E8202A] px-6 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-[#C4141D] transition-all shadow-md disabled:opacity-40"
             >
               <Save size={15} />
               {saving ? 'Guardando...' : 'Guardar Cambios'}
@@ -310,14 +310,14 @@ export function ConfiguracionPage() {
       {/* TAB 2: REGLAS DE DESPACHO */}
       {activeTab === 'despacho' && (
         <form onSubmit={handleSaveConfig} className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               Políticas de Despacho y Retiro en Bodega
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Costo de Despacho Base RM ($ CLP)
                 </label>
                 <input
@@ -325,15 +325,15 @@ export function ConfiguracionPage() {
                   step="500"
                   value={costoDespacho}
                   onChange={(e) => setCostoDespacho(parseInt(e.target.value) || 0)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-mono font-bold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-mono font-bold"
                 />
-                <p className="text-[11px] text-[#5B5650] mt-1">
+                <p className="text-[11px] text-[#575C66] mt-1">
                   Tarifa estándar para comunas de Santiago.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Envío Gratis Sobre Compras de ($ CLP)
                 </label>
                 <input
@@ -341,27 +341,27 @@ export function ConfiguracionPage() {
                   step="5000"
                   value={montoMinimoEnvioGratis}
                   onChange={(e) => setMontoMinimoEnvioGratis(parseInt(e.target.value) || 0)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-mono font-bold text-[#1E8E4F]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-mono font-bold text-[#1E8E4F]"
                 />
-                <p className="text-[11px] text-[#5B5650] mt-1">
+                <p className="text-[11px] text-[#575C66] mt-1">
                   Pedidos superiores a este monto tienen costo de flete \$0.
                 </p>
               </div>
             </div>
 
             <div className="pt-2">
-              <label className="flex items-center gap-3 cursor-pointer p-4 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6]">
+              <label className="flex items-center gap-3 cursor-pointer p-4 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7]">
                 <input
                   type="checkbox"
                   checked={retiroEnTiendaHabilitado}
                   onChange={(e) => setRetiroEnTiendaHabilitado(e.target.checked)}
-                  className="rounded text-[#F05212] focus:ring-[#F05212] h-4 w-4"
+                  className="rounded text-[#E8202A] focus:ring-[#E8202A] h-4 w-4"
                 />
                 <div>
                   <span className="text-xs font-bold text-[#141414] block">
                     Permitir Retiro Inmediato en Tienda Lira 683
                   </span>
-                  <span className="text-[11px] text-[#5B5650]">
+                  <span className="text-[11px] text-[#575C66]">
                     Los clientes pueden comprar por web o WhatsApp y retirar sin costo en mesón.
                   </span>
                 </div>
@@ -373,7 +373,7 @@ export function ConfiguracionPage() {
             <button
               type="submit"
               disabled={saving || !isAdmin}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#F05212] px-6 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-[#d8460c] transition-all shadow-md disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#E8202A] px-6 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-[#C4141D] transition-all shadow-md disabled:opacity-40"
             >
               <Save size={15} />
               {saving ? 'Guardando...' : 'Guardar Reglas de Despacho'}
@@ -384,31 +384,31 @@ export function ConfiguracionPage() {
 
       {/* TAB 3: ROLES Y USUARIOS */}
       {activeTab === 'usuarios' && (
-        <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-6">
+        <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-6">
           <div>
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               Matriz de Permisos & Perfiles
             </h2>
-            <p className="text-xs text-[#5B5650]">
+            <p className="text-xs text-[#575C66]">
               El sistema Motos 360 opera con dos roles diferenciados por seguridad comercial.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Rol Administrador */}
-            <div className="p-5 rounded-2xl bg-orange-50/60 border border-orange-200 space-y-3">
+            <div className="p-5 rounded-2xl bg-red-50/60 border border-red-200 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={20} className="text-[#F05212]" />
+                  <ShieldCheck size={20} className="text-[#E8202A]" />
                   <span className="font-titulo text-sm font-bold text-[#141414] uppercase">
                     Administrador (Dueño / Gerencia)
                   </span>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-orange-200 text-[#F05212] font-mono text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded bg-red-200 text-[#E8202A] font-mono text-[10px] font-bold">
                   TOTAL
                 </span>
               </div>
-              <ul className="text-xs text-[#5B5650] space-y-1.5 list-disc list-inside">
+              <ul className="text-xs text-[#575C66] space-y-1.5 list-disc list-inside">
                 <li>Acceso a costos de importación y márgenes brutos.</li>
                 <li>Eliminación permanente de productos y categorías.</li>
                 <li>Envío y configuración de campañas masivas por correo.</li>
@@ -430,7 +430,7 @@ export function ConfiguracionPage() {
                   OPERATIVO
                 </span>
               </div>
-              <ul className="text-xs text-[#5B5650] space-y-1.5 list-disc list-inside">
+              <ul className="text-xs text-[#575C66] space-y-1.5 list-disc list-inside">
                 <li>Terminal POS de ventas rápido en mesón.</li>
                 <li>Consulta y ajuste de stock físico en bodega.</li>
                 <li>Historial de pedidos y cambio de estados (pagado/despachado).</li>
@@ -440,7 +440,7 @@ export function ConfiguracionPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6] text-xs text-[#5B5650]">
+          <div className="p-4 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7] text-xs text-[#575C66]">
             <p>
               💡 Puedes alternar entre ambos perfiles en cualquier momento desde el selector en la esquina inferior izquierda de la barra lateral.
             </p>
@@ -450,19 +450,19 @@ export function ConfiguracionPage() {
 
       {/* TAB 4: AUDITORÍA (AUDIT LOG) */}
       {activeTab === 'auditoria' && (
-        <div className="bg-white rounded-3xl border border-[#E4DDD6] shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-[#E4DDD6]">
+        <div className="bg-white rounded-3xl border border-[#DFE2E7] shadow-sm overflow-hidden">
+          <div className="p-5 border-b border-[#DFE2E7]">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               Registro Histórico de Auditoría
             </h2>
-            <p className="text-xs text-[#5B5650]">
+            <p className="text-xs text-[#575C66]">
               Trazabilidad de modificaciones de precios, stock, ventas y usuarios.
             </p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-cuerpo">
-              <thead className="bg-[#F7F4F0] border-b border-[#E4DDD6] text-[#5B5650] font-bold uppercase tracking-wider">
+              <thead className="bg-[#F5F6F8] border-b border-[#DFE2E7] text-[#575C66] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Fecha & Hora</th>
                   <th className="py-3 px-3">Usuario Responsable</th>
@@ -472,10 +472,10 @@ export function ConfiguracionPage() {
                   <th className="py-3 px-4">Valor Nuevo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4DDD6]/60">
+              <tbody className="divide-y divide-[#DFE2E7]/60">
                 {auditorias.map((aud) => (
-                  <tr key={aud.id} className="hover:bg-[#F7F4F0]/60 transition-colors">
-                    <td className="py-3 px-4 font-mono text-[#5B5650]">
+                  <tr key={aud.id} className="hover:bg-[#F5F6F8]/60 transition-colors">
+                    <td className="py-3 px-4 font-mono text-[#575C66]">
                       {format(new Date(aud.createdAt), 'dd-MM-yyyy HH:mm', { locale: es })}
                     </td>
                     <td className="py-3 px-3 font-semibold text-[#141414]">
@@ -486,13 +486,13 @@ export function ConfiguracionPage() {
                         {aud.accion}
                       </span>
                     </td>
-                    <td className="py-3 px-3 font-medium text-[#5B5650]">
+                    <td className="py-3 px-3 font-medium text-[#575C66]">
                       {aud.tabla}
                     </td>
                     <td className="py-3 px-3 font-mono text-[11px] text-stone-500">
                       {aud.datosAnteriores ? JSON.stringify(aud.datosAnteriores) : '-'}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-[#F05212] font-semibold">
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#E8202A] font-semibold">
                       {aud.datosNuevos ? JSON.stringify(aud.datosNuevos) : '-'}
                     </td>
                   </tr>
