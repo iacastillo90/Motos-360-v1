@@ -11,7 +11,7 @@ export function AdminLayout() {
   const [posOpen, setPosOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#F7F4F0] text-[#141414] font-cuerpo antialiased selection:bg-[#F05212] selection:text-white">
+    <div className="min-h-screen bg-[#F5F6F8] text-[#141414] font-cuerpo antialiased selection:bg-[#E8202A] selection:text-white">
       {/* Sidebar fixed */}
       <AdminSidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
 

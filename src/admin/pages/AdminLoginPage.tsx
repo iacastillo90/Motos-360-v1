@@ -68,21 +68,21 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#151311] flex flex-col justify-center items-center p-4 selection:bg-[#F05212] selection:text-white relative overflow-hidden">
+    <div className="min-h-screen bg-[#121216] flex flex-col justify-center items-center p-4 selection:bg-[#E8202A] selection:text-white relative overflow-hidden">
       {/* Decorative gradient glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#F05212]/15 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#E8202A]/15 blur-[120px] rounded-full pointer-events-none" />
 
-      <div className="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl border border-[#E4DDD6] relative z-10">
+      <div className="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl border border-[#DFE2E7] relative z-10">
         {/* Brand header */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-block mb-3">
             <Logo emblem variant="light" className="h-40 w-auto mx-auto" />
           </Link>
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#151311] text-white text-[11px] font-titulo font-bold tracking-widest uppercase rounded-full">
-            <span className="w-2 h-2 rounded-full bg-[#F05212] animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#121216] text-white text-[11px] font-titulo font-bold tracking-widest uppercase rounded-full">
+            <span className="w-2 h-2 rounded-full bg-[#E8202A] animate-pulse" />
             Panel Administrativo
           </div>
-          <p className="mt-2 text-xs text-[#5B5650] font-cuerpo">
+          <p className="mt-2 text-xs text-[#575C66] font-cuerpo">
             Lira 683, Santiago Centro · Gestión de Productos, Bodega y Ventas
           </p>
         </div>
@@ -106,7 +106,7 @@ export function AdminLoginPage() {
             <div className="relative">
               <Mail
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]"
               />
               <input
                 type="email"
@@ -114,7 +114,7 @@ export function AdminLoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ejemplo@motos360.cl"
                 required
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-sm text-[#141414] placeholder-[#5B5650]/60 focus:bg-white focus:outline-none focus:border-[#F05212] transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-sm text-[#141414] placeholder-[#575C66]/60 focus:bg-white focus:outline-none focus:border-[#E8202A] transition-colors"
               />
             </div>
           </div>
@@ -126,7 +126,7 @@ export function AdminLoginPage() {
             <div className="relative">
               <Lock
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]"
               />
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -134,12 +134,12 @@ export function AdminLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-sm text-[#141414] placeholder-[#5B5650]/60 focus:bg-white focus:outline-none focus:border-[#F05212] transition-colors"
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-sm text-[#141414] placeholder-[#575C66]/60 focus:bg-white focus:outline-none focus:border-[#E8202A] transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5B5650] hover:text-[#141414]"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#575C66] hover:text-[#141414]"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -149,7 +149,7 @@ export function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting || loading}
-            className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-[#F05212] py-3 text-sm font-titulo font-bold uppercase tracking-wider text-white shadow-lg hover:bg-[#d8460c] active:scale-[0.99] transition-all disabled:opacity-50"
+            className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-[#E8202A] py-3 text-sm font-titulo font-bold uppercase tracking-wider text-white shadow-lg hover:bg-[#C4141D] active:scale-[0.99] transition-all disabled:opacity-50"
           >
             {submitting ? 'Verificando...' : 'Iniciar Sesión'}
             <ArrowRight size={16} />
@@ -157,8 +157,8 @@ export function AdminLoginPage() {
         </form>
 
         {/* Demo Fast Login Buttons */}
-        <div className="mt-8 pt-6 border-t border-[#E4DDD6]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B5650] text-center mb-3">
+        <div className="mt-8 pt-6 border-t border-[#DFE2E7]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#575C66] text-center mb-3">
             Acceso Rápido Demo (1 Clic)
           </p>
           <div className="grid grid-cols-2 gap-2.5">
@@ -166,16 +166,16 @@ export function AdminLoginPage() {
               type="button"
               onClick={() => handleQuickDemo('admin')}
               disabled={submitting}
-              className="flex flex-col items-center justify-center p-3 rounded-2xl border border-naranja/40 bg-orange-50/50 hover:bg-orange-100/70 text-[#141414] transition-all group"
+              className="flex flex-col items-center justify-center p-3 rounded-2xl border border-naranja/40 bg-red-50/50 hover:bg-red-100/70 text-[#141414] transition-all group"
             >
               <ShieldCheck
                 size={20}
-                className="text-[#F05212] mb-1 group-hover:scale-110 transition-transform"
+                className="text-[#E8202A] mb-1 group-hover:scale-110 transition-transform"
               />
               <span className="text-xs font-titulo font-bold uppercase">
                 Administrador
               </span>
-              <span className="text-[10px] text-[#5B5650]">Control total & costos</span>
+              <span className="text-[10px] text-[#575C66]">Control total & costos</span>
             </button>
 
             <button
@@ -189,7 +189,7 @@ export function AdminLoginPage() {
                 className="text-[#2563EB] mb-1 group-hover:scale-110 transition-transform"
               />
               <span className="text-xs font-titulo font-bold uppercase">Vendedor</span>
-              <span className="text-[10px] text-[#5B5650]">Ventas, stock y POS</span>
+              <span className="text-[10px] text-[#575C66]">Ventas, stock y POS</span>
             </button>
           </div>
         </div>
@@ -198,7 +198,7 @@ export function AdminLoginPage() {
         <div className="mt-6 text-center">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs text-[#5B5650] hover:text-[#141414] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs text-[#575C66] hover:text-[#141414] transition-colors"
           >
             <Store size={14} />
             Volver a la tienda pública de Motos 360

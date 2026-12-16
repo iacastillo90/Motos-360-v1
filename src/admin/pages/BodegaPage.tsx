@@ -318,7 +318,7 @@ export function BodegaPage() {
             <img
               src={url}
               alt=""
-              className="w-10 h-10 rounded-xl object-contain bg-[#F7F4F0] border border-[#E4DDD6]"
+              className="w-10 h-10 rounded-xl object-contain bg-[#F5F6F8] border border-[#DFE2E7]"
             />
           );
         },
@@ -348,11 +348,11 @@ export function BodegaPage() {
             <div className="max-w-[280px]">
               <Link
                 to={`/admin/productos/${p.id}`}
-                className="font-bold text-xs text-[#141414] hover:text-[#F05212] line-clamp-1 transition-colors"
+                className="font-bold text-xs text-[#141414] hover:text-[#E8202A] line-clamp-1 transition-colors"
               >
                 {p.nombre}
               </Link>
-              <div className="text-[11px] text-[#5B5650] flex items-center gap-1.5 mt-0.5">
+              <div className="text-[11px] text-[#575C66] flex items-center gap-1.5 mt-0.5">
                 <span className="font-medium">{p.marca}</span>
                 <span>•</span>
                 <span>{nombreSubcategoria(p.categoria, p.subcategoria)}</span>
@@ -399,7 +399,7 @@ export function BodegaPage() {
                 >
                   {p.stock}
                 </span>
-                <span className="text-[11px] text-[#5B5650] font-mono">
+                <span className="text-[11px] text-[#575C66] font-mono">
                   / min {p.stockMinimo}
                 </span>
               </div>
@@ -437,7 +437,7 @@ export function BodegaPage() {
                     <div className="font-mono text-xs font-bold text-stone-700">
                       ${totalValor.toLocaleString('es-CL')}
                     </div>
-                    <div className="font-mono text-[10px] text-[#5B5650]">
+                    <div className="font-mono text-[10px] text-[#575C66]">
                       Costo: ${p.costo.toLocaleString('es-CL')}
                     </div>
                   </div>
@@ -460,7 +460,7 @@ export function BodegaPage() {
                   setAdjustCantidad(5);
                   setAdjustMotivo('');
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-orange-50 text-[#F05212] hover:bg-[#F05212] hover:text-white transition-colors text-xs font-bold"
+                className="px-2.5 py-1.5 rounded-lg bg-red-50 text-[#E8202A] hover:bg-[#E8202A] hover:text-white transition-colors text-xs font-bold"
                 title="Ajuste rápido de stock"
               >
                 Ajustar
@@ -468,14 +468,14 @@ export function BodegaPage() {
               <button
                 type="button"
                 onClick={() => openKardex(p)}
-                className="p-1.5 rounded-lg text-[#5B5650] hover:bg-[#F7F4F0] hover:text-[#141414] transition-colors"
+                className="p-1.5 rounded-lg text-[#575C66] hover:bg-[#F5F6F8] hover:text-[#141414] transition-colors"
                 title="Ver kárdex de movimientos"
               >
                 <History size={16} />
               </button>
               <Link
                 to={`/admin/productos/${p.id}`}
-                className="p-1.5 rounded-lg text-[#5B5650] hover:bg-[#F7F4F0] hover:text-[#141414] transition-colors"
+                className="p-1.5 rounded-lg text-[#575C66] hover:bg-[#F5F6F8] hover:text-[#141414] transition-colors"
                 title="Editar producto"
               >
                 <Edit size={16} />
@@ -511,7 +511,7 @@ export function BodegaPage() {
           <h1 className="font-titulo text-2xl md:text-3xl font-black text-[#141414] uppercase tracking-tight flex items-center gap-2">
             Bodega
           </h1>
-          <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
+          <p className="text-xs md:text-sm text-[#575C66] font-cuerpo">
             Unidades físicas en Lira 683: cuánto hay, dónde está, ingresos, ajustes y su historial.
           </p>
         </div>
@@ -520,18 +520,18 @@ export function BodegaPage() {
           <button
             type="button"
             onClick={() => setBulkModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E4DDD6] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DFE2E7] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
           >
-            <Upload size={14} className="text-[#F05212]" />
+            <Upload size={14} className="text-[#E8202A]" />
             Carga Masiva Excel
           </button>
 
           <button
             type="button"
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E4DDD6] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DFE2E7] bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-naranja transition-colors shadow-sm"
           >
-            <Download size={14} className="text-[#F05212]" />
+            <Download size={14} className="text-[#E8202A]" />
             Exportar Excel
           </button>
 
@@ -540,67 +540,67 @@ export function BodegaPage() {
 
       {/* Resumen de bodega */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
-            <Warehouse size={14} className="text-[#F05212]" /> Unidades en bodega
+        <div className="bg-white rounded-2xl p-4 border border-[#DFE2E7] shadow-sm">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#575C66]">
+            <Warehouse size={14} className="text-[#E8202A]" /> Unidades en bodega
           </div>
           <div className="mt-1 font-titulo text-2xl font-black text-[#141414]">
             {resumen.unidades.toLocaleString('es-CL')}
           </div>
-          <div className="text-[11px] text-[#5B5650]">{resumen.productos} productos distintos</div>
+          <div className="text-[11px] text-[#575C66]">{resumen.productos} productos distintos</div>
         </div>
         {isAdmin ? (
-          <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
-              <Boxes size={14} className="text-[#F05212]" /> Valor en bodega
+          <div className="bg-white rounded-2xl p-4 border border-[#DFE2E7] shadow-sm">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#575C66]">
+              <Boxes size={14} className="text-[#E8202A]" /> Valor en bodega
             </div>
             <div className="mt-1 font-titulo text-2xl font-black text-[#141414]">
               ${resumen.valor.toLocaleString('es-CL')}
             </div>
-            <div className="text-[11px] text-[#5B5650]">A precio de costo</div>
+            <div className="text-[11px] text-[#575C66]">A precio de costo</div>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+          <div className="bg-white rounded-2xl p-4 border border-[#DFE2E7] shadow-sm">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#575C66]">
               <CheckCircle2 size={14} className="text-emerald-600" /> Stock óptimo
             </div>
             <div className="mt-1 font-titulo text-2xl font-black text-[#141414]">{resumen.ok}</div>
-            <div className="text-[11px] text-[#5B5650]">productos sobre el mínimo</div>
+            <div className="text-[11px] text-[#575C66]">productos sobre el mínimo</div>
           </div>
         )}
         <button
           type="button"
           onClick={() => setSelectedStockStatus('bajo')}
           className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-colors hover:border-amber-400 ${
-            selectedStockStatus === 'bajo' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-[#E4DDD6]'
+            selectedStockStatus === 'bajo' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-[#DFE2E7]'
           }`}
         >
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#575C66]">
             <TrendingDown size={14} className="text-amber-500" /> Bajo el mínimo
           </div>
           <div className="mt-1 font-titulo text-2xl font-black text-amber-600">{resumen.bajo}</div>
-          <div className="text-[11px] text-[#5B5650]">Toca para ver cuáles reponer</div>
+          <div className="text-[11px] text-[#575C66]">Toca para ver cuáles reponer</div>
         </button>
         <button
           type="button"
           onClick={() => setSelectedStockStatus('agotado')}
           className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-colors hover:border-red-400 ${
-            selectedStockStatus === 'agotado' ? 'border-red-400 ring-2 ring-red-100' : 'border-[#E4DDD6]'
+            selectedStockStatus === 'agotado' ? 'border-red-400 ring-2 ring-red-100' : 'border-[#DFE2E7]'
           }`}
         >
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#5B5650]">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#575C66]">
             <PackageX size={14} className="text-red-500" /> Agotados
           </div>
           <div className="mt-1 font-titulo text-2xl font-black text-red-600">{resumen.agotados}</div>
-          <div className="text-[11px] text-[#5B5650]">Toca para verlos</div>
+          <div className="text-[11px] text-[#575C66]">Toca para verlos</div>
         </button>
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl border border-dashed border-[#E4DDD6] bg-[#F7F4F0] px-4 py-2.5 text-xs text-[#5B5650]">
-        <Tag size={14} className="mt-0.5 shrink-0 text-[#F05212]" />
+      <div className="flex items-start gap-2 rounded-xl border border-dashed border-[#DFE2E7] bg-[#F5F6F8] px-4 py-2.5 text-xs text-[#575C66]">
+        <Tag size={14} className="mt-0.5 shrink-0 text-[#E8202A]" />
         <span>
           Bodega solo cuenta unidades. Para cambiar fotos, textos o precios, o crear un producto nuevo, entra a{' '}
-          <Link to="/admin/productos" className="font-bold text-[#F05212] hover:underline">
+          <Link to="/admin/productos" className="font-bold text-[#E8202A] hover:underline">
             Productos
           </Link>
           .
@@ -608,16 +608,16 @@ export function BodegaPage() {
       </div>
 
       {/* Filters & Search Toolbar */}
-      <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-3">
+      <div className="bg-white rounded-2xl p-4 border border-[#DFE2E7] shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-3">
         {/* Search */}
         <div className="relative flex-1">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]" />
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar por SKU, nombre, marca..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212] transition-colors"
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A] transition-colors"
           />
           {searchQuery && (
             <button
@@ -633,7 +633,7 @@ export function BodegaPage() {
         <select
           value={selectedCategoria}
           onChange={(e) => setSelectedCategoria(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+          className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
         >
           <option value="todos">Todas las Categorías</option>
           {CATEGORIAS_ADMIN.map((c) => (
@@ -647,7 +647,7 @@ export function BodegaPage() {
         <select
           value={selectedStockStatus}
           onChange={(e) => setSelectedStockStatus(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+          className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
         >
           <option value="todos">Todo el Stock</option>
           <option value="ok">Stock Óptimo</option>
@@ -659,7 +659,7 @@ export function BodegaPage() {
         <select
           value={selectedEstado}
           onChange={(e) => setSelectedEstado(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+          className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
         >
           <option value="todos">Todos los Estados</option>
           <option value="publicado">Publicado</option>
@@ -669,16 +669,16 @@ export function BodegaPage() {
       </div>
 
       {/* Main Table */}
-      <div className="bg-white rounded-3xl border border-[#E4DDD6] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-[#DFE2E7] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-cuerpo">
-            <thead className="bg-[#F7F4F0] border-b border-[#E4DDD6]">
+            <thead className="bg-[#F5F6F8] border-b border-[#DFE2E7]">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
                     <th
                       key={header.id}
-                      className="py-3 px-4 font-titulo text-xs uppercase font-bold text-[#5B5650] tracking-wider"
+                      className="py-3 px-4 font-titulo text-xs uppercase font-bold text-[#575C66] tracking-wider"
                     >
                       {header.isPlaceholder
                         ? null
@@ -688,16 +688,16 @@ export function BodegaPage() {
                 </tr>
               ))}
             </thead>
-            <tbody className="divide-y divide-[#E4DDD6]/60">
+            <tbody className="divide-y divide-[#DFE2E7]/60">
               {table.getRowModel().rows.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length} className="py-12 text-center text-[#5B5650]">
+                  <td colSpan={columns.length} className="py-12 text-center text-[#575C66]">
                     No se encontraron productos con los filtros seleccionados.
                   </td>
                 </tr>
               ) : (
                 table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#F7F4F0]/60 transition-colors">
+                  <tr key={row.id} className="hover:bg-[#F5F6F8]/60 transition-colors">
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="py-3 px-4 align-middle">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -711,8 +711,8 @@ export function BodegaPage() {
         </div>
 
         {/* Pagination Toolbar */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[#E4DDD6] bg-white text-xs">
-          <span className="text-[#5B5650]">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-[#DFE2E7] bg-white text-xs">
+          <span className="text-[#575C66]">
             Mostrando {table.getRowModel().rows.length} de {filteredData.length} productos
           </span>
           <div className="flex items-center gap-2">
@@ -720,7 +720,7 @@ export function BodegaPage() {
               type="button"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
-              className="px-3 py-1.5 rounded-lg border border-[#E4DDD6] text-xs font-semibold hover:bg-[#F7F4F0] disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg border border-[#DFE2E7] text-xs font-semibold hover:bg-[#F5F6F8] disabled:opacity-40"
             >
               Anterior
             </button>
@@ -731,7 +731,7 @@ export function BodegaPage() {
               type="button"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
-              className="px-3 py-1.5 rounded-lg border border-[#E4DDD6] text-xs font-semibold hover:bg-[#F7F4F0] disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg border border-[#DFE2E7] text-xs font-semibold hover:bg-[#F5F6F8] disabled:opacity-40"
             >
               Siguiente
             </button>
@@ -742,19 +742,19 @@ export function BodegaPage() {
       {/* MODAL 1: Quick Adjust Stock */}
       {adjustTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#E4DDD6]">
-            <div className="flex items-center justify-between border-b border-[#E4DDD6] pb-3">
+          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#DFE2E7]">
+            <div className="flex items-center justify-between border-b border-[#DFE2E7] pb-3">
               <div>
                 <h3 className="font-titulo text-lg font-bold text-[#141414] uppercase">
                   Ajuste Rápido de Stock
                 </h3>
-                <p className="text-xs text-[#5B5650]">
+                <p className="text-xs text-[#575C66]">
                   {adjustTarget.nombre} · SKU: <strong>{adjustTarget.sku}</strong>
                 </p>
               </div>
               <button
                 onClick={() => setAdjustTarget(null)}
-                className="text-[#5B5650] hover:text-[#141414]"
+                className="text-[#575C66] hover:text-[#141414]"
               >
                 <X size={20} />
               </button>
@@ -762,7 +762,7 @@ export function BodegaPage() {
 
             <form onSubmit={handleConfirmAdjust} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Tipo de Operación
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -780,19 +780,19 @@ export function BodegaPage() {
                       onClick={() => setAdjustTipo(t.id)}
                       className={`p-2.5 rounded-xl border text-left transition-all ${
                         adjustTipo === t.id
-                          ? 'border-[#F05212] bg-orange-50/70 text-[#141414]'
-                          : 'border-[#E4DDD6] text-[#5B5650] hover:bg-[#F7F4F0]'
+                          ? 'border-[#E8202A] bg-red-50/70 text-[#141414]'
+                          : 'border-[#DFE2E7] text-[#575C66] hover:bg-[#F5F6F8]'
                       }`}
                     >
                       <div className="font-bold text-xs">{t.label}</div>
-                      <div className="text-[10px] text-[#5B5650]">{t.desc}</div>
+                      <div className="text-[10px] text-[#575C66]">{t.desc}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Cantidad ({adjustTipo === 'ajuste' ? 'Nuevo Stock Total' : 'Unidades a Modificar'})
                 </label>
                 <input
@@ -800,10 +800,10 @@ export function BodegaPage() {
                   min={adjustTipo === 'ajuste' ? '0' : '1'}
                   value={adjustCantidad}
                   onChange={(e) => setAdjustCantidad(parseInt(e.target.value) || 0)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-sm font-bold focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-sm font-bold focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   required
                 />
-                <div className="text-[11px] text-[#5B5650] mt-1 font-mono">
+                <div className="text-[11px] text-[#575C66] mt-1 font-mono">
                   Stock actual: {adjustTarget.stock} → Resultante estimada:{' '}
                   <strong>
                     {adjustTipo === 'entrada'
@@ -817,7 +817,7 @@ export function BodegaPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Motivo Obligatorio (Auditoría)
                 </label>
                 <textarea
@@ -825,7 +825,7 @@ export function BodegaPage() {
                   onChange={(e) => setAdjustMotivo(e.target.value)}
                   placeholder="Ej: Conteo físico bodega Lira, reposición de proveedor..."
                   rows={2}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   required
                 />
               </div>
@@ -834,14 +834,14 @@ export function BodegaPage() {
                 <button
                   type="button"
                   onClick={() => setAdjustTarget(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#575C66] hover:bg-[#F5F6F8]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingAdjust}
-                  className="px-5 py-2 rounded-xl bg-[#F05212] text-xs font-bold text-white uppercase hover:bg-[#d8460c] disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#E8202A] text-xs font-bold text-white uppercase hover:bg-[#C4141D] disabled:opacity-50"
                 >
                   {isSubmittingAdjust ? 'Registrando...' : 'Confirmar Ajuste'}
                 </button>
@@ -856,13 +856,13 @@ export function BodegaPage() {
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col justify-between overflow-hidden">
             {/* Header */}
-            <div className="p-6 border-b border-[#E4DDD6] flex items-center justify-between bg-[#F7F4F0]">
+            <div className="p-6 border-b border-[#DFE2E7] flex items-center justify-between bg-[#F5F6F8]">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#151311] text-white font-bold">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#121216] text-white font-bold">
                     {kardexProduct.sku}
                   </span>
-                  <span className="text-xs text-[#5B5650]">Kárdex de Movimientos</span>
+                  <span className="text-xs text-[#575C66]">Kárdex de Movimientos</span>
                 </div>
                 <h3 className="font-titulo text-lg font-bold text-[#141414] mt-1 line-clamp-1">
                   {kardexProduct.nombre}
@@ -878,15 +878,15 @@ export function BodegaPage() {
 
             {/* List */}
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-orange-50 border border-orange-200">
+              <div className="flex items-center justify-between p-4 rounded-2xl bg-red-50 border border-red-200">
                 <div>
-                  <span className="text-xs text-[#5B5650] font-semibold">Stock Actual Disponible</span>
-                  <div className="font-mono text-2xl font-black text-[#F05212]">
+                  <span className="text-xs text-[#575C66] font-semibold">Stock Actual Disponible</span>
+                  <div className="font-mono text-2xl font-black text-[#E8202A]">
                     {kardexProduct.stock} unidades
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-[#5B5650]">Ubicación</span>
+                  <span className="text-xs text-[#575C66]">Ubicación</span>
                   <div className="font-mono text-xs font-bold text-[#141414]">
                     {kardexProduct.ubicacionBodega || 'Lira 683'}
                   </div>
@@ -894,15 +894,15 @@ export function BodegaPage() {
               </div>
 
               {loadingKardex ? (
-                <div className="py-12 text-center text-xs text-[#5B5650] animate-pulse">
+                <div className="py-12 text-center text-xs text-[#575C66] animate-pulse">
                   Cargando trazabilidad de kárdex...
                 </div>
               ) : kardexHistory.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#5B5650]">
+                <div className="py-12 text-center text-xs text-[#575C66]">
                   No hay movimientos registrados para este artículo.
                 </div>
               ) : (
-                <div className="relative border-l-2 border-[#E4DDD6] ml-3 pl-5 space-y-6">
+                <div className="relative border-l-2 border-[#DFE2E7] ml-3 pl-5 space-y-6">
                   {kardexHistory.map((mov) => {
                     const isPositive = mov.tipo === 'entrada' || mov.tipo === 'devolucion';
                     return (
@@ -914,7 +914,7 @@ export function BodegaPage() {
                           }`}
                         />
 
-                        <div className="bg-[#F7F4F0] p-4 rounded-2xl border border-[#E4DDD6]">
+                        <div className="bg-[#F5F6F8] p-4 rounded-2xl border border-[#DFE2E7]">
                           <div className="flex items-center justify-between">
                             <span
                               className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
@@ -925,7 +925,7 @@ export function BodegaPage() {
                             >
                               {mov.tipo}
                             </span>
-                            <span className="font-mono text-[11px] text-[#5B5650]">
+                            <span className="font-mono text-[11px] text-[#575C66]">
                               {format(new Date(mov.createdAt), 'dd-MM-yyyy HH:mm', { locale: es })}
                             </span>
                           </div>
@@ -935,12 +935,12 @@ export function BodegaPage() {
                               <div className="font-mono text-sm font-bold text-[#141414]">
                                 {isPositive ? `+${mov.cantidad}` : `-${mov.cantidad}`} un.
                               </div>
-                              <p className="text-xs text-[#5B5650] mt-0.5">
+                              <p className="text-xs text-[#575C66] mt-0.5">
                                 Motivo: <em>{mov.motivo}</em>
                               </p>
                             </div>
                             <div className="text-right">
-                              <span className="text-[10px] text-[#5B5650]">Stock Resultante</span>
+                              <span className="text-[10px] text-[#575C66]">Stock Resultante</span>
                               <div className="font-mono text-sm font-black text-[#141414]">
                                 {mov.stockResultante} un.
                               </div>
@@ -955,11 +955,11 @@ export function BodegaPage() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-[#E4DDD6] bg-[#F7F4F0] text-center">
+            <div className="p-4 border-t border-[#DFE2E7] bg-[#F5F6F8] text-center">
               <button
                 type="button"
                 onClick={() => setKardexProduct(null)}
-                className="w-full py-2.5 rounded-xl bg-[#151311] text-white text-xs font-bold uppercase tracking-wider"
+                className="w-full py-2.5 rounded-xl bg-[#121216] text-white text-xs font-bold uppercase tracking-wider"
               >
                 Cerrar Kárdex
               </button>
@@ -971,19 +971,19 @@ export function BodegaPage() {
       {/* MODAL 3: Bulk Import Excel */}
       {bulkModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-2xl bg-white rounded-3xl p-6 shadow-2xl border border-[#E4DDD6] max-h-[90vh] flex flex-col justify-between">
-            <div className="flex items-center justify-between border-b border-[#E4DDD6] pb-3">
+          <div className="w-full max-w-2xl bg-white rounded-3xl p-6 shadow-2xl border border-[#DFE2E7] max-h-[90vh] flex flex-col justify-between">
+            <div className="flex items-center justify-between border-b border-[#DFE2E7] pb-3">
               <div>
                 <h3 className="font-titulo text-lg font-bold text-[#141414] uppercase">
                   Carga Masiva de Stock por Excel / CSV
                 </h3>
-                <p className="text-xs text-[#5B5650]">
+                <p className="text-xs text-[#575C66]">
                   Sube una planilla con columnas <code>SKU</code> y <code>Cantidad</code>.
                 </p>
               </div>
               <button
                 onClick={() => setBulkModalOpen(false)}
-                className="text-[#5B5650] hover:text-[#141414]"
+                className="text-[#575C66] hover:text-[#141414]"
               >
                 <X size={20} />
               </button>
@@ -993,13 +993,13 @@ export function BodegaPage() {
               {/* File input drag/drop box */}
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[#E4DDD6] hover:border-[#F05212] rounded-2xl p-6 text-center cursor-pointer bg-[#F7F4F0] transition-colors"
+                className="border-2 border-dashed border-[#DFE2E7] hover:border-[#E8202A] rounded-2xl p-6 text-center cursor-pointer bg-[#F5F6F8] transition-colors"
               >
-                <FileSpreadsheet size={36} className="mx-auto text-[#F05212] mb-2" />
+                <FileSpreadsheet size={36} className="mx-auto text-[#E8202A] mb-2" />
                 <p className="text-xs font-bold text-[#141414]">
                   Haz clic aquí o arrastra tu archivo Excel / CSV
                 </p>
-                <p className="text-[11px] text-[#5B5650] mt-1">
+                <p className="text-[11px] text-[#575C66] mt-1">
                   Formatos admitidos: .xlsx, .xls, .csv
                 </p>
                 <input
@@ -1024,9 +1024,9 @@ export function BodegaPage() {
                     </span>
                   </div>
 
-                  <div className="max-h-48 overflow-y-auto border border-[#E4DDD6] rounded-xl text-xs">
+                  <div className="max-h-48 overflow-y-auto border border-[#DFE2E7] rounded-xl text-xs">
                     <table className="w-full text-left">
-                      <thead className="bg-[#F7F4F0] border-b border-[#E4DDD6] text-[#5B5650]">
+                      <thead className="bg-[#F5F6F8] border-b border-[#DFE2E7] text-[#575C66]">
                         <tr>
                           <th className="p-2">Estado</th>
                           <th className="p-2">SKU</th>
@@ -1034,7 +1034,7 @@ export function BodegaPage() {
                           <th className="p-2 text-right">Cantidad</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E4DDD6]/60">
+                      <tbody className="divide-y divide-[#DFE2E7]/60">
                         {bulkParsedRows.map((row, i) => (
                           <tr
                             key={i}
@@ -1066,25 +1066,25 @@ export function BodegaPage() {
 
                   {/* Motivo input */}
                   <div className="mt-3">
-                    <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                    <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                       Motivo de la Carga Masiva
                     </label>
                     <input
                       type="text"
                       value={bulkMotivo}
                       onChange={(e) => setBulkMotivo(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] text-xs bg-[#F7F4F0] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                      className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] text-xs bg-[#F5F6F8] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                     />
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="pt-4 border-t border-[#E4DDD6] flex justify-end gap-3">
+            <div className="pt-4 border-t border-[#DFE2E7] flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setBulkModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#575C66] hover:bg-[#F5F6F8]"
               >
                 Cerrar
               </button>
@@ -1095,7 +1095,7 @@ export function BodegaPage() {
                   bulkParsedRows.filter((r) => r.isValid).length === 0
                 }
                 onClick={handleConfirmBulk}
-                className="px-5 py-2 rounded-xl bg-[#F05212] text-xs font-bold text-white uppercase hover:bg-[#d8460c] disabled:opacity-40"
+                className="px-5 py-2 rounded-xl bg-[#E8202A] text-xs font-bold text-white uppercase hover:bg-[#C4141D] disabled:opacity-40"
               >
                 {isProcessingBulk ? 'Procesando...' : 'Aplicar Carga Masiva'}
               </button>

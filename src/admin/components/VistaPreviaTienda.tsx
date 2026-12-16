@@ -47,14 +47,14 @@ export const VistaPreviaTienda: React.FC<{ datos: DatosVistaPrevia }> = ({ datos
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#E4DDD6] bg-white p-1 text-xs font-bold">
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#DFE2E7] bg-white p-1 text-xs font-bold">
         {(['ficha', 'tarjeta'] as Modo[]).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => setModo(m)}
             aria-pressed={modo === m}
-            className={`rounded-lg px-3 py-2 transition-colors ${modo === m ? 'bg-[#141414] text-white' : 'text-[#5B5650] hover:bg-[#F7F4F0]'}`}
+            className={`rounded-lg px-3 py-2 transition-colors ${modo === m ? 'bg-[#141414] text-white' : 'text-[#575C66] hover:bg-[#F5F6F8]'}`}
           >
             {m === 'ficha' ? 'Página del artículo' : 'Tarjeta del catálogo'}
           </button>
@@ -118,7 +118,7 @@ export const VistaPreviaTienda: React.FC<{ datos: DatosVistaPrevia }> = ({ datos
           </div>
         )}
       </div>
-      <p className="px-1 text-[11px] text-[#5B5650]">
+      <p className="px-1 text-[11px] text-[#575C66]">
         Así lo verá el cliente al guardar como publicado. Los cambios aparecen en la tienda al instante.
       </p>
     </div>

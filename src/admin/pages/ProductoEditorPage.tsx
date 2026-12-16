@@ -401,7 +401,7 @@ export function ProductoEditorPage() {
 
   if (loading) {
     return (
-      <div className="py-16 text-center text-xs text-[#5B5650] animate-pulse">
+      <div className="py-16 text-center text-xs text-[#575C66] animate-pulse">
         Cargando información del producto...
       </div>
     );
@@ -419,7 +419,7 @@ export function ProductoEditorPage() {
         <div className="flex items-center gap-3">
           <Link
             to="/admin/productos"
-            className="p-2 rounded-xl bg-white border border-[#E4DDD6] text-[#5B5650] hover:text-[#141414] hover:border-naranja shadow-sm transition-colors"
+            className="p-2 rounded-xl bg-white border border-[#DFE2E7] text-[#575C66] hover:text-[#141414] hover:border-naranja shadow-sm transition-colors"
           >
             <ArrowLeft size={16} />
           </Link>
@@ -427,7 +427,7 @@ export function ProductoEditorPage() {
             <h1 className="font-titulo text-2xl font-black text-[#141414] uppercase tracking-tight">
               {isEditing ? `Editar Producto: ${watchedSku}` : 'Nuevo Producto'}
             </h1>
-            <p className="text-xs text-[#5B5650]">
+            <p className="text-xs text-[#575C66]">
               Completa los datos técnicos, fotos y precios para el catálogo en línea.
             </p>
           </div>
@@ -439,14 +439,14 @@ export function ProductoEditorPage() {
               href={urlEnTienda({ id, categoria: watchedCategoria })}
               target="_blank"
               rel="noreferrer"
-              className="px-4 py-2 rounded-xl border border-[#E4DDD6] bg-white text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
+              className="px-4 py-2 rounded-xl border border-[#DFE2E7] bg-white text-xs font-semibold text-[#575C66] hover:bg-[#F5F6F8]"
             >
               Ver en la tienda
             </a>
           )}
           <Link
             to="/admin/productos"
-            className="px-4 py-2 rounded-xl border border-[#E4DDD6] bg-white text-xs font-semibold text-[#5B5650] hover:bg-[#F7F4F0]"
+            className="px-4 py-2 rounded-xl border border-[#DFE2E7] bg-white text-xs font-semibold text-[#575C66] hover:bg-[#F5F6F8]"
           >
             Cancelar
           </Link>
@@ -454,7 +454,7 @@ export function ProductoEditorPage() {
             type="button"
             onClick={handleSubmit(onSubmit)}
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#F05212] px-5 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-[#d8460c] transition-all shadow-md active:scale-95 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E8202A] px-5 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-[#C4141D] transition-all shadow-md active:scale-95 disabled:opacity-50"
           >
             <Save size={15} />
             {saving ? 'Guardando...' : isEditing ? 'Actualizar Producto' : 'Crear Producto'}
@@ -467,18 +467,18 @@ export function ProductoEditorPage() {
         {/* FORM COLUMN (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
           {/* SECTION 1: IMÁGENES */}
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-titulo text-base font-bold text-[#141414] uppercase flex items-center gap-2">
-                  <Upload size={16} className="text-[#F05212]" />
+                  <Upload size={16} className="text-[#E8202A]" />
                   1. Galería de Imágenes (Hasta 8)
                 </h2>
-                <p className="text-xs text-[#5B5650]">
+                <p className="text-xs text-[#575C66]">
                   Arrastra o haz clic. Se achican solas para que carguen rápido. La marcada como principal es la que se ve en la tienda.
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold text-[#5B5650]">
+              <span className="text-xs font-mono font-bold text-[#575C66]">
                 {imagenes.length} / 8
               </span>
             </div>
@@ -495,17 +495,17 @@ export function ProductoEditorPage() {
               {...getRootProps()}
               className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
                 isDragActive
-                  ? 'border-[#F05212] bg-orange-50'
-                  : 'border-[#E4DDD6] bg-[#F7F4F0] hover:border-[#F05212]'
+                  ? 'border-[#E8202A] bg-red-50'
+                  : 'border-[#DFE2E7] bg-[#F5F6F8] hover:border-[#E8202A]'
               }`}
             >
               <input {...getInputProps()} />
-              <Upload size={32} className="mx-auto text-[#F05212] mb-2" />
+              <Upload size={32} className="mx-auto text-[#E8202A] mb-2" />
               <p className="text-xs font-bold text-[#141414]">
                 Arrastra aquí tus imágenes o{' '}
-                <span className="text-[#F05212] underline">selecciona desde tu equipo</span>
+                <span className="text-[#E8202A] underline">selecciona desde tu equipo</span>
               </p>
-              <p className="text-[11px] text-[#5B5650] mt-1">
+              <p className="text-[11px] text-[#575C66] mt-1">
                 JPG, PNG o WebP. Máximo 5 MB por archivo.
               </p>
             </div>
@@ -516,8 +516,8 @@ export function ProductoEditorPage() {
                 {imagenes.map((img, idx) => (
                   <div
                     key={img.id || idx}
-                    className={`relative rounded-2xl border p-2 bg-[#F7F4F0] group transition-all ${
-                      img.esPrincipal ? 'border-[#F05212] ring-2 ring-orange-200' : 'border-[#E4DDD6]'
+                    className={`relative rounded-2xl border p-2 bg-[#F5F6F8] group transition-all ${
+                      img.esPrincipal ? 'border-[#E8202A] ring-2 ring-red-200' : 'border-[#DFE2E7]'
                     }`}
                   >
                     <div className="aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
@@ -535,8 +535,8 @@ export function ProductoEditorPage() {
                         onClick={() => setMainImage(idx)}
                         className={`text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
                           img.esPrincipal
-                            ? 'bg-[#F05212] text-white'
-                            : 'bg-white text-[#5B5650] hover:text-[#141414]'
+                            ? 'bg-[#E8202A] text-white'
+                            : 'bg-white text-[#575C66] hover:text-[#141414]'
                         }`}
                         title="Marcar como imagen principal"
                       >
@@ -547,7 +547,7 @@ export function ProductoEditorPage() {
                       <button
                         type="button"
                         onClick={() => removeImage(idx)}
-                        className="p-1 rounded text-[#5B5650] hover:text-[#C0392B] hover:bg-red-50"
+                        className="p-1 rounded text-[#575C66] hover:text-[#C0392B] hover:bg-red-50"
                         title="Eliminar imagen"
                       >
                         <Trash2 size={13} />
@@ -560,21 +560,21 @@ export function ProductoEditorPage() {
           </div>
 
           {/* SECTION 2: INFORMACIÓN BÁSICA */}
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               2. Información Básica & Categoría
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Nombre del Producto *
                 </label>
                 <input
                   type="text"
                   {...register('nombre')}
                   placeholder="Ej: Pastillas de Freno Sinterizadas Delanteras"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
                 {errors.nombre?.message && (
                   <p className="text-[11px] text-[#C0392B] mt-1">{String(errors.nombre.message)}</p>
@@ -583,13 +583,13 @@ export function ProductoEditorPage() {
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold uppercase text-[#5B5650]">
+                  <label className="block text-xs font-bold uppercase text-[#575C66]">
                     SKU *
                   </label>
                   <button
                     type="button"
                     onClick={handleGenerateSku}
-                    className="text-[10px] text-[#F05212] hover:underline flex items-center gap-1 font-semibold"
+                    className="text-[10px] text-[#E8202A] hover:underline flex items-center gap-1 font-semibold"
                   >
                     <Sparkles size={11} /> Generar
                   </button>
@@ -598,7 +598,7 @@ export function ProductoEditorPage() {
                   type="text"
                   {...register('sku')}
                   placeholder="FRE-0042"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-xs uppercase font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-xs uppercase font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
                 {errors.sku?.message && (
                   <p className="text-[11px] text-[#C0392B] mt-1">{String(errors.sku.message)}</p>
@@ -609,7 +609,7 @@ export function ProductoEditorPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* Categoría */}
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Categoría *
                 </label>
                 <select
@@ -620,7 +620,7 @@ export function ProductoEditorPage() {
                     const subList = categoriaAdmin(cat)?.subcategorias || [];
                     setValue('subcategoria', subList[0]?.slug || '');
                   }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
                 >
                   {CATEGORIAS_ADMIN.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -632,12 +632,12 @@ export function ProductoEditorPage() {
 
               {/* Subcategoría dependiente */}
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Subcategoría *
                 </label>
                 <select
                   {...register('subcategoria')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
                 >
                   {(categoriaAdmin(watchedCategoria)?.subcategorias || []).map((sub) => (
                     <option key={sub.slug} value={sub.slug}>
@@ -649,7 +649,7 @@ export function ProductoEditorPage() {
 
               {/* Marca */}
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Marca *
                 </label>
                 <input
@@ -657,7 +657,7 @@ export function ProductoEditorPage() {
                   list="marcas-list"
                   {...register('marca')}
                   placeholder="Ej: Braking / BF"
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
                 <datalist id="marcas-list">
                   {MARCAS_POPULARES.map((m) => (
@@ -672,17 +672,17 @@ export function ProductoEditorPage() {
           </div>
 
           {/* SECTION 3: DESCRIPCIÓN */}
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               3. Descripción & SEO
             </h2>
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold uppercase text-[#5B5650]">
+                <label className="block text-xs font-bold uppercase text-[#575C66]">
                   Descripción Corta (Cards y Resumen SEO)
                 </label>
-                <span className="text-[11px] font-mono text-[#5B5650]">
+                <span className="text-[11px] font-mono text-[#575C66]">
                   {watchedDescripcionCorta?.length || 0} / 160
                 </span>
               </div>
@@ -691,19 +691,19 @@ export function ProductoEditorPage() {
                 maxLength={160}
                 {...register('descripcionCorta')}
                 placeholder="Resumen atractivo para la vista en tarjeta y motores de búsqueda..."
-                className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+                className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+              <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                 Descripción Completa del Producto *
               </label>
               <textarea
                 rows={4}
                 {...register('descripcion')}
                 placeholder="Especificaciones, material, procedencia, recomendaciones de instalación..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
               />
               {errors.descripcion?.message && (
                 <p className="text-[11px] text-[#C0392B] mt-1">{String(errors.descripcion.message)}</p>
@@ -712,22 +712,22 @@ export function ProductoEditorPage() {
           </div>
 
           {/* SECTION 4: COMPATIBILIDAD */}
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
                   4. Compatibilidad con Motos
                 </h2>
-                <p className="text-xs text-[#5B5650]">
+                <p className="text-xs text-[#575C66]">
                   Define las marcas y modelos compatibles para el filtro de garage del cliente.
                 </p>
               </div>
-              <label className="flex items-center gap-2 cursor-pointer bg-[#F7F4F0] px-3 py-1.5 rounded-xl border border-[#E4DDD6]">
+              <label className="flex items-center gap-2 cursor-pointer bg-[#F5F6F8] px-3 py-1.5 rounded-xl border border-[#DFE2E7]">
                 <input
                   type="checkbox"
                   checked={isUniversal}
                   onChange={(e) => setIsUniversal(e.target.checked)}
-                  className="rounded text-[#F05212] focus:ring-[#F05212]"
+                  className="rounded text-[#E8202A] focus:ring-[#E8202A]"
                 />
                 <span className="text-xs font-bold text-[#141414]">Compatible Universal</span>
               </label>
@@ -739,7 +739,7 @@ export function ProductoEditorPage() {
                   <select
                     value={newCompatBrand}
                     onChange={(e) => setNewCompatBrand(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold"
+                    className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold"
                   >
                     <option value="Honda">Honda</option>
                     <option value="Yamaha">Yamaha</option>
@@ -755,7 +755,7 @@ export function ProductoEditorPage() {
                     value={newCompatModel}
                     onChange={(e) => setNewCompatModel(e.target.value)}
                     placeholder="Modelo (ej: CB190R, FZ-16)"
-                    className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs flex-1 min-w-[140px]"
+                    className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs flex-1 min-w-[140px]"
                   />
 
                   <input
@@ -763,13 +763,13 @@ export function ProductoEditorPage() {
                     value={newCompatYears}
                     onChange={(e) => setNewCompatYears(e.target.value)}
                     placeholder="Años (ej: 2016-2024)"
-                    className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs w-28 font-mono"
+                    className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs w-28 font-mono"
                   />
 
                   <button
                     type="button"
                     onClick={addCompat}
-                    className="px-3 py-2 rounded-xl bg-[#151311] text-white text-xs font-bold hover:bg-black flex items-center gap-1"
+                    className="px-3 py-2 rounded-xl bg-[#121216] text-white text-xs font-bold hover:bg-black flex items-center gap-1"
                   >
                     <Plus size={14} /> Agregar
                   </button>
@@ -793,7 +793,7 @@ export function ProductoEditorPage() {
                     </span>
                   ))}
                   {compatibilidades.length === 0 && (
-                    <p className="text-xs text-[#5B5650] italic">
+                    <p className="text-xs text-[#575C66] italic">
                       No se han agregado motos compatibles aún.
                     </p>
                   )}
@@ -803,25 +803,25 @@ export function ProductoEditorPage() {
           </div>
 
           {/* SECTION 5: PRECIOS & MARGEN */}
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               5. Precios & Margen Comercial
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Precio de Venta ($ CLP) *
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#5B5650]">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#575C66]">
                     $
                   </span>
                   <input
                     type="number"
                     step="100"
                     {...register('precio')}
-                    className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-xs font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                    className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-xs font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   />
                 </div>
                 {errors.precio?.message && (
@@ -830,11 +830,11 @@ export function ProductoEditorPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Precio de Oferta ($ CLP)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#5B5650]">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#575C66]">
                     $
                   </span>
                   <input
@@ -842,7 +842,7 @@ export function ProductoEditorPage() {
                     step="100"
                     {...register('precioOferta')}
                     placeholder="Opcional"
-                    className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-xs font-bold text-[#F05212] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                    className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-xs font-bold text-[#E8202A] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                   />
                 </div>
                 {errors.precioOferta?.message && (
@@ -853,23 +853,23 @@ export function ProductoEditorPage() {
               {/* Costo: Visible only for Admin */}
               {isAdmin ? (
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Costo Proveedor (Solo Admin)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#5B5650]">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#575C66]">
                       $
                     </span>
                     <input
                       type="number"
                       step="100"
                       {...register('costo')}
-                      className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-xs font-bold text-stone-700 focus:bg-white focus:outline-none focus:border-[#F05212]"
+                      className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-xs font-bold text-stone-700 focus:bg-white focus:outline-none focus:border-[#E8202A]"
                     />
                   </div>
                 </div>
               ) : (
-                <div className="p-3 bg-stone-100 rounded-xl text-xs text-[#5B5650] flex items-center justify-center">
+                <div className="p-3 bg-stone-100 rounded-xl text-xs text-[#575C66] flex items-center justify-center">
                   Costos ocultos para vendedor
                 </div>
               )}
@@ -877,17 +877,17 @@ export function ProductoEditorPage() {
 
             {/* Margin visualizer for Admin */}
             {isAdmin && (
-              <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-red-50/70 border border-red-200 flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-bold text-[#5B5650] uppercase">
+                  <span className="text-xs font-bold text-[#575C66] uppercase">
                     Margen Estimado de Ganancia
                   </span>
-                  <div className="font-mono text-lg font-black text-[#F05212] mt-0.5">
+                  <div className="font-mono text-lg font-black text-[#E8202A] mt-0.5">
                     ${margenMonto.toLocaleString('es-CL')}{' '}
                     <span className="text-xs text-stone-600 font-semibold">({margenPct}%)</span>
                   </div>
                 </div>
-                <div className="text-right text-[11px] text-[#5B5650]">
+                <div className="text-right text-[11px] text-[#575C66]">
                   Precio Efectivo: ${effectivePrice.toLocaleString('es-CL')}
                   <br />
                   Costo Base: ${watchedCosto.toLocaleString('es-CL')}
@@ -898,14 +898,14 @@ export function ProductoEditorPage() {
 
           {/* SECTION 6: FICHA TÉCNICA (SOLO SI CATEGORIA === MOTOS) */}
           {watchedCategoria === 'motos' && (
-            <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+            <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
               <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
                 6. Ficha Técnica de la Motocicleta
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Cilindrada
                   </label>
                   <input
@@ -913,11 +913,11 @@ export function ProductoEditorPage() {
                     value={cilindrada}
                     onChange={(e) => setCilindrada(e.target.value)}
                     placeholder="Ej: 162.7 cc"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Potencia
                   </label>
                   <input
@@ -925,11 +925,11 @@ export function ProductoEditorPage() {
                     value={potencia}
                     onChange={(e) => setPotencia(e.target.value)}
                     placeholder="Ej: 14.9 HP @ 8,500 rpm"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] text-xs"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Peso en seco
                   </label>
                   <input
@@ -937,14 +937,14 @@ export function ProductoEditorPage() {
                     value={peso}
                     onChange={(e) => setPeso(e.target.value)}
                     placeholder="Ej: 135 kg"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] text-xs font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Frenos
                   </label>
                   <input
@@ -952,11 +952,11 @@ export function ProductoEditorPage() {
                     value={frenos}
                     onChange={(e) => setFrenos(e.target.value)}
                     placeholder="Ej: Disco delantero 240mm / Tambor trasero"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] text-xs"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                     Transmisión
                   </label>
                   <input
@@ -964,7 +964,7 @@ export function ProductoEditorPage() {
                     value={transmision}
                     onChange={(e) => setTransmision(e.target.value)}
                     placeholder="Ej: Mecánica de 5 velocidades"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E4DDD6] text-xs"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DFE2E7] text-xs"
                   />
                 </div>
               </div>
@@ -972,62 +972,62 @@ export function ProductoEditorPage() {
           )}
 
           {/* SECTION 7: STOCK & BODEGA */}
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               7. Control de Stock & Bodega
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   {isEditing ? 'Unidades en bodega *' : 'Unidades iniciales *'}
                 </label>
                 <input
                   type="number"
                   {...register('stock')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-xs font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-xs font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Stock Mínimo (Alerta) *
                 </label>
                 <input
                   type="number"
                   {...register('stockMinimo')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] font-mono text-xs font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] font-mono text-xs font-bold text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Ubicación Física en Bodega
                 </label>
                 <input
                   type="text"
                   {...register('ubicacionBodega')}
                   placeholder="Ej: Pasillo A-02, Estante 4"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#F05212]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs text-[#141414] focus:bg-white focus:outline-none focus:border-[#E8202A]"
                 />
               </div>
             </div>
           </div>
 
           {/* SECTION 8: PUBLICACIÓN */}
-          <div className="bg-white rounded-3xl p-6 border border-[#E4DDD6] shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-6 border border-[#DFE2E7] shadow-sm space-y-4">
             <h2 className="font-titulo text-base font-bold text-[#141414] uppercase">
               8. Estado de Publicación & Destacado
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#5B5650] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#575C66] mb-1">
                   Estado
                 </label>
                 <select
                   {...register('estado')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-bold uppercase text-[#141414]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-bold uppercase text-[#141414]"
                 >
                   <option value="publicado">Publicado (Visible en tienda)</option>
                   <option value="borrador">Borrador (Oculto)</option>
@@ -1036,17 +1036,17 @@ export function ProductoEditorPage() {
               </div>
 
               <div className="pt-4 sm:pt-0">
-                <label className="flex items-center gap-3 cursor-pointer p-3 rounded-2xl bg-[#F7F4F0] border border-[#E4DDD6]">
+                <label className="flex items-center gap-3 cursor-pointer p-3 rounded-2xl bg-[#F5F6F8] border border-[#DFE2E7]">
                   <input
                     type="checkbox"
                     {...register('destacado')}
-                    className="rounded text-[#F05212] focus:ring-[#F05212] h-4 w-4"
+                    className="rounded text-[#E8202A] focus:ring-[#E8202A] h-4 w-4"
                   />
                   <div>
                     <span className="text-xs font-bold text-[#141414] block">
                       Destacar en Página de Inicio
                     </span>
-                    <span className="text-[10px] text-[#5B5650]">
+                    <span className="text-[10px] text-[#575C66]">
                       Aparece en la sección destacada de la portada de Motos 360.
                     </span>
                   </div>
@@ -1058,9 +1058,9 @@ export function ProductoEditorPage() {
 
         {/* RIGHT COLUMN: LIVE STORE PREVIEW */}
         <div className="sticky top-24 space-y-4">
-          <div className="flex items-center justify-between text-xs font-bold uppercase text-[#5B5650] px-1">
+          <div className="flex items-center justify-between text-xs font-bold uppercase text-[#575C66] px-1">
             <span className="flex items-center gap-1.5">
-              <Eye size={14} className="text-[#F05212]" />
+              <Eye size={14} className="text-[#E8202A]" />
               Vista Previa en Tienda
             </span>
             <span className="text-[10px] font-mono text-stone-400">En tiempo real</span>
@@ -1087,7 +1087,7 @@ export function ProductoEditorPage() {
             </p>
           )}
 
-          <div className="p-4 rounded-2xl bg-white border border-[#E4DDD6] text-xs text-[#5B5650] space-y-1.5 shadow-sm">
+          <div className="p-4 rounded-2xl bg-white border border-[#DFE2E7] text-xs text-[#575C66] space-y-1.5 shadow-sm">
             <div className="flex items-center gap-1.5 text-[#141414] font-bold">
               <Info size={14} className="text-[#2563EB]" /> Recomendaciones
             </div>

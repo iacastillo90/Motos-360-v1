@@ -217,21 +217,21 @@ export function ProductosPage() {
           <h1 className="font-titulo text-2xl md:text-3xl font-black text-[#141414] uppercase tracking-tight">
             Catálogo de Productos
           </h1>
-          <p className="text-xs md:text-sm text-[#5B5650] font-cuerpo">
+          <p className="text-xs md:text-sm text-[#575C66] font-cuerpo">
             Lo que ve el cliente en la tienda: fotos, textos, precios y publicación. Las unidades se cuentan en Bodega.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {/* View Mode Toggle */}
-          <div className="flex items-center bg-white border border-[#E4DDD6] rounded-xl p-1 shadow-sm">
+          <div className="flex items-center bg-white border border-[#DFE2E7] rounded-xl p-1 shadow-sm">
             <button
               type="button"
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'table'
-                  ? 'bg-[#151311] text-white'
-                  : 'text-[#5B5650] hover:text-[#141414]'
+                  ? 'bg-[#121216] text-white'
+                  : 'text-[#575C66] hover:text-[#141414]'
               }`}
               title="Vista de lista"
             >
@@ -242,8 +242,8 @@ export function ProductosPage() {
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'grid'
-                  ? 'bg-[#151311] text-white'
-                  : 'text-[#5B5650] hover:text-[#141414]'
+                  ? 'bg-[#121216] text-white'
+                  : 'text-[#575C66] hover:text-[#141414]'
               }`}
               title="Vista de cuadrícula"
             >
@@ -253,7 +253,7 @@ export function ProductosPage() {
 
           <Link
             to="/admin/productos/nuevo"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#F05212] px-4 py-2.5 text-xs font-bold text-white uppercase hover:bg-[#d8460c] transition-all shadow-md active:scale-95"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E8202A] px-4 py-2.5 text-xs font-bold text-white uppercase hover:bg-[#C4141D] transition-all shadow-md active:scale-95"
           >
             <Plus size={16} />
             Nuevo Producto
@@ -262,17 +262,17 @@ export function ProductosPage() {
       </div>
 
       {/* Filter and Bulk Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-[#E4DDD6] shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 border border-[#DFE2E7] shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-1 flex-wrap">
           {/* Search */}
           <div className="relative min-w-[240px] flex-1">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B5650]" />
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#575C66]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por SKU, nombre, marca..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs focus:bg-white focus:outline-none focus:border-[#F05212]"
+              className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs focus:bg-white focus:outline-none focus:border-[#E8202A]"
             />
           </div>
 
@@ -280,7 +280,7 @@ export function ProductosPage() {
           <select
             value={selectedCategoria}
             onChange={(e) => setSelectedCategoria(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+            className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
           >
             <option value="todos">Todas las Categorías</option>
             {CATEGORIAS_ADMIN.map((c) => (
@@ -294,7 +294,7 @@ export function ProductosPage() {
           <select
             value={selectedEstado}
             onChange={(e) => setSelectedEstado(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E4DDD6] bg-[#F7F4F0] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#F05212]"
+            className="px-3 py-2 rounded-xl border border-[#DFE2E7] bg-[#F5F6F8] text-xs font-semibold text-[#141414] focus:outline-none focus:border-[#E8202A]"
           >
             <option value="todos">Todos los Estados</option>
             <option value="publicado">Publicado</option>
@@ -305,14 +305,14 @@ export function ProductosPage() {
 
         {/* Bulk Action Controls */}
         {selectedIds.length > 0 && (
-          <div className="flex items-center gap-2 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200 animate-fade-in">
-            <span className="text-xs font-bold text-[#F05212]">
+          <div className="flex items-center gap-2 bg-red-50 px-3 py-1.5 rounded-xl border border-red-200 animate-fade-in">
+            <span className="text-xs font-bold text-[#E8202A]">
               {selectedIds.length} seleccionados:
             </span>
             <select
               value={bulkAction}
               onChange={(e) => setBulkAction(e.target.value)}
-              className="px-2 py-1 rounded-lg border border-[#E4DDD6] bg-white text-xs font-semibold"
+              className="px-2 py-1 rounded-lg border border-[#DFE2E7] bg-white text-xs font-semibold"
             >
               <option value="">Acción masiva...</option>
               <option value="publicar">Publicar</option>
@@ -321,7 +321,7 @@ export function ProductosPage() {
               {isAdmin && <option value="eliminar">Eliminar</option>}
             </select>
             {bulkAction === 'precio' && (
-              <label className="flex items-center gap-1 text-xs font-semibold text-[#5B5650]">
+              <label className="flex items-center gap-1 text-xs font-semibold text-[#575C66]">
                 <input
                   type="text"
                   inputMode="decimal"
@@ -329,7 +329,7 @@ export function ProductosPage() {
                   onChange={(e) => setBulkPct(e.target.value)}
                   placeholder="+5 o -10"
                   aria-label="Porcentaje de cambio de precio"
-                  className="w-20 px-2 py-1 rounded-lg border border-[#E4DDD6] bg-white text-xs font-mono"
+                  className="w-20 px-2 py-1 rounded-lg border border-[#DFE2E7] bg-white text-xs font-mono"
                 />
                 %
               </label>
@@ -338,7 +338,7 @@ export function ProductosPage() {
               type="button"
               onClick={handleApplyBulk}
               disabled={!bulkAction}
-              className="px-3 py-1 bg-[#151311] text-white rounded-lg text-xs font-bold uppercase hover:bg-black disabled:opacity-40"
+              className="px-3 py-1 bg-[#121216] text-white rounded-lg text-xs font-bold uppercase hover:bg-black disabled:opacity-40"
             >
               Aplicar
             </button>
@@ -348,10 +348,10 @@ export function ProductosPage() {
 
       {/* Grid or Table Presentation */}
       {viewMode === 'table' ? (
-        <div className="bg-white rounded-3xl border border-[#E4DDD6] shadow-sm overflow-hidden">
+        <div className="bg-white rounded-3xl border border-[#DFE2E7] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-cuerpo">
-              <thead className="bg-[#F7F4F0] border-b border-[#E4DDD6] text-[#5B5650] font-bold uppercase tracking-wider">
+              <thead className="bg-[#F5F6F8] border-b border-[#DFE2E7] text-[#575C66] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4 w-10">
                     <input
@@ -360,7 +360,7 @@ export function ProductosPage() {
                         filtered.length > 0 && selectedIds.length === filtered.length
                       }
                       onChange={toggleSelectAll}
-                      className="rounded border-[#E4DDD6] text-[#F05212] focus:ring-[#F05212]"
+                      className="rounded border-[#DFE2E7] text-[#E8202A] focus:ring-[#E8202A]"
                     />
                   </th>
                   <th className="py-3 px-3">Producto</th>
@@ -372,10 +372,10 @@ export function ProductosPage() {
                   <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4DDD6]/60">
+              <tbody className="divide-y divide-[#DFE2E7]/60">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-[#5B5650]">
+                    <td colSpan={8} className="py-12 text-center text-[#575C66]">
                       No se encontraron productos en el catálogo.
                     </td>
                   </tr>
@@ -385,8 +385,8 @@ export function ProductosPage() {
                     return (
                       <tr
                         key={p.id}
-                        className={`hover:bg-[#F7F4F0]/60 transition-colors ${
-                          isSelected ? 'bg-orange-50/40' : ''
+                        className={`hover:bg-[#F5F6F8]/60 transition-colors ${
+                          isSelected ? 'bg-red-50/40' : ''
                         }`}
                       >
                         <td className="py-3 px-4">
@@ -394,7 +394,7 @@ export function ProductosPage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleSelectOne(p.id)}
-                            className="rounded border-[#E4DDD6] text-[#F05212] focus:ring-[#F05212]"
+                            className="rounded border-[#DFE2E7] text-[#E8202A] focus:ring-[#E8202A]"
                           />
                         </td>
                         <td className="py-3 px-3">
@@ -403,11 +403,11 @@ export function ProductosPage() {
                               <img
                                 src={p.imagenes[0]?.url || '/img/placeholder.webp'}
                                 alt={p.nombre}
-                                className="w-11 h-11 rounded-xl object-contain bg-[#F7F4F0] border border-[#E4DDD6]"
+                                className="w-11 h-11 rounded-xl object-contain bg-[#F5F6F8] border border-[#DFE2E7]"
                               />
                               {p.destacado && (
                                 <span
-                                  className="absolute -top-1 -right-1 p-0.5 rounded-full bg-[#F05212] text-white"
+                                  className="absolute -top-1 -right-1 p-0.5 rounded-full bg-[#E8202A] text-white"
                                   title="Producto Destacado"
                                 >
                                   <Star size={10} fill="white" />
@@ -417,20 +417,20 @@ export function ProductosPage() {
                             <div className="min-w-0 max-w-[260px]">
                               <Link
                                 to={`/admin/productos/${p.id}`}
-                                className="font-bold text-[#141414] hover:text-[#F05212] truncate block"
+                                className="font-bold text-[#141414] hover:text-[#E8202A] truncate block"
                               >
                                 {p.nombre}
                               </Link>
-                              <span className="text-[11px] text-[#5B5650]">
+                              <span className="text-[11px] text-[#575C66]">
                                 {p.marca} · {nombreSubcategoria(p.categoria, p.subcategoria)}
                               </span>
                             </div>
                           </div>
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-[#5B5650]">
+                        <td className="py-3 px-3 font-mono font-bold text-[#575C66]">
                           {p.sku}
                         </td>
-                        <td className="py-3 px-3 text-[#5B5650]">
+                        <td className="py-3 px-3 text-[#575C66]">
                           {nombreCategoria(p.categoria)}
                         </td>
                         <td className="py-3 px-3 text-right">
@@ -447,7 +447,7 @@ export function ProductosPage() {
                                 if (e.key === 'Escape') setEditPrecioId(null);
                               }}
                               aria-label={`Nuevo precio de ${p.nombre}`}
-                              className="w-24 px-2 py-1 rounded-lg border border-[#F05212] bg-white text-right font-mono text-xs font-bold focus:outline-none"
+                              className="w-24 px-2 py-1 rounded-lg border border-[#E8202A] bg-white text-right font-mono text-xs font-bold focus:outline-none"
                             />
                           ) : (
                             <button
@@ -455,14 +455,14 @@ export function ProductosPage() {
                               onClick={() => empezarEditarPrecio(p)}
                               title="Clic para cambiar el precio"
                               aria-label={`Cambiar precio de ${p.nombre}`}
-                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono font-bold text-xs text-[#141414] hover:bg-orange-50 hover:text-[#F05212] group/precio"
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono font-bold text-xs text-[#141414] hover:bg-red-50 hover:text-[#E8202A] group/precio"
                             >
                               ${p.precio.toLocaleString('es-CL')}
                               <Edit size={11} className="opacity-0 group-hover/precio:opacity-100 transition-opacity" />
                             </button>
                           )}
                           {p.precioOferta && (
-                            <div className="font-mono text-[10px] text-[#F05212] font-semibold">
+                            <div className="font-mono text-[10px] text-[#E8202A] font-semibold">
                               Oferta: ${p.precioOferta.toLocaleString('es-CL')}
                             </div>
                           )}
@@ -486,7 +486,7 @@ export function ProductosPage() {
                               p.estado === 'publicado'
                                 ? 'bg-emerald-100 text-[#1E8E4F]'
                                 : p.estado === 'borrador'
-                                ? 'bg-stone-200 text-[#5B5650]'
+                                ? 'bg-stone-200 text-[#575C66]'
                                 : 'bg-amber-100 text-[#D98E04]'
                             }`}
                           >
@@ -499,14 +499,14 @@ export function ProductosPage() {
                               href={urlEnTienda(p)}
                               target="_blank"
                               rel="noreferrer"
-                              className="p-1.5 rounded-lg text-[#5B5650] hover:text-[#141414] hover:bg-[#F7F4F0]"
+                              className="p-1.5 rounded-lg text-[#575C66] hover:text-[#141414] hover:bg-[#F5F6F8]"
                               title="Ver en tienda pública"
                             >
                               <ExternalLink size={15} />
                             </a>
                             <Link
                               to={`/admin/productos/${p.id}`}
-                              className="p-1.5 rounded-lg text-[#5B5650] hover:text-[#141414] hover:bg-[#F7F4F0]"
+                              className="p-1.5 rounded-lg text-[#575C66] hover:text-[#141414] hover:bg-[#F5F6F8]"
                               title="Editar producto"
                             >
                               <Edit size={15} />
@@ -515,7 +515,7 @@ export function ProductosPage() {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteSingle(p)}
-                                className="p-1.5 rounded-lg text-[#5B5650] hover:text-[#C0392B] hover:bg-red-50"
+                                className="p-1.5 rounded-lg text-[#575C66] hover:text-[#C0392B] hover:bg-red-50"
                                 title="Eliminar producto (Solo admin)"
                               >
                                 <Trash2 size={15} />
@@ -530,7 +530,7 @@ export function ProductosPage() {
               </tbody>
             </table>
           </div>
-          <div className="p-4 border-t border-[#E4DDD6] text-xs text-[#5B5650] flex justify-between">
+          <div className="p-4 border-t border-[#DFE2E7] text-xs text-[#575C66] flex justify-between">
             <span>Total: {filtered.length} productos</span>
             <span>Motos 360 Catálogo Activo</span>
           </div>
@@ -541,15 +541,15 @@ export function ProductosPage() {
           {filtered.map((p) => (
             <div
               key={p.id}
-              className="bg-white rounded-3xl p-4 border border-[#E4DDD6] shadow-sm flex flex-col justify-between hover:border-naranja transition-all group relative"
+              className="bg-white rounded-3xl p-4 border border-[#DFE2E7] shadow-sm flex flex-col justify-between hover:border-naranja transition-all group relative"
             >
               {p.destacado && (
-                <span className="absolute top-6 left-6 z-10 px-2 py-0.5 rounded-full bg-[#F05212] text-white text-[10px] font-bold flex items-center gap-1 shadow-sm">
+                <span className="absolute top-6 left-6 z-10 px-2 py-0.5 rounded-full bg-[#E8202A] text-white text-[10px] font-bold flex items-center gap-1 shadow-sm">
                   <Star size={10} fill="white" /> Destacado
                 </span>
               )}
 
-              <div className="relative aspect-square w-full rounded-2xl bg-[#F7F4F0] p-4 mb-3 flex items-center justify-center overflow-hidden border border-[#E4DDD6]">
+              <div className="relative aspect-square w-full rounded-2xl bg-[#F5F6F8] p-4 mb-3 flex items-center justify-center overflow-hidden border border-[#DFE2E7]">
                 <img
                   src={p.imagenes[0]?.url || '/img/placeholder.webp'}
                   alt={p.nombre}
@@ -558,7 +558,7 @@ export function ProductosPage() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between text-[11px] text-[#5B5650] mb-1">
+                <div className="flex items-center justify-between text-[11px] text-[#575C66] mb-1">
                   <span className="font-mono font-bold">{p.sku}</span>
                   <span className="uppercase font-semibold">{p.marca}</span>
                 </div>
@@ -584,12 +584,12 @@ export function ProductosPage() {
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#E4DDD6] flex items-center justify-between">
+              <div className="mt-4 pt-3 border-t border-[#DFE2E7] flex items-center justify-between">
                 <span
                   className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
                     p.estado === 'publicado'
                       ? 'bg-emerald-100 text-[#1E8E4F]'
-                      : 'bg-stone-200 text-[#5B5650]'
+                      : 'bg-stone-200 text-[#575C66]'
                   }`}
                 >
                   {p.estado}
@@ -598,7 +598,7 @@ export function ProductosPage() {
                 <div className="flex items-center gap-1">
                   <Link
                     to={`/admin/productos/${p.id}`}
-                    className="p-1.5 rounded-lg text-[#5B5650] hover:text-[#141414] hover:bg-[#F7F4F0]"
+                    className="p-1.5 rounded-lg text-[#575C66] hover:text-[#141414] hover:bg-[#F5F6F8]"
                   >
                     <Edit size={14} />
                   </Link>
@@ -606,7 +606,7 @@ export function ProductosPage() {
                     <button
                       type="button"
                       onClick={() => handleDeleteSingle(p)}
-                      className="p-1.5 rounded-lg text-[#5B5650] hover:text-[#C0392B] hover:bg-red-50"
+                      className="p-1.5 rounded-lg text-[#575C66] hover:text-[#C0392B] hover:bg-red-50"
                     >
                       <Trash2 size={14} />
                     </button>

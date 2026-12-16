@@ -7,30 +7,30 @@
    El logo está en /public/brand (componente ui/components/atoms/Logo.tsx).
    ================================================================ */
 @theme {
-  /* Paleta A "Casco": naranja ignición + cian voltaje */
-  --color-marca: #ff5a1f;        /* color principal: botones, acentos */
-  --color-marca-claro: #ff7a45;  /* hover y degradados */
-  --color-marca-oscuro: #c93a0a; /* presionado */
-  --color-acento: #2de2e6;       /* cian: solo detalles, nunca texto sobre fondo claro */
-  --color-fondo: #0b0b12;        /* fondo de la página */
-  --color-superficie: #12121b;   /* paneles y bloques destacados */
-  --color-tarjeta: #1c1c28;      /* tarjetas */
-  --color-suave: #a3a6bc;        /* texto secundario */
-  --color-texto: #f3f1ec;        /* texto principal */
+  /* Paleta "Logo 360": rojo intenso con brillo, plata cromada, negro y carbón */
+  --color-marca: #e8202a;        /* rojo del "360": botones, acentos (texto blanco encima: 4.5:1) */
+  --color-marca-claro: #ff3b30;  /* rojo brillo: hover, degradados y texto rojo sobre fondo oscuro */
+  --color-marca-oscuro: #a80d14; /* presionado */
+  --color-acento: #c9ced6;       /* plata cromada: detalles y foco */
+  --color-fondo: #0b0b0e;        /* negro de la página */
+  --color-superficie: #131317;   /* carbón: paneles y bloques destacados */
+  --color-tarjeta: #1c1c22;      /* tarjetas */
+  --color-suave: #a3a7b3;        /* texto secundario (plata apagada) */
+  --color-texto: #f2f3f5;        /* texto principal */
 }
 
 /* Tokens compartidos (tienda + panel admin heredado del demo 2) */
 @theme {
-  --color-hueso: #0A0A0C;
-  --color-blanco: #141418;
-  --color-arena: #1F1F27;
-  --color-arena-claro: #181820;
-  --color-tinta: #F4F4F6;
-  --color-grafito: #9CA3AF;
-  --color-linea: #26262F;
+  --color-hueso: #0B0B0E;
+  --color-blanco: #131317;
+  --color-arena: #1E1E24;
+  --color-arena-claro: #18181D;
+  --color-tinta: #F2F3F5;
+  --color-grafito: #A3A7B3;
+  --color-linea: #26262D;
   --color-naranja: var(--color-marca);
-  --color-naranja-hover: #FF6224;
-  --color-noche: #050507;
+  --color-naranja-hover: var(--color-marca-oscuro);
+  --color-noche: #050506;
   --color-whatsapp: #25D366;
   --color-exito: #22C55E;
 
@@ -139,6 +139,10 @@
     linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
 }
+
+/* Texto rojo: sobre fondo oscuro se usa el rojo brillo del logo, que se lee mejor
+   (5.5:1 sobre el fondo). Los botones bg-marca mantienen el rojo intenso. */
+.text-marca { color: var(--color-marca-claro); }
 
 /* Base responsive (en capa base para que las utilidades de Tailwind manden) */
 @layer base {
