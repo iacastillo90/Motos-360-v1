@@ -14,7 +14,7 @@ export interface HeroSectionProps {
   onOpenCompatibility: () => void;
 }
 
-// Animation variants for cascading falling letters
+// Letras del título: entran desde la izquierda, una tras otra
 const titleContainerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
@@ -29,29 +29,28 @@ const titleContainerVariants: Variants = {
 const fallingLetterVariants: Variants = {
   hidden: {
     opacity: 0,
-    y: -90,
-    scale: 1.3,
+    x: -48,
     filter: 'blur(6px)',
   },
   visible: {
     opacity: 1,
-    y: 0,
-    scale: 1,
+    x: 0,
     filter: 'blur(0px)',
     transition: {
       type: 'spring',
-      damping: 11,
-      stiffness: 140,
-      mass: 0.7,
+      damping: 16,
+      stiffness: 170,
+      mass: 0.6,
     },
   },
 };
 
-const fadeUpVariants: Variants = {
-  hidden: { opacity: 0, y: 25 },
+// Bloques que entran desde la izquierda (texto, botones y cifras)
+const slideLeftVariants: Variants = {
+  hidden: { opacity: 0, x: -60 },
   visible: {
     opacity: 1,
-    y: 0,
+    x: 0,
     transition: {
       duration: 0.6,
       ease: [0.16, 1, 0.3, 1],
@@ -130,13 +129,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         />
       </div>
 
-      {/* Main Content Container */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] items-center w-full">
-        <div className="max-w-3xl min-w-0">
+      {/* Contenido. En escritorio se reparte en las esquinas: título arriba a la
+          izquierda, texto y cifras abajo a la izquierda, buscador abajo a la derecha.
+          Así el centro queda libre para el texto "Motos 360" que aparece en el video. */}
+      <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-10 sm:py-14 lg:py-8 grid gap-5 sm:gap-6 lg:gap-x-10 lg:gap-y-6 lg:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr_auto] lg:min-h-[calc(100vh-9rem)] items-center">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-start">
           {/* Engineering Subtitle Pill */}
           <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, x: -40 }}
+            animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
             className="inline-flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-mono tracking-widest text-marca-claro uppercase mb-3 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 shadow-lg"
           >
@@ -153,7 +154,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
           {/* Main High-Impact Headline */}
           <motion.h1
-            className="text-4xl sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold uppercase tracking-tight text-texto font-racing leading-tight sm:leading-[0.95] mb-4 sm:mb-6 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+            className="text-4xl sm:text-5xl lg:text-5xl xl:text-6xl font-extrabold uppercase tracking-tight text-texto font-racing leading-tight sm:leading-[0.95] mb-0 drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
             variants={titleContainerVariants}
             initial="hidden"
             animate="visible"
@@ -189,25 +190,27 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               ))}
             </span>
           </motion.h1>
+        </div>
 
+        <div className="min-w-0 max-w-3xl lg:max-w-2xl lg:col-start-1 lg:row-start-3 lg:self-end">
           {/* Concrete Proposition Text */}
           <motion.p
-            variants={fadeUpVariants}
+            variants={slideLeftVariants}
             initial="hidden"
             animate="visible"
             transition={{ delay: 0.4 }}
-            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-6 sm:mb-8 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
+            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-5 sm:mb-6 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
           >
             Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en Lira 683.
           </motion.p>
 
           {/* Action CTAs - Responsive wrapping */}
           <motion.div
-            variants={fadeUpVariants}
+            variants={slideLeftVariants}
             initial="hidden"
             animate="visible"
             transition={{ delay: 0.55 }}
-            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 mb-8 sm:mb-10"
+            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 mb-6 sm:mb-8 lg:mb-6"
           >
             <Button
               variant="primary"
@@ -235,7 +238,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
           {/* Key Quick Racing Metrics Strip */}
           <motion.div
-            variants={fadeUpVariants}
+            variants={slideLeftVariants}
             initial="hidden"
             animate="visible"
             transition={{ delay: 0.7 }}
@@ -277,10 +280,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </div>
 
         <motion.div
-          initial={{ opacity: 0, x: 30 }}
+          initial={{ opacity: 0, x: 80 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.5, duration: 0.6 }}
-          className="w-full lg:max-w-[380px] lg:justify-self-end"
+          transition={{ delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="w-full lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:self-end lg:justify-self-end lg:mb-16"
         >
           <MotoFinder />
         </motion.div>
