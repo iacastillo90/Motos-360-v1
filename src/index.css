@@ -47,15 +47,17 @@
 }
 
 @keyframes marquee-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
 .animate-marquee { animation: marquee-scroll 40s linear infinite; }
 .animate-marquee:hover { animation-play-state: paused; }
 /* Carrusel de marcas (inicio y Nosotros) */
-.animate-marcas { animation: marquee-scroll 28s linear infinite; }
+.animate-marcas {
+  animation: marquee-scroll 22s linear infinite;
+  will-change: transform;
+}
 .animate-marcas:hover { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .animate-marcas { animation: none; } }
 @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .animate-fade-in { animation: fade-in .25s ease-out both; }
 

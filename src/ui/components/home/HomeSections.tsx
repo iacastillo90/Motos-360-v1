@@ -295,7 +295,7 @@ const MarcasRow: React.FC = () => {
         role="region"
         aria-label="Marcas que trabajamos"
       >
-        <div className="animate-marcas flex w-max gap-4 py-2">
+        <div className="animate-marcas flex w-max gap-4 pr-4 py-2">
           {[...vuelta, ...vuelta].map((m, i) => (
             <div key={i} aria-hidden={i >= MARCAS.length ? true : undefined}>
               <MarcaTile marca={m} />
