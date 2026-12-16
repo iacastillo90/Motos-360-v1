@@ -5,6 +5,7 @@ import { TopBars } from '../home/TopBars';
 import { FloatingContact } from '../home/HomeSections';
 import { CartDrawer } from '../molecules/CartDrawer';
 import { Toast } from '../molecules/Toast';
+import { WhatsAppSelector } from '../molecules/WhatsAppSelector';
 import { useProducts } from '../../../core/application/useProducts';
 import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
 
@@ -39,6 +40,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = tru
 
       <Footer />
       <FloatingContact />
+      <WhatsAppSelector />
       <Toast />
 
       {showCart && (
