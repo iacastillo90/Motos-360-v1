@@ -6,6 +6,7 @@ import {
   Headphones, Wrench, Star, ClipboardCheck,
 } from 'lucide-react';
 import { SectionHeader } from './shared';
+import { LogoCBF, LogoKN, LogoMaxima, LogoNPC, type BrandLogoProps } from './BrandLogos';
 import { ProductoCard } from '../molecules/ProductoCard';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { Button } from '../atoms/Button';
@@ -256,22 +257,26 @@ export const WholesaleSection: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* Marcas (también en Nosotros)                                         */
 /* ------------------------------------------------------------------ */
-// Marcas que aparecen en las fotos del catálogo. Se muestran como nombre, porque
-// los logos que tenemos (/img/marcas) son muy chicos para verse bien en grande.
-const MARCAS: { nombre: string }[] = [
-  { nombre: 'Ipone' },
-  { nombre: 'NPC' },
-  { nombre: 'Acerbis' },
-  { nombre: 'ProTaper' },
-  { nombre: 'Quick Starter' },
-  { nombre: 'Xtrong' },
+const MARCAS: { nombre: string; Logo: React.FC<BrandLogoProps>; logoClass: string }[] = [
+  { nombre: 'CBF', Logo: LogoCBF, logoClass: 'h-12 sm:h-14 w-auto' },
+  { nombre: 'K&N', Logo: LogoKN, logoClass: 'h-10 sm:h-11 w-auto' },
+  { nombre: 'Maxima Racing Oils', Logo: LogoMaxima, logoClass: 'h-8 sm:h-9 w-auto max-w-full' },
+  { nombre: 'NPC', Logo: LogoNPC, logoClass: 'h-14 sm:h-15 w-auto' },
 ];
 
 // Carrusel continuo: la lista se repite para que el recorrido no tenga cortes
 // (la mitad del carril es una vuelta completa). Se detiene al pasar el mouse.
-const MarcaTile: React.FC<{ nombre: string }> = ({ nombre }) => (
-  <div className="group flex h-20 w-44 sm:w-52 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie px-5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_25%,transparent)]">
-    <span className="font-racing text-xl font-extrabold uppercase italic tracking-wide text-texto/70 transition-colors duration-300 group-hover:text-texto">{nombre}</span>
+const MarcaTile: React.FC<{ marca: (typeof MARCAS)[number] }> = ({ marca: { nombre, Logo, logoClass } }) => (
+  <div
+    title={nombre}
+    className="group relative flex h-22 sm:h-24 w-52 sm:w-60 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie px-5 shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_28%,transparent)]"
+  >
+    <span className="sr-only">{nombre}</span>
+    <Logo className={`${logoClass} text-acento/85 transition-all duration-300 group-hover:text-texto group-hover:drop-shadow-[0_0_12px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]`} />
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-marca/0 to-transparent transition-all duration-300 group-hover:via-marca/80"
+    />
   </div>
 );
 
@@ -293,7 +298,7 @@ const MarcasRow: React.FC = () => {
         <div className="animate-marcas flex w-max gap-4 py-2">
           {[...vuelta, ...vuelta].map((m, i) => (
             <div key={i} aria-hidden={i >= MARCAS.length ? true : undefined}>
-              <MarcaTile nombre={m.nombre} />
+              <MarcaTile marca={m} />
             </div>
           ))}
         </div>
