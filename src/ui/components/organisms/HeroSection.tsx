@@ -6,8 +6,6 @@ import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
 import { MotoFinder } from '../home/MotoFinder';
-import { MOTOS as MOTOS_DATA } from '../../../data/catalogo';
-import { CIFRAS } from '../../../data/contenido';
 
 export interface HeroSectionProps {
   onExploreCatalog: () => void;
@@ -45,7 +43,7 @@ const fallingLetterVariants: Variants = {
   },
 };
 
-// Bloques que entran desde la izquierda (texto, botones y cifras)
+// Bloques que entran desde la izquierda (buscador, texto y botones)
 const slideLeftVariants: Variants = {
   hidden: { opacity: 0, x: -60 },
   visible: {
@@ -129,11 +127,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         />
       </div>
 
-      {/* Contenido. En escritorio se reparte en las esquinas: título arriba a la
-          izquierda, texto y cifras abajo a la izquierda, buscador abajo a la derecha.
-          Así el centro queda libre para el texto "Motos 360" que aparece en el video. */}
-      <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-10 sm:py-14 lg:py-8 grid gap-5 sm:gap-6 lg:gap-x-10 lg:gap-y-6 lg:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr_auto] lg:min-h-[calc(100vh-9rem)] items-center">
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-start">
+      {/* Contenido. En escritorio el título va arriba, el buscador a la izquierda
+          justo debajo y el texto con los botones abajo a la derecha. Así el centro
+          queda libre para el texto "Motos 360" que aparece en el video. */}
+      <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-10 sm:py-14 lg:py-8 grid gap-5 sm:gap-6 lg:gap-x-10 lg:gap-y-5 lg:grid-cols-[330px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:min-h-[calc(100vh-9rem)]">
+        <div className="min-w-0 lg:col-span-2 lg:row-start-1">
           {/* Engineering Subtitle Pill */}
           <motion.div
             initial={{ opacity: 0, x: -40 }}
@@ -192,14 +190,24 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </motion.h1>
         </div>
 
-        <div className="min-w-0 max-w-3xl lg:max-w-2xl lg:col-start-1 lg:row-start-3 lg:self-end">
+        {/* Buscador por moto: a la izquierda, justo debajo del título */}
+        <motion.div
+          initial={{ opacity: 0, x: -80 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="w-full lg:col-start-1 lg:row-start-2 lg:self-start"
+        >
+          <MotoFinder />
+        </motion.div>
+
+        <div className="min-w-0 max-w-3xl lg:max-w-[440px] lg:col-start-2 lg:row-start-2 lg:self-end lg:justify-self-end lg:mb-16 lg:p-5 lg:rounded-xl lg:bg-black/45 lg:backdrop-blur-md lg:border lg:border-white/10">
           {/* Concrete Proposition Text */}
           <motion.p
             variants={slideLeftVariants}
             initial="hidden"
             animate="visible"
             transition={{ delay: 0.4 }}
-            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-5 sm:mb-6 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
+            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-4 sm:mb-5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
           >
             Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en Lira 683.
           </motion.p>
@@ -210,7 +218,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             initial="hidden"
             animate="visible"
             transition={{ delay: 0.55 }}
-            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 mb-6 sm:mb-8 lg:mb-6"
+            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3"
           >
             <Button
               variant="primary"
@@ -235,58 +243,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               Soy Mayorista
             </Button>
           </motion.div>
-
-          {/* Key Quick Racing Metrics Strip */}
-          <motion.div
-            variants={slideLeftVariants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 0.7 }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 sm:p-4 rounded-xl bg-black/45 backdrop-blur-md border border-white/15 shadow-2xl"
-          >
-            <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
-                {CIFRAS.repuestosEnStock}
-              </span>
-              <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Repuestos en stock
-              </span>
-            </div>
-            <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
-                {MOTOS_DATA.length}
-              </span>
-              <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Modelos 0 km
-              </span>
-            </div>
-            <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
-                {CIFRAS.despacho.replace(' h', '')}<span className="text-marca text-xl ml-0.5">h</span>
-              </span>
-              <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Despacho a todo Chile
-              </span>
-            </div>
-            <div>
-              <span className="block font-racing text-2xl sm:text-3xl font-bold text-texto tabular-nums">
-                {CIFRAS.garantiaMeses}<span className="text-marca text-xl ml-0.5">meses</span>
-              </span>
-              <span className="text-[11px] font-mono text-neutral-300 uppercase tracking-wider">
-                Garantía
-              </span>
-            </div>
-          </motion.div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, x: 80 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:self-end lg:justify-self-end lg:mb-16"
-        >
-          <MotoFinder />
-        </motion.div>
       </div>
     </section>
   );
