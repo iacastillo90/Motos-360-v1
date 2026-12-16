@@ -127,11 +127,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         />
       </div>
 
-      {/* Contenido. En escritorio el título va arriba, el buscador a la izquierda
-          justo debajo y el texto con los botones abajo a la derecha. Así el centro
+      {/* Contenido. En escritorio todo va en una columna angosta a la izquierda:
+          título, buscador debajo y luego el texto con los botones. Así el centro
           queda libre para el texto "Motos 360" que aparece en el video. */}
-      <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-10 sm:py-14 lg:py-8 grid gap-5 sm:gap-6 lg:gap-x-10 lg:gap-y-5 lg:grid-cols-[330px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:min-h-[calc(100vh-9rem)]">
-        <div className="min-w-0 lg:col-span-2 lg:row-start-1">
+      <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-10 sm:py-14 lg:py-6 flex flex-col gap-5 sm:gap-6 lg:gap-4 lg:min-h-[calc(100vh-9rem)] lg:justify-center">
+        <div className="min-w-0">
           {/* Engineering Subtitle Pill */}
           <motion.div
             initial={{ opacity: 0, x: -40 }}
@@ -195,19 +195,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           initial={{ opacity: 0, x: -80 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full lg:col-start-1 lg:row-start-2 lg:self-start"
+          className="w-full lg:max-w-[330px]"
         >
           <MotoFinder />
         </motion.div>
 
-        <div className="min-w-0 max-w-3xl lg:max-w-[440px] lg:col-start-2 lg:row-start-2 lg:self-end lg:justify-self-end lg:mb-16 lg:p-5 lg:rounded-xl lg:bg-black/45 lg:backdrop-blur-md lg:border lg:border-white/10">
+        <div className="min-w-0 max-w-3xl lg:max-w-[330px]">
           {/* Concrete Proposition Text */}
           <motion.p
             variants={slideLeftVariants}
             initial="hidden"
             animate="visible"
             transition={{ delay: 0.4 }}
-            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-4 sm:mb-5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
+            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-4 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
           >
             Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en Lira 683.
           </motion.p>
