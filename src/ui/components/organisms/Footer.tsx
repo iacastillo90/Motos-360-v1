@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, Instagram, Lock, Send, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../atoms/Logo';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
-import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { CONTACTO, FUNCIONES, SITE, whatsappLink } from '../../../config/site';
 
 const COLS = [
   {
@@ -22,7 +22,7 @@ const COLS = [
       { label: 'Quiénes somos', href: '/nosotros' },
       { label: 'Venta por mayor', href: '/mayoristas' },
       { label: 'Contacto y local', href: '/contacto' },
-      { label: 'Mi cuenta', href: '/cuenta' },
+      ...(FUNCIONES.cuentas ? [{ label: 'Mi cuenta', href: '/cuenta' }] : []),
     ],
   },
 ];

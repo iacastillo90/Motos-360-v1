@@ -6,6 +6,7 @@ import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Logo } from '../atoms/Logo';
 import { FAMILIAS } from '../../../data/categorias';
+import { FUNCIONES } from '../../../config/site';
 
 export interface NavbarProps {
   cartCount: number;
@@ -141,6 +142,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Zone 3: Actions (Login, Cart, etc.) */}
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
             {/* Acceso: en celulares va dentro del menú, para que el logo y el carrito quepan */}
+            {FUNCIONES.cuentas && (
             <div className="hidden sm:block">
               {isLoggedIn ? (
                 <Button
@@ -163,7 +165,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </Button>
               )}
             </div>
+            )}
 
+            {FUNCIONES.tiendaOnline && (
             <Button
               variant="secondary"
               size="sm"
@@ -178,6 +182,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               )}
             </Button>
+            )}
 
             {/* Mobile Hamburger toggle */}
             <button
@@ -252,6 +257,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 );
               })}
 
+              {FUNCIONES.cuentas && (
               <div className="pt-3 border-t border-white/10">
                 <Link
                   to={isLoggedIn ? '/cuenta' : '/login'}
@@ -261,6 +267,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {isLoggedIn ? 'Mi Cuenta' : 'Acceso / Registro'}
                 </Link>
               </div>
+              )}
             </div>
           </div>
         </div>,
