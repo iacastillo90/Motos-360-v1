@@ -1,0 +1,10 @@
+# API del panel de Motos 360. Los archivos que empiezan con "_" son internos: no se sirven.
+<FilesMatch "^_">
+  Require all denied
+</FilesMatch>
+Options -Indexes
+# Nunca guardar en caché las respuestas de la API.
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-store"
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>

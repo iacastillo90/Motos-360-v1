@@ -3,3 +3,4 @@ Disallow: /admin
 Disallow: /cuenta
 Disallow: /checkout
 Disallow: /login
+Disallow: /api/
