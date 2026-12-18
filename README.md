@@ -16,7 +16,65 @@ npm test          # pruebas de la demo (tienda, panel y compra)
 ```
 
 > Sitio estático: no tiene backend. Los formularios, la cuenta y los pedidos se guardan solo en el navegador. Lo que el dueño edita en el panel admin se ve en la tienda de ese mismo navegador. Qué está simulado y qué falta para la versión real: [docs/DEMO-FASES-5-A-7.md](docs/DEMO-FASES-5-A-7.md).
-> Vercel y Netlify ya quedan configurados para que todas las rutas lleguen a `index.html` (`vercel.json`, `public/_redirects`).
+> Vercel y Netlify ya quedan configurados para que todas las rutas lleguen a `index.html` (`vercel.json`, `public/_redirects`). En Hostinger lo hace `public/.htaccess` (ver abajo).
+
+## Publicar en Hostinger (motos360.cl)
+
+El sitio es estático: el plan de Web Hosting de Hostinger lo sirve directo con Apache. **No necesita PHP, Node en el servidor, VPS ni Docker.** Solo se sube el contenido de `dist/` a `public_html`.
+
+- `public/.htaccess` → se copia a `dist/` en cada build. Hace que rutas como `/motos` o `/contacto` funcionen al recargar, fuerza HTTPS, comprime y cachea los archivos.
+- `scripts/deploy-hostinger.sh` → compila y sube `dist/` por SSH con `rsync`.
+
+### 1. Configurar una clave SSH (una sola vez)
+
+En tu computador (macOS/Linux, o PowerShell en Windows):
+
+```bash
+ssh-keygen -t ed25519 -C "deploy motos360"   # Enter en todo; la clave queda en ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub                     # copia esta línea (es la clave PÚBLICA)
+```
+
+En hPanel: **Websites → Manage site → SSH Access → SSH keys → Add SSH key**, pega la clave pública y guarda.
+Ahí mismo anota el **puerto** SSH (normalmente `65002`).
+
+Prueba la conexión:
+
+```bash
+ssh -p 65002 u126572341@br-asc-web806.main-hosting.eu
+```
+
+La primera vez pregunta si confías en el servidor. Acepta solo si la huella coincide con la que muestra hPanel:
+
+- ED25519: `SHA256:JSaEl9BMMuUQCNNolRNM+gxzTuHcSpQQUAnwpPIFkHk`
+- ECDSA: `SHA256:QOM0ieImbfLwjTC5mamhhymmpud5naWXbj1uN8ZVitE`
+
+> Nunca subas la clave privada (`id_ed25519`, sin `.pub`) ni la contraseña SSH al repo o al chat.
+
+### 2. Activar SSL (HTTPS)
+
+En hPanel: **Websites → Manage site → Security → SSL** → instalar el certificado gratuito para `motos360.cl` (y `www.motos360.cl`). Puede tardar unos minutos. El `.htaccess` ya redirige todo a `https://`; si al abrir el sitio ves un bucle de redirección, comenta las dos líneas `RewriteCond %{HTTPS}` / `RewriteRule` del bloque 1 de `public/.htaccess`.
+
+### 3. Publicar
+
+Requiere `rsync` (viene en macOS y Linux; en Windows usar WSL o Git Bash).
+
+```bash
+npm install
+./scripts/deploy-hostinger.sh --prueba   # muestra qué se subiría, no cambia nada
+./scripts/deploy-hostinger.sh            # revisa tipos, compila y sube
+```
+
+Opciones:
+
+- `--limpiar` → borra en el servidor los archivos que ya no existen en `dist/` (por ejemplo el `default.php` o `index.php` de bienvenida de Hostinger, o builds antiguos). Úsalo primero junto a `--prueba` para ver qué se borraría.
+- `--sin-build` → sube el `dist/` actual sin recompilar.
+- Si el puerto no es `65002`: `HOSTINGER_PORT=XXXXX ./scripts/deploy-hostinger.sh`.
+
+Si en `public_html` queda un `index.php` o `default.php` de Hostinger, bórralo (o usa `--limpiar`): puede mostrarse en lugar del sitio.
+
+### Alternativa sin terminal
+
+Ejecuta `npm run build`, comprime el **contenido** de `dist/` (incluido el archivo oculto `.htaccess`) y súbelo con **hPanel → File Manager** a `public_html`, luego descomprime ahí.
 
 ## Páginas
 
