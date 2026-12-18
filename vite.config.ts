@@ -1,11 +1,42 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+
+/**
+ * Las páginas apagadas en src/config/site.ts (admin, login, cuenta, checkout) dejan de estar
+ * enlazadas desde la app, pero el empaquetador igual genera sus archivos. Este paso los quita
+ * del build para que no queden publicados en el servidor.
+ */
+function quitarChunksSinUso(): Plugin {
+  return {
+    name: 'quitar-chunks-sin-uso',
+    apply: 'build',
+    generateBundle(_opciones, bundle) {
+      const usados = new Set<string>();
+      const visitar = (nombre: string) => {
+        const c = bundle[nombre];
+        if (!c || c.type !== 'chunk' || usados.has(nombre)) return;
+        usados.add(nombre);
+        c.imports.forEach(visitar);
+        // La lista de imports dinámicos conserva los que el minificador ya eliminó del código:
+        // solo cuenta los que siguen nombrados en el código del chunk.
+        c.dynamicImports.filter((d) => c.code.includes(d.split('/').pop()!)).forEach(visitar);
+      };
+      for (const [nombre, c] of Object.entries(bundle)) if (c.type === 'chunk' && c.isEntry) visitar(nombre);
+      for (const [nombre, c] of Object.entries(bundle)) {
+        if (c.type !== 'chunk' || usados.has(nombre)) continue;
+        // Si el chunk traía CSS propio, se va con él
+        c.viteMetadata?.importedCss.forEach((css) => delete bundle[css]);
+        delete bundle[nombre];
+      }
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), quitarChunksSinUso()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),

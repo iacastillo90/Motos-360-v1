@@ -4,17 +4,19 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from '
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
 import { sesionRecienCerrada, useUsuario } from '../../core/application/cuenta';
+import { ADMIN, CUENTAS, TIENDA_ONLINE } from '../../config/site';
 
 // El resto de las páginas se descarga al entrar a ellas, para que la home cargue más rápido
 const pagina = <K extends string>(cargar: () => Promise<Record<K, React.ComponentType>>, nombre: K) =>
   lazy(() => cargar().then((m) => ({ default: m[nombre] })));
 const ProductDetailPage = pagina(() => import('../pages/ProductDetailPage'), 'ProductDetailPage');
 const CatalogPage = pagina(() => import('../pages/CatalogPage'), 'CatalogPage');
-const LoginPage = pagina(() => import('../pages/LoginPage'), 'LoginPage');
-const AccountPage = pagina(() => import('../pages/AccountPage'), 'AccountPage');
+// Login, cuenta, checkout y admin solo se incluyen en el build si están activados en FUNCIONES
+const LoginPage = CUENTAS ? pagina(() => import('../pages/LoginPage'), 'LoginPage') : null;
+const AccountPage = CUENTAS ? pagina(() => import('../pages/AccountPage'), 'AccountPage') : null;
 const AboutUsPage = pagina(() => import('../pages/AboutUsPage'), 'AboutUsPage');
 const ContactPage = pagina(() => import('../pages/ContactPage'), 'ContactPage');
-const CheckoutPage = pagina(() => import('../pages/CheckoutPage'), 'CheckoutPage');
+const CheckoutPage = TIENDA_ONLINE ? pagina(() => import('../pages/CheckoutPage'), 'CheckoutPage') : null;
 const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
 const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
 const MayoristasPage = pagina(() => import('../pages/MayoristasPage'), 'MayoristasPage');
@@ -24,7 +26,7 @@ const PrivacidadPage = pagina(() => import('../pages/LegalPages'), 'PrivacidadPa
 const CambiosPage = pagina(() => import('../pages/LegalPages'), 'CambiosPage');
 
 // Panel administrativo (heredado del demo 2), cargado bajo demanda
-const AdminApp = lazy(() => import('../../admin/AdminApp'));
+const AdminApp = ADMIN ? lazy(() => import('../../admin/AdminApp')) : null;
 
 /** Rutas antiguas /catalog/... → rutas actuales por familia (las ids antiguas no existen en catalogo.json). */
 function CatalogRedirect() {
@@ -100,18 +102,21 @@ export const AppRouter: React.FC = () => {
           <Route path="/privacidad" element={<PrivacidadPage />} />
           <Route path="/cambios-y-devoluciones" element={<CambiosPage />} />
 
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/cuenta" element={<RutaProtegida><AccountPage /></RutaProtegida>} />
-          <Route path="/checkout" element={<CheckoutPage />} />
+          {/* Apagadas en FUNCIONES: sin ruta, caen en la 404 */}
+          {LoginPage && <Route path="/login" element={<LoginPage />} />}
+          {AccountPage && <Route path="/cuenta" element={<RutaProtegida><AccountPage /></RutaProtegida>} />}
+          {CheckoutPage && <Route path="/checkout" element={<CheckoutPage />} />}
 
-          <Route
-            path="/admin/*"
-            element={
-              <Suspense fallback={<div className="min-h-screen bg-[#0B0B0E]" />}>
-                <AdminApp />
-              </Suspense>
-            }
-          />
+          {AdminApp && (
+            <Route
+              path="/admin/*"
+              element={
+                <Suspense fallback={<div className="min-h-screen bg-[#0B0B0E]" />}>
+                  <AdminApp />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
