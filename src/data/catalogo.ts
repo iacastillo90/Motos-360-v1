@@ -7,30 +7,32 @@ import catalogoJson from './catalogo.json';
 import { MOTOS_DATA } from './motos-data';
 import type { Compatibilidad, FamiliaId, Moto, Producto } from './types';
 
-import { aplicarInventarioAdmin, CLAVE_INVENTARIO_ADMIN, EVENTO_INVENTARIO } from './inventario-admin';
+import { EVENTO_INVENTARIO } from './inventario-admin';
+import { aplicarCambios, cargarCambios } from './cambios-servidor';
+
+/** Catálogo tal como está en el repo, antes de los cambios del panel. */
+export const PRODUCTOS_BASE = catalogoJson as Producto[];
+export const MOTOS_BASE = MOTOS_DATA;
 
 /**
- * Catálogo vigente. Parte del repo y se combina con lo que el dueño editó en el panel (demo).
+ * Catálogo vigente: el del repo con los cambios que el dueño guardó en /admin (servidor PHP).
  * Son arreglos que se actualizan en el lugar: siempre importa PRODUCTOS y MOTOS desde aquí.
  */
 export const PRODUCTOS: Producto[] = [];
 export const MOTOS: Moto[] = [];
 
-export function recargarCatalogo() {
-  const { productos, motos } = aplicarInventarioAdmin(catalogoJson as Producto[], MOTOS_DATA);
+/** Vuelve a armar el catálogo con los últimos cambios conocidos y avisa a la tienda para redibujar. */
+export function recargarCatalogo(avisar = false) {
+  const { productos, motos } = aplicarCambios(PRODUCTOS_BASE, MOTOS_BASE);
   PRODUCTOS.splice(0, PRODUCTOS.length, ...productos);
   MOTOS.splice(0, MOTOS.length, ...motos);
+  if (avisar && typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_INVENTARIO + ':tienda'));
 }
 recargarCatalogo();
 
-if (typeof window !== 'undefined') {
-  window.addEventListener(EVENTO_INVENTARIO, recargarCatalogo);
-  window.addEventListener('storage', (e) => {
-    if (e.key === null || e.key === CLAVE_INVENTARIO_ADMIN) {
-      recargarCatalogo();
-      window.dispatchEvent(new Event(EVENTO_INVENTARIO + ':tienda'));
-    }
-  });
+/** Descarga los cambios publicados desde el panel y los aplica. Se llama una vez al abrir el sitio. */
+export async function iniciarCatalogo(msMaximo?: number) {
+  if (await cargarCambios(msMaximo)) recargarCatalogo(true);
 }
 
 export const getProducto = (id: string | undefined) => PRODUCTOS.find((p) => p.id === id);
