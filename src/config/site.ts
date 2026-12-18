@@ -16,6 +16,21 @@ export const SITE = {
   mapsLink: 'https://www.google.com/maps/search/?api=1&query=Lira+683+Santiago+Chile',
 } as const;
 
+/**
+ * Funciones del sitio que se pueden apagar sin borrar código.
+ * Apagadas: sus rutas muestran la página 404, sus botones y enlaces no se dibujan
+ * y sus páginas no se incluyen en el build. Para volver a activarlas, cambiar a true.
+ */
+// Constantes sueltas (no dentro de un objeto) para que el build pueda descartar el código apagado.
+/** Carrito, checkout y botones "Agregar al carrito". Apagado: se cotiza por WhatsApp. */
+export const TIENDA_ONLINE = false;
+/** Acceso / registro y "Mi cuenta". */
+export const CUENTAS = false;
+/** Panel /admin (datos de demostración). */
+export const ADMIN = false;
+
+export const FUNCIONES = { tiendaOnline: TIENDA_ONLINE, cuentas: CUENTAS, admin: ADMIN } as const;
+
 export const CONTACTO = {
   // Los dos WhatsApp de la empresa, dados por el dueño. Al tocar cualquier botón de WhatsApp
   // se abre un selector para elegir a cuál escribir (ver WhatsAppSelector).

@@ -8,11 +8,14 @@ import { useProducts } from '../../../core/application/useProducts';
 import { Button } from '../atoms/Button';
 import { Badge } from '../atoms/Badge';
 import { Price } from '../atoms/Price';
+import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
+import { FUNCIONES, whatsappLink } from '../../../config/site';
 import { ProductImage } from '../atoms/ProductImage';
 
 /**
  * Card única de producto (todo lo que no es moto).
- * Imagen y nombre llevan a la ficha /producto/:id; el botón agrega al carrito.
+ * Imagen y nombre llevan a la ficha /producto/:id; el botón agrega al carrito
+ * o, con la tienda online apagada (FUNCIONES), abre la cotización por WhatsApp.
  */
 export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
   const { addToCart } = useProducts();
@@ -40,6 +43,7 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
             {agotado ? 'Agotado' : `Stock: ${p.stock}`}
           </span>
         </div>
+        {FUNCIONES.tiendaOnline ? (
         <Button
           size="sm"
           fullWidth
@@ -51,6 +55,18 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
         >
           Agregar
         </Button>
+        ) : (
+          <Button
+            size="sm"
+            fullWidth
+            className="mt-3"
+            href={whatsappLink(`Hola Motos 360, quiero cotizar "${p.nombre}"`)}
+            aria-label={`Cotizar por WhatsApp: ${p.nombre}`}
+            leftIcon={<WhatsAppIcon size={15} />}
+          >
+            Cotizar
+          </Button>
+        )}
       </div>
     </article>
   );

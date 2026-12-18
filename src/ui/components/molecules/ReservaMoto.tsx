@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import type { Moto } from '../../../data/types';
 import { guardarCotizacion, nuevoNumero, useUsuario, type Cotizacion } from '../../../core/application/cuenta';
-import { formatCLP, whatsappLink } from '../../../config/site';
+import { FUNCIONES, formatCLP, whatsappLink } from '../../../config/site';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 
 const input =
@@ -68,7 +68,7 @@ export const ReservaMoto: React.FC<{ moto: Moto; onClose: () => void }> = ({ mot
             <a href={whatsappLink(mensaje)} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing text-sm font-bold uppercase tracking-wider text-black hover:brightness-110">
               <WhatsAppIcon size={16} /> Enviar también por WhatsApp
             </a>
-            {usuario && (
+            {FUNCIONES.cuentas && usuario && (
               <Link to="/cuenta?tab=cotizaciones" className="inline-flex flex-1 items-center justify-center rounded-md border border-white/20 px-5 py-3 font-mono text-xs uppercase tracking-wider text-neutral-300 hover:text-texto">
                 Ver en mi cuenta
               </Link>

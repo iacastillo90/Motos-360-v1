@@ -8,6 +8,7 @@ import { Toast } from '../molecules/Toast';
 import { WhatsAppSelector } from '../molecules/WhatsAppSelector';
 import { useProducts } from '../../../core/application/useProducts';
 import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
+import { FUNCIONES } from '../../../config/site';
 
 export interface PageLayoutProps extends PageMeta {
   children: ReactNode;
@@ -43,7 +44,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, showCart = tru
       <WhatsAppSelector />
       <Toast />
 
-      {showCart && (
+      {FUNCIONES.tiendaOnline && showCart && (
         <CartDrawer
           isOpen={isCartOpen}
           onClose={() => setIsCartOpen(false)}

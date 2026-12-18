@@ -4,7 +4,7 @@ import { PageLayout } from '../components/templates/PageLayout';
 import { SectionHeader } from '../components/home/shared';
 import { WHOLESALE_POINTS, BrandsStrip } from '../components/home/HomeSections';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
-import { CONTACTO, whatsappLink } from '../../config/site';
+import { CONTACTO, FUNCIONES, whatsappLink } from '../../config/site';
 import { guardarCotizacion, nuevoNumero, useUsuario, type Cotizacion } from '../../core/application/cuenta';
 
 const TIPOS_NEGOCIO = ['Taller mecánico', 'Tienda de repuestos', 'Flota / delivery', 'Distribuidor regional', 'Otro'];
@@ -153,7 +153,7 @@ export const MayoristasPage: React.FC = () => {
               <button type="submit" className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] hover:bg-marca-claro">
                 <Send size={16} /> Enviar solicitud
               </button>
-              <p className="sm:col-span-2 text-[11px] text-neutral-500">Demostración: la solicitud queda guardada solo en este navegador y en tu cuenta.</p>
+              <p className="sm:col-span-2 text-[11px] text-neutral-500">Demostración: la solicitud queda guardada solo en este navegador{FUNCIONES.cuentas ? ' y en tu cuenta' : ''}.</p>
             </form>
           )}
         </div>
