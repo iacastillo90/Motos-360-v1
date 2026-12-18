@@ -26,8 +26,8 @@ export const SITE = {
 export const TIENDA_ONLINE = false;
 /** Acceso / registro y "Mi cuenta". */
 export const CUENTAS = false;
-/** Panel /admin (datos de demostración). */
-export const ADMIN = false;
+/** Panel /admin del dueño: edita precio, descripción y foto de lo publicado (necesita la API PHP de public/api). */
+export const ADMIN = true;
 
 export const FUNCIONES = { tiendaOnline: TIENDA_ONLINE, cuentas: CUENTAS, admin: ADMIN } as const;
 
