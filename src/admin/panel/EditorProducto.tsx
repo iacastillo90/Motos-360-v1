@@ -9,6 +9,7 @@ import { buscarItem } from './items';
 import { cambiosDe } from './ListaProductos';
 
 const MAX_DESCRIPCION = 3000;
+const MAX_NOMBRE = 120;
 const soloDigitos = (s: string) => s.replace(/\D/g, '').slice(0, 9);
 const aNumero = (s: string) => (s === '' ? undefined : Number(s));
 
@@ -24,6 +25,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   const item = buscarItem(tipo, id);
   const actual = item ? cambiosDe(cambios, item) : undefined;
 
+  const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
   const [oferta, setOferta] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -39,6 +41,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   useEffect(() => {
     if (!item) return;
     const c = actual ?? {};
+    setNombre(c.nombre ?? item.nombre);
     setPrecio(String(c.precio ?? item.precio));
     const of = 'precioOferta' in c ? c.precioOferta : item.precioOferta;
     setOferta(of ? String(of) : '');
@@ -67,6 +70,8 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   /** Arma solo lo que difiere del catálogo original. */
   function armarCambios(): CambiosItem {
     const c: CambiosItem = {};
+    const n = nombre.trim().replace(/\s+/g, ' ');
+    if (n && n !== item!.nombre) c.nombre = n;
     if (nPrecio !== undefined && nPrecio !== item!.precio) c.precio = nPrecio;
     if (esProducto && (nOferta ?? null) !== (item!.precioOferta ?? null)) {
       c.precioOferta = nOferta ?? null;
@@ -110,6 +115,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     e.preventDefault();
     setError('');
     setAviso('');
+    if (nombre.trim().length < 3) return setError('El nombre debe tener al menos 3 caracteres.');
     if (nPrecio === undefined) return setError('Escribe un precio (0 = precio a consultar).');
     if (errorOferta) return setError(errorOferta);
     if (descripcion.length > MAX_DESCRIPCION) return setError('La descripción es muy larga.');
@@ -133,6 +139,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     try {
       const datos = await restaurarOriginal(item.tipo, item.id);
       onGuardado(datos);
+      setNombre(item.nombre);
       setPrecio(String(item.precio));
       setOferta(item.precioOferta ? String(item.precioOferta) : '');
       setDescripcion(item.descripcion);
@@ -155,7 +162,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
         <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
       </Link>
       <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
-      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
+      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{actual?.nombre ?? item.nombre}</h1>
       <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
         Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden />
       </a>
@@ -193,6 +200,17 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
 
         {/* Datos */}
         <section className="space-y-5 rounded-2xl border border-linea bg-superficie p-4 sm:p-6">
+          <Campo id="nombre" etiqueta="Nombre" ayuda={nombre.trim() !== item.nombre ? `Original: ${item.nombre}` : 'La dirección de la página y el SKU no cambian'}>
+            <input
+              id="nombre"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              maxLength={MAX_NOMBRE}
+              autoComplete="off"
+              className="w-full rounded-xl border border-linea bg-fondo p-3 text-base text-texto outline-none focus:border-marca"
+            />
+          </Campo>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo id="precio" etiqueta="Precio (CLP)" ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(item.precio)}`}>
               <PrecioInput id="precio" valor={precio} onCambio={setPrecio} />

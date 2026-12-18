@@ -81,6 +81,7 @@ await sleep(100);
 check('editor: avisa si la oferta no es menor', text().includes('La oferta debe ser menor'));
 setValor(document.querySelector('#oferta'), '39990');
 setValor(document.querySelector('#descripcion'), 'Batería sellada, nueva descripción de prueba.');
+setValor(document.querySelector('#nombre'), 'Batería Quick Starter YTX5L-BS Gel Renombrada');
 await enviar(document.querySelector('form'));
 await esperar(() => text().includes('Guardado'));
 check('editor: guarda', text().includes('Guardado'));
@@ -92,6 +93,8 @@ await go('/producto/motor-baterias-02');
 await esperar(() => text().includes('YTX5L-BS'));
 check('tienda: muestra el precio de oferta nuevo', text().includes('$39.990'));
 check('tienda: muestra la descripción nueva', text().includes('nueva descripción de prueba'));
+check('tienda: muestra el nombre nuevo con la misma URL', text().includes('Gel Renombrada') && path() === '/producto/motor-baterias-02', path());
+check('api: guarda el nombre nuevo', api.cambios.productos['motor-baterias-02']?.nombre === 'Batería Quick Starter YTX5L-BS Gel Renombrada');
 
 // 6. Ocultar otro producto
 await go('/admin/editar/producto/motor-baterias-01');

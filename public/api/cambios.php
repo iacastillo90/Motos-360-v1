@@ -6,7 +6,8 @@
  *   POST (admin)    → { tipo: "producto"|"moto", id, cambios: {...} }  guarda
  *                     { tipo, id, restaurar: true }                    vuelve al original
  *
- * Campos que se pueden cambiar: precio, precioOferta, descripcion, foto, oculto.
+ * Campos que se pueden cambiar: nombre, precio, precioOferta, descripcion, foto, oculto.
+ * El id (URL) y el SKU nunca cambian.
  * Solo se guarda lo que cambió; el resto sigue saliendo del catálogo del sitio.
  */
 declare(strict_types=1);
@@ -14,6 +15,7 @@ require __DIR__ . '/_comun.php';
 
 const MAX_PRECIO = 500000000;
 const MAX_DESCRIPCION = 3000;
+const MAX_NOMBRE = 120;
 const MAX_ENTRADAS = 2000;
 const PATRON_FOTO = '#^/api/foto\.php\?f=[a-f0-9]{24}(-480)?\.(webp|jpg)$#';
 
@@ -71,6 +73,13 @@ if (!empty($body['restaurar'])) {
             responder(400, ['error' => 'La oferta debe ser menor que el precio normal']);
         }
         $limpio['precioOferta'] = $o;
+    }
+    if (array_key_exists('nombre', $c)) {
+        $n = is_string($c['nombre']) ? trim(preg_replace('/\s+/u', ' ', strip_tags($c['nombre']))) : '';
+        if (mb_strlen($n) < 3 || mb_strlen($n) > MAX_NOMBRE) {
+            responder(400, ['error' => 'El nombre debe tener entre 3 y ' . MAX_NOMBRE . ' caracteres']);
+        }
+        $limpio['nombre'] = $n;
     }
     if (array_key_exists('descripcion', $c)) {
         if (!is_string($c['descripcion'])) {

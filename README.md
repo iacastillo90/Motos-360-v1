@@ -104,7 +104,7 @@ Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código
 ## Panel del dueño (/admin) en Hostinger
 
 El dueño entra a `https://motos360.cl/admin` con una clave y puede cambiar, de lo que ya está publicado:
-**precio, precio de oferta, descripción, foto principal y "ocultar del sitio"** (productos y motos).
+**nombre, precio, precio de oferta, descripción, foto principal y "ocultar del sitio"** (la URL y el SKU no cambian) (productos y motos).
 
 Cómo funciona:
 

@@ -16,6 +16,8 @@ export interface FotoSubida {
 
 /** Lo que se puede cambiar de un producto o moto ya publicado. */
 export interface CambiosItem {
+  /** Nombre visible. La URL (id) y el SKU no cambian. */
+  nombre?: string;
   precio?: number;
   /** Solo productos. null = sin oferta. */
   precioOferta?: number | null;
@@ -76,6 +78,7 @@ export function aplicarAProducto(p: Producto, c?: CambiosItem): Producto | null 
   else if (precioValido(c.precioOferta)) precioOferta = c.precioOferta;
   if (precioOferta !== undefined && precioOferta >= precio) precioOferta = undefined;
   const r: Producto = { ...p, precio, precioOferta };
+  if (typeof c.nombre === 'string' && c.nombre.trim()) r.nombre = c.nombre.trim();
   if (typeof c.descripcion === 'string' && c.descripcion.trim()) r.descripcion = c.descripcion.trim();
   if (fotoValida(c.foto)) {
     r.imagen = c.foto!.grande;
@@ -89,6 +92,7 @@ export function aplicarAMoto(m: Moto, c?: CambiosItem): Moto | null {
   if (!c) return m;
   if (c.oculto) return null;
   const r: Moto = { ...m, precio: precioValido(c.precio) ? c.precio : m.precio };
+  if (typeof c.nombre === 'string' && c.nombre.trim()) r.nombre = c.nombre.trim();
   if (typeof c.descripcion === 'string' && c.descripcion.trim()) r.descripcion = c.descripcion.trim();
   if (fotoValida(c.foto)) {
     r.imagenPrincipal = c.foto!.grande;
