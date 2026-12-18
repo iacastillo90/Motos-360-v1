@@ -11,7 +11,7 @@ import { ProductImage } from '../components/atoms/ProductImage';
 import { SectionHeader } from '../components/home/shared';
 import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
-import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../config/site';
+import { CONTACTO, FUNCIONES, SITE, formatCLP, whatsappLink } from '../../config/site';
 import { useProducts } from '../../core/application/useProducts';
 
 /** Ficha única de producto (todo lo que no es moto). Fuente: src/data/catalogo.json */
@@ -102,7 +102,8 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* Cantidad y agregar */}
+            {/* Cantidad y agregar (con la tienda online apagada, se cotiza por WhatsApp) */}
+            {FUNCIONES.tiendaOnline ? (
             <div className="mt-6 flex flex-col sm:flex-row gap-3">
               <div className="flex h-12 items-center justify-between rounded-md border border-white/15 bg-fondo sm:w-36">
                 <button type="button" onClick={() => setCantidad((c) => Math.max(1, c - 1))} className="h-full px-4 text-neutral-300 hover:text-texto" aria-label="Restar uno"><Minus size={16} /></button>
@@ -113,6 +114,16 @@ export const ProductDetailPage: React.FC = () => {
                 Agregar al carrito · {formatCLP(precioFinal(producto) * cantidad)}
               </Button>
             </div>
+            ) : (
+              <Button
+                size="lg"
+                className="mt-6 h-12 w-full"
+                href={whatsappLink(`Hola Motos 360, quiero cotizar "${producto.nombre}" (${sku})`)}
+                leftIcon={<WhatsAppIcon size={18} />}
+              >
+                Cotizar por WhatsApp
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="lg"
