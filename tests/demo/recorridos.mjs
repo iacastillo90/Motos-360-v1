@@ -82,7 +82,7 @@ for (const [pth, re] of [['/mayoristas', /mayor/i], ['/contacto', /CENTRO DE OPE
 await go('/login');
 const atajo = $$('a[href="/admin/login"]').find((a) => /panel de administración/i.test(a.textContent));
 check('/login: botón demo al panel del dueño', !!atajo && /SOLO DEMO/.test(text()));
-if (atajo) { await click(atajo); for (let i = 0; i < 60 && !/Administrador/.test(text()); i++) await sleep(100); check('/login: el botón abre el panel (login o dashboard si ya entró)', path().startsWith('/admin') && /Administrador/.test(text()), path()); }
+if (atajo) { await click(atajo); for (let i = 0; i < 60 && !/Panel/.test(text()); i++) await sleep(100); check('/login: el botón abre el panel del dueño', path().startsWith('/admin') && /Panel/.test(text()), path()); }
 await go('/');
 check('footer: "Baterías" -> /repuestos/baterias', $$('footer a').some((a) => a.getAttribute('href') === '/repuestos/baterias' && a.textContent.trim() === 'Baterías'));
 const links = [...new Set($$('a[href^="/"]').map((a) => a.getAttribute('href')))];
