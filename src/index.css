@@ -173,3 +173,12 @@
     padding-right: env(safe-area-inset-right);
   }
 }
+/* Imágenes del bento "Explora por familia": más color y contraste sobre fondo oscuro */
+.bento-img {
+  filter: saturate(1.35) contrast(1.12) brightness(1.12)
+    drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
+}
+.group:hover .bento-img {
+  filter: saturate(1.5) contrast(1.15) brightness(1.2)
+    drop-shadow(0 0 22px color-mix(in srgb, var(--color-marca) 35%, transparent));
+}

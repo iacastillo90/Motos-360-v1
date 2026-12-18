@@ -85,13 +85,19 @@ export const CategoryBento: React.FC = () => (
             to={b.href}
             className={`group relative overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all ${b.big ? 'md:col-span-2 md:row-span-2 min-h-[260px] md:min-h-[496px]' : 'min-h-[240px]'}`}
           >
+            {/* Foco de luz detrás del producto: separa las piezas oscuras (baterías, cascos, maletas) del fondo */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[75%] bg-[radial-gradient(ellipse_55%_60%_at_50%_45%,rgba(255,255,255,0.10),rgba(240,82,18,0.08)_45%,transparent_75%)] transition-opacity duration-500"
+            />
             <img
               src={b.img}
               alt=""
               loading="lazy"
-              className={`pointer-events-none absolute inset-x-0 top-0 mx-auto w-full object-contain opacity-95 transition-transform duration-500 group-hover:scale-105 ${b.imgClass}`}
+              className={`bento-img pointer-events-none absolute inset-x-0 top-0 mx-auto w-full object-contain transition-[transform,filter] duration-500 group-hover:scale-105 ${b.imgClass}`}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent" />
+            {/* Degradado solo en la franja del texto: la imagen queda con su color real */}
+            <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black via-black/70 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">
               <span className="inline-block mb-2 rounded-sm bg-marca/15 border border-marca/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-marca-claro">{b.count}</span>
               <h3 className={`font-racing font-extrabold uppercase text-texto leading-none ${b.big ? 'text-4xl' : 'text-2xl'}`}>{b.title}</h3>
