@@ -1,10 +1,18 @@
 // Corre todas las pruebas de la demo, una tras otra, y termina con error si alguna falla.
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { readFileSync } from 'fs';
+
+// Grupos que necesitan funciones que se pueden apagar en src/config/site.ts
+const sitio = readFileSync(fileURLToPath(new URL('../../src/config/site.ts', import.meta.url)), 'utf8');
+const activa = (nombre) => new RegExp(`export const ${nombre} = true`).test(sitio);
+const requiere = { panel: ['ADMIN'], compra: ['TIENDA_ONLINE', 'CUENTAS', 'ADMIN'] };
 
 const pruebas = ['recorridos', 'sin-precio', 'seo', 'panel', 'compra'];
 let fallas = 0;
 for (const p of pruebas) {
+  const faltan = (requiere[p] || []).filter((f) => !activa(f));
+  if (faltan.length) { console.log(`\n=== ${p} ===\nomitido: ${faltan.join(', ')} apagado en src/config/site.ts`); continue; }
   const archivo = fileURLToPath(new URL(`./${p}.mjs`, import.meta.url));
   console.log(`\n=== ${p} ===`);
   const r = spawnSync(process.execPath, [archivo], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
