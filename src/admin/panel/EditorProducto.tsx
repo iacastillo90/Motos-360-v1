@@ -9,6 +9,10 @@ import { buscarItem } from './items';
 import { cambiosDe } from './ListaProductos';
 
 const MAX_DESCRIPCION = 3000;
+const MIN_TITULO = 3;
+const MAX_TITULO = 120;
+/** Quita espacios de más, como hace el servidor al guardar. */
+const limpiarTitulo = (s: string) => s.replace(/\s+/g, ' ').trim();
 const soloDigitos = (s: string) => s.replace(/\D/g, '').slice(0, 9);
 const aNumero = (s: string) => (s === '' ? undefined : Number(s));
 
@@ -18,12 +22,13 @@ interface Props {
   onError: (e: unknown) => void;
 }
 
-/** Edita un producto o moto ya publicado: precio, oferta, descripción, foto y visibilidad. */
+/** Edita un producto o moto ya publicado: título, precio, oferta, descripción, foto y visibilidad. */
 export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   const { tipo, id } = useParams();
   const item = buscarItem(tipo, id);
   const actual = item ? cambiosDe(cambios, item) : undefined;
 
+  const [titulo, setTitulo] = useState('');
   const [precio, setPrecio] = useState('');
   const [oferta, setOferta] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -39,6 +44,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   useEffect(() => {
     if (!item) return;
     const c = actual ?? {};
+    setTitulo(c.nombre ?? item.nombre);
     setPrecio(String(c.precio ?? item.precio));
     const of = 'precioOferta' in c ? c.precioOferta : item.precioOferta;
     setOferta(of ? String(of) : '');
@@ -67,6 +73,8 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   /** Arma solo lo que difiere del catálogo original. */
   function armarCambios(): CambiosItem {
     const c: CambiosItem = {};
+    const t = limpiarTitulo(titulo);
+    if (t && t !== item!.nombre) c.nombre = t;
     if (nPrecio !== undefined && nPrecio !== item!.precio) c.precio = nPrecio;
     if (esProducto && (nOferta ?? null) !== (item!.precioOferta ?? null)) {
       c.precioOferta = nOferta ?? null;
@@ -110,6 +118,8 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     e.preventDefault();
     setError('');
     setAviso('');
+    const t = limpiarTitulo(titulo);
+    if (t.length < MIN_TITULO || t.length > MAX_TITULO) return setError(`El título debe tener entre ${MIN_TITULO} y ${MAX_TITULO} caracteres.`);
     if (nPrecio === undefined) return setError('Escribe un precio (0 = precio a consultar).');
     if (errorOferta) return setError(errorOferta);
     if (descripcion.length > MAX_DESCRIPCION) return setError('La descripción es muy larga.');
@@ -133,6 +143,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     try {
       const datos = await restaurarOriginal(item.tipo, item.id);
       onGuardado(datos);
+      setTitulo(item.nombre);
       setPrecio(String(item.precio));
       setOferta(item.precioOferta ? String(item.precioOferta) : '');
       setDescripcion(item.descripcion);
@@ -148,6 +159,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   };
 
   const fotoVista = foto?.grande ?? item.imagen;
+  const tituloVisible = actual?.nombre || item.nombre;
 
   return (
     <form onSubmit={guardar} className="pb-28 sm:pb-0">
@@ -155,7 +167,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
         <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
       </Link>
       <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
-      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
+      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{tituloVisible}</h1>
       <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
         Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden />
       </a>
@@ -165,7 +177,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
         <section className="rounded-2xl border border-linea bg-superficie p-4">
           <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Foto principal</h2>
           <div className="mt-3 aspect-square overflow-hidden rounded-xl bg-white">
-            <img src={fotoVista} alt={`Foto de ${item.nombre}`} className="h-full w-full object-contain" />
+            <img src={fotoVista} alt={`Foto de ${tituloVisible}`} className="h-full w-full object-contain" />
           </div>
           <input
             ref={inputFoto}
@@ -193,6 +205,21 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
 
         {/* Datos */}
         <section className="space-y-5 rounded-2xl border border-linea bg-superficie p-4 sm:p-6">
+          <Campo
+            id="titulo"
+            etiqueta="Título del producto"
+            ayuda={limpiarTitulo(titulo) !== item.nombre ? `Original: ${item.nombre}` : 'Es el nombre que ve el cliente en el catálogo y en la ficha.'}
+          >
+            <input
+              id="titulo"
+              value={titulo}
+              onChange={(e) => setTitulo(e.target.value)}
+              maxLength={MAX_TITULO}
+              autoComplete="off"
+              className="w-full rounded-xl border border-linea bg-fondo px-3 py-3 text-base text-texto outline-none focus:border-marca"
+            />
+          </Campo>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo id="precio" etiqueta="Precio (CLP)" ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(item.precio)}`}>
               <PrecioInput id="precio" valor={precio} onCambio={setPrecio} />

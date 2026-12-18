@@ -128,7 +128,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
   const relacionadas = [...otras.filter((m) => m.tipo === moto.tipo), ...otras.filter((m) => m.tipo !== moto.tipo)].slice(0, 4);
 
   return (
-    <PageLayout title={`${moto.marca} ${moto.modelo}`} description={moto.descripcion}>
+    <PageLayout title={moto.nombre} description={moto.descripcion}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-suave hover:text-texto">
           <ArrowLeft size={14} /> Showroom

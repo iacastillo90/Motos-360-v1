@@ -20,7 +20,7 @@ export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
       if (grupo !== 'Todos' && i.grupo !== grupo) return false;
       if (soloEditados && !cambiosDe(cambios, i)) return false;
       if (!t) return true;
-      return normalizar(`${i.nombre} ${i.marca} ${i.subgrupo} ${i.id}`).includes(t);
+      return normalizar(`${cambiosDe(cambios, i)?.nombre ?? ''} ${i.nombre} ${i.marca} ${i.subgrupo} ${i.id}`).includes(t);
     });
   }, [q, grupo, soloEditados, cambios]);
 
@@ -32,7 +32,7 @@ export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
       <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">
         Editar <span className="text-marca-claro">productos</span>
       </h1>
-      <p className="mt-2 text-sm text-suave">Toca un producto para cambiar su precio, descripción o foto.</p>
+      <p className="mt-2 text-sm text-suave">Toca un producto para cambiar su título, precio, descripción o foto.</p>
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
@@ -74,12 +74,13 @@ export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
           const precio = c?.precio ?? i.precio;
           const oferta = i.tipo === 'producto' ? (c && 'precioOferta' in c ? c.precioOferta ?? undefined : i.precioOferta) : undefined;
           const foto = c?.foto?.chica ?? i.imagenSm;
+          const titulo = c?.nombre || i.nombre;
           return (
             <li key={`${i.tipo}-${i.id}`}>
               <Link to={`/admin/editar/${i.tipo}/${i.id}`} className="flex items-center gap-3 p-3 transition hover:bg-tarjeta sm:gap-4 sm:p-4">
                 <img src={foto} alt="" loading="lazy" className={`h-14 w-14 shrink-0 rounded-lg bg-white object-contain sm:h-16 sm:w-16 ${c?.oculto ? 'opacity-40' : ''}`} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-texto sm:text-base">{i.nombre}</p>
+                  <p className="truncate text-sm font-semibold text-texto sm:text-base">{titulo}</p>
                   <p className="truncate font-mono text-[11px] uppercase tracking-wider text-suave">
                     {i.grupo} · {i.subgrupo}
                   </p>

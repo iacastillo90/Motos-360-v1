@@ -1,5 +1,5 @@
 // Flujo del dueño en el panel real (/admin): entra con clave, busca una batería, cambia su precio,
-// oferta y descripción, oculta otro producto, restaura y revisa que la tienda muestre cada cambio.
+// oferta y descripción, cambia el título de un producto y de una moto, oculta otro producto, restaura y revisa que la tienda muestre cada cambio.
 // La API PHP (public/api) se simula aquí con un fetch falso que imita sus respuestas.
 import { go, text, $$, click, path, close, sleep, w } from './harness.mjs';
 
@@ -92,6 +92,54 @@ await go('/producto/motor-baterias-02');
 await esperar(() => text().includes('YTX5L-BS'));
 check('tienda: muestra el precio de oferta nuevo', text().includes('$39.990'));
 check('tienda: muestra la descripción nueva', text().includes('nueva descripción de prueba'));
+
+// 5b. Cambiar el título de un producto
+const TITULO = 'Pastillas de freno CBF delanteras con lengüeta';
+const bajo = (s) => s.toLowerCase();
+await go('/admin/editar/producto/repuestos-frenos-01');
+await esperar(() => !!document.querySelector('#titulo'));
+check('editor: muestra el campo Título del producto', text().includes('Título del producto'));
+check('editor: el título abre con el nombre actual', document.querySelector('#titulo').value === 'Pastillas de freno CBF con lengüeta', document.querySelector('#titulo').value);
+setValor(document.querySelector('#titulo'), 'ab');
+await enviar(document.querySelector('form'));
+await esperar(() => text().includes('El título debe tener'));
+check('editor: no deja guardar un título muy corto', text().includes('El título debe tener') && !api.cambios.productos['repuestos-frenos-01']);
+setValor(document.querySelector('#titulo'), `  ${TITULO.replace(' con ', '   con ')}  `);
+await enviar(document.querySelector('form'));
+await esperar(() => text().includes('Guardado'));
+const conTitulo = api.cambios.productos['repuestos-frenos-01'];
+check('api: guarda solo el título, sin espacios de más', conTitulo && conTitulo.nombre === TITULO && !('precio' in conTitulo), JSON.stringify(conTitulo));
+check('editor: el encabezado muestra el título nuevo', bajo(document.querySelector('h1').textContent) === bajo(TITULO), document.querySelector('h1').textContent);
+
+await go('/producto/repuestos-frenos-01');
+await esperar(() => bajo(text()).includes(bajo(TITULO)));
+check('tienda: la ficha muestra el título nuevo', bajo(document.querySelector('h1')?.textContent ?? '') === bajo(TITULO), document.querySelector('h1')?.textContent);
+check('tienda: la pestaña usa el título nuevo', document.title.startsWith(TITULO), document.title);
+await go('/repuestos/frenos');
+await esperar(() => bajo(text()).includes(bajo(TITULO)));
+check('tienda: el catálogo muestra el título nuevo', bajo(text()).includes(bajo(TITULO)));
+
+await go('/admin');
+await esperar(() => !!document.querySelector('input[type=search]'));
+setValor(document.querySelector('input[type=search]'), 'delanteras con');
+await sleep(200);
+const filasTitulo = $$('a[href="/admin/editar/producto/repuestos-frenos-01"]');
+check('lista: muestra y encuentra el título nuevo', filasTitulo.length === 1 && filasTitulo[0].textContent.includes(TITULO), String(filasTitulo.length));
+
+// 5c. Cambiar el título de una moto
+await go('/admin/editar/moto/motorrad-r250-azul');
+await esperar(() => !!document.querySelector('#titulo'));
+setValor(document.querySelector('#titulo'), 'Motorrad R250 Azul edición 2026');
+await enviar(document.querySelector('form'));
+await esperar(() => text().includes('Guardado'));
+check('api: guarda el título de la moto', api.cambios.motos['motorrad-r250-azul']?.nombre === 'Motorrad R250 Azul edición 2026');
+await go('/motos/motorrad-r250-azul');
+await esperar(() => bajo(text()).includes('edición 2026'));
+check('tienda: la ficha de la moto muestra el título nuevo', bajo(document.querySelector('h1')?.textContent ?? '').includes('edición 2026'));
+check('tienda: la pestaña de la moto usa el título nuevo', document.title.startsWith('Motorrad R250 Azul edición 2026'), document.title);
+await go('/motos');
+await esperar(() => bajo(text()).includes('edición 2026'));
+check('tienda: el listado de motos muestra el título nuevo', bajo(text()).includes('edición 2026'));
 
 // 6. Ocultar otro producto
 await go('/admin/editar/producto/motor-baterias-01');

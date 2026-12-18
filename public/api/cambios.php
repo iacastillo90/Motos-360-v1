@@ -6,7 +6,7 @@
  *   POST (admin)    → { tipo: "producto"|"moto", id, cambios: {...} }  guarda
  *                     { tipo, id, restaurar: true }                    vuelve al original
  *
- * Campos que se pueden cambiar: precio, precioOferta, descripcion, foto, oculto.
+ * Campos que se pueden cambiar: nombre (título), precio, precioOferta, descripcion, foto, oculto.
  * Solo se guarda lo que cambió; el resto sigue saliendo del catálogo del sitio.
  */
 declare(strict_types=1);
@@ -14,6 +14,8 @@ require __DIR__ . '/_comun.php';
 
 const MAX_PRECIO = 500000000;
 const MAX_DESCRIPCION = 3000;
+const MIN_TITULO = 3;
+const MAX_TITULO = 120;
 const MAX_ENTRADAS = 2000;
 const PATRON_FOTO = '#^/api/foto\.php\?f=[a-f0-9]{24}(-480)?\.(webp|jpg)$#';
 
@@ -56,6 +58,16 @@ if (!empty($body['restaurar'])) {
     $c = is_array($body['cambios'] ?? null) ? $body['cambios'] : [];
     $limpio = [];
 
+    if (array_key_exists('nombre', $c)) {
+        if (!is_string($c['nombre'])) {
+            responder(400, ['error' => 'Título no válido']);
+        }
+        $t = trim(preg_replace('/\s+/u', ' ', strip_tags($c['nombre'])) ?? '');
+        if (mb_strlen($t) < MIN_TITULO || mb_strlen($t) > MAX_TITULO) {
+            responder(400, ['error' => 'El título debe tener entre ' . MIN_TITULO . ' y ' . MAX_TITULO . ' caracteres']);
+        }
+        $limpio['nombre'] = $t;
+    }
     if (array_key_exists('precio', $c)) {
         if (!is_int($c['precio']) || $c['precio'] < 0 || $c['precio'] > MAX_PRECIO) {
             responder(400, ['error' => 'El precio debe ser un número entero en pesos']);

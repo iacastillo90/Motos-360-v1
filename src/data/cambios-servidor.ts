@@ -16,6 +16,8 @@ export interface FotoSubida {
 
 /** Lo que se puede cambiar de un producto o moto ya publicado. */
 export interface CambiosItem {
+  /** Título que ve el cliente en el catálogo y la ficha. */
+  nombre?: string;
   precio?: number;
   /** Solo productos. null = sin oferta. */
   precioOferta?: number | null;
@@ -65,6 +67,7 @@ export async function cargarCambios(msMaximo = 2500): Promise<boolean> {
 }
 
 const fotoValida = (f?: FotoSubida) => !!f && typeof f.grande === 'string' && typeof f.chica === 'string';
+const tituloValido = (s: unknown): s is string => typeof s === 'string' && s.trim().length >= 3;
 const precioValido = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 export function aplicarAProducto(p: Producto, c?: CambiosItem): Producto | null {
@@ -76,6 +79,7 @@ export function aplicarAProducto(p: Producto, c?: CambiosItem): Producto | null 
   else if (precioValido(c.precioOferta)) precioOferta = c.precioOferta;
   if (precioOferta !== undefined && precioOferta >= precio) precioOferta = undefined;
   const r: Producto = { ...p, precio, precioOferta };
+  if (tituloValido(c.nombre)) r.nombre = c.nombre.trim();
   if (typeof c.descripcion === 'string' && c.descripcion.trim()) r.descripcion = c.descripcion.trim();
   if (fotoValida(c.foto)) {
     r.imagen = c.foto!.grande;
@@ -89,6 +93,7 @@ export function aplicarAMoto(m: Moto, c?: CambiosItem): Moto | null {
   if (!c) return m;
   if (c.oculto) return null;
   const r: Moto = { ...m, precio: precioValido(c.precio) ? c.precio : m.precio };
+  if (tituloValido(c.nombre)) r.nombre = c.nombre.trim();
   if (typeof c.descripcion === 'string' && c.descripcion.trim()) r.descripcion = c.descripcion.trim();
   if (fotoValida(c.foto)) {
     r.imagenPrincipal = c.foto!.grande;
