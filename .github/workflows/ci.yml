@@ -56,6 +56,4 @@ jobs:
         run: npm test
 
       - name: Vulnerabilidades críticas
-        # Solo informa mientras no se cierre la tarea 1.6 (mongoose 9); después pasa a bloquear.
-        continue-on-error: true
         run: npm audit --audit-level=critical --omit=dev

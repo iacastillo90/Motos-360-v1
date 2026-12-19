@@ -25,7 +25,7 @@ import { PedidoModel, type PedidoDoc } from './pedido.model';
 
 export async function siguienteNumeroPedido(ahora = new Date()) {
   const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;
-  const c = await ContadorModel.findOneAndUpdate({ _id: `P-${yymm}` }, { $inc: { seq: 1 } }, { upsert: true, new: true });
+  const c = await ContadorModel.findOneAndUpdate({ _id: `P-${yymm}` }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' });
   return `P-${yymm}-${String(c.seq).padStart(4, '0')}`;
 }
 
@@ -94,7 +94,7 @@ async function devolverStock(lineas: { productoId: string; cantidad: number }[])
 
 /** Devuelve el stock de un pedido una sola vez (aunque dos procesos lo intenten a la vez). */
 async function devolverStockDe(id: unknown) {
-  const d = await PedidoModel.findOneAndUpdate({ _id: id, stockDevuelto: false }, { $set: { stockDevuelto: true } }, { new: true });
+  const d = await PedidoModel.findOneAndUpdate({ _id: id, stockDevuelto: false }, { $set: { stockDevuelto: true } }, { returnDocument: 'after' });
   if (d) await devolverStock(d.lineas);
   return !!d;
 }
@@ -223,7 +223,7 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
         $unset: { venceEn: 1 },
         $push: { historial: { estado: 'pagado', en: new Date(), por: 'mercadopago', nota: `Pago ${p.idPago}` } },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!marcado) return { pedido: d, recienPagado: false };
     if (d.estado === 'cancelado' && d.stockDevuelto) {
