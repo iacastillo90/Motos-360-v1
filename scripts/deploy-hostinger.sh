@@ -8,8 +8,12 @@
 #   ... --limpiar   # además borra en el servidor archivos que ya no están en dist/
 #   ... --sin-build # sube el dist/ actual sin volver a compilar
 #
+# El build dibuja cada página con los datos de la API (scripts/prerender.mjs), así que la API debe
+# estar encendida. Si desde tu computador se llega a ella por otra dirección, usa PRERENDER_API_URL.
+#
 # Variables que se pueden sobrescribir al llamar el script:
 #   HOSTINGER_PORT=65002 ./scripts/deploy-hostinger.sh
+#   PRERENDER_API_URL=http://localhost:4000 ...   # leer los datos de una API local durante el build
 #
 # No guarda contraseñas: usa tu clave SSH (recomendado) o te pide la contraseña al conectar.
 set -euo pipefail
@@ -25,7 +29,7 @@ for arg in "$@"; do
     --prueba)    PRUEBA=1 ;;
     --limpiar)   LIMPIAR=1 ;;
     --sin-build) BUILD=0 ;;
-    -h|--help)   sed -n 2,16p "$0"; exit 0 ;;
+    -h|--help)   sed -n 2,20p "$0"; exit 0 ;;
     *) echo "Opción desconocida: $arg" >&2; exit 1 ;;
   esac
 done
@@ -41,12 +45,15 @@ if [ "$BUILD" = 1 ]; then
   case "$VITE_API_URL" in https://*) ;; *) echo "VITE_API_URL debe empezar con https:// en producción." >&2; exit 1 ;; esac
   echo "▶ Revisando tipos (npm run lint)…"
   npm run lint -w @motos360/web
-  echo "▶ Compilando la tienda contra ${VITE_API_URL}…"
-  VITE_API_URL="$VITE_API_URL" npm run build -w @motos360/web
+  echo "▶ Compilando la tienda contra ${VITE_API_URL} (dibuja las páginas con los datos de la API)…"
+  VITE_API_URL="$VITE_API_URL" PRERENDER_REQUERIDO=1 npm run build -w @motos360/web
 fi
 
 [ -f "$DIST/index.html" ] || { echo "No existe $DIST/index.html. Compila la tienda primero." >&2; exit 1; }
 [ -f "$DIST/.htaccess" ]  || { echo "Falta $DIST/.htaccess (debería venir de apps/web/public/.htaccess)." >&2; exit 1; }
+# El .htaccess sirve las páginas dibujadas en el build: sin ellas el sitio no funcionaría en Hostinger
+[ -f "$DIST/spa.html" ] && [ -d "$DIST/_paginas" ] && ! grep -q '# @' "$DIST/.htaccess" \
+  || { echo "Faltan las páginas dibujadas (dist/_paginas). Compila con la API encendida: PRERENDER_REQUERIDO=1 npm run build -w @motos360/web" >&2; exit 1; }
 
 OPCIONES=(-avz --human-readable --exclude='.DS_Store' --exclude='*.map' --exclude='.env*')
 [ "$PRUEBA" = 1 ]  && OPCIONES+=(--dry-run)

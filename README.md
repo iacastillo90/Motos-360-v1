@@ -55,6 +55,7 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | `GET /v1/productos?familia=&subcategoria=&q=&oferta=1` · `GET /v1/productos/:id` | Productos |
 | `GET /v1/motos` · `GET /v1/motos/:id` · `GET /v1/familias` | Motos y familias |
 | `GET /v1/sitio` | Contenido del sitio: contacto, condiciones, cifras, textos, testimonios, marcas, buscador y páginas legales |
+| `POST /mcp` · `GET /.well-known/mcp/server-card.json` | Servidor MCP para agentes de IA (solo lectura, abierto a cualquier origen) |
 | `GET /v1/fotos/:nombre` | Fotos subidas desde el panel (guardadas en MongoDB) |
 | `POST /v1/solicitudes/contacto` · `/mayorista` · `/reserva-moto` · `/newsletter` | Formularios del sitio; responden con un número (K-, C-, R-) |
 
@@ -77,6 +78,8 @@ Estructura de `apps/api/src`: `config/` (variables de entorno validadas), `db/`,
 ## Publicar
 
 Paso a paso en **[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)**: MongoDB Atlas (São Paulo), la API como app Node.js en `api.motos360.cl`, la migración de lo que el dueño ya guardó y la tienda en `motos360.cl`.
+
+El build de la tienda dibuja cada página con los datos de la API (sitemap, llms.txt, Markdown, JSON-LD y 404 real) y la API sirve un servidor MCP de solo lectura en `/mcp`: ver **[docs/AGENTES.md](docs/AGENTES.md)**.
 
 Para subir la tienda por SSH (`scripts/deploy-hostinger.sh`) hace falta una clave SSH en hPanel:
 

@@ -111,14 +111,16 @@ No borres `motos360-privado/`: queda como respaldo.
 
 ## 5. La tienda en motos360.cl
 
-La dirección de la API queda fija al compilar:
+La dirección de la API queda fija al compilar, y el build dibuja cada página con los datos de la API para buscadores y agentes de IA (ver [AGENTES.md](AGENTES.md)). Por eso **la API del paso 3 tiene que estar respondiendo** antes de compilar:
 
 ```bash
 VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh --prueba   # muestra qué subiría
 VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh            # revisa tipos, compila y sube
 ```
 
-El script sube `apps/web/dist/` a `public_html` por SSH (las instrucciones de la clave SSH están en el README). Sin terminal: `VITE_API_URL=https://api.motos360.cl npm run build -w @motos360/web`, comprime el contenido de `apps/web/dist/` (incluido `.htaccess`) y súbelo a `public_html` con el Administrador de archivos.
+El script sube `apps/web/dist/` a `public_html` por SSH (las instrucciones de la clave SSH están en el README) y se detiene si faltan las páginas dibujadas. Sin terminal: `VITE_API_URL=https://api.motos360.cl PRERENDER_REQUERIDO=1 npm run build -w @motos360/web`, comprime el contenido de `apps/web/dist/` (incluidos `.htaccess`, `.well-known/` y `_paginas/`) y súbelo a `public_html` con el Administrador de archivos.
+
+Lo que el dueño cambia en el panel se ve al tiro en la tienda y en el servidor MCP. Las páginas para buscadores se ponen al día cada vez que se vuelve a publicar la tienda, así que conviene publicar de nuevo después de cambios grandes en el catálogo.
 
 La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana después, cuando todo esté bien, o con `./scripts/deploy-hostinger.sh --limpiar`.
 
@@ -130,6 +132,8 @@ La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana d
 - [ ] `https://motos360.cl/admin`: entra con el correo y la clave del paso 2, guarda un cambio y se ve en la tienda.
 - [ ] El formulario de contacto entrega un número (K-…), aparece en **Panel → Solicitudes** y llega el aviso a `AVISO_SOLICITUDES_A` (si se configuró SMTP).
 - [ ] **Panel → Sitio**: revisa contacto, horarios, cifras y textos legales; un cambio guardado se ve en la tienda al recargar.
+- [ ] `https://motos360.cl/no-existe` responde 404, `https://motos360.cl/contacto.md` muestra el Markdown y `https://motos360.cl/sitemap.xml` lista las páginas.
+- [ ] `curl -s https://api.motos360.cl/mcp -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` lista las 4 herramientas.
 - [ ] `https://api.motos360.cl/v1/catalogo` responde y `https://otro-sitio` no puede usarla (CORS).
 
 ## Volver atrás

@@ -1,27 +1,39 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { cargarCatalogo } from '../../data/catalogo';
-import { cargarSitio } from '../../data/sitio';
+import { cargarCatalogo, catalogoCargado } from '../../data/catalogo';
+import { cargarSitio, sitioCargado } from '../../data/sitio';
+import { registrarHerramientasWebMCP } from '../../agentes/webmcp';
 import { CONTACTO, whatsappLink } from '../../config/site';
 import { Logo } from './atoms/Logo';
 
 type Estado = 'cargando' | 'listo' | 'error';
 
+/** Trae el contenido del sitio y el catálogo desde la API (lo usan main.tsx y Arranque). */
+export const cargarDatos = () => Promise.all([cargarSitio(), cargarCatalogo()]).then(() => undefined);
+const datosListos = () => sitioCargado() && catalogoCargado();
+
 /**
  * Antes de dibujar la tienda trae desde la API el catálogo (productos, motos, familias) y el
  * contenido del sitio (contacto, textos, buscador...), tal como el dueño los dejó en /admin. Mientras tanto muestra el logo; si la API no responde,
- * ofrece reintentar o escribir por WhatsApp.
+ * ofrece reintentar o escribir por WhatsApp. Si main.tsx ya los trajo (página dibujada en el build), no los vuelve a pedir.
  */
 export function Arranque({ children }: { children: ReactNode }) {
-  const [estado, setEstado] = useState<Estado>('cargando');
+  const [estado, setEstado] = useState<Estado>(() => (datosListos() ? 'listo' : 'cargando'));
 
   const cargar = useCallback(() => {
     setEstado('cargando');
-    Promise.all([cargarSitio(), cargarCatalogo()])
+    cargarDatos()
       .then(() => setEstado('listo'))
       .catch(() => setEstado('error'));
   }, []);
 
-  useEffect(cargar, [cargar]);
+  useEffect(() => {
+    if (!datosListos()) cargar();
+  }, [cargar]);
+
+  // Herramientas para agentes del navegador (WebMCP), con el catálogo ya cargado
+  useEffect(() => {
+    if (estado === 'listo') registrarHerramientasWebMCP();
+  }, [estado]);
 
   if (estado === 'listo') return <>{children}</>;
 

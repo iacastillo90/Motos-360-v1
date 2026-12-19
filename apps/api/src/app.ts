@@ -12,6 +12,7 @@ import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
 import { rutasAdmin } from './modules/admin/admin.routes';
+import { rutasMcp } from './modules/agentes/mcp.routes';
 import { exigirAdmin } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
@@ -40,6 +41,12 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
 
   app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' } }));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+
+  // Servidor MCP para agentes de IA: solo lectura, abierto a cualquier origen, sin cookies
+  app.use(rutasMcp(limites));
+  app.get('/robots.txt', (_req, res) => {
+    res.type('text/plain').send('User-agent: *\nAllow: /mcp\nAllow: /.well-known/\nDisallow: /\n');
+  });
   app.use(
     cors({
       origin: (origen, cb) => cb(null, !origen || env.CORS_ORIGINS.includes(origen.replace(/\/$/, ''))),
@@ -55,7 +62,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   app.use(limites.general);
 
   app.get('/', (_req, res) => {
-    res.json({ nombre: 'API Motos 360', version: VERSION, docs: '/v1' });
+    res.json({ nombre: 'API Motos 360', version: VERSION, docs: '/v1', mcp: '/mcp' });
   });
 
   /** Para el monitoreo del hosting y de Docker. */

@@ -72,8 +72,20 @@ export const Footer: React.FC = () => {
             <h4 className="font-racing text-lg font-bold uppercase tracking-wide text-texto mb-4">Contacto oficial</h4>
             <ul className="space-y-2.5 text-sm text-suave">
               <li className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.direccion}</li>
-              <li className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.whatsappTexto} · {CONTACTO.telefonoTexto}</li>
-              <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.email}</li>
+              <li className="flex gap-2">
+                <Phone size={16} className="mt-0.5 shrink-0 text-marca" />
+                <span>
+                  {CONTACTO.whatsapps.map((w, i) => (
+                    <React.Fragment key={w.numero}>
+                      {i > 0 && ' / '}
+                      <a href={`tel:+${w.numero}`} className="hover:text-marca">{w.texto}</a>
+                    </React.Fragment>
+                  ))}
+                  {' · '}
+                  <a href={`tel:${CONTACTO.telefono}`} className="hover:text-marca">{CONTACTO.telefonoTexto}</a>
+                </span>
+              </li>
+              <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" /><a href={`mailto:${CONTACTO.email}`} className="hover:text-marca">{CONTACTO.email}</a></li>
               <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-marca" /><span>{CONTACTO.horarioSemana}<br />{CONTACTO.horarioSabado}</span></li>
             </ul>
             <form

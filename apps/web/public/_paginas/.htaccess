@@ -1,0 +1,6 @@
+# Páginas dibujadas en el build. Si la página pedida no existe, 404 real (ver /404.php).
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ /404.php [L]
+</IfModule>

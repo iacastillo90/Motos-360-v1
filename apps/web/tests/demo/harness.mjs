@@ -89,6 +89,8 @@ const req = createRequire(ROOT + '/package.json');
 const React = req('react');
 const { createRoot } = req('react-dom/client');
 const { default: App } = await server.ssrLoadModule('/src/App.tsx');
+const { olvidarCatalogo } = await server.ssrLoadModule('/src/data/catalogo.ts');
+const { olvidarSitio } = await server.ssrLoadModule('/src/data/sitio.ts');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const text = () => document.body.textContent.replace(/\s+/g, ' ');
 /** Espera hasta que se cumpla la condición (máximo ms). */
@@ -99,6 +101,9 @@ await esperar(() => !document.querySelector('[aria-busy="true"]') && document.qu
 /** Vuelve a abrir la tienda desde cero (como recargar la página). */
 export const recargar = async () => {
   root.unmount();
+  // Como una pestaña nueva: la tienda vuelve a pedir el contenido y el catálogo a la API
+  olvidarCatalogo();
+  olvidarSitio();
   root = createRoot(document.getElementById('root'));
   root.render(React.createElement(App));
   await sleep(100);

@@ -176,18 +176,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             initial="hidden"
             animate="visible"
           >
+            {/* Un espacio real entre palabras: así el título se lee bien sin JavaScript y para los agentes */}
             {headlineLead.split(' ').map((word, wIdx) => (
-              <span key={wIdx} className="inline-block whitespace-nowrap mr-1.5 sm:mr-2 md:mr-3">
-                {word.split('').map((char, cIdx) => (
-                  <motion.span
-                    key={cIdx}
-                    variants={fallingLetterVariants}
-                    className="inline-block drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
-                  >
-                    {char}
-                  </motion.span>
-                ))}
-              </span>
+              <React.Fragment key={wIdx}>
+                <span className="inline-block whitespace-nowrap">
+                  {word.split('').map((char, cIdx) => (
+                    <motion.span
+                      key={cIdx}
+                      variants={fallingLetterVariants}
+                      className="inline-block drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+                    >
+                      {char}
+                    </motion.span>
+                  ))}
+                </span>{' '}
+              </React.Fragment>
             ))}
             <span className="inline-block whitespace-nowrap">
               {headlineHighlight.split('').map((char, cIdx) => (

@@ -1,6 +1,16 @@
+# Motos 360 Importadora · https://motos360.cl
+# Content-Signal: cómo se puede usar el contenido de este sitio (https://contentsignals.org)
+#   search   = aparecer en buscadores: sí
+#   ai-input = usarlo para responder preguntas en asistentes de IA, citando el sitio: sí
+#   ai-train = usarlo para entrenar modelos de IA: no
+# Servidor MCP para agentes (solo lectura): ver /.well-known/mcp/server-card.json y /llms.txt
+
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
 Disallow: /admin
-Disallow: /cuenta
-Disallow: /checkout
-Disallow: /login
-Disallow: /api/
+Disallow: /catalog
+Disallow: /_paginas/
+Disallow: /spa.html
+
+Sitemap: https://motos360.cl/sitemap.xml

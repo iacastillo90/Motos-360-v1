@@ -16,8 +16,15 @@ export const EVENTO_CATALOGO = 'motos360:catalogo';
 export const PRODUCTOS: Producto[] = [];
 export const MOTOS: Moto[] = [];
 let actualizado: string | null = null;
+let cargado = false;
 
 export const catalogoActualizado = () => actualizado;
+/** true cuando el catálogo ya llegó de la API (al menos una vez). */
+export const catalogoCargado = () => cargado;
+/** Vuelve al estado de una pestaña recién abierta (lo usan las pruebas para simular una recarga). */
+export const olvidarCatalogo = () => {
+  cargado = false;
+};
 
 /** Las fotos subidas al panel viven en la API: se dejan con su dirección completa. */
 const conImagenes = (p: Producto): Producto => ({ ...p, imagen: urlImagen(p.imagen), imagenSm: urlImagen(p.imagenSm), imagenLg: urlImagen(p.imagenLg) });
@@ -35,6 +42,7 @@ export function fijarCatalogo(c: CatalogoPublico, avisar = false) {
   PRODUCTOS.splice(0, PRODUCTOS.length, ...c.productos.map(conImagenes));
   MOTOS.splice(0, MOTOS.length, ...c.motos.map(conImagenesMoto));
   actualizado = c.actualizado;
+  cargado = true;
   if (avisar && typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CATALOGO));
 }
 

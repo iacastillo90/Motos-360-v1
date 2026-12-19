@@ -23,6 +23,13 @@ export function contenido(): Sitio {
 /** Texto del sitio con sus {{variables}} reemplazadas (envío gratis, despacho, correo, etc.). */
 export const txt = (texto: string) => aplicarVariables(texto, variables);
 
+/** true cuando el contenido ya llegó de la API. */
+export const sitioCargado = () => sitio !== null;
+/** Vuelve al estado de una pestaña recién abierta (lo usan las pruebas para simular una recarga). */
+export const olvidarSitio = () => {
+  sitio = null;
+};
+
 export function fijarSitio(s: Sitio) {
   sitio = s;
   variables = variablesDe(s);
