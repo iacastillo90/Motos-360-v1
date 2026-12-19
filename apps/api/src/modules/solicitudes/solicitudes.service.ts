@@ -9,7 +9,7 @@ const PREFIJO: Record<TipoSolicitud, string> = { contacto: 'K', mayorista: 'C', 
 export async function siguienteNumero(tipo: TipoSolicitud, ahora = new Date()) {
   const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;
   const clave = `${PREFIJO[tipo]}-${yymm}`;
-  const c = await ContadorModel.findOneAndUpdate({ _id: clave }, { $inc: { seq: 1 } }, { upsert: true, new: true });
+  const c = await ContadorModel.findOneAndUpdate({ _id: clave }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' });
   return `${clave}-${String(c.seq).padStart(4, '0')}`;
 }
 
@@ -96,7 +96,7 @@ export async function listar(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud
 }
 
 export async function cambiarEstado(id: string, c: { estado: EstadoSolicitud; nota?: string }) {
-  const d = await SolicitudModel.findByIdAndUpdate(id, { $set: { estado: c.estado, ...(c.nota !== undefined ? { nota: c.nota } : {}) } }, { new: true });
+  const d = await SolicitudModel.findByIdAndUpdate(id, { $set: { estado: c.estado, ...(c.nota !== undefined ? { nota: c.nota } : {}) } }, { returnDocument: 'after' });
   if (!d) throw noEncontrado('Solicitud');
   return aSolicitud(d);
 }

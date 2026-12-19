@@ -23,7 +23,7 @@ export async function crearOActualizarAdmin(email: string, clave: string, nombre
   return UsuarioModel.findOneAndUpdate(
     { email: email.toLowerCase().trim() },
     { $set: { claveHash, activo: true, intentosFallidos: 0, bloqueadoHasta: null, ...(nombre ? { nombre } : {}) }, $inc: { versionSesion: 1 } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
 }
 
