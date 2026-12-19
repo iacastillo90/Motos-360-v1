@@ -2,6 +2,8 @@
 
 Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle y por mayor, y el panel del dueño en `/admin`.
 
+Para contribuir (ramas, PR, reglas y cómo correr las pruebas) lee **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
 Monorepo con npm workspaces:
 
 | Carpeta | Qué es | Producción |
