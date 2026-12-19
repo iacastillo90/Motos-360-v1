@@ -40,7 +40,7 @@ export interface EstadoPago {
 }
 
 export interface Pasarela {
-  nombre: 'mercadopago' | 'simulada';
+  nombre: 'mercadopago' | 'simulada' | 'ninguna';
   crearCobro(d: DatosCobro): Promise<Cobro>;
   consultarPago(idPago: string): Promise<EstadoPago>;
   /**
@@ -137,6 +137,35 @@ export function crearMercadoPago(env: Env, f: FetchLike = fetch): Pasarela {
       const b = Buffer.from(partes.v1);
       return a.length === b.length && timingSafeEqual(a, b);
     },
+  };
+}
+
+export type PasarelaActiva = 'mercadopago' | 'simulada' | 'ninguna';
+
+/**
+ * Qué pasarela usa la API según el entorno. Segura por defecto:
+ * - Con MP_ACCESS_TOKEN, Mercado Pago.
+ * - La simulada solo con PAGO_SIMULADO=true explícito y NODE_ENV development o test. Nunca en production,
+ *   aunque PAGO_SIMULADO esté activo (y sin NODE_ENV la API ya funciona como production).
+ * - Si no, ninguna: la tienda no puede cobrar y POST /v1/pedidos responde 503.
+ */
+export function elegirPasarela(env: Pick<Env, 'MP_ACCESS_TOKEN' | 'PAGO_SIMULADO' | 'NODE_ENV'>): PasarelaActiva {
+  if (env.MP_ACCESS_TOKEN) return 'mercadopago';
+  if (env.PAGO_SIMULADO && env.NODE_ENV !== 'production') return 'simulada';
+  return 'ninguna';
+}
+
+/** Sin Mercado Pago configurado: no se puede cobrar. */
+export function crearSinPasarela(): Pasarela {
+  return {
+    nombre: 'ninguna',
+    crearCobro: async () => {
+      throw new ErrorHttp(503, 'El pago en línea todavía no está configurado. Escríbenos por WhatsApp para completar tu compra.');
+    },
+    consultarPago: async () => {
+      throw new ErrorHttp(503, 'Mercado Pago no está configurado');
+    },
+    avisoValido: () => false,
   };
 }
 

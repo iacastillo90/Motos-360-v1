@@ -27,14 +27,16 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      NODE_ENV: production
+      # development: el pago simulado nunca funciona con production (tarea 1.8)
+      NODE_ENV: development
       PORT: 4000
       MONGODB_URI: mongodb://mongo:27017/motos360
       CORS_ORIGINS: http://localhost:8080,http://localhost:3000
       COOKIE_SECURE: "false"
       TRUST_PROXY: 0
       SEED_ON_START: "true"
-      # Sin MP_ACCESS_TOKEN en .env, los pedidos se pagan en una página de prueba (no cobra nada)
+      # Sin MP_ACCESS_TOKEN en .env, los pedidos se pagan en una página de prueba (no cobra nada).
+      # Solo vale porque NODE_ENV es development; en el hosting nunca se usa.
       PAGO_SIMULADO: "true"
       TIENDA_URL: http://localhost:8080
       API_PUBLIC_URL: http://localhost:4000

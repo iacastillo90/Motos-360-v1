@@ -287,7 +287,7 @@ describe('pedidos con Mercado Pago', () => {
 describe('pago simulado en desarrollo', () => {
   it('sin MP_ACCESS_TOKEN y fuera de producción, el pago se aprueba en una página de prueba', async () => {
     const dev = crearApp({
-      env: leerEnv({ NODE_ENV: 'development', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' }),
+      env: leerEnv({ NODE_ENV: 'development', PAGO_SIMULADO: 'true', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' }),
       log: crearLogger('silent', false),
       factorLimites: 100,
     });

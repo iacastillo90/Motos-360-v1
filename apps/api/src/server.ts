@@ -4,10 +4,12 @@ import { conectarMongo, desconectarMongo } from './db/conexion';
 import { crearLogger } from './lib/logger';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
 import { liberarVencidos } from './modules/pedidos/pedidos.service';
+import { revisarPagosAlArrancar } from './modules/pedidos/revisar-pagos';
 import { cargarCatalogoInicial } from './seed/seed';
 
 const env = leerEnv();
-const log = crearLogger(env.LOG_LEVEL, env.NODE_ENV === 'development');
+// Logs con colores solo en la terminal de desarrollo (en Docker, JSON: pino-pretty no está en la imagen)
+const log = crearLogger(env.LOG_LEVEL, env.NODE_ENV === 'development' && process.stdout.isTTY === true);
 
 async function iniciar() {
   await conectarMongo(env.MONGODB_URI, log);
@@ -23,6 +25,8 @@ async function iniciar() {
   }
 
   const app = crearApp({ env, log });
+
+  await revisarPagosAlArrancar(env, log);
 
   // Cada 5 minutos se anulan los pedidos que vencieron sin pago y su stock vuelve a la venta
   setInterval(() => {

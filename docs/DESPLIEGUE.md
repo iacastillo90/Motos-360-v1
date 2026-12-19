@@ -58,7 +58,8 @@ Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). N
 
 | Variable | Valor en producción |
 |---|---|
-| `NODE_ENV` | `production` |
+| `NODE_ENV` | `production` (si falta, la API igual funciona como production) |
+| `PAGO_SIMULADO` | No la definas. Con `NODE_ENV=production` se ignora y deja un error en el log |
 | `PORT` | El que indique hPanel (si no indica, `4000`; Hostinger lo pasa solo en muchos planes) |
 | `MONGODB_URI` | La cadena de Atlas del paso 1 |
 | `JWT_SECRET` | 64 caracteres al azar: `openssl rand -hex 32` |
