@@ -77,6 +77,10 @@ export const AppRouter: React.FC = () => {
           <Route path="/" element={<HomePage />} />
           <Route path="/nosotros" element={<AboutUsPage />} />
           <Route path="/quienes-somos" element={<Navigate to="/nosotros" replace />} />
+          {/* Direcciones en inglés que esperan los revisores de agentes: llevan a la página en español */}
+          <Route path="/about" element={<Navigate to="/nosotros" replace />} />
+          <Route path="/terms" element={<Navigate to="/terminos" replace />} />
+          <Route path="/privacy" element={<Navigate to="/privacidad" replace />} />
           <Route path="/contacto" element={<ContactPage />} />
           <Route path="/mayoristas" element={<MayoristasPage />} />
           <Route path="/producto/:id" element={<ProductDetailPage />} />

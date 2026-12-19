@@ -5,6 +5,8 @@ import { Logo } from '../atoms/Logo';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { CONTACTO, FUNCIONES, SITE, whatsappLink } from '../../../config/site';
 
+// /about, /terms y /privacy redirigen a /nosotros, /terminos y /privacidad (ver public/.htaccess).
+// Los revisores de "sitio listo para agentes" buscan esas direcciones en inglés en el inicio.
 const COLS = [
   {
     title: 'Catálogo',
@@ -19,7 +21,7 @@ const COLS = [
   {
     title: 'Motos 360',
     links: [
-      { label: 'Quiénes somos', href: '/nosotros' },
+      { label: 'Quiénes somos', href: '/about' },
       { label: 'Venta por mayor', href: '/mayoristas' },
       { label: 'Contacto y local', href: '/contacto' },
       ...(FUNCIONES.cuentas ? [{ label: 'Mi cuenta', href: '/cuenta' }] : []),
@@ -117,8 +119,8 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col gap-2 pt-6 text-[11px] text-neutral-500 sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} {SITE.nombreCompleto}. Todos los derechos reservados.</p>
           <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Políticas">
-            <Link to="/terminos" className="hover:text-marca">Términos y condiciones</Link>
-            <Link to="/privacidad" className="hover:text-marca">Privacidad</Link>
+            <Link to="/terms" rel="terms-of-service" className="hover:text-marca">Términos y condiciones</Link>
+            <Link to="/privacy" rel="privacy-policy" className="hover:text-marca">Privacidad</Link>
             <Link to="/cambios-y-devoluciones" className="hover:text-marca">Cambios y devoluciones</Link>
           </nav>
           <p className="font-mono uppercase tracking-widest">{SITE.lema}</p>

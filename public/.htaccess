@@ -25,6 +25,10 @@ ErrorDocument 404 /404.php
 
   # 4) Rutas antiguas
   RewriteRule ^quienes-somos/?$ /nosotros [R=301,L]
+  RewriteRule ^(about|about-us)/?$ /nosotros [R=301,L]
+  RewriteRule ^contact/?$ /contacto [R=301,L]
+  RewriteRule ^(terms|terms-of-service|legal)/?$ /terminos [R=301,L]
+  RewriteRule ^(privacy|privacy-policy)/?$ /privacidad [R=301,L]
   # @alias-subcategorias
 
   # 5) Servidor MCP para agentes (solo lectura) y su ficha

@@ -17,6 +17,60 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon-180.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0B0B0E" />
+    <!-- WebMCP: herramientas de solo lectura para agentes que trabajan dentro del navegador.
+         Cada una consulta el servidor MCP del sitio (/api/mcp) con el catálogo vigente. -->
+    <script>
+      (function () {
+        var hecho = false;
+        function llamar(nombre, args) {
+          return fetch('/api/mcp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name: nombre, arguments: args || {} } })
+          }).then(function (r) { return r.json(); }).then(function (r) {
+            var t = r && r.result && r.result.content && r.result.content[0];
+            return t ? t.text : JSON.stringify(r && r.error ? r.error : r);
+          });
+        }
+        var soloLectura = { readOnlyHint: true };
+        var herramientas = [
+          { name: 'buscar_productos', description: 'Busca repuestos, lubricantes y accesorios en el catálogo de Motos 360 por texto. Devuelve nombre, precio en pesos chilenos, disponibilidad y enlace.',
+            inputSchema: { type: 'object', properties: {
+              texto: { type: 'string', description: 'Palabras a buscar, por ejemplo "pastillas de freno" o "casco"' },
+              familia: { type: 'string', enum: ['repuestos', 'lubricantes', 'accesorios'], description: 'Limita la búsqueda a una familia' },
+              limite: { type: 'integer', description: 'Máximo de resultados (1 a 30)' } } } },
+          { name: 'ver_producto', description: 'Ficha completa de un producto por su id (el que devuelve buscar_productos).',
+            inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Id del producto, por ejemplo "repuestos-frenos-01"' } }, required: ['id'] } },
+          { name: 'listar_motos', description: 'Motos 0 km del showroom de Motos 360 con marca, modelo, año, cilindrada, precio y enlace.',
+            inputSchema: { type: 'object', properties: {} } },
+          { name: 'datos_contacto', description: 'Dirección del local, horario, WhatsApp, teléfono y correo de Motos 360.',
+            inputSchema: { type: 'object', properties: {} } }
+        ];
+        function registrar() {
+          if (hecho) return;
+          var actual = document.modelContext && document.modelContext.registerTool;
+          var anterior = navigator.modelContext && navigator.modelContext.registerTool;
+          if (!actual && !anterior) return;
+          hecho = true;
+          herramientas.forEach(function (h) {
+            var tool = { name: h.name, description: h.description, inputSchema: h.inputSchema, annotations: soloLectura,
+              execute: function (args) {
+                return llamar(h.name, args).then(function (texto) {
+                  // La API actual espera texto; la anterior, contenido MCP
+                  return actual ? texto : { content: [{ type: 'text', text: texto }] };
+                });
+              } };
+            try {
+              if (actual) document.modelContext.registerTool(tool);
+              else navigator.modelContext.registerTool(tool);
+            } catch (e) { /* el navegador rechazó la herramienta */ }
+          });
+        }
+        registrar();
+        document.addEventListener('DOMContentLoaded', registrar);
+        window.addEventListener('load', registrar);
+      })();
+    </script>
   </head>
   <body class="bg-[#0f0f0f] text-white antialiased selection:bg-[#f05212] selection:text-white">
     <div id="root"></div>

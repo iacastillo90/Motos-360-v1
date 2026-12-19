@@ -13,8 +13,12 @@ página pública en HTML, así los agentes que no ejecutan JavaScript leen el co
 | `dist/sitemap.xml`, `dist/llms.txt` | Índices para buscadores y agentes (`robots.txt` declara el sitemap y las Content-Signal). |
 | `dist/api/_catalogo.json` + `api/mcp.php` | Servidor MCP de solo lectura en `/api/mcp` (buscar productos, ficha, motos, contacto). Aplica al vuelo los cambios del panel. Ficha en `/.well-known/mcp/server-card.json`. |
 
-En el navegador, `src/agentes/webmcp.ts` registra las mismas herramientas con WebMCP, y el
-buscador por moto del inicio está marcado como herramienta (`toolname`).
+En el navegador, un script en `index.html` registra las mismas herramientas con WebMCP
+(`navigator.modelContext.registerTool`), que consultan `/api/mcp`, y el buscador por moto del inicio
+está marcado como herramienta (`toolname`).
+
+`/about`, `/contact`, `/terms` y `/privacy` redirigen a sus páginas en español: los revisores de
+agentes buscan esas direcciones en el inicio, y el pie las usa.
 
 ## Cambios del panel
 El prerender lee `cambios.json` de la carpeta privada (`MOTOS360_PRIVADO` o
