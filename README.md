@@ -45,6 +45,8 @@ npm run crear-admin -w @motos360/api -- correo@dominio.cl "clave larga"
 npm run migrar-hostinger -w @motos360/api -- --probar   # trae lo guardado en el panel PHP anterior
 ```
 
+El CI (`.github/workflows/ci.yml`) corre `npm ci`, lint, build y pruebas con un servicio `mongo:7` en cada PR a `integracion` y `main`, y en cada push a `integracion`.
+
 ## API
 
 Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo lo que cambia datos exige el encabezado `X-Motos360: 1` y un origen de `CORS_ORIGINS`.
