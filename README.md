@@ -67,7 +67,11 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 
 | Panel (cookie de sesión HttpOnly) | |
 |---|---|
-| `GET /v1/auth/sesion` · `POST /v1/auth/login` · `POST /v1/auth/logout` | Sesión con correo y clave (bloqueo tras 5 intentos) |
+| `GET /v1/auth/sesion` · `POST /v1/auth/login` · `POST /v1/auth/logout` | Sesión con correo y clave (bloqueo tras 5 intentos); la sesión trae el rol y sus permisos |
+| `POST /v1/auth/clave` | Cambio de la clave propia (cierra las otras sesiones) |
+| `POST /v1/auth/recuperar` · `POST /v1/auth/restablecer` | Recuperación de clave por correo: enlace de un solo uso que vence en 1 hora |
+| `GET /v1/admin/usuarios` · `POST /v1/admin/usuarios` · `PATCH /v1/admin/usuarios/:id` | Usuarios del panel: crear con rol, cambiar rol, desactivar (solo dueño) |
+| `GET /v1/admin/auditoria` | Registro de cambios: quién cambió qué y cuándo (solo dueño) |
 | `GET /v1/admin/items` | Todo el catálogo, con ocultos y valores originales |
 | `PUT /v1/admin/items/:tipo/:id` | Edición: nombre, precio, oferta, descripción, foto, oculto (lo que no viene vuelve al original) |
 | `POST /v1/admin/items/:tipo/:id/restaurar` | Vuelve al original |
@@ -80,7 +84,7 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | `POST /v1/admin/fotos` | Sube una foto (JPG, PNG o WEBP, máx. 5 MB); la guarda en 1200 y 480 px |
 | `GET /v1/admin/solicitudes` · `PATCH /v1/admin/solicitudes/:id` | Solicitudes recibidas y su estado (cada una nueva avisa por correo si hay SMTP) |
 
-Estructura de `apps/api/src`: `config/` (variables de entorno validadas), `db/`, `middlewares/` (errores, validación, CSRF, límites), `modules/` (un módulo por tema: `catalogo`, `auth`, `admin`, `fotos`, `solicitudes`, `sitio`, cada uno con su modelo, servicio y rutas), `seed/` (datos iniciales y migración) y `scripts/`.
+Estructura de `apps/api/src`: `config/` (variables de entorno validadas), `db/`, `middlewares/` (errores, validación, CSRF, límites), `modules/` (un módulo por tema: `catalogo`, `auth`, `admin`, `usuarios`, `auditoria`, `fotos`, `solicitudes`, `sitio`, `pedidos`, `agentes`, cada uno con su modelo, servicio y rutas), `seed/` (datos iniciales y migración) y `scripts/`.
 
 ## Publicar
 
@@ -107,7 +111,7 @@ Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (
 - `/carro`, `/checkout` y `/pedido/:numero`: compra en línea con pago en Mercado Pago (se apaga en Panel → Sitio → Venta en línea)
 - `/mayoristas`, `/nosotros`, `/contacto` (los formularios guardan en la API)
 - `/terminos`, `/privacidad`, `/cambios-y-devoluciones`: borradores para revisión legal
-- `/admin`: panel del dueño (productos y motos, pedidos, categorías, contenido del sitio, solicitudes)
+- `/admin`: panel del dueño (productos y motos, pedidos, categorías, contenido del sitio, solicitudes, usuarios y registro de cambios). Cada usuario tiene un rol, dueño o vendedor: ver [docs/PANEL.md](docs/PANEL.md)
 
 ## Dónde se editan los datos
 
@@ -115,6 +119,7 @@ Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (
 |---|---|
 | Productos y motos: crear, borrar, precio, oferta, título, descripción, fotos, stock, ficha y visibilidad | Panel `/admin` → Productos |
 | Familias y subcategorías | Panel `/admin` → Categorías |
+| Usuarios del panel y sus roles (dueño o vendedor) | Panel `/admin` → Usuarios; qué puede hacer cada rol: `packages/shared/src/permisos.ts` ([docs/PANEL.md](docs/PANEL.md)) |
 | Contacto, horarios, redes, condiciones, cifras, textos de Inicio y Nosotros, testimonios, marcas, medios de pago, buscador por moto y páginas legales | Panel `/admin` → Sitio |
 | Contenido de partida (lo que trae una base nueva) | `apps/api/src/seed/datos/*.json` y luego `npm run seed` (solo agrega lo que falta, nunca pisa lo editado) |
 | Colores de marca | `apps/web/src/index.css`, bloque «COLORES DE MARCA» |
