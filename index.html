@@ -21,7 +21,6 @@
          Cada una consulta el servidor MCP del sitio (/api/mcp) con el catálogo vigente. -->
     <script>
       (function () {
-        var hecho = false;
         function llamar(nombre, args) {
           return fetch('/api/mcp', {
             method: 'POST',
@@ -46,25 +45,31 @@
           { name: 'datos_contacto', description: 'Dirección del local, horario, WhatsApp, teléfono y correo de Motos 360.',
             inputSchema: { type: 'object', properties: {} } }
         ];
-        function registrar() {
-          if (hecho) return;
-          var actual = document.modelContext && document.modelContext.registerTool;
-          var anterior = navigator.modelContext && navigator.modelContext.registerTool;
-          if (!actual && !anterior) return;
-          hecho = true;
+        // Registra en navigator.modelContext y también en document.modelContext si el navegador
+        // tiene los dos. Nada de esto puede romper la página: cada paso va protegido.
+        var registrados = [];
+        function registrarEn(mc, conContenido) {
+          if (!mc || typeof mc.registerTool !== 'function' || registrados.indexOf(mc) !== -1) return;
+          registrados.push(mc);
           herramientas.forEach(function (h) {
             var tool = { name: h.name, description: h.description, inputSchema: h.inputSchema, annotations: soloLectura,
               execute: function (args) {
                 return llamar(h.name, args).then(function (texto) {
-                  // La API actual espera texto; la anterior, contenido MCP
-                  return actual ? texto : { content: [{ type: 'text', text: texto }] };
+                  return conContenido ? { content: [{ type: 'text', text: texto }] } : texto;
+                }, function () {
+                  var aviso = 'No se pudo consultar el catálogo de Motos 360. Intenta de nuevo.';
+                  return conContenido ? { content: [{ type: 'text', text: aviso }], isError: true } : aviso;
                 });
               } };
             try {
-              if (actual) document.modelContext.registerTool(tool);
-              else navigator.modelContext.registerTool(tool);
+              var r = mc === navigator.modelContext ? navigator.modelContext.registerTool(tool) : mc.registerTool(tool);
+              if (r && typeof r.then === 'function') r.then(null, function () {});
             } catch (e) { /* el navegador rechazó la herramienta */ }
           });
+        }
+        function registrar() {
+          try { registrarEn(navigator.modelContext, true); } catch (e) {}
+          try { registrarEn(document.modelContext, false); } catch (e) {}
         }
         registrar();
         document.addEventListener('DOMContentLoaded', registrar);
