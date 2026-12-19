@@ -1,7 +1,8 @@
 /**
- * Panel del dueño (motos360.cl/admin): entra con correo y clave, edita precio, oferta,
- * título, descripción, foto y visibilidad de lo publicado, y revisa las solicitudes que
- * llegan desde los formularios. Todo se guarda en la API (api.motos360.cl).
+ * Panel del dueño (motos360.cl/admin): entra con correo y clave; crea, edita y borra
+ * productos y motos (precio, oferta, foto, ficha y stock), ordena las categorías, edita el
+ * contenido del sitio y revisa las solicitudes que llegan desde los formularios.
+ * Todo se guarda en la API (api.motos360.cl).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
@@ -14,6 +15,9 @@ import { LoginPanel } from './LoginPanel';
 import { ListaProductos } from './ListaProductos';
 import { EditorProducto } from './EditorProducto';
 import { Solicitudes } from './Solicitudes';
+import { NuevoItem } from './NuevoItem';
+import { Categorias } from './Categorias';
+import { SitioEditor } from './SitioEditor';
 
 type Estado =
   | { fase: 'cargando' }
@@ -58,6 +62,11 @@ export default function PanelApp() {
     setItems((prev) => prev.map((i) => (i.tipo === nuevo.tipo && i.id === nuevo.id ? nuevo : i)));
   }, []);
 
+  const alCrear = useCallback((nuevo: ItemAdmin) => setItems((prev) => [nuevo, ...prev]), []);
+  const alEliminar = useCallback((x: ItemAdmin) => {
+    setItems((prev) => prev.filter((i) => !(i.tipo === x.tipo && i.id === x.id)));
+  }, []);
+
   const cerrarSesion = async () => {
     try {
       await salir();
@@ -96,8 +105,10 @@ export default function PanelApp() {
           <Link to="/admin" aria-label="Panel: lista de productos">
             <Logo className="h-8 w-auto" />
           </Link>
-          <nav className="flex items-center gap-1" aria-label="Secciones del panel">
+          <nav className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1" aria-label="Secciones del panel">
             <NavLink end to="/admin" className={pestana}>Productos</NavLink>
+            <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>
+            <NavLink to="/admin/sitio" className={pestana}>Sitio</NavLink>
             <NavLink to="/admin/solicitudes" className={pestana}>
               Solicitudes
               {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}</span>}
@@ -118,8 +129,11 @@ export default function PanelApp() {
           <Route index element={<ListaProductos items={items} />} />
           <Route
             path="editar/:tipo/:id"
-            element={<EditorProducto items={items} onGuardado={alGuardar} onError={alFallar} />}
+            element={<EditorProducto items={items} onGuardado={alGuardar} onEliminado={alEliminar} onError={alFallar} />}
           />
+          <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
+          <Route path="categorias" element={<Categorias onError={alFallar} />} />
+          <Route path="sitio" element={<SitioEditor onError={alFallar} />} />
           <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>

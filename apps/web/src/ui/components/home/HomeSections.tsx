@@ -18,22 +18,21 @@ import type { Moto } from '../../../data/types';
 import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
 import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';
 import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { contenido, txt } from '../../../data/sitio';
+import { urlImagen } from '../../../lib/api';
 
 /* ------------------------------------------------------------------ */
 /* 2 · Franja de beneficios                                             */
 /* ------------------------------------------------------------------ */
-const BENEFICIOS = [
-  { icon: Truck, title: 'Envíos a todo Chile', text: 'Rápido y con seguimiento' },
-  { icon: Timer, title: `Despacho ${CIFRAS.despacho}`, text: 'Entrega ágil en días hábiles' },
-  { icon: ShieldCheck, title: `${CIFRAS.garantiaMeses} meses de garantía`, text: 'Calidad asegurada en cada pieza' },
-  { icon: Lock, title: 'Pago 100% seguro', text: 'Webpay, tarjetas y transferencia' },
-  { icon: CreditCard, title: `${CIFRAS.cuotasSinInteres} cuotas sin interés`, text: 'Sin costo adicional' },
-];
+// Los textos vienen del panel → Sitio → Inicio; los íconos van por posición.
+const ICONOS_BENEFICIOS = [Truck, Timer, ShieldCheck, Lock, CreditCard];
+const conIconos = (lista: { titulo: string; texto: string }[], iconos: React.ComponentType<{ size?: number; className?: string }>[]) =>
+  lista.map((x, i) => ({ icon: iconos[i % iconos.length], title: txt(x.titulo), text: txt(x.texto) }));
 
 export const BenefitsStrip: React.FC = () => (
   <section className="relative z-10 bg-fondo border-y border-white/10">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
-      {BENEFICIOS.map(({ icon: I, title, text }) => (
+      {conIconos(contenido().inicio.beneficios, ICONOS_BENEFICIOS).map(({ icon: I, title, text }) => (
         <div key={title} className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-marca/40 bg-marca/10 text-marca">
             <I size={20} />
@@ -233,12 +232,9 @@ export const WeeklyDeals: React.FC = () => {
 /* ------------------------------------------------------------------ */
 /* 6 · Venta por mayor                                                  */
 /* ------------------------------------------------------------------ */
-export const WHOLESALE_POINTS = [
-  { icon: BadgePercent, title: 'Precio de importador', text: 'Lista mayorista por volumen para talleres, tiendas y flotas.' },
-  { icon: PackageCheck, title: 'Stock propio en Santiago', text: `${CIFRAS.repuestosEnStock} repuestos en bodega, sin esperar contenedor.` },
-  { icon: Truck, title: 'Despacho a regiones', text: 'Consolidamos tu pedido y lo enviamos por transporte de carga.' },
-  { icon: Headphones, title: 'Ejecutivo asignado', text: `Cotizaciones por WhatsApp o correo en menos de ${CIFRAS.respuestaMayorista}.` },
-];
+const ICONOS_MAYORISTAS = [BadgePercent, PackageCheck, Truck, Headphones];
+/** Ventajas del programa mayorista (panel → Sitio → Inicio). También se usan en /mayoristas. */
+export const puntosMayoristas = () => conIconos(contenido().inicio.mayoristas, ICONOS_MAYORISTAS);
 
 export const WholesaleSection: React.FC = () => (
   <section className="relative overflow-hidden py-16 sm:py-24 bg-superficie border-y border-marca/20">
@@ -262,7 +258,7 @@ export const WholesaleSection: React.FC = () => (
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {WHOLESALE_POINTS.map(({ icon: I, title, text }) => (
+        {puntosMayoristas().map(({ icon: I, title, text }) => (
           <div key={title} className="rounded-xl border border-white/10 bg-black/40 p-5">
             <I size={22} className="text-marca" />
             <h3 className="mt-3 font-racing text-xl font-bold uppercase text-texto">{title}</h3>
@@ -277,30 +273,44 @@ export const WholesaleSection: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* Marcas (también en Nosotros)                                         */
 /* ------------------------------------------------------------------ */
-const MARCAS: { nombre: string; Logo: React.FC<BrandLogoProps>; logoClass: string }[] = [
-  { nombre: 'CBF', Logo: LogoCBF, logoClass: 'h-12 sm:h-14 w-auto' },
-  { nombre: 'K&N', Logo: LogoKN, logoClass: 'h-10 sm:h-11 w-auto' },
-  { nombre: 'Maxima Racing Oils', Logo: LogoMaxima, logoClass: 'h-8 sm:h-9 w-auto max-w-full' },
-  { nombre: 'NPC', Logo: LogoNPC, logoClass: 'h-14 sm:h-15 w-auto' },
-];
+/** Logos dibujados que ya trae el sitio. Una marca sin logo propio (subido en el panel) usa uno de estos o su nombre. */
+const LOGOS_INCLUIDOS: Record<string, { Logo: React.FC<BrandLogoProps>; logoClass: string }> = {
+  cbf: { Logo: LogoCBF, logoClass: 'h-12 sm:h-14 w-auto' },
+  'k&n': { Logo: LogoKN, logoClass: 'h-10 sm:h-11 w-auto' },
+  'maxima racing oils': { Logo: LogoMaxima, logoClass: 'h-8 sm:h-9 w-auto max-w-full' },
+  npc: { Logo: LogoNPC, logoClass: 'h-14 sm:h-15 w-auto' },
+};
+type MarcaVista = { nombre: string; logo?: string };
 
 // Carrusel continuo: la lista se repite para que el recorrido no tenga cortes
 // (la mitad del carril es una vuelta completa). Se detiene al pasar el mouse.
-const MarcaTile: React.FC<{ marca: (typeof MARCAS)[number] }> = ({ marca: { nombre, Logo, logoClass } }) => (
+const MarcaTile: React.FC<{ marca: MarcaVista }> = ({ marca: { nombre, logo } }) => {
+  const incluido = LOGOS_INCLUIDOS[nombre.trim().toLowerCase()];
+  const efecto = 'transition-all duration-300 group-hover:drop-shadow-[0_0_12px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]';
+  return (
   <div
     title={nombre}
     className="group relative flex h-22 sm:h-24 w-52 sm:w-60 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie px-5 shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_28%,transparent)]"
   >
     <span className="sr-only">{nombre}</span>
-    <Logo className={`${logoClass} text-acento/85 transition-all duration-300 group-hover:text-texto group-hover:drop-shadow-[0_0_12px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]`} />
+    {logo ? (
+      <img src={urlImagen(logo)} alt="" loading="lazy" className={`h-12 sm:h-14 w-auto max-w-full object-contain opacity-85 group-hover:opacity-100 ${efecto}`} />
+    ) : incluido ? (
+      <incluido.Logo className={`${incluido.logoClass} text-acento/85 group-hover:text-texto ${efecto}`} />
+    ) : (
+      <span aria-hidden="true" className={`font-racing text-2xl font-bold uppercase tracking-wide text-acento/85 group-hover:text-texto text-center leading-tight ${efecto}`}>{nombre}</span>
+    )}
     <span
       aria-hidden="true"
       className="pointer-events-none absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-marca/0 to-transparent transition-all duration-300 group-hover:via-marca/80"
     />
   </div>
-);
+  );
+};
 
 const MarcasRow: React.FC = () => {
+  const MARCAS: MarcaVista[] = contenido().marcas;
+  if (!MARCAS.length) return null;
   const vuelta = [...MARCAS, ...MARCAS];
   return (
     <div>
@@ -336,24 +346,15 @@ export const BrandsStrip: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* 7 · Por qué Motos 360: cómo comprar + calidad + marcas               */
 /* ------------------------------------------------------------------ */
-const PASOS = [
-  { icon: Search, title: 'Elige tu repuesto o moto', text: 'Navega el catálogo o usa el buscador por moto para ver solo lo compatible.' },
-  { icon: MessageCircle, title: 'Confirma compatibilidad', text: 'Escríbenos por WhatsApp con tu modelo y año: un técnico valida la pieza antes de pagar.' },
-  { icon: Store, title: 'Retira o recibe', text: `Retira en Lira 683 o recibe en tu casa o taller en ${CIFRAS.despacho}.` },
-];
-
-const CALIDAD = [
-  { icon: ClipboardCheck, title: 'Control en cada partida', text: 'Revisamos cada importación en Santiago antes de ponerla a la venta.' },
-  { icon: ShieldCheck, title: `${CIFRAS.garantiaMeses} meses de garantía`, text: 'Si una pieza falla, la cambiamos directo en el local.' },
-  { icon: Wrench, title: 'Asesoría de mecánicos', text: 'Detrás del mesón hay técnicos que conocen tu moto.' },
-];
+const ICONOS_PASOS = [Search, MessageCircle, Store];
+const ICONOS_CALIDAD = [ClipboardCheck, ShieldCheck, Wrench];
 
 export const WhyMotos360: React.FC = () => (
   <section className="py-16 sm:py-20 bg-[#0b0b0d]">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader eyebrow="Por qué Motos 360" title="Comprar un repuesto" highlight="sin apostar" align="center" description="Importamos directo, revisamos cada partida y te acompañamos en cada paso de la compra." />
       <div className="grid gap-5 md:grid-cols-3">
-        {PASOS.map(({ icon: I, title, text }, i) => (
+        {conIconos(contenido().inicio.pasos, ICONOS_PASOS).map(({ icon: I, title, text }, i) => (
           <div key={title} className="relative rounded-xl border border-white/10 bg-superficie p-6">
             <span className="absolute right-5 top-4 font-racing text-6xl font-black text-texto/5">0{i + 1}</span>
             <span className="flex h-11 w-11 items-center justify-center rounded-md bg-marca text-texto shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_50%,transparent)]"><I size={20} /></span>
@@ -364,7 +365,7 @@ export const WhyMotos360: React.FC = () => (
         ))}
       </div>
       <div className="mt-6 grid gap-4 rounded-xl border border-white/10 bg-superficie p-6 md:grid-cols-3">
-        {CALIDAD.map(({ icon: I, title, text }) => (
+        {conIconos(contenido().inicio.calidad, ICONOS_CALIDAD).map(({ icon: I, title, text }) => (
           <div key={title} className="flex items-start gap-3">
             <I size={22} className="mt-0.5 shrink-0 text-marca" />
             <div>
@@ -382,7 +383,7 @@ export const WhyMotos360: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* 8 · Testimonios                                                      */
 /* ------------------------------------------------------------------ */
-export const Testimonios: React.FC = () => (
+export const Testimonios: React.FC = () => TESTIMONIOS.length === 0 ? null : (
   <section id="testimonios" className="py-16 sm:py-20 bg-fondo border-t border-white/5">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader eyebrow="Clientes" title="Lo que dicen" highlight="nuestros clientes" align="center" description="Talleres, repartidores y motoristas que ya compran en Motos 360." />

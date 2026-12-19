@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
-import { SITE } from '../../config/site';
+import { CONTACTO, SITE } from '../../config/site';
 
-/** Título y descripción por defecto (los mismos de index.html). */
-export const META_DEFAULT = {
+/** Título y descripción por defecto. Es una función: el nombre y la dirección llegan de la API al abrir el sitio. */
+export const metaDefault = () => ({
   title: `${SITE.nombreCompleto} — Motos, repuestos y accesorios`,
-  description:
-    'Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor. Lira 683, Santiago Centro.',
-};
+  description: `Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor. ${CONTACTO.direccion}.`,
+});
 
 export interface PageMeta {
   /** Título de la página, sin la marca: se agrega " | Motos 360" */
@@ -37,8 +36,9 @@ export const resumen = (texto: string, max = 155) => {
 /** Actualiza el título, la descripción y las etiquetas Open Graph de la página. */
 export function usePageMeta({ title, description, noindex = false }: PageMeta) {
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${SITE.nombre}` : META_DEFAULT.title;
-    const desc = description ? resumen(description) : META_DEFAULT.description;
+    const base = metaDefault();
+    const fullTitle = title ? `${title} | ${SITE.nombre}` : base.title;
+    const desc = description ? resumen(description) : base.description;
     document.title = fullTitle;
     setMeta('name', 'description', desc);
     setMeta('property', 'og:title', fullTitle);

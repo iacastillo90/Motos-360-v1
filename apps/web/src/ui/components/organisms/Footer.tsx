@@ -4,6 +4,7 @@ import { MapPin, Phone, Mail, Clock, Instagram, Lock, Send, CheckCircle2 } from 
 import { Logo } from '../atoms/Logo';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { contenido } from '../../../data/sitio';
 import { CampoTrampa, leerTrampa, suscribirNewsletter, useEnvio } from '../../../lib/solicitudes';
 
 const COLS = [
@@ -27,7 +28,6 @@ const COLS = [
   },
 ];
 
-const PAGOS = ['Webpay Plus', 'Mercado Pago', 'Redcompra', 'Visa / Mastercard', 'Transferencia'];
 
 export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -103,7 +103,7 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col gap-4 py-6 border-b border-white/10 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[11px] font-bold uppercase text-texto mr-1">Pago 100% seguro:</span>
-            {PAGOS.map((p) => (
+            {contenido().mediosPago.map((p) => (
               <span key={p} className="rounded-sm border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[10px] uppercase text-neutral-300">{p}</span>
             ))}
           </div>

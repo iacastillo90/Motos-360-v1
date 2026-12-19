@@ -6,7 +6,7 @@ Esta guía deja en producción la versión MERN de la rama `integracion`:
 |---|---|---|
 | Tienda y panel `/admin` | `motos360.cl` (Hostinger, `public_html`) | Sitio estático de React (`apps/web/dist`) |
 | API | `api.motos360.cl` (Hostinger, app Node.js) | Express (`apps/api`) |
-| Base de datos y fotos del panel | MongoDB Atlas, región São Paulo | Colecciones `productos`, `motos`, `familias`, `solicitudes`, `usuarios` y las fotos (`fotos.files`) |
+| Base de datos y fotos del panel | MongoDB Atlas, región São Paulo | Colecciones `productos`, `motos`, `familias`, `sitio`, `solicitudes`, `usuarios` y las fotos (`fotos.files`) |
 
 El orden importa: **primero la base y la API, después se migra lo que el dueño ya guardó en el panel PHP, y al final se cambia la tienda.** Mientras no se cambie la tienda, motos360.cl sigue funcionando como hoy.
 
@@ -68,6 +68,12 @@ Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). N
 | `TRUST_PROXY` | `1` |
 | `SEED_ON_START` | `false` (la base ya se cargó en el paso 2) |
 | `LOG_LEVEL` | `info` |
+| `SMTP_HOST` | `smtp.hostinger.com` (déjala vacía para no mandar avisos) |
+| `SMTP_PORT` | `465` |
+| `SMTP_USER` | El buzón que manda los avisos, por ejemplo `avisos@motos360.cl` (se crea en hPanel → Correos) |
+| `SMTP_PASS` | La clave de ese buzón |
+| `SMTP_FROM` | `Motos 360 <avisos@motos360.cl>` |
+| `AVISO_SOLICITUDES_A` | Correo o correos del dueño que reciben cada solicitud, separados por coma |
 
 `ADMIN_EMAIL` y `ADMIN_PASSWORD` no hacen falta si ya corriste `crear-admin`. Si las usas para el primer arranque, bórralas después.
 
@@ -122,7 +128,8 @@ La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana d
 - [ ] Un producto que el dueño había editado muestra su precio, título y foto nuevos.
 - [ ] Un producto que el dueño había ocultado no aparece.
 - [ ] `https://motos360.cl/admin`: entra con el correo y la clave del paso 2, guarda un cambio y se ve en la tienda.
-- [ ] El formulario de contacto entrega un número (K-…) y aparece en **Panel → Solicitudes**.
+- [ ] El formulario de contacto entrega un número (K-…), aparece en **Panel → Solicitudes** y llega el aviso a `AVISO_SOLICITUDES_A` (si se configuró SMTP).
+- [ ] **Panel → Sitio**: revisa contacto, horarios, cifras y textos legales; un cambio guardado se ve en la tienda al recargar.
 - [ ] `https://api.motos360.cl/v1/catalogo` responde y `https://otro-sitio` no puede usarla (CORS).
 
 ## Volver atrás

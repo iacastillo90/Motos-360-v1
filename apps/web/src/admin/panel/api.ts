@@ -2,8 +2,9 @@
  * Cliente de la API para el panel /admin (rutas /v1/auth y /v1/admin).
  * La sesión va en una cookie HttpOnly que maneja la API; aquí no se guarda ninguna clave.
  */
-import type { EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
+import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
+import { fijarSitio } from '@/data/sitio';
 import { ErrorApi, pedir } from '@/lib/api';
 
 export { ErrorApi };
@@ -59,3 +60,37 @@ export function listarSolicitudes(f: { tipo?: TipoSolicitud; estado?: EstadoSoli
 
 export const cambiarEstadoSolicitud = (id: string, estado: EstadoSolicitud, nota?: string) =>
   pedir<Solicitud>(`/v1/admin/solicitudes/${id}`, { method: 'PATCH', json: { estado, ...(nota !== undefined ? { nota } : {}) } });
+
+/* ---------- Catálogo completo ---------- */
+
+
+export const crearProducto = (p: Partial<NuevoProducto>) =>
+  pedir<ItemAdmin>('/v1/admin/productos', { method: 'POST', json: p }).then(refrescarTienda);
+
+export const crearMoto = (m: Partial<NuevaMoto>) => pedir<ItemAdmin>('/v1/admin/motos', { method: 'POST', json: m }).then(refrescarTienda);
+
+export const guardarFicha = (tipo: TipoItem, id: string, ficha: EdicionFichaProducto | EdicionFichaMoto) =>
+  pedir<ItemAdmin>(`/v1/admin/items/${tipo}/${id}/ficha`, { method: 'PATCH', json: ficha }).then(refrescarTienda);
+
+export const eliminarItem = (tipo: TipoItem, id: string) =>
+  pedir<{ ok: true }>(`/v1/admin/items/${tipo}/${id}`, { method: 'DELETE' }).then(refrescarTienda);
+
+export interface FamiliaAdmin extends Familia {
+  conteo: Record<string, number>;
+}
+
+export const listarFamilias = () => pedir<FamiliaAdmin[]>('/v1/admin/familias');
+
+export const guardarFamilia = (id: string, datos: { nombre: string; subcategorias: { slug: string; nombre: string }[] }) =>
+  pedir<FamiliaAdmin>(`/v1/admin/familias/${id}`, { method: 'PUT', json: datos }).then(refrescarTienda);
+
+/* ---------- Contenido del sitio ---------- */
+
+export const leerSitio = () => pedir<{ contenido: Sitio; actualizado: string | null }>('/v1/admin/sitio');
+
+export const guardarSitio = (s: Sitio) =>
+  pedir<{ contenido: Sitio; actualizado: string | null }>('/v1/admin/sitio', { method: 'PUT', json: s }).then((r) => {
+    // Esta pestaña ve el cambio al tiro (menú, pie, vista previa)
+    fijarSitio(r.contenido);
+    return r;
+  });

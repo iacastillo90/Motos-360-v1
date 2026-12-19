@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EyeOff, Search } from 'lucide-react';
+import { EyeOff, Plus, Search } from 'lucide-react';
 import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
 import { gruposDe, normalizar, type ItemAdmin } from './items';
@@ -30,7 +30,15 @@ export function ListaProductos({ items }: { items: ItemAdmin[] }) {
       <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">
         Editar <span className="text-marca-claro">productos</span>
       </h1>
-      <p className="mt-2 text-sm text-suave">Toca un producto para cambiar su nombre, precio, descripción o foto.</p>
+      <p className="mt-2 text-sm text-suave">Toca un producto para cambiar su nombre, precio, stock, ficha o foto, o para borrarlo.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link to="/admin/nuevo/producto" className="inline-flex items-center gap-1.5 rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro">
+          <Plus className="h-4 w-4" aria-hidden /> Nuevo producto
+        </Link>
+        <Link to="/admin/nuevo/moto" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+          <Plus className="h-4 w-4" aria-hidden /> Nueva moto
+        </Link>
+      </div>
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
@@ -70,6 +78,7 @@ export function ListaProductos({ items }: { items: ItemAdmin[] }) {
         {lista.map((i) => {
           const precio = i.precio;
           const oferta = i.tipo === 'producto' ? i.precioOferta : undefined;
+          const stock = i.tipo === 'producto' && 'stock' in i.ficha ? i.ficha.stock : undefined;
           return (
             <li key={`${i.tipo}-${i.id}`}>
               <Link to={`/admin/editar/${i.tipo}/${i.id}`} className="flex items-center gap-3 p-3 transition hover:bg-tarjeta sm:gap-4 sm:p-4">
@@ -81,6 +90,7 @@ export function ListaProductos({ items }: { items: ItemAdmin[] }) {
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {i.editado && !i.oculto && <Etiqueta>Editado</Etiqueta>}
+                    {stock === 0 && <Etiqueta>Sin stock</Etiqueta>}
                     {i.oculto && (
                       <Etiqueta>
                         <EyeOff className="h-3 w-3" aria-hidden /> Oculto
@@ -97,6 +107,7 @@ export function ListaProductos({ items }: { items: ItemAdmin[] }) {
                   ) : (
                     <p className="font-mono text-sm font-bold">{precio > 0 ? formatCLP(precio) : 'A consultar'}</p>
                   )}
+                  {stock !== undefined && stock > 0 && <p className="font-mono text-[11px] text-suave">Stock {stock}</p>}
                 </div>
               </Link>
             </li>

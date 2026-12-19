@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
-import { ArrowLeft, Check, ExternalLink, ImageUp, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, ImageUp, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { formatCLP } from '@/config/site';
-import { MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FotoSubida } from '@motos360/shared';
+import { MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FichaMoto, type FichaProducto, type FotoSubida } from '@motos360/shared';
 import { urlImagen } from '@/lib/api';
-import { guardarItem, MAX_FOTO_MB, restaurarItem, subirFoto } from './api';
+import { eliminarItem, guardarFicha, guardarItem, MAX_FOTO_MB, restaurarItem, subirFoto } from './api';
+import { Bloque } from './campos';
+import { FichaMotoForm, FichaProductoForm } from './Ficha';
 import { buscarItem, type ItemAdmin } from './items';
 
 const soloDigitos = (s: string) => s.replace(/\D/g, '').slice(0, 9);
@@ -14,7 +16,18 @@ const aNumero = (s: string) => (s === '' ? undefined : Number(s));
 interface Props {
   items: ItemAdmin[];
   onGuardado: (item: ItemAdmin) => void;
+  onEliminado: (item: ItemAdmin) => void;
   onError: (e: unknown) => void;
+}
+
+/** Las fotos del celular suelen ser pesadas: se achican en el navegador antes de subirlas. */
+export async function prepararYSubir(archivo: File): Promise<FotoSubida> {
+  if (!/^image\/(jpeg|png|webp)$/.test(archivo.type)) throw new Error('Usa una foto JPG, PNG o WEBP.');
+  const liviana = archivo.size > 1.5 * 1024 * 1024
+    ? await imageCompression(archivo, { maxSizeMB: 1.5, maxWidthOrHeight: 2000, useWebWorker: true })
+    : archivo;
+  if (liviana.size > MAX_FOTO_MB * 1024 * 1024) throw new Error(`La foto pesa más de ${MAX_FOTO_MB} MB.`);
+  return subirFoto(new File([liviana], archivo.name, { type: liviana.type || archivo.type }));
 }
 
 /** La foto vigente, si es una subida desde el panel (distinta de la original). */
@@ -22,7 +35,8 @@ const fotoSubida = (i: ItemAdmin): FotoSubida | undefined =>
   i.imagen !== i.original.imagen ? { grande: i.imagen, chica: i.imagenSm } : undefined;
 
 /** Edita un producto o moto ya publicado: precio, oferta, descripción, foto y visibilidad. */
-export function EditorProducto({ items, onGuardado, onError }: Props) {
+export function EditorProducto({ items, onGuardado, onEliminado, onError }: Props) {
+  const navigate = useNavigate();
   const { tipo, id } = useParams();
   const item = buscarItem(items, tipo, id);
 
@@ -32,6 +46,7 @@ export function EditorProducto({ items, onGuardado, onError }: Props) {
   const [descripcion, setDescripcion] = useState('');
   const [foto, setFoto] = useState<FotoSubida | undefined>();
   const [oculto, setOculto] = useState(false);
+  const [ficha, setFicha] = useState<FichaProducto | FichaMoto | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -47,6 +62,7 @@ export function EditorProducto({ items, onGuardado, onError }: Props) {
     setDescripcion(item.descripcion);
     setFoto(fotoSubida(item));
     setOculto(item.oculto);
+    setFicha(structuredClone(item.ficha));
     setError('');
     setAviso('');
   }, [item?.tipo, item?.id]);
@@ -89,19 +105,9 @@ export function EditorProducto({ items, onGuardado, onError }: Props) {
     if (!archivo) return;
     setError('');
     setAviso('');
-    if (!/^image\/(jpeg|png|webp)$/.test(archivo.type)) {
-      setError('Usa una foto JPG, PNG o WEBP.');
-      return;
-    }
     setSubiendo(true);
     try {
-      // Las fotos del celular suelen ser pesadas: se achican en el navegador antes de subirlas.
-      const liviana = archivo.size > 1.5 * 1024 * 1024
-        ? await imageCompression(archivo, { maxSizeMB: 1.5, maxWidthOrHeight: 2000, useWebWorker: true })
-        : archivo;
-      if (liviana.size > MAX_FOTO_MB * 1024 * 1024) throw new Error(`La foto pesa más de ${MAX_FOTO_MB} MB.`);
-      const subida = await subirFoto(new File([liviana], archivo.name, { type: liviana.type || archivo.type }));
-      setFoto(subida);
+      setFoto(await prepararYSubir(archivo));
       setAviso('Foto lista. Recuerda guardar los cambios.');
     } catch (e) {
       onError(e);
@@ -111,6 +117,23 @@ export function EditorProducto({ items, onGuardado, onError }: Props) {
       if (inputFoto.current) inputFoto.current.value = '';
     }
   };
+
+  /** Para la galería de las motos: sube y devuelve la ruta grande. */
+  const subirAGaleria = async (archivo: File) => {
+    setError('');
+    setSubiendo(true);
+    try {
+      return (await prepararYSubir(archivo)).grande;
+    } catch (e) {
+      onError(e);
+      setError(e instanceof Error ? e.message : 'No se pudo subir la foto.');
+      return null;
+    } finally {
+      setSubiendo(false);
+    }
+  };
+
+  const fichaCambio = ficha !== null && JSON.stringify(ficha) !== JSON.stringify(item.ficha);
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -122,7 +145,8 @@ export function EditorProducto({ items, onGuardado, onError }: Props) {
     if (descripcion.length > MAX_DESCRIPCION) return setError('La descripción es muy larga.');
     setGuardando(true);
     try {
-      const nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
+      let nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
+      if (fichaCambio && ficha) nuevo = await guardarFicha(item.tipo, item.id, ficha);
       onGuardado(nuevo);
       setAviso('Guardado. El cambio ya se ve en el sitio.');
     } catch (err) {
@@ -151,6 +175,21 @@ export function EditorProducto({ items, onGuardado, onError }: Props) {
       onError(err);
       setError(err instanceof Error ? err.message : 'No se pudo restaurar.');
     } finally {
+      setGuardando(false);
+    }
+  };
+
+  const eliminar = async () => {
+    if (!window.confirm(`¿Borrar "${item.nombre}"? Deja de verse en la tienda y en el panel. Si solo se agotó, mejor márcalo como oculto.`)) return;
+    setGuardando(true);
+    setError('');
+    try {
+      await eliminarItem(item.tipo, item.id);
+      onEliminado(item);
+      navigate('/admin', { replace: true });
+    } catch (err) {
+      onError(err);
+      setError(err instanceof Error ? err.message : 'No se pudo borrar.');
       setGuardando(false);
     }
   };
@@ -271,6 +310,22 @@ export function EditorProducto({ items, onGuardado, onError }: Props) {
             )}
           </div>
         </section>
+      </div>
+
+      {ficha && (
+        <div className="mt-6">
+          <Bloque titulo={esProducto ? 'Ficha del producto' : 'Ficha técnica'} descripcion={esProducto ? 'Familia, marca, stock, SKU, motos compatibles y especificaciones. "Restaurar original" no cambia estos datos.' : 'Datos técnicos y galería de fotos. "Restaurar original" no cambia estos datos.'}>
+            {esProducto
+              ? <FichaProductoForm ficha={ficha as FichaProducto} onCambio={setFicha} />
+              : <FichaMotoForm ficha={ficha as FichaMoto} onCambio={setFicha} onSubirFoto={subirAGaleria} />}
+          </Bloque>
+        </div>
+      )}
+
+      <div className="mt-6 flex justify-end">
+        <button type="button" onClick={eliminar} disabled={guardando} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm text-suave hover:text-marca-claro disabled:opacity-50">
+          <Trash2 className="h-4 w-4" aria-hidden /> Borrar {esProducto ? 'producto' : 'moto'}
+        </button>
       </div>
     </form>
   );

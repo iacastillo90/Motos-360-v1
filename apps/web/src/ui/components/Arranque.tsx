@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { cargarCatalogo } from '../../data/catalogo';
+import { cargarSitio } from '../../data/sitio';
 import { CONTACTO, whatsappLink } from '../../config/site';
 import { Logo } from './atoms/Logo';
 
 type Estado = 'cargando' | 'listo' | 'error';
 
 /**
- * Antes de dibujar la tienda trae el catálogo desde la API (productos, motos, familias y lo
- * que el dueño editó en /admin). Mientras tanto muestra el logo; si la API no responde,
+ * Antes de dibujar la tienda trae desde la API el catálogo (productos, motos, familias) y el
+ * contenido del sitio (contacto, textos, buscador...), tal como el dueño los dejó en /admin. Mientras tanto muestra el logo; si la API no responde,
  * ofrece reintentar o escribir por WhatsApp.
  */
 export function Arranque({ children }: { children: ReactNode }) {
@@ -15,7 +16,7 @@ export function Arranque({ children }: { children: ReactNode }) {
 
   const cargar = useCallback(() => {
     setEstado('cargando');
-    cargarCatalogo()
+    Promise.all([cargarSitio(), cargarCatalogo()])
       .then(() => setEstado('listo'))
       .catch(() => setEstado('error'));
   }, []);
@@ -44,7 +45,7 @@ export function Arranque({ children }: { children: ReactNode }) {
               Escribir por WhatsApp
             </a>
           </div>
-          <p className="mt-4 font-mono text-[11px] text-suave">{CONTACTO.whatsappTexto}</p>
+          {CONTACTO.whatsappTexto && <p className="mt-4 font-mono text-[11px] text-suave">{CONTACTO.whatsappTexto}</p>}
         </div>
       )}
     </div>

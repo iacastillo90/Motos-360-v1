@@ -54,6 +54,7 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | `GET /v1/catalogo` | Familias, productos y motos visibles, en una llamada (lo usa la tienda al abrir) |
 | `GET /v1/productos?familia=&subcategoria=&q=&oferta=1` · `GET /v1/productos/:id` | Productos |
 | `GET /v1/motos` · `GET /v1/motos/:id` · `GET /v1/familias` | Motos y familias |
+| `GET /v1/sitio` | Contenido del sitio: contacto, condiciones, cifras, textos, testimonios, marcas, buscador y páginas legales |
 | `GET /v1/fotos/:nombre` | Fotos subidas desde el panel (guardadas en MongoDB) |
 | `POST /v1/solicitudes/contacto` · `/mayorista` · `/reserva-moto` · `/newsletter` | Formularios del sitio; responden con un número (K-, C-, R-) |
 
@@ -63,10 +64,15 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | `GET /v1/admin/items` | Todo el catálogo, con ocultos y valores originales |
 | `PUT /v1/admin/items/:tipo/:id` | Edición: nombre, precio, oferta, descripción, foto, oculto (lo que no viene vuelve al original) |
 | `POST /v1/admin/items/:tipo/:id/restaurar` | Vuelve al original |
+| `PATCH /v1/admin/items/:tipo/:id/ficha` | Ficha: familia, subcategoría, marca, stock, SKU, compatibilidad y specs (moto: tipo, modelo, año, cc, galería…) |
+| `POST /v1/admin/productos` · `POST /v1/admin/motos` | Crea un producto o una moto (la URL se arma con el nombre) |
+| `DELETE /v1/admin/items/:tipo/:id` | Borra un producto o moto (queda marcado como borrado; la carga inicial no lo revive) |
+| `GET /v1/admin/familias` · `PUT /v1/admin/familias/:id` | Nombre y subcategorías de cada familia (no deja quitar una con productos) |
+| `GET /v1/admin/sitio` · `PUT /v1/admin/sitio` | Edita el contenido del sitio |
 | `POST /v1/admin/fotos` | Sube una foto (JPG, PNG o WEBP, máx. 5 MB); la guarda en 1200 y 480 px |
-| `GET /v1/admin/solicitudes` · `PATCH /v1/admin/solicitudes/:id` | Solicitudes recibidas y su estado |
+| `GET /v1/admin/solicitudes` · `PATCH /v1/admin/solicitudes/:id` | Solicitudes recibidas y su estado (cada una nueva avisa por correo si hay SMTP) |
 
-Estructura de `apps/api/src`: `config/` (variables de entorno validadas), `db/`, `middlewares/` (errores, validación, CSRF, límites), `modules/` (un módulo por tema: `catalogo`, `auth`, `admin`, `fotos`, `solicitudes`, cada uno con su modelo, servicio y rutas), `seed/` (datos iniciales y migración) y `scripts/`.
+Estructura de `apps/api/src`: `config/` (variables de entorno validadas), `db/`, `middlewares/` (errores, validación, CSRF, límites), `modules/` (un módulo por tema: `catalogo`, `auth`, `admin`, `fotos`, `solicitudes`, `sitio`, cada uno con su modelo, servicio y rutas), `seed/` (datos iniciales y migración) y `scripts/`.
 
 ## Publicar
 
@@ -90,17 +96,16 @@ Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (
 - `/producto/:id`: ficha de producto, se cotiza por WhatsApp
 - `/mayoristas`, `/nosotros`, `/contacto` (los formularios guardan en la API)
 - `/terminos`, `/privacidad`, `/cambios-y-devoluciones`: borradores para revisión legal
-- `/admin`: panel del dueño (productos y motos, solicitudes)
+- `/admin`: panel del dueño (productos y motos, categorías, contenido del sitio, solicitudes)
 
 ## Dónde se editan los datos
 
 | Qué | Dónde |
 |---|---|
-| Precio, oferta, título, descripción, foto y visibilidad de cada producto o moto | Panel `/admin` |
-| Catálogo inicial (productos, motos, familias) | `apps/api/src/seed/datos/*.json` y luego `npm run seed` |
-| Contacto, dirección, horarios, redes | `apps/web/src/config/site.ts` |
-| Cifras comerciales y testimonios | `apps/web/src/data/contenido.ts` |
-| Marcas y modelos del buscador por moto | `apps/web/src/data/marcas-modelos.ts` |
+| Productos y motos: crear, borrar, precio, oferta, título, descripción, fotos, stock, ficha y visibilidad | Panel `/admin` → Productos |
+| Familias y subcategorías | Panel `/admin` → Categorías |
+| Contacto, horarios, redes, condiciones, cifras, textos de Inicio y Nosotros, testimonios, marcas, medios de pago, buscador por moto y páginas legales | Panel `/admin` → Sitio |
+| Contenido de partida (lo que trae una base nueva) | `apps/api/src/seed/datos/*.json` y luego `npm run seed` (solo agrega lo que falta, nunca pisa lo editado) |
 | Colores de marca | `apps/web/src/index.css`, bloque «COLORES DE MARCA» |
 | Logo e íconos | `apps/web/src/config/marca.ts` y `apps/web/public/brand/` |
 

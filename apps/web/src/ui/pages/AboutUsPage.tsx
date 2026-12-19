@@ -7,6 +7,7 @@ import { Logo } from '../components/atoms/Logo';
 import { Button } from '../components/atoms/Button';
 import { MOTOS as MOTOS_DATA } from '../../data/catalogo';
 import { CIFRAS } from '../../data/contenido';
+import { contenido, txt } from '../../data/sitio';
 
 const stats = () => [
   { value: CIFRAS.aniosEnRubro, label: 'Años en el rubro' },
@@ -15,12 +16,10 @@ const stats = () => [
   { value: String(CIFRAS.regionesDespacho), label: 'Regiones con despacho' },
 ];
 
-const VALORES = [
-  { icon: Ship, title: 'Importación directa', text: 'Compramos en origen y traemos cada contenedor a Santiago: sin intermediarios, mejor precio.' },
-  { icon: Wrench, title: 'Asesoría de taller', text: 'Detrás del mesón hay mecánicos. Validamos la compatibilidad antes de que pagues.' },
-  { icon: ShieldCheck, title: 'Garantía real', text: 'Seis meses de garantía y cambio directo en el local cuando algo falla.' },
-  { icon: Users, title: 'Detalle y mayorista', text: 'Atendemos al piloto que necesita una pieza y al taller que compra por caja.' },
-];
+const ICONOS_VALORES = [Ship, Wrench, ShieldCheck, Users];
+/** Valores de la empresa (panel → Sitio → Nosotros); los íconos van por posición. */
+const valores = () =>
+  contenido().nosotros.valores.map((v, i) => ({ icon: ICONOS_VALORES[i % 4], title: txt(v.titulo), text: txt(v.texto) }));
 
 export const AboutUsPage: React.FC = () => (
   <PageLayout title="Quiénes somos" description="Conoce Motos 360 Importadora: años en el rubro de las motos, tienda en Lira 683, Santiago Centro, y despacho de repuestos y accesorios a todo Chile.">
@@ -56,8 +55,8 @@ export const AboutUsPage: React.FC = () => (
     <section className="py-16 sm:py-20 bg-fondo">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-6 lg:grid-cols-2">
         {[
-          { img: '/img/nosotros/mision-moto-curva.webp', icon: Award, title: 'Nuestra misión', text: 'Proveer a nuestros clientes a lo largo de todo Chile una oferta integral de repuestos y accesorios de excelente calidad y precios competitivos.' },
-          { img: '/img/nosotros/vision-transmision-cadena.webp', icon: Truck, title: 'Nuestra visión', text: 'Ser la empresa líder en distribución de repuestos y accesorios de motos en Chile, reconocida por disponibilidad inmediata y excelencia operacional.' },
+          { img: '/img/nosotros/mision-moto-curva.webp', icon: Award, title: 'Nuestra misión', text: txt(contenido().nosotros.mision) },
+          { img: '/img/nosotros/vision-transmision-cadena.webp', icon: Truck, title: 'Nuestra visión', text: txt(contenido().nosotros.vision) },
         ].map(({ img, icon: I, title, text }) => (
           <article key={title} className="group overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
             <div className="h-56 overflow-hidden">
@@ -79,7 +78,7 @@ export const AboutUsPage: React.FC = () => (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeader eyebrow="Lo que nos mueve" title="Una vuelta" highlight="completa" description="Por eso nos llamamos 360: desde el contenedor hasta tu moto, nos hacemos cargo de todo el recorrido." />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {VALORES.map(({ icon: I, title, text }) => (
+          {valores().map(({ icon: I, title, text }) => (
             <div key={title} className="rounded-xl border border-white/10 bg-superficie p-6">
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-marca/15 border border-marca/40 text-marca"><I size={20} /></span>
               <h3 className="mt-4 font-racing text-2xl font-bold uppercase text-texto">{title}</h3>

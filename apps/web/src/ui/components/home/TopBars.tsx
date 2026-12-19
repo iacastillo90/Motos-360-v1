@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Truck, MapPin, CreditCard, Building2, Clock } from 'lucide-react';
-import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../../config/site';
+import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { txt } from '../../../data/sitio';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 
-/** Barra de anuncio + barra de información (del demo 1), con el estilo del demo 3. */
+/** Barra de anuncio + barra de información. El anuncio y los datos se editan en el panel → Sitio. */
 export const TopBars: React.FC = () => (
   <div className="relative z-50">
     <div className="bg-marca text-texto">
@@ -14,7 +15,7 @@ export const TopBars: React.FC = () => (
         </span>
         <Truck size={14} className="shrink-0" />
         <span className="truncate">
-          Envío gratis en la RM sobre {formatCLP(SITE.envioGratisMinimo)}
+          {txt(SITE.anuncio)}
           <span className="hidden md:inline"> · {SITE.despacho}</span>
         </span>
       </div>

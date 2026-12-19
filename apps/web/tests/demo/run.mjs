@@ -3,7 +3,7 @@
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
-const pruebas = ['recorridos', 'formularios', 'sin-precio', 'seo', 'panel', 'sin-api'];
+const pruebas = ['recorridos', 'formularios', 'sin-precio', 'seo', 'panel', 'panel-catalogo', 'sin-api'];
 let fallas = 0;
 for (const p of pruebas) {
   const archivo = fileURLToPath(new URL(`./${p}.mjs`, import.meta.url));

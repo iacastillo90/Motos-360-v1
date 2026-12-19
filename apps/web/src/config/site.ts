@@ -1,48 +1,56 @@
 /**
- * Datos centrales de Motos 360 Importadora.
- * Todo lo marcado CONFIRMAR viene de los demos de Todo Moto y debe validarlo el dueño.
+ * Datos centrales de Motos 360: marca, contacto y condiciones comerciales.
+ * Ya no se escriben aquí: vienen de la API (GET /v1/sitio) y el dueño los edita en el panel → Sitio.
+ * Estos objetos se llenan al abrir el sitio (src/data/sitio.ts) y se leen siempre desde aquí.
  */
+import type { Sitio } from '@motos360/shared';
+
 export const SITE = {
-  nombre: 'Motos 360',
-  nombreCompleto: 'Motos 360 Importadora',
-  lema: 'Pasión que te mueve',
-  url: 'https://motos360.cl', // CONFIRMAR dominio
-  envioGratisMinimo: 40000, // CONFIRMAR
-  cuotas: '3 cuotas sin interés',
-  garantia: '6 meses de garantía',
-  despacho: 'Despacho en 24 a 48 horas a todo Chile',
-  mapsEmbed:
-    'https://www.google.com/maps?q=Lira+683,+Santiago,+Chile&output=embed',
-  mapsLink: 'https://www.google.com/maps/search/?api=1&query=Lira+683+Santiago+Chile',
-} as const;
+  nombre: '',
+  nombreCompleto: '',
+  lema: '',
+  url: '',
+  envioGratisMinimo: 0,
+  cuotas: '',
+  garantia: '',
+  despacho: '',
+  anuncio: '',
+  mapsEmbed: '',
+  mapsLink: '',
+};
 
 /** Panel /admin del dueño (precios, fotos, títulos, ocultos y solicitudes). Necesita la API (apps/api). */
 export const ADMIN = true;
 
 export const CONTACTO = {
-  // Los dos WhatsApp de la empresa, dados por el dueño. Al tocar cualquier botón de WhatsApp
-  // se abre un selector para elegir a cuál escribir (ver WhatsAppSelector).
-  whatsapps: [
-    { numero: '56987654987', texto: '+56 9 8765 4987' },
-    { numero: '56966028916', texto: '+56 9 6602 8916' },
-  ],
-  // Primer número: es el destino del enlace si el selector no se puede abrir.
-  whatsapp: '56987654987',
-  whatsappTexto: '+56 9 8765 4987 / +56 9 6602 8916',
-  telefono: '+56226656175', // CONFIRMAR
-  telefonoTexto: '+56 2 2665 6175',
-  direccion: 'Lira 683, Santiago Centro',
-  region: 'Región Metropolitana, Chile',
-  horarioSemana: 'Lunes a viernes 09:30 a 18:30',
-  horarioSabado: 'Sábados 10:00 a 14:00',
-  // Correo único del sitio (contacto, ventas y mayoristas). CONFIRMAR
-  email: 'ventas@motos360.cl', // CONFIRMAR
-  // Cuenta única de Instagram: la URL y el texto deben apuntar a la misma cuenta. CONFIRMAR
-  instagram: 'https://www.instagram.com/motos360.cl/', // CONFIRMAR cuenta
-  instagramTexto: '@motos360.cl', // CONFIRMAR
-} as const;
+  /** Los WhatsApp de la empresa. Al tocar cualquier botón de WhatsApp se elige a cuál escribir (WhatsAppSelector). */
+  whatsapps: [] as { numero: string; texto: string }[],
+  /** Primer número: es el destino del enlace si el selector no se puede abrir. */
+  whatsapp: '',
+  whatsappTexto: '',
+  telefono: '',
+  telefonoTexto: '',
+  direccion: '',
+  region: '',
+  horarioSemana: '',
+  horarioSabado: '',
+  email: '',
+  instagram: '',
+  instagramTexto: '',
+};
 
-export function whatsappLink(mensaje = 'Hola Motos 360, quiero hacer una consulta', numero: string = CONTACTO.whatsapp) {
+/** Copia los datos que llegaron de la API (los objetos se actualizan en el lugar). */
+export function fijarDatosSitio(s: Sitio) {
+  Object.assign(SITE, s.marca, s.comercial, { mapsEmbed: s.contacto.mapsEmbed, mapsLink: s.contacto.mapsLink });
+  const { mapsEmbed: _e, mapsLink: _l, ...c } = s.contacto;
+  Object.assign(CONTACTO, c, {
+    whatsapps: [...c.whatsapps],
+    whatsapp: c.whatsapps[0]?.numero ?? '',
+    whatsappTexto: c.whatsapps.map((w) => w.texto).join(' / '),
+  });
+}
+
+export function whatsappLink(mensaje = `Hola ${SITE.nombre || 'Motos 360'}, quiero hacer una consulta`, numero: string = CONTACTO.whatsapp) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
 

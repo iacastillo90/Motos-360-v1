@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Send, FileSpreadsheet, Handshake, Truck as TruckIcon } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
 import { SectionHeader } from '../components/home/shared';
-import { WHOLESALE_POINTS, BrandsStrip } from '../components/home/HomeSections';
+import { puntosMayoristas, BrandsStrip } from '../components/home/HomeSections';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { CONTACTO, whatsappLink } from '../../config/site';
 import { CampoTrampa, enviarMayorista, leerTrampa, useEnvio, type DatosMayorista } from '../../lib/solicitudes';
@@ -34,7 +34,7 @@ export const MayoristasPage: React.FC = () => {
             description="Talleres, tiendas, flotas y distribuidores de regiones compran directo a Motos 360: lista de precios por volumen, crédito para clientes recurrentes y despacho consolidado."
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {WHOLESALE_POINTS.map(({ icon: I, title, text }) => (
+            {puntosMayoristas().map(({ icon: I, title, text }) => (
               <div key={title} className="rounded-xl border border-white/10 bg-black/40 p-5">
                 <I size={22} className="text-marca" />
                 <h3 className="mt-3 font-racing text-xl font-bold uppercase text-texto">{title}</h3>

@@ -3,10 +3,8 @@ import PanelApp from './panel/PanelApp';
 /**
  * Panel administrativo de Motos 360 (rutas bajo /admin).
  *
- * Versión publicada en Hostinger: solo el panel de productos, con clave real y cambios
- * guardados en el servidor (ver src/admin/panel y public/api). El panel de demostración
- * anterior (dashboard, bodega, ventas, clientes, campañas) sigue en src/admin/pages,
- * pero no se publica.
+ * Panel del dueño con sesión real: productos, motos, categorías, contenido del sitio y
+ * solicitudes, todo guardado en la API (ver src/admin/panel).
  */
 export default function AdminApp() {
   return <PanelApp />;

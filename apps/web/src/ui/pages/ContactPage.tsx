@@ -36,8 +36,9 @@ function mensajeWhatsApp(f: ContactForm) {
   ].join('\n');
 }
 
-// Canales de contacto que se muestran como tarjetas
-const CANALES = [
+// Canales de contacto que se muestran como tarjetas (los datos vienen del panel → Sitio).
+// Es una función porque el contacto llega de la API al abrir el sitio.
+const canales = () => [
   {
     titulo: 'WhatsApp',
     etiqueta: 'Respuesta rápida',
@@ -70,7 +71,7 @@ const CANALES = [
   },
   {
     titulo: 'Nuestra tienda',
-    etiqueta: 'Barrio Lira',
+    etiqueta: 'Local y showroom',
     dato: CONTACTO.direccion,
     extra: `${CONTACTO.horarioSemana} · Fono ${CONTACTO.telefonoTexto}`,
     texto: 'Showroom de motos, mesón técnico y retiro inmediato de tu pedido.',
@@ -150,7 +151,7 @@ export const ContactPage: React.FC = () => {
       <section className="pb-12 pt-2 bg-fondo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
-            {CANALES.map((c, i) => (
+            {canales().map((c, i) => (
               <motion.a
                 key={c.titulo}
                 href={c.href}

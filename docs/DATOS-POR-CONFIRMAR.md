@@ -2,7 +2,7 @@
 
 La demo ya funciona completa. Para pasar a producción, el dueño revisa cada punto y anota el dato real al lado. En el código, cada punto está marcado con `CONFIRMAR`.
 
-## 1. Contacto y redes (`apps/web/src/config/site.ts`)
+## 1. Contacto y redes (Panel → Sitio → Contacto)
 Por ahora estos datos son de la otra página del dueño.
 
 | Dato | Valor en la demo | Dato real |
@@ -14,7 +14,7 @@ Por ahora estos datos son de la otra página del dueño.
 | Dominio | motos360.cl | |
 | Horario | L-V 09:30 a 18:30 · Sáb 10:00 a 14:00 | |
 
-## 2. Condiciones comerciales (`apps/web/src/config/site.ts` y `apps/web/src/data/contenido.ts`)
+## 2. Condiciones comerciales (Panel → Sitio → Condiciones y Cifras)
 | Dato | Valor en la demo | Dato real |
 |---|---|---|
 | Envío gratis desde | $40.000 | |
@@ -40,7 +40,7 @@ Los nombres, las marcas y las descripciones de los 162 productos se escribieron 
 - la compatibilidad con motos de cada repuesto. Hoy está vacía, y por eso el buscador "por moto" no filtra.
 
 ## 5. Contenido
-- **Testimonios** (`apps/web/src/data/contenido.ts`): hoy hay 3 de demostración. Se reemplazan por reseñas reales, con permiso de cada cliente.
+- **Testimonios** (Panel → Sitio → Testimonios): hoy hay 3 de demostración. Se reemplazan por reseñas reales, con permiso de cada cliente.
 - **Foto del local** de Lira 683 para la página Quiénes somos.
 - **Logo y paleta de colores**: aprobados (logo del piloto y paleta A). Se cambian en `apps/web/src/config/marca.ts`, `public/brand/` y el bloque «COLORES DE MARCA» de `src/index.css`.
 - **Video del inicio**: el dueño lo reemplaza en `public/video/hero.mp4`, con el mismo nombre.

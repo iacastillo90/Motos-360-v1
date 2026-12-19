@@ -6,6 +6,7 @@ import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
 import { MotoFinder } from '../home/MotoFinder';
+import { contenido, txt } from '../../../data/sitio';
 
 export interface HeroSectionProps {
   onExploreCatalog: () => void;
@@ -112,8 +113,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     }
   };
 
-  const headlineLead = "TODO PARA TU MOTO, EN";
-  const headlineHighlight = "360°";
+  // Textos del hero: panel → Sitio → Inicio
+  const inicio = contenido().inicio;
+  const headlineLead = inicio.titulo.toUpperCase();
+  const headlineHighlight = inicio.destacado;
 
   return (
     <>
@@ -163,11 +166,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-marca rounded-full transition-opacity shadow-[0_0_8px_var(--color-marca)]"
               style={{ opacity: intensity }}
             />
-            <span className="hidden sm:inline">IMPORTADORA DIRECTA · SANTIAGO</span>
-            <span className="sm:hidden">IMPORTADORA</span>
-            <span aria-hidden="true" className="text-texto/40 mx-1">·</span>
-            <span className="text-neutral-300 hidden sm:inline">DETALLE Y MAYORISTA</span>
-            <span className="sm:hidden">DETALLE · MAYOR</span>
+            <span className="truncate max-w-[78vw] sm:max-w-none">{txt(inicio.etiqueta).toUpperCase()}</span>
           </motion.div>
 
           {/* Main High-Impact Headline */}
@@ -231,7 +230,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             transition={{ delay: 0.4 }}
             className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-4 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
           >
-            Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en Lira 683.
+            {txt(inicio.texto)}
           </motion.p>
 
           {/* Action CTAs - Responsive wrapping */}
