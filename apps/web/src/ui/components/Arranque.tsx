@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { cargarCatalogo, catalogoCargado } from '../../data/catalogo';
 import { cargarSitio, sitioCargado } from '../../data/sitio';
-import { registrarHerramientasWebMCP } from '../../agentes/webmcp';
 import { CONTACTO, whatsappLink } from '../../config/site';
 import { Logo } from './atoms/Logo';
 
@@ -29,11 +28,6 @@ export function Arranque({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!datosListos()) cargar();
   }, [cargar]);
-
-  // Herramientas para agentes del navegador (WebMCP), con el catálogo ya cargado
-  useEffect(() => {
-    if (estado === 'listo') registrarHerramientasWebMCP();
-  }, [estado]);
 
   if (estado === 'listo') return <>{children}</>;
 

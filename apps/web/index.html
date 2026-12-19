@@ -17,6 +17,72 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon-180.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0B0B0E" />
+    <meta name="motos360:api" content="__API_URL__" />
+    <!-- WebMCP: herramientas de solo lectura para agentes que trabajan dentro del navegador.
+         Se registran apenas carga la página (sin esperar a la app) en navigator.modelContext y en
+         document.modelContext, y cada una consulta el servidor MCP de la API (<api>/mcp).
+         Nada de esto puede romper la página: cada paso va protegido. -->
+    <script>
+      (function () {
+        var meta = document.querySelector('meta[name="motos360:api"]');
+        var api = meta && meta.content && meta.content.indexOf('__') !== 0 ? meta.content : 'http://localhost:4000';
+        api = api.replace(/\/$/, '');
+        var aviso = 'No se pudo consultar el catálogo de Motos 360. Intenta de nuevo o escríbenos por WhatsApp.';
+        function llamar(nombre, args) {
+          return fetch(api + '/mcp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name: nombre, arguments: args || {} } })
+          }).then(function (r) { return r.json(); }).then(function (r) {
+            var res = r && r.result;
+            var t = res && res.content && res.content[0] && res.content[0].text;
+            if (typeof t !== 'string') throw new Error('sin respuesta');
+            return { texto: t, error: !!res.isError };
+          });
+        }
+        var soloLectura = { readOnlyHint: true };
+        var herramientas = [
+          { name: 'buscar_productos', description: 'Busca repuestos, lubricantes y accesorios en el catálogo de Motos 360 por texto (nombre, marca o tipo). Devuelve nombre, precio en pesos chilenos, disponibilidad y enlace.',
+            inputSchema: { type: 'object', properties: {
+              texto: { type: 'string', description: 'Palabras a buscar, por ejemplo "pastillas de freno" o "casco"' },
+              familia: { type: 'string', description: 'Limita la búsqueda a una familia: repuestos, lubricantes o accesorios' },
+              limite: { type: 'integer', minimum: 1, maximum: 30, description: 'Máximo de resultados (por defecto 10)' } } } },
+          { name: 'ver_producto', description: 'Entrega la ficha completa de un producto del catálogo por su id (el que devuelve buscar_productos).',
+            inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Id del producto, por ejemplo "motor-baterias-02"' } }, required: ['id'] } },
+          { name: 'listar_motos', description: 'Lista las motos 0 km del showroom de Motos 360 con marca, modelo, año, cilindrada, precio y enlace.',
+            inputSchema: { type: 'object', properties: {} } },
+          { name: 'datos_contacto', description: 'Dirección del local, horario, WhatsApp, teléfono y correo de Motos 360.',
+            inputSchema: { type: 'object', properties: {} } }
+        ];
+        var registrados = [];
+        // navigator.modelContext (API anterior) espera contenido MCP; document.modelContext (actual), texto.
+        function registrarEn(mc, conContenido) {
+          if (!mc || typeof mc.registerTool !== 'function' || registrados.indexOf(mc) !== -1) return;
+          registrados.push(mc);
+          herramientas.forEach(function (h) {
+            var tool = { name: h.name, description: h.description, inputSchema: h.inputSchema, annotations: soloLectura,
+              execute: function (args) {
+                return llamar(h.name, args).then(function (r) {
+                  return conContenido ? { content: [{ type: 'text', text: r.texto }], isError: r.error } : r.texto;
+                }, function () {
+                  return conContenido ? { content: [{ type: 'text', text: aviso }], isError: true } : aviso;
+                });
+              } };
+            try {
+              var r = mc.registerTool(tool);
+              if (r && typeof r.then === 'function') r.then(null, function () {});
+            } catch (e) { /* el navegador rechazó la herramienta: el sitio sigue igual */ }
+          });
+        }
+        function registrar() {
+          try { registrarEn(navigator.modelContext, true); } catch (e) {}
+          try { registrarEn(document.modelContext, false); } catch (e) {}
+        }
+        registrar();
+        document.addEventListener('DOMContentLoaded', registrar);
+        window.addEventListener('load', registrar);
+      })();
+    </script>
   </head>
   <body class="bg-[#0f0f0f] text-white antialiased selection:bg-[#f05212] selection:text-white">
     <div id="root"></div>
