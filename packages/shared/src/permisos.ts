@@ -1,0 +1,131 @@
+/**
+ * Roles y permisos del panel /admin, en un solo lugar.
+ *
+ * La API revisa estos permisos en cada ruta del panel (exigirPermiso) y el panel los usa para
+ * ocultar lo que la persona no puede hacer. Para cambiar qué puede hacer un rol se edita solo
+ * PERMISOS_POR_ROL: las rutas piden un permiso, nunca un rol. Ver docs/PANEL.md.
+ */
+import { z } from 'zod';
+
+export const ROLES = ['dueno', 'vendedor'] as const;
+export type Rol = (typeof ROLES)[number];
+
+export const NOMBRE_ROL: Record<Rol, string> = {
+  dueno: 'Dueño',
+  vendedor: 'Vendedor',
+};
+
+/** Cada permiso, con lo que deja hacer (se muestra en el panel y en la documentación). */
+export const PERMISOS = {
+  'catalogo.ver': 'Ver productos, motos, precios y stock',
+  'catalogo.editar': 'Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías',
+  'sitio.editar': 'Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales)',
+  'pedidos.ver': 'Ver los pedidos',
+  'pedidos.gestionar': 'Preparar, despachar con seguimiento, marcar como entregado y anotar pedidos',
+  'pedidos.anular': 'Anular pedidos (devuelve el stock; el pago se devuelve en Mercado Pago)',
+  'solicitudes.gestionar': 'Ver y atender las solicitudes de los formularios',
+  'inventario.movimientos': 'Registrar entradas y mermas de inventario',
+  'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
+  'auditoria.ver': 'Ver el registro de cambios',
+} as const satisfies Record<string, string>;
+
+export type Permiso = keyof typeof PERMISOS;
+export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
+
+/**
+ * Qué puede hacer cada rol. Es la única lista que hay que tocar para cambiar un permiso.
+ * Decisiones del dueño (ver docs/PANEL.md): anular pedidos y los movimientos de
+ * inventario quedan solo para el dueño.
+ */
+export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
+  dueno: LISTA_PERMISOS,
+  vendedor: ['catalogo.ver', 'pedidos.ver', 'pedidos.gestionar', 'solicitudes.gestionar'],
+};
+
+export const tienePermiso = (rol: Rol, permiso: Permiso) => PERMISOS_POR_ROL[rol].includes(permiso);
+export const permisosDe = (rol: Rol): Permiso[] => [...PERMISOS_POR_ROL[rol]];
+
+/**
+ * Rol guardado en la base → rol del panel. Los usuarios creados antes de los roles tienen
+ * rol "admin" (o ninguno) y son el dueño. Cualquier otro valor queda con el rol más acotado.
+ */
+export function rolDe(valor: unknown): Rol {
+  if (valor === 'dueno' || valor === 'admin' || valor === undefined || valor === null) return 'dueno';
+  return 'vendedor';
+}
+
+/* ---------- Validación (cuenta, recuperación de clave y usuarios) ---------- */
+
+export const MIN_LARGO_CLAVE = 10;
+export const claveSchema = z
+  .string()
+  .min(MIN_LARGO_CLAVE, `La clave debe tener al menos ${MIN_LARGO_CLAVE} caracteres`)
+  .max(200, 'La clave es demasiado larga');
+
+const emailUsuario = z.string().trim().toLowerCase().email('Escribe un correo válido').max(160);
+const nombreUsuario = z.string().trim().max(80, 'El nombre es demasiado largo');
+
+export const cambioClaveSchema = z
+  .object({
+    actual: z.string().min(1, 'Escribe tu clave actual').max(200),
+    nueva: claveSchema,
+  })
+  .strict()
+  .refine((c) => c.actual !== c.nueva, { path: ['nueva'], message: 'La clave nueva debe ser distinta de la actual' });
+export type CambioClave = z.infer<typeof cambioClaveSchema>;
+
+export const recuperarClaveSchema = z.object({ email: emailUsuario }).strict();
+
+export const restablecerClaveSchema = z
+  .object({
+    token: z.string().trim().regex(/^[A-Za-z0-9_-]{20,200}$/, 'El enlace no es válido o ya venció'),
+    clave: claveSchema,
+  })
+  .strict();
+
+export const nuevoUsuarioSchema = z
+  .object({
+    email: emailUsuario,
+    nombre: nombreUsuario.default(''),
+    rol: z.enum(ROLES, 'Elige un rol'),
+    clave: claveSchema,
+  })
+  .strict();
+export type NuevoUsuario = z.infer<typeof nuevoUsuarioSchema>;
+
+export const cambioUsuarioSchema = z
+  .object({
+    nombre: nombreUsuario.optional(),
+    rol: z.enum(ROLES, 'Elige un rol').optional(),
+    activo: z.boolean().optional(),
+  })
+  .strict()
+  .refine((c) => c.nombre !== undefined || c.rol !== undefined || c.activo !== undefined, 'No hay cambios');
+export type CambioUsuario = z.infer<typeof cambioUsuarioSchema>;
+
+/** Usuario del panel tal como lo ve la gestión de usuarios (nunca lleva la clave). */
+export interface UsuarioPanel {
+  id: string;
+  email: string;
+  nombre: string;
+  rol: Rol;
+  activo: boolean;
+  ultimoIngreso: string | null;
+  creadoEn: string | null;
+}
+
+/* ---------- Registro de cambios ---------- */
+
+export const ENTIDADES_AUDITORIA = ['producto', 'moto', 'familia', 'foto', 'sitio', 'pedido', 'solicitud', 'usuario'] as const;
+export type EntidadAuditoria = (typeof ENTIDADES_AUDITORIA)[number];
+
+export interface CambioRegistrado {
+  id: string;
+  /** Correo de quien hizo el cambio. */
+  quien: string;
+  accion: string;
+  entidad: EntidadAuditoria;
+  entidadId: string;
+  detalle?: Record<string, string | number | boolean | null>;
+  en: string;
+}

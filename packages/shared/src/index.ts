@@ -2,3 +2,4 @@ export * from './tipos';
 export * from './validacion';
 export * from './sitio';
 export * from './pedidos';
+export * from './permisos';

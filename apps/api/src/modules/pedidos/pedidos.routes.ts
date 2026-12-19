@@ -21,6 +21,8 @@ import { ErrorHttp } from '../../lib/errores';
 import type { Logger } from '../../lib/logger';
 import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
+import { registrarCambio } from '../auditoria/auditoria.service';
+import { exigirPermiso, exigirPermisoSi } from '../auth/auth.middleware';
 import { obtenerSitio } from '../sitio/sitio.service';
 import { crearMercadoPago, crearSimulada, crearSinPasarela, elegirPasarela, type Pasarela } from './pasarela';
 import * as pedidos from './pedidos.service';
@@ -210,16 +212,25 @@ export function rutasPedidosAdmin(pagos: Pagos) {
     pagina: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),
   });
 
-  r.get('/', async (req, res) => {
+  r.get('/', exigirPermiso('pedidos.ver'), async (req, res) => {
     res.json(await pedidos.listarAdmin(filtros.parse(req.query)));
   });
 
-  r.get('/:numero', async (req, res) => {
+  r.get('/:numero', exigirPermiso('pedidos.ver'), async (req, res) => {
     res.json(pedidos.aAdmin(await pedidos.obtenerAdmin(NUMERO.parse(req.params.numero))));
   });
 
-  r.patch('/:numero', validarBody(cambioPedidoSchema), async (req, res) => {
+  // Preparar, despachar y entregar: pedidos.gestionar. Anular (pasar a "cancelado") además pide pedidos.anular.
+  const anula = (req: Request) => (req.body as { estado?: unknown } | undefined)?.estado === 'cancelado';
+  r.patch('/:numero', exigirPermiso('pedidos.gestionar'), exigirPermisoSi('pedidos.anular', anula), validarBody(cambioPedidoSchema), async (req, res) => {
     const { pedido, anterior } = await pedidos.cambiarPedido(NUMERO.parse(req.params.numero), req.body, req.sesion?.email ?? 'panel');
+    const c = req.body as { seguimiento?: unknown; nota?: unknown };
+    await registrarCambio(req, {
+      accion: pedido.estado !== anterior ? (pedido.estado === 'cancelado' ? 'pedido.anulado' : 'pedido.estado') : 'pedido.editado',
+      entidad: 'pedido',
+      entidadId: pedido.numero,
+      detalle: { de: anterior, a: pedido.estado, seguimiento: c.seguimiento ? true : undefined, nota: c.nota !== undefined ? true : undefined },
+    });
     req.log.info({ numero: pedido.numero, de: anterior, a: pedido.estado, usuario: req.sesion?.email }, 'Pedido actualizado');
     if (pedido.estado !== anterior) pagos.avisar.cambio(pedido);
     res.json(pedidos.aAdmin(pedido));
