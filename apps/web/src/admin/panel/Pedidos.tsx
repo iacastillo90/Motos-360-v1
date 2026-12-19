@@ -1,6 +1,7 @@
 /**
  * Panel → Pedidos: lo que se compró en la tienda. El pago lo confirma Mercado Pago; el dueño lo
  * prepara, lo despacha con su código de seguimiento y lo marca entregado. Cada cambio avisa al cliente.
+ * Anular un pedido aparece solo para quien tiene el permiso pedidos.anular (el dueño).
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -9,6 +10,7 @@ import { NOMBRE_ESTADO_PEDIDO, SIGUIENTES_ESTADOS, type EstadoPedido, type Pedid
 import { formatCLP, whatsappLink } from '@/config/site';
 import { cambiarPedido, listarPedidos, obtenerPedido, type PaginaPedidos } from './api';
 import { Bloque, Campo, Mensajes, Seleccion, Texto } from './campos';
+import { usePuede } from './permisos';
 
 const FILTROS: { id: EstadoPedido | ''; label: string }[] = [
   { id: '', label: 'Todos' },
@@ -109,6 +111,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
 
 export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
   const { numero = '' } = useParams();
+  const puedeAnular = usePuede()('pedidos.anular');
   const [p, setP] = useState<PedidoAdmin | null>(null);
   const [estado, setEstado] = useState<EstadoPedido | ''>('');
   const [empresa, setEmpresa] = useState('');
@@ -137,7 +140,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
 
   if (!p) return <Mensajes error={error} aviso={error ? undefined : 'Cargando…'} />;
 
-  const siguientes = SIGUIENTES_ESTADOS[p.estado];
+  const siguientes = SIGUIENTES_ESTADOS[p.estado].filter((s) => s !== 'cancelado' || puedeAnular);
   const pideSeguimiento = (estado === 'despachado' || p.estado === 'despachado') && p.despacho.tipo !== 'retiro';
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -199,7 +202,9 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
             <Seleccion id="estado" valor={estado} onCambio={(v) => setEstado(v as EstadoPedido | '')} opciones={[{ valor: '', etiqueta: `Sin cambio (${NOMBRE_ESTADO_PEDIDO[p.estado]})` }, ...siguientes.map((s) => ({ valor: s, etiqueta: s === 'despachado' && d.tipo === 'retiro' ? 'Listo para retirar' : NOMBRE_ESTADO_PEDIDO[s] }))]} />
           </Campo>
         ) : (
-          <p className="text-sm text-suave">Este pedido ya está {NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.</p>
+          <p className="text-sm text-suave">
+            {SIGUIENTES_ESTADOS[p.estado].length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
+          </p>
         )}
         {pideSeguimiento && (
           <div className="grid gap-4 sm:grid-cols-3">
