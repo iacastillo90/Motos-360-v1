@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Despliega el sitio en Hostinger (motos360.cl) por SSH + rsync.
+# Despliega la tienda (apps/web) en Hostinger (motos360.cl) por SSH + rsync.
+# La API va aparte, como app Node.js en api.motos360.cl (ver docs/DESPLIEGUE.md).
 #
-# Uso:
-#   ./scripts/deploy-hostinger.sh             # build + subir
-#   ./scripts/deploy-hostinger.sh --prueba    # build + mostrar qué se subiría, sin subir nada
-#   ./scripts/deploy-hostinger.sh --limpiar   # además borra en el servidor archivos que ya no están en dist/
-#   ./scripts/deploy-hostinger.sh --sin-build # sube el dist/ actual sin volver a compilar
+# Uso (VITE_API_URL es obligatorio: queda fijo en el sitio compilado):
+#   VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh             # build + subir
+#   ... --prueba    # build + mostrar qué se subiría, sin subir nada
+#   ... --limpiar   # además borra en el servidor archivos que ya no están en dist/
+#   ... --sin-build # sube el dist/ actual sin volver a compilar
 #
 # Variables que se pueden sobrescribir al llamar el script:
 #   HOSTINGER_PORT=65002 ./scripts/deploy-hostinger.sh
@@ -24,7 +25,7 @@ for arg in "$@"; do
     --prueba)    PRUEBA=1 ;;
     --limpiar)   LIMPIAR=1 ;;
     --sin-build) BUILD=0 ;;
-    -h|--help)   sed -n 2,14p "$0"; exit 0 ;;
+    -h|--help)   sed -n 2,16p "$0"; exit 0 ;;
     *) echo "Opción desconocida: $arg" >&2; exit 1 ;;
   esac
 done
@@ -33,24 +34,28 @@ cd "$(dirname "$0")/.."
 
 command -v rsync >/dev/null || { echo "Falta rsync. En macOS viene instalado; en Windows usa WSL o Git Bash con rsync." >&2; exit 1; }
 
+DIST=apps/web/dist
+
 if [ "$BUILD" = 1 ]; then
+  [ -n "${VITE_API_URL:-}" ] || { echo "Falta VITE_API_URL (por ejemplo VITE_API_URL=https://api.motos360.cl)." >&2; exit 1; }
+  case "$VITE_API_URL" in https://*) ;; *) echo "VITE_API_URL debe empezar con https:// en producción." >&2; exit 1 ;; esac
   echo "▶ Revisando tipos (npm run lint)…"
-  npm run lint
-  echo "▶ Compilando (npm run build)…"
-  npm run build
+  npm run lint -w @motos360/web
+  echo "▶ Compilando la tienda contra ${VITE_API_URL}…"
+  VITE_API_URL="$VITE_API_URL" npm run build -w @motos360/web
 fi
 
-[ -f dist/index.html ] || { echo "No existe dist/index.html. Ejecuta npm run build." >&2; exit 1; }
-[ -f dist/.htaccess ]  || { echo "Falta dist/.htaccess (debería venir de public/.htaccess)." >&2; exit 1; }
+[ -f "$DIST/index.html" ] || { echo "No existe $DIST/index.html. Compila la tienda primero." >&2; exit 1; }
+[ -f "$DIST/.htaccess" ]  || { echo "Falta $DIST/.htaccess (debería venir de apps/web/public/.htaccess)." >&2; exit 1; }
 
 OPCIONES=(-avz --human-readable --exclude='.DS_Store' --exclude='*.map' --exclude='.env*')
 [ "$PRUEBA" = 1 ]  && OPCIONES+=(--dry-run)
 # --limpiar borra en el servidor lo que no está en dist/, pero nunca .well-known (validación de SSL)
 [ "$LIMPIAR" = 1 ] && OPCIONES+=(--delete --filter='protect .well-known/')
 
-echo "▶ Subiendo dist/ → ${USUARIO}@${HOST}:${DESTINO} (puerto ${PUERTO})"
+echo "▶ Subiendo $DIST/ → ${USUARIO}@${HOST}:${DESTINO} (puerto ${PUERTO})"
 [ "$PRUEBA" = 1 ] && echo "  (modo prueba: no se cambia nada en el servidor)"
 
-rsync "${OPCIONES[@]}" -e "ssh -p ${PUERTO}" dist/ "${USUARIO}@${HOST}:${DESTINO}/"
+rsync "${OPCIONES[@]}" -e "ssh -p ${PUERTO}" "$DIST/" "${USUARIO}@${HOST}:${DESTINO}/"
 
 echo "✔ Listo. Revisa https://motos360.cl (si no ves cambios, recarga con Ctrl+Shift+R)."

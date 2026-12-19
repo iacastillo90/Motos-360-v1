@@ -1,0 +1,137 @@
+# Publicar Motos 360: tienda en motos360.cl y API en api.motos360.cl
+
+Esta guía deja en producción la versión MERN de la rama `integracion`:
+
+| Pieza | Dónde vive | Qué es |
+|---|---|---|
+| Tienda y panel `/admin` | `motos360.cl` (Hostinger, `public_html`) | Sitio estático de React (`apps/web/dist`) |
+| API | `api.motos360.cl` (Hostinger, app Node.js) | Express (`apps/api`) |
+| Base de datos y fotos del panel | MongoDB Atlas, región São Paulo | Colecciones `productos`, `motos`, `familias`, `solicitudes`, `usuarios` y las fotos (`fotos.files`) |
+
+El orden importa: **primero la base y la API, después se migra lo que el dueño ya guardó en el panel PHP, y al final se cambia la tienda.** Mientras no se cambie la tienda, motos360.cl sigue funcionando como hoy.
+
+---
+
+## 1. MongoDB Atlas (una sola vez)
+
+1. Crea una cuenta en <https://www.mongodb.com/cloud/atlas> (o usa la del dueño).
+2. **Create cluster** → plan **M0 (gratis)** para empezar → proveedor **AWS**, región **São Paulo (sa-east-1)**, que queda cerca del servidor de Hostinger en Brasil.
+3. **Database Access → Add new database user**: usuario `motos360-api`, contraseña larga generada por Atlas, rol *Read and write to any database*. Guárdala en tu gestor de claves.
+4. **Network Access → Add IP address**: la IP de salida de la app Node.js de Hostinger (hPanel la muestra en los detalles del sitio; si no aparece, pregúntala al soporte). Agrega también tu IP mientras haces la migración del paso 4, y bórrala después.
+   - Si Hostinger no puede darte una IP fija, la alternativa es `0.0.0.0/0` (cualquier IP). Funciona, pero entonces la contraseña del usuario es la única protección: que sea larga y que no salga de hPanel.
+5. **Connect → Drivers** → copia la cadena de conexión y agrégale el nombre de la base:
+   `mongodb+srv://motos360-api:CLAVE@CLUSTER.xxxxx.mongodb.net/motos360?retryWrites=true&w=majority`
+
+> M0 tiene 512 MB. El catálogo ocupa unos 2 MB y cada foto subida desde el panel unos 150 KB, así que alcanza para miles de fotos. Si crece, se sube de plan sin cambiar nada del código.
+
+## 2. Preparar la base (desde tu computador)
+
+Con el repo en la rama `integracion`:
+
+```bash
+npm install
+# En .env pon MONGODB_URI con la cadena de Atlas (no la subas al repo)
+npm run seed -w @motos360/api                         # carga productos, motos y familias
+npm run crear-admin -w @motos360/api -- correo@del-dueno.cl "clave-larga-de-al-menos-10"
+```
+
+`seed` se puede repetir cuando quieras: actualiza el catálogo base sin pisar lo que el dueño editó desde el panel.
+
+## 3. La API en Hostinger (api.motos360.cl)
+
+### 3.1 Crear la app Node.js
+
+En hPanel de la cuenta del dueño:
+
+1. **Websites → Add website → Node.js app** (o *Node.js Web App*).
+2. Dominio: **`api.motos360.cl`** (como los nameservers ya son de Hostinger, el subdominio y su DNS se crean solos).
+3. Versión de Node: **22**.
+4. Origen del código, una de dos:
+   - **Subir archivo (recomendado):** en tu computador corre `./scripts/empaquetar-api.sh`. Genera `motos360-api.zip` con `package.json` y `dist/` listos. Súbelo en hPanel.
+   - **Desde GitHub:** conecta `iacastillo90/motos-360-v1`, rama `integracion`. Comando de instalación `npm ci`, comando de build `npm run build:deploy -w @motos360/api`, directorio de la app `apps/api/deploy`, archivo de entrada `dist/server.js`. (Si hPanel no permite elegir directorio, usa la opción del zip.)
+5. Comando de inicio: `npm start` (equivale a `node dist/server.js`). Archivo de entrada: `dist/server.js`.
+6. Activa el **SSL** gratuito para `api.motos360.cl` (Websites → Manage → Security → SSL).
+
+### 3.2 Variables de entorno de la API
+
+Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). Nunca en el repo.
+
+| Variable | Valor en producción |
+|---|---|
+| `NODE_ENV` | `production` |
+| `PORT` | El que indique hPanel (si no indica, `4000`; Hostinger lo pasa solo en muchos planes) |
+| `MONGODB_URI` | La cadena de Atlas del paso 1 |
+| `JWT_SECRET` | 64 caracteres al azar: `openssl rand -hex 32` |
+| `SESION_HORAS` | `8` |
+| `CORS_ORIGINS` | `https://motos360.cl,https://www.motos360.cl` |
+| `COOKIE_SECURE` | `true` |
+| `TRUST_PROXY` | `1` |
+| `SEED_ON_START` | `false` (la base ya se cargó en el paso 2) |
+| `LOG_LEVEL` | `info` |
+
+`ADMIN_EMAIL` y `ADMIN_PASSWORD` no hacen falta si ya corriste `crear-admin`. Si las usas para el primer arranque, bórralas después.
+
+### 3.3 Revisar
+
+```bash
+curl https://api.motos360.cl/salud            # {"ok":true,"db":"conectada",...}
+curl https://api.motos360.cl/v1/catalogo | head -c 300
+```
+
+Si `/salud` dice `db: desconectada`, casi siempre es la lista de IPs de Atlas (paso 1.4) o la contraseña en `MONGODB_URI`.
+
+## 4. Migrar lo que el dueño ya guardó en el panel PHP
+
+El panel actual (PHP) guarda precios, títulos, ofertas, descripciones, fotos y productos ocultos en `motos360-privado/` del hosting. La lista es pública en `https://motos360.cl/api/cambios.php`, así que la migración se hace desde tu computador sin tocar el servidor:
+
+```bash
+# 1) Ver qué haría, sin guardar nada
+npm run migrar-hostinger -w @motos360/api -- --probar
+# 2) Migrar de verdad (copia también las fotos a MongoDB)
+npm run migrar-hostinger -w @motos360/api
+```
+
+Al terminar muestra cuántos productos aplicó, cuántas fotos copió, cuántos ocultos hay y si algún id ya no existe en el catálogo. Se puede repetir sin problema: deja cada producto exactamente como está en el panel PHP.
+
+Alternativa sin internet hacia motos360.cl: descarga desde el Administrador de archivos `motos360-privado/cambios.json` y la carpeta `motos360-privado/fotos/`, y corre:
+
+```bash
+npm run migrar-hostinger -w @motos360/api -- --archivo ./cambios.json --fotos ./fotos
+```
+
+**Avísale al dueño que no edite en el panel desde que corres la migración hasta que la tienda nueva esté publicada (paso 5).** Si alcanzó a editar, vuelve a correr la migración justo antes del paso 5.
+
+No borres `motos360-privado/`: queda como respaldo.
+
+## 5. La tienda en motos360.cl
+
+La dirección de la API queda fija al compilar:
+
+```bash
+VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh --prueba   # muestra qué subiría
+VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh            # revisa tipos, compila y sube
+```
+
+El script sube `apps/web/dist/` a `public_html` por SSH (las instrucciones de la clave SSH están en el README). Sin terminal: `VITE_API_URL=https://api.motos360.cl npm run build -w @motos360/web`, comprime el contenido de `apps/web/dist/` (incluido `.htaccess`) y súbelo a `public_html` con el Administrador de archivos.
+
+La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana después, cuando todo esté bien, o con `./scripts/deploy-hostinger.sh --limpiar`.
+
+## 6. Revisión final
+
+- [ ] `https://motos360.cl` carga el catálogo (si la API no responde aparece "No pudimos cargar la tienda").
+- [ ] Un producto que el dueño había editado muestra su precio, título y foto nuevos.
+- [ ] Un producto que el dueño había ocultado no aparece.
+- [ ] `https://motos360.cl/admin`: entra con el correo y la clave del paso 2, guarda un cambio y se ve en la tienda.
+- [ ] El formulario de contacto entrega un número (K-…) y aparece en **Panel → Solicitudes**.
+- [ ] `https://api.motos360.cl/v1/catalogo` responde y `https://otro-sitio` no puede usarla (CORS).
+
+## Volver atrás
+
+La tienda anterior sigue en la rama `claude/project-thread-rpsr7o` y sus datos en `motos360-privado/`. Para volver: compila esa rama y súbela a `public_html` como antes. La API y Atlas pueden quedarse encendidas sin molestar a nadie.
+
+## Mantenimiento
+
+- **Cambiar la clave del panel:** `npm run crear-admin -w @motos360/api -- correo nueva-clave` (cierra las sesiones abiertas).
+- **Respaldos:** Atlas M0 no tiene respaldos automáticos. Una vez por semana: `mongodump --uri "$MONGODB_URI" --out respaldo-$(date +%F)`. En planes pagados, activa *Cloud Backup*.
+- **Actualizar la API:** vuelve a generar el zip (`./scripts/empaquetar-api.sh`) y súbelo, o haz *Redeploy* si está conectada a GitHub.
+- **Logs:** hPanel → la app Node.js → Logs. La API escribe una línea JSON por solicitud.

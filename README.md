@@ -1,147 +1,117 @@
-# Motos 360 Importadora: sitio web
+# Motos 360 Importadora: tienda y API (MERN)
 
-Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle y por mayor.
+Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle y por mayor, y el panel del dueño en `/admin`.
 
-Versión unificada a partir de los prototipos del equipo.
+Monorepo con npm workspaces:
 
-## Cómo ejecutar
+| Carpeta | Qué es | Producción |
+|---|---|---|
+| `apps/web` | Tienda y panel `/admin` (React 19 + Vite + Tailwind) | `motos360.cl` |
+| `apps/api` | API REST (Express 5 + MongoDB con Mongoose) | `api.motos360.cl` |
+| `packages/shared` | Tipos y reglas de validación (zod) que usan las dos | (se incluye al compilar) |
+
+La tienda no tiene datos fijos: el catálogo, las motos, las familias, lo que edita el dueño y los formularios pasan por la API.
+
+## Probar todo en local con Docker
+
+```bash
+cp .env.example .env        # cambia JWT_SECRET (openssl rand -hex 32) y ADMIN_PASSWORD
+docker compose up --build -d
+```
+
+- Tienda: <http://localhost:8080>
+- Panel: <http://localhost:8080/admin> (correo y clave = `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`)
+- API: <http://localhost:4000/v1> y <http://localhost:4000/salud>
+- MongoDB: `mongodb://localhost:27017/motos360` (por ejemplo con MongoDB Compass)
+
+La primera vez la API carga sola el catálogo inicial y crea el usuario del panel. `docker compose down` apaga todo; los datos quedan en el volumen `mongo-datos` (`docker compose down -v` los borra).
+
+## Desarrollo sin Docker para la API y la tienda
 
 ```bash
 npm install
-npm run dev       # http://localhost:3000
-npm run lint      # revisión de tipos
-npm run build     # genera dist/ (sitio estático)
-npm run preview
-npm test          # pruebas de la demo (tienda, panel y compra)
+docker compose up -d mongo   # solo la base
+npm run dev                  # API en :4000 (tsx watch) y tienda en :3000 (Vite)
 ```
 
-> Sitio estático: no tiene backend. Los formularios, la cuenta y los pedidos se guardan solo en el navegador. Lo que el dueño edita en el panel admin se ve en la tienda de ese mismo navegador. Qué está simulado y qué falta para la versión real: [docs/DEMO-FASES-5-A-7.md](docs/DEMO-FASES-5-A-7.md).
-> Vercel y Netlify ya quedan configurados para que todas las rutas lleguen a `index.html` (`vercel.json`, `public/_redirects`). En Hostinger lo hace `public/.htaccess` (ver abajo).
-
-## Publicar en Hostinger (motos360.cl)
-
-El sitio es estático: el plan de Web Hosting de Hostinger lo sirve directo con Apache. **No necesita PHP, Node en el servidor, VPS ni Docker.** Solo se sube el contenido de `dist/` a `public_html`.
-
-- `public/.htaccess` → se copia a `dist/` en cada build. Hace que rutas como `/motos` o `/contacto` funcionen al recargar, fuerza HTTPS, comprime y cachea los archivos.
-- `scripts/deploy-hostinger.sh` → compila y sube `dist/` por SSH con `rsync`.
-
-### 1. Configurar una clave SSH (una sola vez)
-
-En tu computador (macOS/Linux, o PowerShell en Windows):
+Scripts útiles (desde la raíz):
 
 ```bash
-ssh-keygen -t ed25519 -C "deploy motos360"   # Enter en todo; la clave queda en ~/.ssh/id_ed25519
-cat ~/.ssh/id_ed25519.pub                     # copia esta línea (es la clave PÚBLICA)
+npm run lint                 # tipos de shared, api y web
+npm test                     # pruebas de la API (vitest) y de la tienda contra la API real; necesitan MongoDB
+npm run build                # compila api (apps/api/dist) y tienda (apps/web/dist)
+npm run seed                 # carga o actualiza el catálogo inicial sin pisar lo editado en el panel
+npm run crear-admin -w @motos360/api -- correo@dominio.cl "clave larga"
+npm run migrar-hostinger -w @motos360/api -- --probar   # trae lo guardado en el panel PHP anterior
 ```
 
-En hPanel: **Websites → Manage site → SSH Access → SSH keys → Add SSH key**, pega la clave pública y guarda.
-Ahí mismo anota el **puerto** SSH (normalmente `65002`).
+## API
 
-Prueba la conexión:
+Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo lo que cambia datos exige el encabezado `X-Motos360: 1` y un origen de `CORS_ORIGINS`.
+
+| Público | |
+|---|---|
+| `GET /v1/catalogo` | Familias, productos y motos visibles, en una llamada (lo usa la tienda al abrir) |
+| `GET /v1/productos?familia=&subcategoria=&q=&oferta=1` · `GET /v1/productos/:id` | Productos |
+| `GET /v1/motos` · `GET /v1/motos/:id` · `GET /v1/familias` | Motos y familias |
+| `GET /v1/fotos/:nombre` | Fotos subidas desde el panel (guardadas en MongoDB) |
+| `POST /v1/solicitudes/contacto` · `/mayorista` · `/reserva-moto` · `/newsletter` | Formularios del sitio; responden con un número (K-, C-, R-) |
+
+| Panel (cookie de sesión HttpOnly) | |
+|---|---|
+| `GET /v1/auth/sesion` · `POST /v1/auth/login` · `POST /v1/auth/logout` | Sesión con correo y clave (bloqueo tras 5 intentos) |
+| `GET /v1/admin/items` | Todo el catálogo, con ocultos y valores originales |
+| `PUT /v1/admin/items/:tipo/:id` | Edición: nombre, precio, oferta, descripción, foto, oculto (lo que no viene vuelve al original) |
+| `POST /v1/admin/items/:tipo/:id/restaurar` | Vuelve al original |
+| `POST /v1/admin/fotos` | Sube una foto (JPG, PNG o WEBP, máx. 5 MB); la guarda en 1200 y 480 px |
+| `GET /v1/admin/solicitudes` · `PATCH /v1/admin/solicitudes/:id` | Solicitudes recibidas y su estado |
+
+Estructura de `apps/api/src`: `config/` (variables de entorno validadas), `db/`, `middlewares/` (errores, validación, CSRF, límites), `modules/` (un módulo por tema: `catalogo`, `auth`, `admin`, `fotos`, `solicitudes`, cada uno con su modelo, servicio y rutas), `seed/` (datos iniciales y migración) y `scripts/`.
+
+## Publicar
+
+Paso a paso en **[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)**: MongoDB Atlas (São Paulo), la API como app Node.js en `api.motos360.cl`, la migración de lo que el dueño ya guardó y la tienda en `motos360.cl`.
+
+Para subir la tienda por SSH (`scripts/deploy-hostinger.sh`) hace falta una clave SSH en hPanel:
 
 ```bash
-ssh -p 65002 u126572341@br-asc-web806.main-hosting.eu
+ssh-keygen -t ed25519 -C "deploy motos360"   # la clave queda en ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub                     # pega esta línea en hPanel → SSH Access → SSH keys
+ssh -p 65002 u126572341@br-asc-web806.main-hosting.eu   # prueba
 ```
 
-La primera vez pregunta si confías en el servidor. Acepta solo si la huella coincide con la que muestra hPanel:
+Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (ED25519 `SHA256:JSaEl9BMMuUQCNNolRNM+gxzTuHcSpQQUAnwpPIFkHk`). Nunca subas la clave privada ni contraseñas al repo.
 
-- ED25519: `SHA256:JSaEl9BMMuUQCNNolRNM+gxzTuHcSpQQUAnwpPIFkHk`
-- ECDSA: `SHA256:QOM0ieImbfLwjTC5mamhhymmpud5naWXbj1uN8ZVitE`
+## Páginas de la tienda
 
-> Nunca subas la clave privada (`id_ed25519`, sin `.pub`) ni la contraseña SSH al repo o al chat.
-
-### 2. Activar SSL (HTTPS)
-
-En hPanel: **Websites → Manage site → Security → SSL** → instalar el certificado gratuito para `motos360.cl` (y `www.motos360.cl`). Puede tardar unos minutos. El `.htaccess` ya redirige todo a `https://`; si al abrir el sitio ves un bucle de redirección, comenta las dos líneas `RewriteCond %{HTTPS}` / `RewriteRule` del bloque 1 de `public/.htaccess`.
-
-### 3. Publicar
-
-Requiere `rsync` (viene en macOS y Linux; en Windows usar WSL o Git Bash).
-
-```bash
-npm install
-./scripts/deploy-hostinger.sh --prueba   # muestra qué se subiría, no cambia nada
-./scripts/deploy-hostinger.sh            # revisa tipos, compila y sube
-```
-
-Opciones:
-
-- `--limpiar` → borra en el servidor los archivos que ya no existen en `dist/` (por ejemplo el `default.php` o `index.php` de bienvenida de Hostinger, o builds antiguos). Úsalo primero junto a `--prueba` para ver qué se borraría.
-- `--sin-build` → sube el `dist/` actual sin recompilar.
-- Si el puerto no es `65002`: `HOSTINGER_PORT=XXXXX ./scripts/deploy-hostinger.sh`.
-
-Si en `public_html` queda un `index.php` o `default.php` de Hostinger, bórralo (o usa `--limpiar`): puede mostrarse en lugar del sitio.
-
-### Alternativa sin terminal
-
-Ejecuta `npm run build`, comprime el **contenido** de `dist/` (incluido el archivo oculto `.htaccess`) y súbelo con **hPanel → File Manager** a `public_html`, luego descomprime ahí.
-
-## Páginas
-
-- `/`: inicio en 9 secciones (hero con buscador por moto, beneficios, familias, ofertas, motos, mayoristas, por qué Motos 360, testimonios, local)
-- `/motos` y `/motos/:id`: showroom con filtros por tipo y marca, ficha con galería, cotización por WhatsApp y reserva
-- `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías (ej. `/repuestos/baterias`), con el filtro `?moto=` del buscador
-- `/producto/:id`: ficha de producto
-- `/mayoristas`, `/nosotros`, `/contacto`, `/login`, `/cuenta`, `/checkout` (pago simulado con Webpay Plus, Mercado Pago o transferencia)
+- `/`: inicio (hero con buscador por moto, beneficios, familias, ofertas, motos, mayoristas, testimonios, local)
+- `/motos` y `/motos/:id`: showroom con filtros, ficha, cotización por WhatsApp y reserva (queda en la API)
+- `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías, con el filtro `?moto=` del buscador
+- `/producto/:id`: ficha de producto, se cotiza por WhatsApp
+- `/mayoristas`, `/nosotros`, `/contacto` (los formularios guardan en la API)
 - `/terminos`, `/privacidad`, `/cambios-y-devoluciones`: borradores para revisión legal
-- `/admin`: panel del dueño (inventario, productos con fotos y precios, ventas web y del local, clientes, campañas, configuración)
+- `/admin`: panel del dueño (productos y motos, solicitudes)
 
 ## Dónde se editan los datos
 
-| Qué | Archivo |
+| Qué | Dónde |
 |---|---|
-| Contacto, dirección, horarios, redes, dominio | `src/config/site.ts` |
-| Cifras comerciales (stock, despacho, garantía, años) y testimonios | `src/data/contenido.ts` |
-| Motos 0 km (fichas, precios, fotos) | `src/data/motos-data.ts` (el formato de cada campo está explicado al inicio del archivo) |
-| Catálogo de productos | `src/data/catalogo.json` (precio, descripción y foto también se editan en `/admin`, ver abajo) |
-| Familias y subcategorías | `src/data/categorias.ts` (la tienda y el panel usan la misma lista) |
-| Tarifas de despacho por región | `src/config/envios.ts` |
-| Colores de marca | `src/index.css`, bloque «COLORES DE MARCA» (9 colores; el resto del sitio los toma de ahí) |
-| Logo e íconos | `src/config/marca.ts` (rutas) y `public/brand/` (archivos) |
+| Precio, oferta, título, descripción, foto y visibilidad de cada producto o moto | Panel `/admin` |
+| Catálogo inicial (productos, motos, familias) | `apps/api/src/seed/datos/*.json` y luego `npm run seed` |
+| Contacto, dirección, horarios, redes | `apps/web/src/config/site.ts` |
+| Cifras comerciales y testimonios | `apps/web/src/data/contenido.ts` |
+| Marcas y modelos del buscador por moto | `apps/web/src/data/marcas-modelos.ts` |
+| Colores de marca | `apps/web/src/index.css`, bloque «COLORES DE MARCA» |
+| Logo e íconos | `apps/web/src/config/marca.ts` y `apps/web/public/brand/` |
 
-Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código y reunido en [docs/DATOS-POR-CONFIRMAR.md](docs/DATOS-POR-CONFIRMAR.md).
-
-## Panel del dueño (/admin) en Hostinger
-
-El dueño entra a `https://motos360.cl/admin` con una clave y puede cambiar, de lo que ya está publicado:
-**nombre, precio, precio de oferta, descripción, foto principal y "ocultar del sitio"** (la URL y el SKU no cambian) (productos y motos).
-
-Cómo funciona:
-
-- `public/api/*.php` es una API pequeña en PHP (Hostinger la ejecuta; no hace falta Node). Requiere PHP 8.1 o más nuevo, con la extensión GD (viene activa en Hostinger).
-- Los cambios y las fotos subidas se guardan en la carpeta **`motos360-privado/`, al lado de `public_html`** (no dentro). Así no se ven desde la web y **no se pierden al volver a publicar el sitio**.
-- Solo se guarda lo que cambió. El resto sigue saliendo de `src/data/catalogo.json` y `src/data/motos-data.ts`.
-- La tienda descarga `/api/cambios.php` al abrir. Si la API no responde (por ejemplo con `npm run dev`), muestra el catálogo del repo tal cual.
-- La clave nunca está en el repo: el servidor guarda solo su *hash* en `motos360-privado/config.php`. Después de 5 intentos fallidos, la entrada se bloquea 15 minutos.
-
-Instalación (una sola vez, después de subir el sitio):
-
-1. En el Administrador de archivos de Hostinger, crea la carpeta `motos360-privado` al lado de `public_html`
-   (normalmente `domains/motos360.cl/motos360-privado`).
-2. Dentro, crea el archivo `codigo-instalacion.txt` y escribe un código cualquiera.
-3. Abre `https://motos360.cl/api/instalar.php`, escribe ese código y la clave del panel (mínimo 10 caracteres).
-4. Entra en `https://motos360.cl/admin`.
-
-Para cambiar la clave, borra `motos360-privado/config.php` y repite los pasos 2 y 3.
-**Al volver a publicar, reemplaza solo `public_html`. No borres `motos360-privado`.**
-
-Probarlo en local, con el sitio compilado:
-
-```bash
-npm run build
-mkdir -p /tmp/m360 && echo prueba > /tmp/m360/codigo-instalacion.txt
-MOTOS360_PRIVADO=/tmp/m360 php -S 127.0.0.1:8090 -t dist
-# luego abre http://127.0.0.1:8090/api/instalar.php y después http://127.0.0.1:8090/admin
-```
-
-(El servidor de `php -S` no aplica `.htaccess`. Para que `/admin` cargue directo, entra primero a `/` y navega desde ahí, o usa un router como el de Apache.)
+Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` y reunido en [docs/DATOS-POR-CONFIRMAR.md](docs/DATOS-POR-CONFIRMAR.md).
 
 ## Componentes compartidos
 
-`src/ui/components/atoms/`: `Button` (primary, secondary, ghost, whatsapp), `Price` (incluye "Precio a consultar"), `ProductImage` (marco único de fotos 1:1 y 4:3), `Badge` y `Logo`. Los encabezados de sección usan `SectionHeader` (`src/ui/components/home/shared.tsx`).
+`apps/web/src/ui/components/atoms/`: `Button` (primary, secondary, ghost, whatsapp), `Price` (incluye "Precio a consultar"), `ProductImage` (marco único de fotos 1:1 y 4:3), `Badge` y `Logo`. Los encabezados de sección usan `SectionHeader` (`apps/web/src/ui/components/home/shared.tsx`).
 
 ## Marca
 
-Logo del piloto en `public/brand/`: `motos360-logo.webp` (horizontal, para el menú), `motos360-emblema-fondo-oscuro.webp` y `motos360-emblema-fondo-claro.webp` (ilustración sin fondo) y `motos360-icono.webp`. Favicons en `public/favicon.ico`, `public/favicon.svg` y `public/brand/` (16, 32, 48, 180, 192 y 512). Para cambiar el logo basta reemplazar esos archivos con el mismo nombre, o cambiar la ruta en `src/config/marca.ts`.
+Logo en `apps/web/public/brand/`: `motos360-logo.webp` (horizontal, para el menú), `motos360-emblema-fondo-oscuro.webp` y `motos360-emblema-fondo-claro.webp` (ilustración sin fondo) y `motos360-icono.webp`. Favicons en `apps/web/public/favicon.ico`, `apps/web/public/favicon.svg` y `apps/web/public/brand/` (16, 32, 48, 180, 192 y 512). Para cambiar el logo basta reemplazar esos archivos con el mismo nombre, o cambiar la ruta en `apps/web/src/config/marca.ts`.
 **Colores (paleta A):** naranja `#FF5A1F`, cian de detalle `#2DE2E6`, fondo `#0B0B12`, tarjeta `#1C1C28`, texto `#F3F1EC`, gris `#A3A6BC`.
 **Tipografías:** Barlow Condensed (títulos), Plus Jakarta Sans (texto) y JetBrains Mono (datos), incluidas con `@fontsource`.
