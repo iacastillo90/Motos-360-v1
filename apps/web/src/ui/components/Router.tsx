@@ -1,22 +1,17 @@
 import React, { useEffect, useState, lazy, Suspense } from 'react';
-import { EVENTO_INVENTARIO } from '../../data/inventario-admin';
+import { EVENTO_CATALOGO } from '../../data/catalogo';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
-import { sesionRecienCerrada, useUsuario } from '../../core/application/cuenta';
-import { ADMIN, CUENTAS, TIENDA_ONLINE } from '../../config/site';
+import { ADMIN } from '../../config/site';
 
 // El resto de las páginas se descarga al entrar a ellas, para que la home cargue más rápido
 const pagina = <K extends string>(cargar: () => Promise<Record<K, React.ComponentType>>, nombre: K) =>
   lazy(() => cargar().then((m) => ({ default: m[nombre] })));
 const ProductDetailPage = pagina(() => import('../pages/ProductDetailPage'), 'ProductDetailPage');
 const CatalogPage = pagina(() => import('../pages/CatalogPage'), 'CatalogPage');
-// Login, cuenta, checkout y admin solo se incluyen en el build si están activados en FUNCIONES
-const LoginPage = CUENTAS ? pagina(() => import('../pages/LoginPage'), 'LoginPage') : null;
-const AccountPage = CUENTAS ? pagina(() => import('../pages/AccountPage'), 'AccountPage') : null;
 const AboutUsPage = pagina(() => import('../pages/AboutUsPage'), 'AboutUsPage');
 const ContactPage = pagina(() => import('../pages/ContactPage'), 'ContactPage');
-const CheckoutPage = TIENDA_ONLINE ? pagina(() => import('../pages/CheckoutPage'), 'CheckoutPage') : null;
 const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
 const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
 const MayoristasPage = pagina(() => import('../pages/MayoristasPage'), 'MayoristasPage');
@@ -25,7 +20,7 @@ const TerminosPage = pagina(() => import('../pages/LegalPages'), 'TerminosPage')
 const PrivacidadPage = pagina(() => import('../pages/LegalPages'), 'PrivacidadPage');
 const CambiosPage = pagina(() => import('../pages/LegalPages'), 'CambiosPage');
 
-// Panel administrativo (heredado del demo 2), cargado bajo demanda
+// Panel del dueño, cargado bajo demanda
 const AdminApp = ADMIN ? lazy(() => import('../../admin/AdminApp')) : null;
 
 /** Rutas antiguas /catalog/... → rutas actuales por familia (las ids antiguas no existen en catalogo.json). */
@@ -38,15 +33,6 @@ function CatalogRedirect() {
   return <Navigate to={`/${familia}${subcategory ? `/${subcategory}` : ''}${search}`} replace />;
 }
 
-/** Mi cuenta solo con sesión: sin sesión, va a /login y vuelve después. */
-function RutaProtegida({ children }: { children: React.ReactElement }) {
-  const usuario = useUsuario();
-  const { pathname, search } = useLocation();
-  if (!usuario && sesionRecienCerrada()) return <Navigate to="/" replace />;
-  if (!usuario) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
-  return children;
-}
-
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -55,19 +41,19 @@ function ScrollToTop() {
   return null;
 }
 
-/** Si el dueño edita el inventario en otra pestaña, la tienda se vuelve a dibujar con los datos nuevos. */
-function useVersionInventario() {
+/** Cuando el catálogo se vuelve a descargar (por ejemplo, al guardar en el panel), la tienda se redibuja. */
+function useVersionCatalogo() {
   const [version, setVersion] = useState(0);
   useEffect(() => {
     const subir = () => setVersion((v) => v + 1);
-    window.addEventListener(EVENTO_INVENTARIO + ':tienda', subir);
-    return () => window.removeEventListener(EVENTO_INVENTARIO + ':tienda', subir);
+    window.addEventListener(EVENTO_CATALOGO, subir);
+    return () => window.removeEventListener(EVENTO_CATALOGO, subir);
   }, []);
   return version;
 }
 
 export const AppRouter: React.FC = () => {
-  const version = useVersionInventario();
+  const version = useVersionCatalogo();
   return (
     <BrowserRouter>
       <ScrollToTop />
@@ -101,11 +87,6 @@ export const AppRouter: React.FC = () => {
           <Route path="/terminos" element={<TerminosPage />} />
           <Route path="/privacidad" element={<PrivacidadPage />} />
           <Route path="/cambios-y-devoluciones" element={<CambiosPage />} />
-
-          {/* Apagadas en FUNCIONES: sin ruta, caen en la 404 */}
-          {LoginPage && <Route path="/login" element={<LoginPage />} />}
-          {AccountPage && <Route path="/cuenta" element={<RutaProtegida><AccountPage /></RutaProtegida>} />}
-          {CheckoutPage && <Route path="/checkout" element={<CheckoutPage />} />}
 
           {AdminApp && (
             <Route

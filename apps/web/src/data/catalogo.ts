@@ -1,47 +1,60 @@
 /**
- * Acceso único a los datos del catálogo.
- * - Productos (todo lo que no es moto): src/data/catalogo.json
- * - Motos: src/data/motos-data.ts
+ * Acceso único a los datos del catálogo. Todo viene de la API (GET /v1/catalogo):
+ * productos, motos y familias, con los cambios que el dueño hace en /admin ya aplicados.
  */
-import catalogoJson from './catalogo.json';
-import { MOTOS_DATA } from './motos-data';
+import type { CatalogoPublico } from '@motos360/shared';
+import { pedir, urlImagen } from '../lib/api';
+import { fijarFamilias } from './categorias';
 import type { Compatibilidad, FamiliaId, Moto, Producto } from './types';
 
-import { EVENTO_INVENTARIO } from './inventario-admin';
-import { aplicarCambios, cargarCambios } from './cambios-servidor';
-
-/** Catálogo tal como está en el repo, antes de los cambios del panel. */
-export const PRODUCTOS_BASE = catalogoJson as Producto[];
-export const MOTOS_BASE = MOTOS_DATA;
+/** Evento que avisa a la tienda que el catálogo cambió y debe redibujarse. */
+export const EVENTO_CATALOGO = 'motos360:catalogo';
 
 /**
- * Catálogo vigente: el del repo con los cambios que el dueño guardó en /admin (servidor PHP).
- * Son arreglos que se actualizan en el lugar: siempre importa PRODUCTOS y MOTOS desde aquí.
+ * Catálogo vigente. Son arreglos que se actualizan en el lugar: siempre importa PRODUCTOS y MOTOS desde aquí.
  */
 export const PRODUCTOS: Producto[] = [];
 export const MOTOS: Moto[] = [];
+let actualizado: string | null = null;
 
-/** Vuelve a armar el catálogo con los últimos cambios conocidos y avisa a la tienda para redibujar. */
-export function recargarCatalogo(avisar = false) {
-  const { productos, motos } = aplicarCambios(PRODUCTOS_BASE, MOTOS_BASE);
-  PRODUCTOS.splice(0, PRODUCTOS.length, ...productos);
-  MOTOS.splice(0, MOTOS.length, ...motos);
-  if (avisar && typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_INVENTARIO + ':tienda'));
-}
-recargarCatalogo();
+export const catalogoActualizado = () => actualizado;
 
-/** Descarga los cambios publicados desde el panel y los aplica. Se llama una vez al abrir el sitio. */
-export async function iniciarCatalogo(msMaximo?: number) {
-  if (await cargarCambios(msMaximo)) recargarCatalogo(true);
+/** Las fotos subidas al panel viven en la API: se dejan con su dirección completa. */
+const conImagenes = (p: Producto): Producto => ({ ...p, imagen: urlImagen(p.imagen), imagenSm: urlImagen(p.imagenSm), imagenLg: urlImagen(p.imagenLg) });
+const conImagenesMoto = (m: Moto): Moto => ({
+  ...m,
+  imagenPrincipal: urlImagen(m.imagenPrincipal),
+  imagenSm: urlImagen(m.imagenSm),
+  imagenLg: urlImagen(m.imagenLg),
+  imagenes: m.imagenes.map(urlImagen),
+});
+
+/** Deja el catálogo con los datos recibidos de la API. */
+export function fijarCatalogo(c: CatalogoPublico, avisar = false) {
+  fijarFamilias(c.familias);
+  PRODUCTOS.splice(0, PRODUCTOS.length, ...c.productos.map(conImagenes));
+  MOTOS.splice(0, MOTOS.length, ...c.motos.map(conImagenesMoto));
+  actualizado = c.actualizado;
+  if (avisar && typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CATALOGO));
 }
+
+/** Descarga el catálogo desde la API. Falla con ErrorApi si la API no responde. */
+export async function cargarCatalogo(avisar = false) {
+  const c = await pedir<CatalogoPublico>('/v1/catalogo', { timeoutMs: 12000 });
+  fijarCatalogo(c, avisar);
+  return c;
+}
+
+/** Las motos con precio 0 se muestran como "Precio a consultar". */
+export const tienePrecio = (m: Pick<Moto, 'precio'>) => m.precio > 0;
 
 export const getProducto = (id: string | undefined) => PRODUCTOS.find((p) => p.id === id);
 export const getMoto = (id: string | undefined) => MOTOS.find((m) => m.id === id);
 
-/** Precio que paga el cliente (el de oferta si existe). */
 /** Marca para mostrar: los productos sin marca visible en la foto quedan como 'Genérico' y no se muestran. */
 export const marcaVisible = (p: Producto) => (p.marca === 'Genérico' ? '' : p.marca);
 
+/** Precio que paga el cliente (el de oferta si existe). */
 export const precioFinal = (p: Producto) => p.precioOferta ?? p.precio;
 
 export const descuentoPct = (p: Producto) =>

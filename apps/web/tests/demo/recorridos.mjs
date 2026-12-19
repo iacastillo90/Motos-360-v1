@@ -1,5 +1,4 @@
-import { go, text, $$, click, path, close, sleep, w, server } from './harness.mjs';
-const { FUNCIONES } = await server.ssrLoadModule('/src/config/site.ts');
+import { go, text, $$, click, path, close, sleep, w, llamadas, API_URL } from './harness.mjs';
 let ok = 0, fail = 0; const res = [];
 const check = (name, cond, extra = '') => { (cond ? ok++ : fail++); res.push(`${cond ? 'OK  ' : 'FAIL'} ${name}${extra ? ' :: ' + extra : ''}`); };
 const setSel = async (sel, v) => { const set = Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype, 'value').set; set.call(sel, v); sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(200); };
@@ -65,46 +64,33 @@ await go('/nosotros'); t = text();
 check('nosotros: "10 Modelos 0 km"', /10\s*Modelos 0 km/i.test(t));
 check('nosotros: sin foto de fachada', !$$('img').some((i) => /fachada/.test(i.getAttribute('src'))));
 
-// CATÁLOGO, FICHA PRODUCTO, CARRITO, CHECKOUT
+// CATÁLOGO Y FICHA PRODUCTO (se cotiza por WhatsApp; no hay carrito)
 await go('/repuestos/baterias');
 const cards = $$('article');
 check('/repuestos/baterias: 7 productos', cards.length === 7, String(cards.length));
-if (FUNCIONES.tiendaOnline) {
-  await click(cards[0].querySelector('button'));
-  check('carrito: agregar suma 1', /1/.test(document.querySelector('[aria-label="Ver carrito"]')?.textContent ?? ''));
-} else {
-  check('cards: "Cotizar" por WhatsApp, sin carrito', cards.every((c) => /Cotizar/.test(c.textContent) && c.querySelector('a[href^="https://wa.me/"]')) && !document.querySelector('[aria-label="Ver carrito"]'));
-}
+check('cards: "Cotizar" por WhatsApp, sin carrito', cards.every((c) => /Cotizar/.test(c.textContent) && c.querySelector('a[href^="https://wa.me/"]')) && !document.querySelector('[aria-label="Ver carrito"]'));
 await go('/producto/motor-baterias-01'); t = text();
-if (FUNCIONES.tiendaOnline) check('ficha producto: precio y "Agregar al carrito"', /Agregar al carrito/.test(t) && /\$/.test(t));
-else check('ficha producto: precio y "Cotizar por WhatsApp"', /Cotizar por WhatsApp/.test(t) && !/Agregar al carrito/.test(t) && /\$/.test(t));
+check('ficha producto: precio y "Cotizar por WhatsApp"', /Cotizar por WhatsApp/.test(t) && !/Agregar al carrito/.test(t) && /\$/.test(t));
 check('ficha producto: WhatsApp "¿Le sirve a mi moto?"', $$('a').some((a) => /Le sirve a mi moto/.test(a.textContent) && /wa\.me|whatsapp/.test(a.href)));
-if (FUNCIONES.tiendaOnline) {
-  await go('/checkout'); t = text();
-  check('checkout: muestra el producto del carrito', /Revisa tu carrito/.test(t) && /Batería/.test(t));
-}
 
 for (const [pth, re] of [['/mayoristas', /mayor/i], ['/contacto', /CENTRO DE OPERACIONES|Contacto/i], ['/no-existe', /404|no encontrada|no existe/i]]) {
   await go(pth); check(`${pth}: carga`, re.test(text()));
 }
-// Funciones apagadas en src/config/site.ts: su ruta debe dar 404 y no debe haber enlaces a ellas
-const apagadas = [...(FUNCIONES.cuentas ? [] : ['/login', '/cuenta']), ...(FUNCIONES.tiendaOnline ? [] : ['/checkout']), ...(FUNCIONES.admin ? [] : ['/admin'])];
-for (const pth of apagadas) { await go(pth); check(`${pth}: apagada, da 404`, /404|no existe/i.test(text())); }
-if (FUNCIONES.cuentas) {
-  await go('/login'); check('/login: carga', /Iniciar sesión/i.test(text()));
-  if (FUNCIONES.admin) {
-    const atajo = $$('a[href="/admin/login"]').find((a) => /panel de administración/i.test(a.textContent));
-    check('/login: botón demo al panel del dueño', !!atajo && /SOLO DEMO/.test(text()));
-    if (atajo) { await click(atajo); for (let i = 0; i < 60 && !/Panel/.test(text()); i++) await sleep(100); check('/login: el botón abre el panel del dueño', path().startsWith('/admin') && /Panel/.test(text()), path()); }
-  }
-}
+// Páginas de demostración que se quitaron (carrito, checkout y cuentas simuladas): dan 404 y no hay enlaces a ellas
+const quitadas = ['/login', '/cuenta', '/checkout'];
+for (const pth of quitadas) { await go(pth); check(`${pth}: quitada, da 404`, /404|no existe/i.test(text())); }
 await go('/');
 check('footer: "Baterías" -> /repuestos/baterias', $$('footer a').some((a) => a.getAttribute('href') === '/repuestos/baterias' && a.textContent.trim() === 'Baterías'));
 const links = [...new Set($$('a[href^="/"]').map((a) => a.getAttribute('href')))];
 const rotos = [];
 for (const l of links) { await go(l); if (/P[aá]gina no encontrada|Error 404/i.test(text())) rotos.push(l); }
 check(`home: ${links.length} enlaces internos sin 404`, !rotos.length, rotos.join(','));
-check('home: sin enlaces a funciones apagadas', !links.some((l) => apagadas.some((a) => l === a || l.startsWith(a + '/') || l.startsWith(a + '?'))), links.join(','));
+check('home: sin enlaces a páginas quitadas', !links.some((l) => quitadas.some((a) => l === a || l.startsWith(a + '/') || l.startsWith(a + '?'))), links.join(','));
+
+// DATOS DESDE LA API
+check('api: la tienda pidió el catálogo a la API', llamadas.some((l) => l.u === `${API_URL}/v1/catalogo`));
+check('api: el catálogo se pide una sola vez al abrir', llamadas.filter((l) => l.u === `${API_URL}/v1/catalogo`).length === 1);
+check('api: ninguna llamada a la API PHP vieja', !llamadas.some((l) => l.u.includes('.php')));
 
 console.log(res.join('\n'));
 console.log(`\n${ok} OK, ${fail} FAIL`);

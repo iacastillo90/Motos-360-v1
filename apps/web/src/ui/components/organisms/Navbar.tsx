@@ -1,17 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { useUsuario } from '../../../core/application/cuenta';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '../atoms/Button';
+import { Link } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
 import { Logo } from '../atoms/Logo';
 import { FAMILIAS } from '../../../data/categorias';
-import { FUNCIONES } from '../../../config/site';
-
-export interface NavbarProps {
-  cartCount: number;
-  onOpenCart: () => void;
-}
 
 interface NavItem {
   label: string;
@@ -30,8 +22,9 @@ const familiaItem = (id: 'repuestos' | 'lubricantes' | 'accesorios', verTodos: s
   };
 };
 
-// El menú se arma desde src/data/categorias.ts (lista única de subcategorías)
-const NAV_ITEMS: NavItem[] = [
+// El menú se arma con las familias y subcategorías que entrega la API (src/data/categorias.ts).
+// Es una función porque las categorías llegan al abrir el sitio, después de cargar este archivo.
+const navItems = (): NavItem[] => [
   { label: 'Inicio', href: '/' },
   { label: 'Motos', href: '/motos' },
   familiaItem('repuestos', 'Ver todos los repuestos'),
@@ -42,16 +35,10 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Contacto', href: '/contacto' },
 ];
 
-export const Navbar: React.FC<NavbarProps> = ({
-  cartCount,
-  onOpenCart,
-}) => {
+export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-  const navigate = useNavigate();
-
-  const usuario = useUsuario();
-  const isLoggedIn = !!usuario;
+  const NAV_ITEMS = useMemo(navItems, []);
 
   // Menú móvil: bloquea el scroll de fondo y se cierra con Escape
   useEffect(() => {
@@ -139,50 +126,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Actions (Login, Cart, etc.) */}
+          {/* Zona 3: menú del celular */}
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
-            {/* Acceso: en celulares va dentro del menú, para que el logo y el carrito quepan */}
-            {FUNCIONES.cuentas && (
-            <div className="hidden sm:block">
-              {isLoggedIn ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<Icon name="check" size={14} />}
-                  onClick={() => navigate('/cuenta')}
-                  aria-label={`Mi cuenta (${usuario?.nombre})`}
-                >
-                  Mi cuenta
-                </Button>
-              ) : (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<Icon name="sparkles" size={14} />}
-                  onClick={() => navigate('/login')}
-                >
-                  Acceso
-                </Button>
-              )}
-            </div>
-            )}
-
-            {FUNCIONES.tiendaOnline && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onOpenCart}
-              className="relative px-2.5"
-              aria-label="Ver carrito"
-            >
-              <Icon name="shoppingCart" size={16} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 sm:-top-1.5 -right-1.5 sm:-right-1.5 px-1 sm:px-1.5 py-0.5 bg-marca text-texto text-[8px] sm:text-[10px] font-bold rounded-full shadow-[0_0_8px_var(--color-marca)] flex items-center justify-center min-w-[14px] sm:min-w-[18px] h-[14px] sm:h-[18px]">
-                  {cartCount > 9 ? '9+' : cartCount}
-                </span>
-              )}
-            </Button>
-            )}
 
             {/* Mobile Hamburger toggle */}
             <button
@@ -257,17 +202,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 );
               })}
 
-              {FUNCIONES.cuentas && (
-              <div className="pt-3 border-t border-white/10">
-                <Link
-                  to={isLoggedIn ? '/cuenta' : '/login'}
-                  onClick={closeMobileMenu}
-                  className="block px-3 py-2 text-sm font-semibold uppercase font-racing text-marca-claro"
-                >
-                  {isLoggedIn ? 'Mi Cuenta' : 'Acceso / Registro'}
-                </Link>
-              </div>
-              )}
             </div>
           </div>
         </div>,

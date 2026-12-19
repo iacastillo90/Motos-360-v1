@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import { MARCAS_MODELOS } from '../../../data/marcas-modelos';
 import { FAMILIAS } from '../../../data/categorias';
 import { motoParam } from '../../../data/catalogo';
 
-// Opciones de pieza desde la lista única de categorías (src/data/categorias.ts)
-const PIEZAS = [
+// Opciones de pieza desde las familias que entrega la API (src/data/categorias.ts).
+// Es una función porque las categorías llegan al abrir el sitio, después de cargar este archivo.
+const piezas = () => [
   ...FAMILIAS.map((f) => ({ label: `Todos: ${f.nombre.toLowerCase()}`, href: f.href })),
   ...FAMILIAS.flatMap((f) =>
     f.subcategorias.map((s) => ({ label: `${f.nombre} · ${s.nombre}`, href: `${f.href}/${s.slug}` }))
@@ -22,7 +23,8 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
   const [marca, setMarca] = useState('');
   const [modelo, setModelo] = useState('');
   const [anio, setAnio] = useState('');
-  const [pieza, setPieza] = useState(PIEZAS[0].href);
+  const PIEZAS = useMemo(piezas, []);
+  const [pieza, setPieza] = useState(PIEZAS[0]?.href ?? '/repuestos');
 
   const modelos = marca ? Object.keys(MARCAS_MODELOS[marca] || {}) : [];
   const anios = marca && modelo ? MARCAS_MODELOS[marca]?.[modelo] || [] : [];

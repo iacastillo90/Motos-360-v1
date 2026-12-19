@@ -16,10 +16,5 @@ import '@fontsource/jetbrains-mono/700.css';
 import './styles/design-tokens.css';
 import App from './App.tsx';
 import './index.css';
-import { iniciarCatalogo } from './data/catalogo';
 
-// Antes de dibujar, trae los precios y fotos que el dueño editó en /admin (máximo 1,5 s de espera;
-// si la API no responde, el sitio se muestra con el catálogo del repo).
-iniciarCatalogo(1500).finally(() => {
-  createRoot(document.getElementById('root')!).render(<App />);
-});
+createRoot(document.getElementById('root')!).render(<App />);

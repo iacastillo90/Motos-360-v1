@@ -4,7 +4,7 @@ import path from 'path';
 import {defineConfig, type Plugin} from 'vite';
 
 /**
- * Las páginas apagadas en src/config/site.ts (admin, login, cuenta, checkout) dejan de estar
+ * Si una función se apaga en src/config/site.ts (por ejemplo ADMIN), sus páginas dejan de estar
  * enlazadas desde la app, pero el empaquetador igual genera sus archivos. Este paso los quita
  * del build para que no queden publicados en el servidor.
  */
@@ -36,6 +36,8 @@ function quitarChunksSinUso(): Plugin {
 
 export default defineConfig(() => {
   return {
+    // El .env vive en la raíz del monorepo (lo comparten la tienda y la API).
+    envDir: path.resolve(import.meta.dirname, '../..'),
     plugins: [react(), tailwindcss(), quitarChunksSinUso()],
     resolve: {
       alias: {

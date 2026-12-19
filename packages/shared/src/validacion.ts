@@ -88,7 +88,8 @@ export const mayoristaSchema = z.object({
 export const reservaMotoSchema = z.object({
   motoId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/, 'Moto no válida'),
   nombre: texto(80),
-  email,
+  /** Opcional: la reserva se confirma por teléfono. */
+  email: email.optional().or(z.literal('')).default(''),
   telefono,
   fechaVisita: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida').optional().or(z.literal('')).default(''),
   comentario: z.string().transform(limpiarParrafos).pipe(z.string().max(1000)).optional().default(''),

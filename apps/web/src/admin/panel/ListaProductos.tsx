@@ -2,29 +2,27 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EyeOff, Search } from 'lucide-react';
 import { formatCLP } from '@/config/site';
-import type { CambiosCatalogo, CambiosItem } from '@/data/cambios-servidor';
-import { GRUPOS, ITEMS, normalizar, type ItemEditable } from './items';
-
-export const cambiosDe = (c: CambiosCatalogo, i: ItemEditable): CambiosItem | undefined =>
-  (i.tipo === 'moto' ? c.motos : c.productos)[i.id];
+import { urlImagen } from '@/lib/api';
+import { gruposDe, normalizar, type ItemAdmin } from './items';
 
 /** Lista de todo lo publicado, con buscador y filtro por familia. */
-export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
+export function ListaProductos({ items }: { items: ItemAdmin[] }) {
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
 
   const lista = useMemo(() => {
     const t = normalizar(q.trim());
-    return ITEMS.filter((i) => {
+    return items.filter((i) => {
       if (grupo !== 'Todos' && i.grupo !== grupo) return false;
-      if (soloEditados && !cambiosDe(cambios, i)) return false;
+      if (soloEditados && !i.editado) return false;
       if (!t) return true;
-      return normalizar(`${cambiosDe(cambios, i)?.nombre ?? ''} ${i.nombre} ${i.marca} ${i.subgrupo} ${i.id}`).includes(t);
+      return normalizar(`${i.nombre} ${i.original.nombre} ${i.marca} ${i.subgrupo} ${i.id}`).includes(t);
     });
-  }, [q, grupo, soloEditados, cambios]);
+  }, [q, grupo, soloEditados, items]);
 
-  const nEditados = Object.keys(cambios.productos).length + Object.keys(cambios.motos).length;
+  const grupos = useMemo(() => gruposDe(items), [items]);
+  const nEditados = items.filter((i) => i.editado).length;
 
   return (
     <>
@@ -53,7 +51,7 @@ export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
       </div>
 
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filtrar por familia">
-        {GRUPOS.map((g) => (
+        {grupos.map((g) => (
           <button
             key={g}
             onClick={() => setGrupo(g)}
@@ -70,22 +68,20 @@ export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
       <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave">{lista.length} resultados</p>
       <ul className="mt-2 divide-y divide-linea overflow-hidden rounded-2xl border border-linea bg-superficie">
         {lista.map((i) => {
-          const c = cambiosDe(cambios, i);
-          const precio = c?.precio ?? i.precio;
-          const oferta = i.tipo === 'producto' ? (c && 'precioOferta' in c ? c.precioOferta ?? undefined : i.precioOferta) : undefined;
-          const foto = c?.foto?.chica ?? i.imagenSm;
+          const precio = i.precio;
+          const oferta = i.tipo === 'producto' ? i.precioOferta : undefined;
           return (
             <li key={`${i.tipo}-${i.id}`}>
               <Link to={`/admin/editar/${i.tipo}/${i.id}`} className="flex items-center gap-3 p-3 transition hover:bg-tarjeta sm:gap-4 sm:p-4">
-                <img src={foto} alt="" loading="lazy" className={`h-14 w-14 shrink-0 rounded-lg bg-white object-contain sm:h-16 sm:w-16 ${c?.oculto ? 'opacity-40' : ''}`} />
+                <img src={urlImagen(i.imagenSm)} alt="" loading="lazy" className={`h-14 w-14 shrink-0 rounded-lg bg-white object-contain sm:h-16 sm:w-16 ${i.oculto ? 'opacity-40' : ''}`} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-texto sm:text-base">{c?.nombre ?? i.nombre}</p>
+                  <p className="truncate text-sm font-semibold text-texto sm:text-base">{i.nombre}</p>
                   <p className="truncate font-mono text-[11px] uppercase tracking-wider text-suave">
                     {i.grupo} · {i.subgrupo}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    {c && !c.oculto && <Etiqueta>Editado</Etiqueta>}
-                    {c?.oculto && (
+                    {i.editado && !i.oculto && <Etiqueta>Editado</Etiqueta>}
+                    {i.oculto && (
                       <Etiqueta>
                         <EyeOff className="h-3 w-3" aria-hidden /> Oculto
                       </Etiqueta>

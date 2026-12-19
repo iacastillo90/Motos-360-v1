@@ -1,9 +1,0 @@
-# API del panel de Motos 360. Los archivos que empiezan con "_" son internos: no se sirven.
-<FilesMatch "^_">
-  Require all denied
-</FilesMatch>
-Options -Indexes
-# La caché la define cada archivo PHP: la API responde "no-store" y las fotos se guardan un año.
-<IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
-</IfModule>

@@ -51,7 +51,8 @@ export const BenefitsStrip: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* 3 · Categorías en bento                                              */
 /* ------------------------------------------------------------------ */
-const BENTO: {
+/** Es una función: los contadores salen del catálogo, que llega de la API después de cargar este archivo. */
+const bento = (): {
   title: string;
   sub: string;
   href: string;
@@ -59,7 +60,7 @@ const BENTO: {
   count: string;
   big?: boolean;
   imgClass: string;
-}[] = [
+}[] => [
   { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'h-[78%] px-6 pt-6 pb-4' },
   { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos`, imgClass: 'h-[68%] px-6 pt-2' },
   { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: 'h-[62%] px-6 pt-4' },
@@ -79,7 +80,7 @@ export const CategoryBento: React.FC = () => (
       />
       {/* Grilla de 3 columnas desde md: Motos (2x2) + 2 tarjetas a la derecha + 3 iguales abajo, sin huérfanas */}
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-        {BENTO.map((b) => (
+        {bento().map((b) => (
           <Link
             key={b.title}
             to={b.href}

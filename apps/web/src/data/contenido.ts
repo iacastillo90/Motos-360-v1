@@ -7,7 +7,7 @@
  * cifras a mano.
  *
  * Los contadores que salen de los datos (cantidad de motos o de productos)
- * NO van aquí: se calculan solos desde motos-data.ts y catalogo.json.
+ * NO van aquí: se calculan solos con el catálogo que entrega la API.
  */
 
 export const CIFRAS = {

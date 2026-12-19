@@ -3,27 +3,28 @@ import { Link, useParams } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
 import { ArrowLeft, Check, ExternalLink, ImageUp, RotateCcw, Undo2 } from 'lucide-react';
 import { formatCLP } from '@/config/site';
-import type { CambiosCatalogo, CambiosItem, FotoSubida } from '@/data/cambios-servidor';
-import { guardarCambios, MAX_FOTO_MB, restaurarOriginal, subirFoto } from './api';
-import { buscarItem } from './items';
-import { cambiosDe } from './ListaProductos';
+import { MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FotoSubida } from '@motos360/shared';
+import { urlImagen } from '@/lib/api';
+import { guardarItem, MAX_FOTO_MB, restaurarItem, subirFoto } from './api';
+import { buscarItem, type ItemAdmin } from './items';
 
-const MAX_DESCRIPCION = 3000;
-const MAX_NOMBRE = 120;
 const soloDigitos = (s: string) => s.replace(/\D/g, '').slice(0, 9);
 const aNumero = (s: string) => (s === '' ? undefined : Number(s));
 
 interface Props {
-  cambios: CambiosCatalogo;
-  onGuardado: (c: CambiosCatalogo) => void;
+  items: ItemAdmin[];
+  onGuardado: (item: ItemAdmin) => void;
   onError: (e: unknown) => void;
 }
 
+/** La foto vigente, si es una subida desde el panel (distinta de la original). */
+const fotoSubida = (i: ItemAdmin): FotoSubida | undefined =>
+  i.imagen !== i.original.imagen ? { grande: i.imagen, chica: i.imagenSm } : undefined;
+
 /** Edita un producto o moto ya publicado: precio, oferta, descripción, foto y visibilidad. */
-export function EditorProducto({ cambios, onGuardado, onError }: Props) {
+export function EditorProducto({ items, onGuardado, onError }: Props) {
   const { tipo, id } = useParams();
-  const item = buscarItem(tipo, id);
-  const actual = item ? cambiosDe(cambios, item) : undefined;
+  const item = buscarItem(items, tipo, id);
 
   const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
@@ -37,17 +38,15 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   const [aviso, setAviso] = useState('');
   const inputFoto = useRef<HTMLInputElement>(null);
 
-  // Carga los valores vigentes (originales + lo ya editado) al abrir el producto.
+  // Carga los valores vigentes (lo que hoy se ve en la tienda) al abrir el producto.
   useEffect(() => {
     if (!item) return;
-    const c = actual ?? {};
-    setNombre(c.nombre ?? item.nombre);
-    setPrecio(String(c.precio ?? item.precio));
-    const of = 'precioOferta' in c ? c.precioOferta : item.precioOferta;
-    setOferta(of ? String(of) : '');
-    setDescripcion(c.descripcion ?? item.descripcion);
-    setFoto(c.foto);
-    setOculto(!!c.oculto);
+    setNombre(item.nombre);
+    setPrecio(String(item.precio));
+    setOferta(item.precioOferta ? String(item.precioOferta) : '');
+    setDescripcion(item.descripcion);
+    setFoto(fotoSubida(item));
+    setOculto(item.oculto);
     setError('');
     setAviso('');
   }, [item?.tipo, item?.id]);
@@ -67,18 +66,20 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
   const errorOferta = esProducto && nOferta !== undefined && nPrecio !== undefined && nOferta >= nPrecio
     ? 'La oferta debe ser menor que el precio normal.' : '';
 
-  /** Arma solo lo que difiere del catálogo original. */
-  function armarCambios(): CambiosItem {
-    const c: CambiosItem = {};
+  const original = item.original;
+
+  /** Arma solo lo que difiere del catálogo original (lo que no va, vuelve al original). */
+  function armarEdicion(): EdicionItem {
+    const c: EdicionItem = {};
     const n = nombre.trim().replace(/\s+/g, ' ');
-    if (n && n !== item!.nombre) c.nombre = n;
-    if (nPrecio !== undefined && nPrecio !== item!.precio) c.precio = nPrecio;
-    if (esProducto && (nOferta ?? null) !== (item!.precioOferta ?? null)) {
+    if (n && n !== original.nombre) c.nombre = n;
+    if (nPrecio !== undefined && nPrecio !== original.precio) c.precio = nPrecio;
+    if (esProducto && (nOferta ?? null) !== (original.precioOferta ?? null)) {
       c.precioOferta = nOferta ?? null;
       if (c.precio === undefined && nPrecio !== undefined) c.precio = nPrecio;
     }
     const d = descripcion.trim();
-    if (d && d !== item!.descripcion.trim()) c.descripcion = d;
+    if (d && d !== original.descripcion.trim()) c.descripcion = d;
     if (foto) c.foto = foto;
     if (oculto) c.oculto = true;
     return c;
@@ -115,14 +116,14 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     e.preventDefault();
     setError('');
     setAviso('');
-    if (nombre.trim().length < 3) return setError('El nombre debe tener al menos 3 caracteres.');
+    if (nombre.trim().length < MIN_NOMBRE) return setError(`El nombre debe tener al menos ${MIN_NOMBRE} caracteres.`);
     if (nPrecio === undefined) return setError('Escribe un precio (0 = precio a consultar).');
     if (errorOferta) return setError(errorOferta);
     if (descripcion.length > MAX_DESCRIPCION) return setError('La descripción es muy larga.');
     setGuardando(true);
     try {
-      const datos = await guardarCambios(item.tipo, item.id, armarCambios());
-      onGuardado(datos);
+      const nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
+      onGuardado(nuevo);
       setAviso('Guardado. El cambio ya se ve en el sitio.');
     } catch (err) {
       onError(err);
@@ -137,12 +138,12 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     setGuardando(true);
     setError('');
     try {
-      const datos = await restaurarOriginal(item.tipo, item.id);
-      onGuardado(datos);
-      setNombre(item.nombre);
-      setPrecio(String(item.precio));
-      setOferta(item.precioOferta ? String(item.precioOferta) : '');
-      setDescripcion(item.descripcion);
+      const nuevo = await restaurarItem(item.tipo, item.id);
+      onGuardado(nuevo);
+      setNombre(nuevo.nombre);
+      setPrecio(String(nuevo.precio));
+      setOferta(nuevo.precioOferta ? String(nuevo.precioOferta) : '');
+      setDescripcion(nuevo.descripcion);
       setFoto(undefined);
       setOculto(false);
       setAviso('Listo: el producto volvió a sus datos originales.');
@@ -154,7 +155,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     }
   };
 
-  const fotoVista = foto?.grande ?? item.imagen;
+  const fotoVista = urlImagen(foto?.grande ?? original.imagen);
 
   return (
     <form onSubmit={guardar} className="pb-28 sm:pb-0">
@@ -162,7 +163,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
         <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
       </Link>
       <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
-      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{actual?.nombre ?? item.nombre}</h1>
+      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
       <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
         Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden />
       </a>
@@ -200,7 +201,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
 
         {/* Datos */}
         <section className="space-y-5 rounded-2xl border border-linea bg-superficie p-4 sm:p-6">
-          <Campo id="nombre" etiqueta="Nombre" ayuda={nombre.trim() !== item.nombre ? `Original: ${item.nombre}` : 'La dirección de la página y el SKU no cambian'}>
+          <Campo id="nombre" etiqueta="Nombre" ayuda={nombre.trim() !== original.nombre ? `Original: ${original.nombre}` : 'La dirección de la página y el SKU no cambian'}>
             <input
               id="nombre"
               value={nombre}
@@ -212,7 +213,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
           </Campo>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo id="precio" etiqueta="Precio (CLP)" ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(item.precio)}`}>
+            <Campo id="precio" etiqueta="Precio (CLP)" ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(original.precio)}`}>
               <PrecioInput id="precio" valor={precio} onCambio={setPrecio} />
             </Campo>
             {esProducto && (
@@ -258,7 +259,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
             >
               {guardando ? 'Guardando…' : 'Guardar cambios'}
             </button>
-            {actual && (
+            {item.editado && (
               <button
                 type="button"
                 onClick={restaurar}

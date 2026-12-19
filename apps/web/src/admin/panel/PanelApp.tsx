@@ -1,18 +1,19 @@
 /**
- * Panel del dueño (motos360.cl/admin): entra con clave y edita precio, oferta,
- * descripción, foto y visibilidad de lo que ya está publicado.
- * Los cambios se guardan en el servidor (public/api/*.php) y la tienda los lee al abrir.
+ * Panel del dueño (motos360.cl/admin): entra con correo y clave, edita precio, oferta,
+ * título, descripción, foto y visibilidad de lo publicado, y revisa las solicitudes que
+ * llegan desde los formularios. Todo se guarda en la API (api.motos360.cl).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { ExternalLink, LogOut } from 'lucide-react';
 import { Logo } from '@/ui/components/atoms/Logo';
 import { usePageMeta } from '@/ui/hooks/usePageMeta';
-import { fijarCambios, type CambiosCatalogo } from '@/data/cambios-servidor';
-import { estadoSesion, leerCambios, salir, ErrorApi } from './api';
+import { estadoSesion, listarItems, listarSolicitudes, salir, ErrorApi } from './api';
+import type { ItemAdmin } from './items';
 import { LoginPanel } from './LoginPanel';
 import { ListaProductos } from './ListaProductos';
 import { EditorProducto } from './EditorProducto';
+import { Solicitudes } from './Solicitudes';
 
 type Estado =
   | { fase: 'cargando' }
@@ -23,7 +24,8 @@ type Estado =
 export default function PanelApp() {
   usePageMeta({ title: 'Panel de productos', noindex: true });
   const [estado, setEstado] = useState<Estado>({ fase: 'cargando' });
-  const [cambios, setCambios] = useState<CambiosCatalogo>({ productos: {}, motos: {} });
+  const [items, setItems] = useState<ItemAdmin[]>([]);
+  const [nuevas, setNuevas] = useState(0);
   const navigate = useNavigate();
 
   const revisar = useCallback(async () => {
@@ -33,9 +35,9 @@ export default function PanelApp() {
         setEstado({ fase: 'fuera', configurado: s.configurado });
         return;
       }
-      const c = await leerCambios();
-      fijarCambios(c);
-      setCambios(c);
+      const [lista, sol] = await Promise.all([listarItems(), listarSolicitudes({ estado: 'nueva' })]);
+      setItems(lista);
+      setNuevas(sol.nuevas);
       setEstado({ fase: 'dentro' });
     } catch (e) {
       setEstado({ fase: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' });
@@ -49,6 +51,11 @@ export default function PanelApp() {
   /** Si el servidor dice que la sesión venció, vuelve al login. */
   const alFallar = useCallback((e: unknown) => {
     if (e instanceof ErrorApi && e.status === 401) setEstado({ fase: 'fuera', configurado: true });
+  }, []);
+
+  /** Reemplaza en la lista el producto que se acaba de guardar. */
+  const alGuardar = useCallback((nuevo: ItemAdmin) => {
+    setItems((prev) => prev.map((i) => (i.tipo === nuevo.tipo && i.id === nuevo.id ? nuevo : i)));
   }, []);
 
   const cerrarSesion = async () => {
@@ -89,30 +96,42 @@ export default function PanelApp() {
           <Link to="/admin" aria-label="Panel: lista de productos">
             <Logo className="h-8 w-auto" />
           </Link>
-          <span className="hidden font-mono text-[11px] uppercase tracking-[0.2em] text-suave sm:inline">Panel de productos</span>
+          <nav className="flex items-center gap-1" aria-label="Secciones del panel">
+            <NavLink end to="/admin" className={pestana}>Productos</NavLink>
+            <NavLink to="/admin/solicitudes" className={pestana}>
+              Solicitudes
+              {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}</span>}
+            </NavLink>
+          </nav>
           <div className="ml-auto flex items-center gap-2">
             <a href="/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-suave hover:text-texto">
               <ExternalLink className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Ver sitio</span>
             </a>
             <button onClick={cerrarSesion} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca">
-              <LogOut className="h-4 w-4" aria-hidden /> Salir
+              <LogOut className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Salir</span>
             </button>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
         <Routes>
-          <Route index element={<ListaProductos cambios={cambios} />} />
+          <Route index element={<ListaProductos items={items} />} />
           <Route
             path="editar/:tipo/:id"
-            element={<EditorProducto cambios={cambios} onGuardado={setCambios} onError={alFallar} />}
+            element={<EditorProducto items={items} onGuardado={alGuardar} onError={alFallar} />}
           />
+          <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>
     </div>
   );
 }
+
+const pestana = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex items-center rounded-lg px-3 py-2 font-mono text-[11px] uppercase tracking-wider transition ${
+    isActive ? 'bg-tarjeta text-texto' : 'text-suave hover:text-texto'
+  }`;
 
 function Centro({ children }: { children: React.ReactNode }) {
   return (

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, Instagram, Lock, Send, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../atoms/Logo';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
-import { CONTACTO, FUNCIONES, SITE, whatsappLink } from '../../../config/site';
+import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { CampoTrampa, leerTrampa, suscribirNewsletter, useEnvio } from '../../../lib/solicitudes';
 
 const COLS = [
   {
@@ -22,7 +23,6 @@ const COLS = [
       { label: 'Quiénes somos', href: '/nosotros' },
       { label: 'Venta por mayor', href: '/mayoristas' },
       { label: 'Contacto y local', href: '/contacto' },
-      ...(FUNCIONES.cuentas ? [{ label: 'Mi cuenta', href: '/cuenta' }] : []),
     ],
   },
 ];
@@ -32,6 +32,7 @@ const PAGOS = ['Webpay Plus', 'Mercado Pago', 'Redcompra', 'Visa / Mastercard', 
 export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
   const [ok, setOk] = useState(false);
+  const envio = useEnvio();
 
   return (
     <footer className="bg-fondo border-t border-white/10 text-neutral-300 pt-14 pb-24 md:pb-10">
@@ -76,18 +77,25 @@ export const Footer: React.FC = () => {
               <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-marca" /><span>{CONTACTO.horarioSemana}<br />{CONTACTO.horarioSabado}</span></li>
             </ul>
             <form
-              onSubmit={(e) => { e.preventDefault(); if (email) setOk(true); }}
-              className="mt-5"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!email) return;
+                const sitioWeb = leerTrampa(e.currentTarget);
+                if (await envio.enviar(() => suscribirNewsletter(email, sitioWeb))) setOk(true);
+              }}
+              className="relative mt-5"
             >
+              <CampoTrampa />
               <p className="font-mono text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Ofertas y llegadas de contenedor</p>
               {ok ? (
                 <p className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} /> ¡Listo! Te avisaremos.</p>
               ) : (
                 <div className="flex">
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border border-white/15 bg-black/50 px-3 py-2 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
-                  <button type="submit" aria-label="Suscribirme" className="rounded-r-md bg-marca px-3 text-texto hover:bg-marca-claro"><Send size={16} /></button>
+                  <button type="submit" disabled={envio.enviando} aria-label="Suscribirme" className="rounded-r-md bg-marca px-3 text-texto hover:bg-marca-claro disabled:opacity-50"><Send size={16} /></button>
                 </div>
               )}
+              {envio.error && !ok && <p role="alert" className="mt-2 text-xs text-marca-claro">{envio.error}</p>}
             </form>
           </div>
         </div>

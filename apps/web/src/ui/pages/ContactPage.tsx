@@ -7,6 +7,7 @@ import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
 import { motion } from 'motion/react';
 import { Instagram, Mail, MapPin } from 'lucide-react';
+import { CampoTrampa, enviarContacto, leerTrampa, useEnvio } from '../../lib/solicitudes';
 
 const MOTIVOS: Record<string, string> = {
   tecnico: 'Consulta técnica',
@@ -103,16 +104,21 @@ const CANALES = [
 export const ContactPage: React.FC = () => {
   const [form, setForm] = useState<ContactForm>(EMPTY_FORM);
   // Último mensaje enviado: mientras exista, se muestra el estado de "mensaje enviado"
-  const [enviado, setEnviado] = useState<ContactForm | null>(null);
+  const [enviado, setEnviado] = useState<(ContactForm & { numero: string }) | null>(null);
+  const envio = useEnvio();
 
   const set = (k: keyof ContactForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  // Sitio estático: el mensaje no sale a ningún servidor. Se confirma en pantalla
-  // y se ofrece enviarlo por WhatsApp para que llegue de verdad.
-  const handleSubmit = (e: React.FormEvent) => {
+  // El mensaje queda guardado en la API (el dueño lo ve en /admin/solicitudes).
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setEnviado(form);
+    const sitioWeb = leerTrampa(e.currentTarget);
+    const r = await envio.enviar(() =>
+      enviarContacto({ nombre: form.nombre, email: form.email, motivo: MOTIVOS[form.motivo] ?? form.motivo, mensaje: form.mensaje, sitioWeb }),
+    );
+    if (!r) return;
+    setEnviado({ ...form, numero: r.numero });
     setForm(EMPTY_FORM);
   };
 
@@ -211,9 +217,10 @@ export const ContactPage: React.FC = () => {
                   </span>
                   <h3 className="mt-5 font-racing text-2xl font-extrabold uppercase text-texto">Mensaje enviado</h3>
                   <p className="mt-2 max-w-sm text-sm text-neutral-300">
-                    Gracias, {enviado.nombre.split(' ')[0]}. Recibimos tu consulta sobre «{MOTIVOS[enviado.motivo] ?? enviado.motivo}».
-                    Para una respuesta más rápida, mándala también por WhatsApp.
+                    Gracias, {enviado.nombre.split(' ')[0]}. Recibimos tu consulta sobre «{MOTIVOS[enviado.motivo] ?? enviado.motivo}»
+                    y te respondemos a tu correo. Para una respuesta más rápida, mándala también por WhatsApp.
                   </p>
+                  <p className="mt-2 font-mono text-xs text-suave">N° de consulta <span className="font-bold text-texto">{enviado.numero}</span></p>
                   <a
                     href={whatsappLink(mensajeWhatsApp(enviado))}
                     target="_blank"
@@ -231,7 +238,8 @@ export const ContactPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-              <form className="space-y-5" onSubmit={handleSubmit}>
+              <form className="relative space-y-5" onSubmit={handleSubmit} noValidate={false}>
+                <CampoTrampa />
                 <div className="space-y-1.5">
                   <label htmlFor="contacto-nombre" className="text-[11px] font-mono text-suave uppercase tracking-wider">Nombre <span className="text-marca">*</span></label>
                   <input
@@ -289,15 +297,11 @@ export const ContactPage: React.FC = () => {
                   />
                 </div>
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  
-                 
-                >
-                  Enviar Mensaje
+                {envio.error && (
+                  <p role="alert" className="rounded-xs border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>
+                )}
+                <Button type="submit" variant="primary" size="lg" fullWidth disabled={envio.enviando}>
+                  {envio.enviando ? 'Enviando…' : 'Enviar mensaje'}
                 </Button>
               </form>
               )}

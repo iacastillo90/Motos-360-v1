@@ -1,11 +1,10 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
+import { Arranque } from './ui/components/Arranque';
 import { AppRouter } from './ui/components/Router';
 
 export default function App() {
-  return <AppRouter />;
+  return (
+    <Arranque>
+      <AppRouter />
+    </Arranque>
+  );
 }
-

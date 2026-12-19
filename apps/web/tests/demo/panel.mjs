@@ -1,51 +1,14 @@
-// Flujo del dueño en el panel real (/admin): entra con clave, busca una batería, cambia su precio,
-// oferta y descripción, oculta otro producto, restaura y revisa que la tienda muestre cada cambio.
-// La API PHP (public/api) se simula aquí con un fetch falso que imita sus respuestas.
-import { go, text, $$, click, path, close, sleep, w } from './harness.mjs';
+// Flujo del dueño en el panel (/admin) contra la API real: entra con correo y clave, busca una batería,
+// cambia nombre, precio, oferta y descripción, oculta otro producto, restaura, revisa solicitudes y sale.
+// Cada cambio se revisa en la base (MongoDB) y en la tienda.
+import { go, text, $$, click, path, close, sleep, w, esperar, setValor, enviar, recargar, llamadas, mongoose, ADMIN } from './harness.mjs';
 
 let ok = 0, fail = 0;
 const check = (nombre, cond, extra = '') => { if (cond) { ok++; console.log('OK  ', nombre); } else { fail++; console.log('FAIL', nombre, extra); } };
-const esperar = async (cond, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (cond()) return true; await sleep(100); } return false; };
-const setValor = (el, valor) => {
-  const proto = el.tagName === 'TEXTAREA' ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, String(valor));
-  el.dispatchEvent(new w.Event('input', { bubbles: true }));
-};
 const boton = (re) => $$('button').find((b) => re.test(b.textContent));
-const enviar = async (form) => { form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(300); };
+const enBase = (slug) => mongoose.connection.collection('productos').findOne({ slug });
 
-// --- API falsa: imita public/api/*.php ---
-const CLAVE = 'clave-de-prueba-123';
-const api = { sesion: false, cambios: { productos: {}, motos: {} }, llamadas: [] };
-const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-const sinClave = (obj, clave) => Object.fromEntries(Object.entries(obj).filter(([k]) => k !== clave));
-globalThis.fetch = async (url, init = {}) => {
-  const u = String(url);
-  const metodo = init.method ?? 'GET';
-  const body = typeof init.body === 'string' ? JSON.parse(init.body) : null;
-  api.llamadas.push({ u, metodo, headers: init.headers ?? {} });
-  if (u === '/api/sesion.php') {
-    if (metodo === 'GET') return json(200, { autenticado: api.sesion, configurado: true });
-    if (body.accion === 'login') {
-      if (body.clave !== CLAVE) return json(401, { error: 'Clave incorrecta' });
-      api.sesion = true;
-      return json(200, { autenticado: true });
-    }
-    api.sesion = false;
-    return json(200, { autenticado: false });
-  }
-  if (u === '/api/cambios.php') {
-    if (metodo === 'GET') return json(200, api.cambios);
-    if (!api.sesion) return json(401, { error: 'Sesión vencida. Vuelve a ingresar.' });
-    const g = body.tipo === 'moto' ? 'motos' : 'productos';
-    const resto = sinClave(api.cambios[g], body.id);
-    api.cambios[g] = body.restaurar || !Object.keys(body.cambios).length ? resto : { ...resto, [body.id]: body.cambios };
-    return json(200, { ok: true, ...api.cambios });
-  }
-  return json(404, { error: 'no existe' });
-};
-
-// 1. Antes de editar, la tienda muestra el precio del repo
+// 1. Antes de editar, la tienda muestra el precio original
 await go('/producto/motor-baterias-02');
 await esperar(() => text().includes('YTX5L-BS'));
 check('tienda: precio original de la batería', text().includes('$34.000'));
@@ -53,23 +16,24 @@ check('tienda: precio original de la batería', text().includes('$34.000'));
 // 2. Login
 await go('/admin');
 await esperar(() => !!document.querySelector('#clave'));
-check('panel: pide clave', !!document.querySelector('#clave') && text().includes('Panel de productos'));
+check('panel: pide correo y clave', !!document.querySelector('#email') && !!document.querySelector('#clave') && text().includes('Panel de productos'));
+setValor(document.querySelector('#email'), ADMIN.email);
 setValor(document.querySelector('#clave'), 'mala');
 await enviar(document.querySelector('form'));
-await esperar(() => text().includes('Clave incorrecta'));
-check('panel: clave mala muestra error', text().includes('Clave incorrecta'));
-setValor(document.querySelector('#clave'), CLAVE);
+await esperar(() => text().includes('Correo o clave incorrectos'));
+check('panel: clave mala muestra error', text().includes('Correo o clave incorrectos'));
+setValor(document.querySelector('#clave'), ADMIN.clave);
 await enviar(document.querySelector('form'));
 await esperar(() => text().includes('Editar productos'));
 check('panel: con la clave entra a la lista', text().includes('Editar productos'));
-check('panel: las llamadas POST llevan la cabecera anti-CSRF', api.llamadas.filter((l) => l.metodo === 'POST').every((l) => l.headers['X-Motos360'] === '1'));
-check('panel: no muestra el panel de demostración', !text().includes('Dashboard') && !text().includes('Bodega'));
+check('panel: las llamadas que cambian datos llevan la cabecera anti-CSRF', llamadas.filter((l) => l.metodo !== 'GET').every((l) => l.headers['X-Motos360'] === '1'));
+check('panel: lista los 172 productos y motos', /172 resultados/.test(text()), (text().match(/\d+ resultados/) || [])[0]);
 
 // 3. Buscar "bateria" (sin tilde)
 setValor(document.querySelector('input[type=search]'), 'bateria');
 await sleep(200);
 const filas = $$('a[href^="/admin/editar/"]');
-check('lista: la búsqueda sin tilde encuentra baterías', filas.length > 0 && filas.every((a) => /bater/i.test(a.textContent)), String(filas.length));
+check('lista: la búsqueda sin tilde encuentra baterías', filas.length === 7 && filas.every((a) => /bater/i.test(a.textContent)), String(filas.length));
 
 // 4. Editar la batería
 await click(filas.find((a) => a.getAttribute('href') === '/admin/editar/producto/motor-baterias-02'));
@@ -85,18 +49,24 @@ setValor(document.querySelector('#nombre'), 'Batería Quick Starter YTX5L-BS Gel
 await enviar(document.querySelector('form'));
 await esperar(() => text().includes('Guardado'));
 check('editor: guarda', text().includes('Guardado'));
-const guardado = api.cambios.productos['motor-baterias-02'];
-check('api: solo se envía lo que cambió', guardado && guardado.precio === 42990 && guardado.precioOferta === 39990 && !('foto' in guardado) && !('oculto' in guardado), JSON.stringify(guardado));
+let d = await enBase('motor-baterias-02');
+check('base: quedó guardado en MongoDB', d.precio === 42990 && d.precioOferta === 39990 && d.nombre.endsWith('Gel Renombrada') && d.editadoEn && d.original.precio === 34000, JSON.stringify({ p: d.precio, o: d.precioOferta }));
+check('base: la foto y la visibilidad no cambiaron', d.imagen === d.original.imagen && d.oculto === false);
 
-// 5. La tienda muestra el cambio
+// 5. La tienda muestra el cambio (la pestaña bajó el catálogo de nuevo al guardar)
 await go('/producto/motor-baterias-02');
 await esperar(() => text().includes('YTX5L-BS'));
 check('tienda: muestra el precio de oferta nuevo', text().includes('$39.990'));
 check('tienda: muestra la descripción nueva', text().includes('nueva descripción de prueba'));
 check('tienda: muestra el nombre nuevo con la misma URL', text().includes('Gel Renombrada') && path() === '/producto/motor-baterias-02', path());
-check('api: guarda el nombre nuevo', api.cambios.productos['motor-baterias-02']?.nombre === 'Batería Quick Starter YTX5L-BS Gel Renombrada');
 
-// 6. Ocultar otro producto
+// 6. Un visitante que abre el sitio después ve lo mismo
+await recargar();
+await go('/repuestos/baterias');
+await esperar(() => text().includes('Gel Renombrada'));
+check('tienda recién abierta: muestra los datos editados', text().includes('Gel Renombrada') && text().includes('$39.990'));
+
+// 7. Ocultar otro producto
 await go('/admin/editar/producto/motor-baterias-01');
 await esperar(() => !!document.querySelector('#precio'));
 const nombreOculto = document.querySelector('h1').textContent;
@@ -104,28 +74,57 @@ const ocultar = $$('input[type=checkbox]').find((c) => c.closest('label')?.textC
 await click(ocultar);
 await enviar(document.querySelector('form'));
 await esperar(() => text().includes('Guardado'));
-check('api: guarda el producto como oculto', api.cambios.productos['motor-baterias-01']?.oculto === true);
+check('base: el producto quedó oculto', (await enBase('motor-baterias-01')).oculto === true);
+await go('/admin');
+await esperar(() => text().includes('Editar productos'));
+check('lista: muestra la etiqueta Oculto', $$('a[href="/admin/editar/producto/motor-baterias-01"]').some((a) => /Oculto/.test(a.textContent)));
+await recargar();
 await go('/repuestos/baterias');
-await sleep(400);
-check('tienda: el producto oculto no aparece en su categoría', !text().toLowerCase().includes(nombreOculto.toLowerCase()), nombreOculto);
+await esperar(() => $$('article').length > 0);
+check('tienda: el producto oculto no aparece en su categoría', !text().toLowerCase().includes(nombreOculto.toLowerCase()) && $$('article').length === 6, nombreOculto);
 
-// 7. Restaurar el original
+// 8. Restaurar el original
 await go('/admin/editar/producto/motor-baterias-02');
 await esperar(() => !!boton(/Restaurar original/));
 w.confirm = () => true;
 await click(boton(/Restaurar original/));
 await esperar(() => text().includes('volvió a sus datos originales'));
-check('editor: restaurar borra los cambios', !api.cambios.productos['motor-baterias-02']);
+d = await enBase('motor-baterias-02');
+check('base: restaurar vuelve a los datos originales', d.precio === 34000 && d.precioOferta == null && d.editadoEn === null && d.nombre === d.original.nombre);
 await go('/producto/motor-baterias-02');
 await esperar(() => text().includes('YTX5L-BS'));
 check('tienda: vuelve al precio original', text().includes('$34.000') && !text().includes('$39.990'));
 
-// 8. Salir
+// 9. Solicitudes: llega una consulta desde el sitio y el dueño la marca como atendida
+await go('/contacto');
+await esperar(() => !!document.querySelector('#contacto-nombre'));
+setValor(document.querySelector('#contacto-nombre'), 'María González');
+setValor(document.querySelector('#contacto-email'), 'maria@correo.cl');
+setValor(document.querySelector('#contacto-motivo'), 'tecnico');
+setValor(document.querySelector('#contacto-mensaje'), '¿La YTX5L-BS sirve para mi Honda Wave 2022?');
+await enviar(document.querySelector('#contacto-nombre').closest('form'));
+await esperar(() => text().includes('Mensaje enviado'));
+await go('/admin/solicitudes');
+await esperar(() => text().includes('María González'));
+check('solicitudes: el panel muestra la consulta recién enviada', text().includes('María González') && text().includes('Honda Wave 2022'));
+check('solicitudes: la pestaña cuenta 1 nueva', /Solicitudes\s*1/.test(text()));
+const selEstado = document.querySelector('select[aria-label^="Estado de"]');
+setValor(selEstado, 'cerrada');
+await sleep(600);
+const sol = await mongoose.connection.collection('solicitudes').findOne({ nombre: 'María González' });
+check('base: la consulta quedó cerrada', sol?.estado === 'cerrada', sol?.estado);
+check('solicitudes: ya no quedan nuevas', !/Solicitudes\s*1/.test(text()));
+
+// 10. Salir
 await go('/admin');
 await esperar(() => !!boton(/Salir/));
 await click(boton(/Salir/));
 await esperar(() => !!document.querySelector('#clave'));
 check('panel: salir vuelve a pedir la clave', !!document.querySelector('#clave'), path());
+await recargar();
+await go('/admin');
+await esperar(() => !!document.querySelector('#clave') || text().includes('Editar productos'));
+check('panel: después de salir la sesión no sigue abierta', !!document.querySelector('#clave'));
 
 console.log(`\n${ok} OK, ${fail} FAIL`);
 await close();

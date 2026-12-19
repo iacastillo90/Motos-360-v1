@@ -26,7 +26,7 @@ const solicitudSchema = new Schema<ISolicitud>(
     estado: { type: String, enum: ESTADOS_SOLICITUD, default: 'nueva', index: true },
     titulo: { type: String, required: true },
     nombre: { type: String, default: '' },
-    email: { type: String, required: true, lowercase: true, trim: true },
+    email: { type: String, default: '', lowercase: true, trim: true },
     telefono: String,
     /** Etiqueta → valor, tal como se muestra en el panel. */
     datos: { type: Map, of: String, default: {} },

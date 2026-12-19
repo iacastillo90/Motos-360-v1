@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Check, ChevronRight, Minus, Plus, ShoppingCart, Store, Truck } from 'lucide-react';
+import { Check, ChevronRight, Store, Truck } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
 import { ProductoCard } from '../components/molecules/ProductoCard';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
@@ -11,14 +11,11 @@ import { ProductImage } from '../components/atoms/ProductImage';
 import { SectionHeader } from '../components/home/shared';
 import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
-import { CONTACTO, FUNCIONES, SITE, formatCLP, whatsappLink } from '../../config/site';
-import { useProducts } from '../../core/application/useProducts';
+import { CONTACTO, SITE, whatsappLink } from '../../config/site';
 
-/** Ficha única de producto (todo lo que no es moto). Fuente: src/data/catalogo.json */
+/** Ficha única de producto (todo lo que no es moto). Los datos vienen de la API (src/data/catalogo.ts). */
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { addToCart } = useProducts();
-  const [cantidad, setCantidad] = useState(1);
   const producto = getProducto(id);
 
   // Las motos tienen su propia ficha
@@ -102,28 +99,15 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* Cantidad y agregar (con la tienda online apagada, se cotiza por WhatsApp) */}
-            {FUNCIONES.tiendaOnline ? (
-            <div className="mt-6 flex flex-col sm:flex-row gap-3">
-              <div className="flex h-12 items-center justify-between rounded-md border border-white/15 bg-fondo sm:w-36">
-                <button type="button" onClick={() => setCantidad((c) => Math.max(1, c - 1))} className="h-full px-4 text-neutral-300 hover:text-texto" aria-label="Restar uno"><Minus size={16} /></button>
-                <span className="font-mono text-base font-bold text-texto" aria-live="polite">{cantidad}</span>
-                <button type="button" onClick={() => setCantidad((c) => Math.min(producto.stock, c + 1))} disabled={cantidad >= producto.stock} className="h-full px-4 text-neutral-300 hover:text-texto disabled:opacity-30" aria-label="Sumar uno"><Plus size={16} /></button>
-              </div>
-              <Button size="lg" className="h-12 flex-1" disabled={agotado} onClick={() => addToCart(producto.id, 'producto', cantidad)} leftIcon={<ShoppingCart size={18} />}>
-                Agregar al carrito · {formatCLP(precioFinal(producto) * cantidad)}
-              </Button>
-            </div>
-            ) : (
-              <Button
-                size="lg"
-                className="mt-6 h-12 w-full"
-                href={whatsappLink(`Hola Motos 360, quiero cotizar "${producto.nombre}" (${sku})`)}
-                leftIcon={<WhatsAppIcon size={18} />}
-              >
-                Cotizar por WhatsApp
-              </Button>
-            )}
+            {/* Se cotiza por WhatsApp */}
+            <Button
+              size="lg"
+              className="mt-6 h-12 w-full"
+              href={whatsappLink(`Hola Motos 360, quiero cotizar "${producto.nombre}" (${sku})`)}
+              leftIcon={<WhatsAppIcon size={18} />}
+            >
+              Cotizar por WhatsApp
+            </Button>
             <Button
               variant="secondary"
               size="lg"

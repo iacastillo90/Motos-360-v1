@@ -55,11 +55,11 @@ export function rutasSolicitudes(limites: Limites) {
       tipo: 'reserva-moto',
       titulo: `${m.nombre} (${m.anio})`,
       nombre: b.nombre,
-      email: b.email,
+      email: b.email ?? '',
       telefono: b.telefono,
       motoSlug: b.motoId,
       datos: {
-        Moto: `${m.nombre} (${m.anio})`, Nombre: b.nombre, Correo: b.email, 'Teléfono': b.telefono,
+        Moto: `${m.nombre} (${m.anio})`, Nombre: b.nombre, Correo: b.email ?? '', 'Teléfono': b.telefono,
         'Fecha preferida': b.fechaVisita ? b.fechaVisita.split('-').reverse().join('-') : '',
         Comentario: b.comentario, 'Precio de lista': m.precio > 0 ? formatearPesos(m.precio) : 'A consultar',
       },

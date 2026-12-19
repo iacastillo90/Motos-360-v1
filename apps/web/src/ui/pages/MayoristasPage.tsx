@@ -4,8 +4,8 @@ import { PageLayout } from '../components/templates/PageLayout';
 import { SectionHeader } from '../components/home/shared';
 import { WHOLESALE_POINTS, BrandsStrip } from '../components/home/HomeSections';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
-import { CONTACTO, FUNCIONES, whatsappLink } from '../../config/site';
-import { guardarCotizacion, nuevoNumero, useUsuario, type Cotizacion } from '../../core/application/cuenta';
+import { CONTACTO, whatsappLink } from '../../config/site';
+import { CampoTrampa, enviarMayorista, leerTrampa, useEnvio, type DatosMayorista } from '../../lib/solicitudes';
 
 const TIPOS_NEGOCIO = ['Taller mecánico', 'Tienda de repuestos', 'Flota / delivery', 'Distribuidor regional', 'Otro'];
 const INTERESES = ['Repuestos', 'Motor y encendido', 'Lubricantes', 'Neumáticos', 'Cascos y accesorios', 'Motos 0 km'];
@@ -14,9 +14,10 @@ const input =
   'w-full rounded-md border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
 
 export const MayoristasPage: React.FC = () => {
-  const [sent, setSent] = useState<Cotizacion | null>(null);
-  const usuario = useUsuario();
+  const [sent, setSent] = useState<{ numero: string; datos: DatosMayorista } | null>(null);
   const [intereses, setIntereses] = useState<string[]>([]);
+  const envio = useEnvio();
+  const err = (campo: string) => envio.campos[campo] && <span className="mt-1 block text-[11px] text-marca-claro">{envio.campos[campo]}</span>;
 
   const toggle = (i: string) => setIntereses((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
 
@@ -77,15 +78,14 @@ export const MayoristasPage: React.FC = () => {
               <CheckCircle2 size={48} className="text-emerald-400" />
               <h3 className="mt-4 font-racing text-3xl font-extrabold uppercase text-texto">Solicitud recibida</h3>
               <p className="mt-2 font-mono text-xs text-suave">N° de solicitud <span className="font-bold text-texto">{sent.numero}</span></p>
-              <p className="mt-2 max-w-sm text-sm text-neutral-300">Un ejecutivo de Motos 360 te contactará al {sent.datos['Teléfono']} con la lista de precios mayorista.</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-marca-claro">Demostración: la solicitud queda solo en este navegador</p>
+              <p className="mt-2 max-w-sm text-sm text-neutral-300">Un ejecutivo de Motos 360 te contactará al {sent.datos.telefono} con la lista de precios mayorista.</p>
               <a
                 href={whatsappLink(
                   `Hola Motos 360, quiero la lista mayorista (solicitud ${sent.numero}). ` +
-                  `${sent.datos['Razón social']}, RUT ${sent.datos.RUT}, ${sent.datos['Tipo de negocio']} en ${sent.datos.Ciudad}. ` +
-                  `Contacto: ${sent.datos.Contacto}, ${sent.datos['Teléfono']}.` +
-                  (sent.datos.Intereses ? ` Me interesa: ${sent.datos.Intereses}.` : '') +
-                  (sent.datos.Volumen ? ` Volumen: ${sent.datos.Volumen}.` : '')
+                  `${sent.datos.razonSocial}, RUT ${sent.datos.rut}, ${sent.datos.tipoNegocio} en ${sent.datos.ciudad}. ` +
+                  `Contacto: ${sent.datos.contacto}, ${sent.datos.telefono}.` +
+                  (sent.datos.intereses.length ? ` Me interesa: ${sent.datos.intereses.join(', ')}.` : '') +
+                  (sent.datos.volumen ? ` Volumen: ${sent.datos.volumen}.` : '')
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -97,39 +97,34 @@ export const MayoristasPage: React.FC = () => {
             </div>
           ) : (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
                 const v = (k: string) => String(f.get(k) ?? '').trim();
-                const c: Cotizacion = {
-                  numero: nuevoNumero('C'),
-                  fecha: new Date().toISOString(),
-                  tipo: 'mayorista',
-                  titulo: `Lista mayorista · ${v('razon')}`,
-                  email: v('email'),
-                  datos: {
-                    'Razón social': v('razon'), RUT: v('rut'), 'Tipo de negocio': v('tipo'), Contacto: v('contacto'),
-                    Ciudad: v('ciudad'), 'Teléfono': v('telefono'), Intereses: intereses.join(', '), Volumen: v('volumen'), Comentarios: v('comentarios'),
-                  },
+                const datos: DatosMayorista = {
+                  razonSocial: v('razon'), rut: v('rut'), tipoNegocio: v('tipo'), contacto: v('contacto'), ciudad: v('ciudad'),
+                  email: v('email'), telefono: v('telefono'), intereses, volumen: v('volumen'), comentarios: v('comentarios'),
                 };
-                guardarCotizacion(c);
-                setSent(c);
+                const sitioWeb = leerTrampa(e.currentTarget);
+                const r = await envio.enviar(() => enviarMayorista({ ...datos, sitioWeb }));
+                if (r) setSent({ numero: r.numero, datos });
               }}
-              className="grid gap-4 sm:grid-cols-2"
+              className="relative grid gap-4 sm:grid-cols-2"
             >
+              <CampoTrampa />
               <h3 className="sm:col-span-2 font-racing text-3xl font-extrabold uppercase text-texto">Solicitar lista mayorista</h3>
-              <label className="sm:col-span-2 text-xs text-neutral-400">Razón social<input name="razon" required className={`${input} mt-1`} placeholder="Taller Los Andes SpA" /></label>
-              <label className="text-xs text-neutral-400">RUT empresa<input name="rut" required className={`${input} mt-1`} placeholder="76.123.456-7" /></label>
+              <label className="sm:col-span-2 text-xs text-neutral-400">Razón social<input name="razon" required className={`${input} mt-1`} placeholder="Taller Los Andes SpA" />{err('razonSocial')}</label>
+              <label className="text-xs text-neutral-400">RUT empresa<input name="rut" required className={`${input} mt-1`} placeholder="76.123.456-7" />{err('rut')}</label>
               <label className="text-xs text-neutral-400">Tipo de negocio
                 <select name="tipo" required className={`${input} mt-1`} defaultValue="">
                   <option value="" disabled>Selecciona</option>
                   {TIPOS_NEGOCIO.map((t) => <option key={t}>{t}</option>)}
                 </select>
               </label>
-              <label className="text-xs text-neutral-400">Nombre de contacto<input name="contacto" required defaultValue={usuario?.nombre} className={`${input} mt-1`} placeholder="Nombre y apellido" /></label>
-              <label className="text-xs text-neutral-400">Ciudad / región<input name="ciudad" required className={`${input} mt-1`} placeholder="Concepción, Biobío" /></label>
-              <label className="text-xs text-neutral-400">Correo<input name="email" required type="email" defaultValue={usuario?.email} className={`${input} mt-1`} placeholder="compras@taller.cl" /></label>
-              <label className="text-xs text-neutral-400">Teléfono / WhatsApp<input name="telefono" type="tel" required defaultValue={usuario?.telefono} className={`${input} mt-1`} placeholder="+56 9 ..." /></label>
+              <label className="text-xs text-neutral-400">Nombre de contacto<input name="contacto" required className={`${input} mt-1`} placeholder="Nombre y apellido" />{err('contacto')}</label>
+              <label className="text-xs text-neutral-400">Ciudad / región<input name="ciudad" required className={`${input} mt-1`} placeholder="Concepción, Biobío" />{err('ciudad')}</label>
+              <label className="text-xs text-neutral-400">Correo<input name="email" required type="email" className={`${input} mt-1`} placeholder="compras@taller.cl" />{err('email')}</label>
+              <label className="text-xs text-neutral-400">Teléfono / WhatsApp<input name="telefono" type="tel" required className={`${input} mt-1`} placeholder="+56 9 ..." />{err('telefono')}</label>
               <fieldset className="sm:col-span-2">
                 <legend className="text-xs text-neutral-400 mb-2">¿Qué te interesa comprar?</legend>
                 <div className="flex flex-wrap gap-2">
@@ -150,10 +145,10 @@ export const MayoristasPage: React.FC = () => {
                 </select>
               </label>
               <label className="sm:col-span-2 text-xs text-neutral-400">Comentarios<textarea name="comentarios" rows={3} className={`${input} mt-1`} placeholder="Marcas o modelos que atiendes, productos que más rotan..." /></label>
-              <button type="submit" className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] hover:bg-marca-claro">
-                <Send size={16} /> Enviar solicitud
+              {envio.error && <p role="alert" className="sm:col-span-2 rounded-md border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>}
+              <button type="submit" disabled={envio.enviando} className="sm:col-span-2 disabled:opacity-50 inline-flex items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] hover:bg-marca-claro">
+                <Send size={16} /> {envio.enviando ? 'Enviando…' : 'Enviar solicitud'}
               </button>
-              <p className="sm:col-span-2 text-[11px] text-neutral-500">Demostración: la solicitud queda guardada solo en este navegador{FUNCIONES.cuentas ? ' y en tu cuenta' : ''}.</p>
             </form>
           )}
         </div>
