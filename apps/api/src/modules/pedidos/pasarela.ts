@@ -43,13 +43,19 @@ export interface Pasarela {
   nombre: 'mercadopago' | 'simulada';
   crearCobro(d: DatosCobro): Promise<Cobro>;
   consultarPago(idPago: string): Promise<EstadoPago>;
-  /** Comprueba la firma de un aviso (webhook). true si no hay clave configurada. */
+  /**
+   * Comprueba la firma de un aviso (webhook) y que no sea viejo (ver MARGEN_AVISO_MS).
+   * Sin clave configurada: true fuera de producción, false en producción.
+   */
   avisoValido(cabeceras: { firma?: string; idSolicitud?: string }, idDato: string): boolean;
 }
 
 type FetchLike = typeof fetch;
 
-export function crearMercadoPago(env: Env, f: FetchLike = fetch): Pasarela {
+/** Antigüedad máxima (hacia atrás o hacia adelante) del ts de un aviso firmado: evita que se reutilicen avisos viejos. */
+export const MARGEN_AVISO_MS = 10 * 60 * 1000;
+
+export function crearMercadoPago(env: Env, f: FetchLike = fetch, ahora: () => number = Date.now): Pasarela {
   const base = env.MP_API_URL.replace(/\/$/, '');
   const token = env.MP_ACCESS_TOKEN!;
   const pedirMp = async <T>(ruta: string, init: RequestInit = {}): Promise<T> => {
@@ -122,10 +128,15 @@ export function crearMercadoPago(env: Env, f: FetchLike = fetch): Pasarela {
       };
     },
     avisoValido({ firma, idSolicitud }, idDato) {
-      if (!env.MP_WEBHOOK_SECRET) return true;
+      // leerEnv ya exige la clave en producción; esto es solo una segunda barrera
+      if (!env.MP_WEBHOOK_SECRET) return env.NODE_ENV !== 'production';
       // x-signature: "ts=1700000000,v1=<hmac sha256>"; plantilla: "id:<data.id>;request-id:<x-request-id>;ts:<ts>;"
       const partes = Object.fromEntries((firma ?? '').split(',').map((p) => p.trim().split('=') as [string, string]));
-      if (!partes.ts || !partes.v1) return false;
+      if (!partes.ts || !partes.v1 || !/^\d{1,16}$/.test(partes.ts)) return false;
+      // Mercado Pago manda ts en segundos o en milisegundos según la versión: se aceptan ambos
+      const tsNum = Number(partes.ts);
+      const tsMs = tsNum > 1e12 ? tsNum : tsNum * 1000;
+      if (Math.abs(ahora() - tsMs) > MARGEN_AVISO_MS) return false;
       const plantilla = `id:${idDato.toLowerCase()};${idSolicitud ? `request-id:${idSolicitud};` : ''}ts:${partes.ts};`;
       const esperada = createHmac('sha256', env.MP_WEBHOOK_SECRET).update(plantilla).digest('hex');
       const a = Buffer.from(esperada);
