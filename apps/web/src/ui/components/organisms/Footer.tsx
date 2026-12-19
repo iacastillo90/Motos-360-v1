@@ -125,8 +125,8 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col gap-2 pt-6 text-[11px] text-neutral-500 sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} {SITE.nombreCompleto}. Todos los derechos reservados.</p>
           <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Políticas">
-            <Link to="/terminos" className="hover:text-marca">Términos y condiciones</Link>
-            <Link to="/privacidad" className="hover:text-marca">Privacidad</Link>
+            <Link to="/terminos" rel="terms-of-service" className="hover:text-marca">Términos y condiciones</Link>
+            <Link to="/privacidad" rel="privacy-policy" className="hover:text-marca">Privacidad</Link>
             <Link to="/cambios-y-devoluciones" className="hover:text-marca">Cambios y devoluciones</Link>
           </nav>
           <p className="font-mono uppercase tracking-widest">{SITE.lema}</p>

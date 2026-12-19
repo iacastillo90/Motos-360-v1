@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig, type Plugin} from 'vite';
+import {defineConfig, loadEnv, type Plugin} from 'vite';
 
 /**
  * Si una función se apaga en src/config/site.ts (por ejemplo ADMIN), sus páginas dejan de estar
@@ -34,11 +34,28 @@ function quitarChunksSinUso(): Plugin {
   };
 }
 
+/**
+ * Escribe la dirección de la API en index.html (<meta name="motos360:api">), la misma que usa la app
+ * (src/lib/api.ts): el registro temprano de WebMCP la necesita antes de que cargue la app.
+ */
+function apiEnHtml(envDir: string): Plugin {
+  let api = 'http://localhost:4000';
+  return {
+    name: 'api-en-html',
+    configResolved(c) {
+      api = (process.env.VITE_API_URL || loadEnv(c.mode, envDir, 'VITE_').VITE_API_URL || api).replace(/\/$/, '');
+    },
+    transformIndexHtml: (html) => html.replace('__API_URL__', api.replace(/"/g, '&quot;')),
+  };
+}
+
+const ENV_DIR = path.resolve(import.meta.dirname, '../..');
+
 export default defineConfig(() => {
   return {
     // El .env vive en la raíz del monorepo (lo comparten la tienda y la API).
-    envDir: path.resolve(import.meta.dirname, '../..'),
-    plugins: [react(), tailwindcss(), quitarChunksSinUso()],
+    envDir: ENV_DIR,
+    plugins: [react(), tailwindcss(), quitarChunksSinUso(), apiEnHtml(ENV_DIR)],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),

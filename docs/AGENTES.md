@@ -16,8 +16,15 @@ que entrega la API en ese momento** (`GET /v1/sitio` y `GET /v1/catalogo`).
 | `.well-known/mcp/server-card.json` | Ficha del servidor MCP, que vive en la API (`https://api.motos360.cl/mcp`). |
 
 En el navegador, la página dibujada queda a la vista mientras llegan los datos de la API y después
-React la reemplaza por la versión interactiva. `src/agentes/webmcp.ts` registra las herramientas
-WebMCP y el buscador por moto del inicio está marcado como herramienta (`toolname`).
+React la reemplaza por la versión interactiva. Un script en `index.html` registra las herramientas
+WebMCP apenas carga la página, sin esperar a la app, en `navigator.modelContext` y en
+`document.modelContext` a la vez; cada herramienta consulta el servidor MCP de la API (la dirección
+la escribe el build en `<meta name="motos360:api">`). El buscador por moto del inicio está marcado
+como herramienta (`toolname`).
+
+`/about`, `/contact`, `/terms` y `/privacy` redirigen (301 en `.htaccess` y `nginx.conf`) a
+`/nosotros`, `/contacto`, `/terminos` y `/privacidad`, y el pie enlaza términos y privacidad con
+`rel="terms-of-service"` y `rel="privacy-policy"`.
 
 ## Servidor MCP (en la API)
 `POST https://api.motos360.cl/mcp` (JSON-RPC 2.0, Streamable HTTP, sin sesión), de solo lectura y

@@ -81,6 +81,8 @@ const ficha = JSON.parse(leer('.well-known/mcp/server-card.json') || '{}');
 check('ficha MCP: apunta a la API pública', ficha.endpoint === `${PUBLICA}/mcp` && ficha.remotes?.[0]?.url === `${PUBLICA}/mcp`, JSON.stringify(ficha.endpoint));
 const ht = leer('.htaccess');
 check('.htaccess: redirige el MCP anterior y las subcategorías antiguas', ht.includes(`RewriteRule ^api/mcp/?$ ${PUBLICA}/mcp [R=308,L]`) && ht.includes('cercha-partida') && !ht.includes('# @'));
+check('.htaccess: /about, /contact, /terms y /privacy redirigen 301 a las páginas en español', ['^(about|about-us)/?$ /nosotros', '^contact/?$ /contacto', '^(terms|terms-of-service|legal)/?$ /terminos', '^(privacy|privacy-policy)/?$ /privacidad'].every((r) => ht.includes(`RewriteRule ${r} [R=301,L]`)));
+check('WebMCP temprano: index.html trae el registro y la API pública', inicio.includes(`<meta name="motos360:api" content="${PUBLICA}"`) && inicio.includes('document.modelContext') && inicio.includes('navigator.modelContext'));
 check('robots.txt: declara el sitemap y bloquea el panel', /Sitemap: https:\/\/motos360\.cl\/sitemap\.xml/.test(leer('robots.txt')) && leer('robots.txt').includes('Disallow: /admin'));
 check('el sitio compilado apunta a la API pública', readFileSync(join(DIST, 'assets', readdirSync(join(DIST, 'assets')).find((f) => /^index-.*\.js$/.test(f))), 'utf8').includes(PUBLICA));
 
