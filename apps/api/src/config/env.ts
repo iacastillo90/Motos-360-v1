@@ -12,7 +12,14 @@ const booleano = z
 
 const esquema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    /**
+     * Ambiente. Si no viene definido (o viene vacío) se trata como production: en el hosting,
+     * olvidarlo nunca debe dejar activo nada de desarrollo, como el pago simulado.
+     */
+    NODE_ENV: z
+      .enum(['development', 'test', 'production', ''])
+      .optional()
+      .transform((v) => v || 'production'),
     PORT: z.coerce.number().int().positive().default(4000),
     /** Cadena de conexión de MongoDB (Atlas en producción). */
     MONGODB_URI: z.string().min(1, 'Falta MONGODB_URI'),
@@ -59,7 +66,11 @@ const esquema = z
      */
     MP_WEBHOOK_SECRET: z.string().optional().or(z.literal('').transform(() => undefined)),
     MP_API_URL: z.string().url().default('https://api.mercadopago.com'),
-    /** Solo para probar en local (Docker): sin MP_ACCESS_TOKEN, usa el pago simulado aunque NODE_ENV sea production. No usar en el hosting. */
+    /**
+     * Pago simulado (no cobra nada), solo para probar en local y en las pruebas.
+     * Funciona únicamente con PAGO_SIMULADO=true, sin MP_ACCESS_TOKEN y con NODE_ENV development o test.
+     * Con NODE_ENV=production (o sin NODE_ENV) se ignora siempre.
+     */
     PAGO_SIMULADO: booleano,
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
@@ -82,6 +93,9 @@ export function leerEnv(fuente: NodeJS.ProcessEnv = process.env): Env {
   if (!r.success) {
     const lineas = r.error.issues.map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`);
     throw new Error(`Configuración inválida:\n${lineas.join('\n')}`);
+  }
+  if (!fuente.NODE_ENV) {
+    console.warn('[config] NODE_ENV no está definido: la API funciona como production');
   }
   if (r.data.NODE_ENV === 'production' && r.data.CORS_ORIGINS.some((o) => o.includes('localhost'))) {
     console.warn('[config] CORS_ORIGINS incluye localhost en producción');

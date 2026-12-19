@@ -22,7 +22,7 @@ import type { Logger } from '../../lib/logger';
 import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
 import { obtenerSitio } from '../sitio/sitio.service';
-import { crearMercadoPago, crearSimulada, type Pasarela } from './pasarela';
+import { crearMercadoPago, crearSimulada, crearSinPasarela, elegirPasarela, type Pasarela } from './pasarela';
 import * as pedidos from './pedidos.service';
 import type { PedidoDoc } from './pedido.model';
 
@@ -47,23 +47,20 @@ export function crearPagos(env: Env, cartero: Cartero, log: Logger, pasarela?: P
   const tienda = () => env.TIENDA_URL ?? env.CORS_ORIGINS[0] ?? 'https://motos360.cl';
   let simulada: ReturnType<typeof crearSimulada> | undefined;
   if (!pasarela) {
-    if (env.MP_ACCESS_TOKEN) pasarela = crearMercadoPago(env);
-    else if (env.NODE_ENV !== 'production' || env.PAGO_SIMULADO) {
+    const activa = elegirPasarela(env);
+    if (activa === 'mercadopago') {
+      pasarela = crearMercadoPago(env);
+      log.info({ pasarela: activa }, 'Pagos: Mercado Pago');
+    } else if (activa === 'simulada') {
       simulada = crearSimulada(() => (env.API_PUBLIC_URL ?? `http://localhost:${env.PORT}`).replace(/\/$/, ''));
       pasarela = simulada;
-      log.warn('Sin MP_ACCESS_TOKEN: los pedidos usan el pago simulado de prueba (no cobra nada)');
+      log.warn({ pasarela: activa }, 'Pagos: pago simulado de prueba (PAGO_SIMULADO=true, no cobra nada)');
     } else {
-      pasarela = {
-        nombre: 'mercadopago',
-        crearCobro: async () => {
-          throw new ErrorHttp(503, 'El pago en línea todavía no está configurado. Escríbenos por WhatsApp para completar tu compra.');
-        },
-        consultarPago: async () => {
-          throw new ErrorHttp(503, 'Mercado Pago no está configurado');
-        },
-        avisoValido: () => false,
-      };
-      log.warn('Sin MP_ACCESS_TOKEN en producción: la tienda no puede cobrar pedidos');
+      pasarela = crearSinPasarela();
+      if (env.PAGO_SIMULADO) {
+        log.error({ pasarela: activa }, 'PAGO_SIMULADO=true se ignora con NODE_ENV=production (o sin NODE_ENV). Quítalo del hosting.');
+      }
+      log.warn({ pasarela: activa }, 'Pagos: sin MP_ACCESS_TOKEN, la tienda no puede cobrar pedidos en línea');
     }
   }
 
@@ -173,10 +170,13 @@ export function rutasAvisosPago(pagos: Pagos, log: Logger) {
       next();
     });
     const vueltaValida = (v: unknown) => (typeof v === 'string' && v.startsWith(pagos.tienda().replace(/\/$/, '') + '/pedido/') ? v : null);
-    r.get('/simulado/:numero', (req, res) => {
+    /** El enlace privado del pedido (?t=) viaja dentro de la vuelta: sin él no se puede pagar ni ver la página. */
+    const pedidoDeLaVuelta = (numero: string, vuelta: string) => pedidos.obtenerConToken(numero, TOKEN.catch('').parse(new URL(vuelta).searchParams.get('t')));
+    r.get('/simulado/:numero', async (req, res) => {
       const numero = NUMERO.parse(req.params.numero);
       const vuelta = vueltaValida(req.query.vuelta);
       if (!vuelta) throw new ErrorHttp(400, 'Vuelta no válida');
+      await pedidoDeLaVuelta(numero, vuelta);
       const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       res.type('html').send(`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Pago de prueba ${numero}</title>
 <body style="font-family:system-ui;max-width:28rem;margin:4rem auto;padding:0 1rem">
@@ -189,7 +189,7 @@ export function rutasAvisosPago(pagos: Pagos, log: Logger) {
       const numero = NUMERO.parse(req.params.numero);
       const vuelta = vueltaValida(req.body?.vuelta);
       if (!vuelta) throw new ErrorHttp(400, 'Vuelta no válida');
-      const d = await pedidos.obtenerAdmin(numero);
+      const d = await pedidoDeLaVuelta(numero, vuelta);
       const idPago = `${Date.now()}`;
       const estado = req.body?.resultado === 'approved' ? 'approved' : 'rejected';
       sim.pagos.set(idPago, { idPago, estado, numero, monto: d.total, moneda: 'CLP', pagadoEn: estado === 'approved' ? new Date() : undefined });

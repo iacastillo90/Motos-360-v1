@@ -110,6 +110,8 @@ export interface Contexto {
 export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   const { contenido: sitio } = await obtenerSitio();
   if (!sitio.tienda.ventaEnLinea) throw new ErrorHttp(403, 'Por ahora los pedidos se hacen por WhatsApp.');
+  // Sin pasarela no se reserva stock ni se crea nada
+  if (ctx.pasarela.nombre === 'ninguna') throw new ErrorHttp(503, 'El pago en línea todavía no está configurado. Escríbenos por WhatsApp para completar tu compra.');
   if (n.despacho.tipo === 'retiro' && !sitio.tienda.retiroEnLocal) throw new ErrorHttp(400, 'El retiro en el local no está disponible.', { 'despacho.tipo': 'Elige un despacho' });
 
   // Una línea por producto (si viene repetido se suma)
