@@ -1,3 +1,4 @@
+# Solo para desarrollo y pruebas locales: no usar en producción.
 # Motos 360 en local: MongoDB + API + tienda.
 #   cp .env.example .env      (y cambia JWT_SECRET y ADMIN_PASSWORD)
 #   docker compose up --build -d
