@@ -78,6 +78,22 @@ export const sitioSchema = z
       .array(z.object({ nombre: t(40), logo: z.string().regex(/^\/v1\/fotos\/[a-f0-9]{24}(-480)?\.(webp|jpg)$/, 'Logo no válido').optional() }).strict())
       .max(24),
     mediosPago: z.array(t(40)).max(12),
+    /** Venta en línea: si está activa, qué despachos se ofrecen y cuánto cuestan. */
+    tienda: z
+      .object({
+        /** false = la tienda solo cotiza por WhatsApp (sin carro). */
+        ventaEnLinea: z.boolean(),
+        retiroEnLocal: z.boolean(),
+        /** Despacho en la Región Metropolitana, en pesos (gratis sobre comercial.envioGratisMinimo). */
+        costoRM: z.number().int().min(0).max(1_000_000),
+        /** Despacho a regiones, en pesos. Si regionesPorPagar, se paga al recibir. */
+        costoRegiones: z.number().int().min(0).max(1_000_000),
+        regionesPorPagar: z.boolean(),
+        /** Horas que se guarda el stock mientras el cliente paga. */
+        horasParaPagar: z.number().int().min(1).max(72),
+      })
+      .strict()
+      .default({ ventaEnLinea: false, retiroEnLocal: true, costoRM: 3990, costoRegiones: 0, regionesPorPagar: true, horasParaPagar: 2 }),
     /** Marcas, modelos y años del buscador por moto. */
     buscador: z
       .array(

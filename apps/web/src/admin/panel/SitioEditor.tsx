@@ -17,6 +17,7 @@ const SECCIONES: { id: keyof Sitio; titulo: string }[] = [
   { id: 'nosotros', titulo: 'Nosotros' },
   { id: 'testimonios', titulo: 'Testimonios' },
   { id: 'marcas', titulo: 'Marcas' },
+  { id: 'tienda', titulo: 'Venta en línea' },
   { id: 'mediosPago', titulo: 'Medios de pago' },
   { id: 'buscador', titulo: 'Buscador por moto' },
   { id: 'legales', titulo: 'Páginas legales' },
@@ -276,6 +277,36 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
               </div>
             )}
           />
+        </Bloque>
+      </div>
+
+      <div id="sitio-tienda">
+        <Bloque titulo="Venta en línea" descripcion="Carro y pago con Mercado Pago. Apagada, la tienda solo cotiza por WhatsApp. El despacho en la RM es gratis desde el monto de Condiciones.">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={s.tienda.ventaEnLinea} onChange={(e) => set('tienda', { ...s.tienda, ventaEnLinea: e.target.checked })} className="h-4 w-4 accent-[var(--color-marca)]" />
+            Vender en línea (carro y pago con Mercado Pago)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={s.tienda.retiroEnLocal} onChange={(e) => set('tienda', { ...s.tienda, retiroEnLocal: e.target.checked })} className="h-4 w-4 accent-[var(--color-marca)]" />
+            Ofrecer retiro en el local
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="t-rm" etiqueta="Despacho en la RM">
+              <PrecioInput id="t-rm" valor={String(s.tienda.costoRM || '')} onCambio={(v) => set('tienda', { ...s.tienda, costoRM: Number(v || 0) })} />
+            </Campo>
+            <Campo id="t-horas" etiqueta="Horas para pagar (se guarda el stock)">
+              <Numero id="t-horas" valor={s.tienda.horasParaPagar} onCambio={(v) => set('tienda', { ...s.tienda, horasParaPagar: Math.max(1, v ?? 1) })} min={1} max={72} />
+            </Campo>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={s.tienda.regionesPorPagar} onChange={(e) => set('tienda', { ...s.tienda, regionesPorPagar: e.target.checked })} className="h-4 w-4 accent-[var(--color-marca)]" />
+            Despacho a regiones por pagar (el cliente lo paga al recibir)
+          </label>
+          {!s.tienda.regionesPorPagar && (
+            <Campo id="t-regiones" etiqueta="Despacho a regiones">
+              <PrecioInput id="t-regiones" valor={String(s.tienda.costoRegiones || '')} onCambio={(v) => set('tienda', { ...s.tienda, costoRegiones: Number(v || 0) })} />
+            </Campo>
+          )}
         </Bloque>
       </div>
 

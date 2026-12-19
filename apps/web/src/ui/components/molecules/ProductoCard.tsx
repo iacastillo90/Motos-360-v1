@@ -9,6 +9,9 @@ import { Price } from '../atoms/Price';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { whatsappLink } from '../../../config/site';
 import { ProductImage } from '../atoms/ProductImage';
+import { agregarAlCarro, sePuedeComprar } from '../../../data/carro';
+import { useProducts } from '../../../core/application/useProducts';
+import { Icon } from '../atoms/Icon';
 
 /**
  * Card única de producto (todo lo que no es moto).
@@ -18,6 +21,8 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
   const pct = descuentoPct(p);
   const sub = getSubcategoria(p.categoria, p.subcategoria)?.nombre ?? p.subcategoria;
   const agotado = p.stock <= 0;
+  const comprable = sePuedeComprar(p);
+  const { showToast } = useProducts();
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
@@ -39,10 +44,26 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
             {agotado ? 'Agotado' : `Stock: ${p.stock}`}
           </span>
         </div>
+        {comprable && (
+          <Button
+            size="sm"
+            fullWidth
+            className="mt-3"
+            onClick={() => {
+              agregarAlCarro(p.id);
+              showToast(`${p.nombre} quedó en tu carro.`, 'Agregado');
+            }}
+            aria-label={`Agregar al carro: ${p.nombre}`}
+            leftIcon={<Icon name="shoppingCart" size={15} />}
+          >
+            Agregar
+          </Button>
+        )}
         <Button
           size="sm"
           fullWidth
-          className="mt-3"
+          variant={comprable ? 'secondary' : 'primary'}
+          className={comprable ? 'mt-2' : 'mt-3'}
           href={whatsappLink(`Hola Motos 360, quiero cotizar "${p.nombre}"`)}
           aria-label={`Cotizar por WhatsApp: ${p.nombre}`}
           leftIcon={<WhatsAppIcon size={15} />}

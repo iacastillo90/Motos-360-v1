@@ -3,6 +3,7 @@ import { leerEnv } from './config/env';
 import { conectarMongo, desconectarMongo } from './db/conexion';
 import { crearLogger } from './lib/logger';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
+import { liberarVencidos } from './modules/pedidos/pedidos.service';
 import { cargarCatalogoInicial } from './seed/seed';
 
 const env = leerEnv();
@@ -22,6 +23,13 @@ async function iniciar() {
   }
 
   const app = crearApp({ env, log });
+
+  // Cada 5 minutos se anulan los pedidos que vencieron sin pago y su stock vuelve a la venta
+  setInterval(() => {
+    liberarVencidos()
+      .then((n) => n && log.info({ n }, 'Pedidos vencidos sin pago anulados'))
+      .catch((err) => log.error({ err }, 'No se pudieron revisar los pedidos vencidos'));
+  }, 5 * 60_000).unref();
   const server = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
 
   const cerrar = (senal: string) => {

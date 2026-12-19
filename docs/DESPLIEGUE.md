@@ -73,7 +73,11 @@ Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). N
 | `SMTP_USER` | El buzón que manda los avisos, por ejemplo `avisos@motos360.cl` (se crea en hPanel → Correos) |
 | `SMTP_PASS` | La clave de ese buzón |
 | `SMTP_FROM` | `Motos 360 <avisos@motos360.cl>` |
-| `AVISO_SOLICITUDES_A` | Correo o correos del dueño que reciben cada solicitud, separados por coma |
+| `AVISO_SOLICITUDES_A` | Correo o correos del dueño que reciben cada solicitud y cada pedido pagado, separados por coma |
+| `TIENDA_URL` | `https://motos360.cl` |
+| `API_PUBLIC_URL` | `https://api.motos360.cl` (Mercado Pago avisa los pagos a esta dirección) |
+| `MP_ACCESS_TOKEN` | Access Token de la aplicación de Mercado Pago del dueño (ver 3.4). `TEST-…` para probar, `APP_USR-…` para cobrar |
+| `MP_WEBHOOK_SECRET` | Clave secreta de las notificaciones de esa aplicación (ver 3.4) |
 
 `ADMIN_EMAIL` y `ADMIN_PASSWORD` no hacen falta si ya corriste `crear-admin`. Si las usas para el primer arranque, bórralas después.
 
@@ -85,6 +89,18 @@ curl https://api.motos360.cl/v1/catalogo | head -c 300
 ```
 
 Si `/salud` dice `db: desconectada`, casi siempre es la lista de IPs de Atlas (paso 1.4) o la contraseña en `MONGODB_URI`.
+
+### 3.4 Mercado Pago (para vender en línea)
+
+Lo hace el dueño, con su cuenta de Mercado Pago:
+
+1. En [Mercado Pago Developers](https://www.mercadopago.cl/developers) → **Tus integraciones** → **Crear aplicación** (producto: pagos en línea, Checkout Pro).
+2. En la aplicación → **Credenciales de prueba**: copia el *Access Token* (`TEST-…`) a `MP_ACCESS_TOKEN` en hPanel. Con eso se prueba con las tarjetas de prueba de Mercado Pago, sin cobrar.
+3. En **Webhooks** → URL de producción `https://api.motos360.cl/v1/pagos/mercadopago/aviso`, evento **Pagos**. Copia la *clave secreta* a `MP_WEBHOOK_SECRET`.
+4. Enciende **Panel → Sitio → Venta en línea** y revisa los costos de despacho. Parte apagada, así la tienda no ofrece el carro antes de tener Mercado Pago.
+5. Cuando esté todo probado: **Credenciales de producción** → reemplaza `MP_ACCESS_TOKEN` por el `APP_USR-…` y reinicia la app.
+
+Las credenciales van solo en las variables del hosting, nunca en el repositorio ni por correo o chat. Con la venta en línea apagada, la tienda cotiza por WhatsApp como hasta ahora.
 
 ## 4. Migrar lo que el dueño ya guardó en el panel PHP
 
@@ -133,6 +149,7 @@ La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana d
 - [ ] El formulario de contacto entrega un número (K-…), aparece en **Panel → Solicitudes** y llega el aviso a `AVISO_SOLICITUDES_A` (si se configuró SMTP).
 - [ ] **Panel → Sitio**: revisa contacto, horarios, cifras y textos legales; un cambio guardado se ve en la tienda al recargar.
 - [ ] `https://motos360.cl/no-existe` responde 404, `https://motos360.cl/contacto.md` muestra el Markdown y `https://motos360.cl/sitemap.xml` lista las páginas.
+- [ ] Con credenciales de prueba: agrega un producto al carro, paga con una tarjeta de prueba de Mercado Pago y revisa que el pedido llegue a **Panel → Pedidos** como pagado.
 - [ ] `curl -s https://api.motos360.cl/mcp -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` lista las 4 herramientas.
 - [ ] `https://api.motos360.cl/v1/catalogo` responde y `https://otro-sitio` no puede usarla (CORS).
 

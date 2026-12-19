@@ -2,6 +2,7 @@
  * Cliente de la API para el panel /admin (rutas /v1/auth y /v1/admin).
  * La sesión va en una cookie HttpOnly que maneja la API; aquí no se guarda ninguna clave.
  */
+import type { CambioPedido, EstadoPedido, PedidoAdmin } from '@motos360/shared';
 import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
@@ -94,3 +95,26 @@ export const guardarSitio = (s: Sitio) =>
     fijarSitio(r.contenido);
     return r;
   });
+
+/* ---------- Pedidos ---------- */
+
+export interface PaginaPedidos {
+  pedidos: PedidoAdmin[];
+  total: number;
+  pagina: number;
+  paginas: number;
+  porEstado: Partial<Record<EstadoPedido, number>>;
+}
+
+export function listarPedidos(f: { estado?: EstadoPedido; q?: string; pagina?: number } = {}) {
+  const q = new URLSearchParams();
+  if (f.estado) q.set('estado', f.estado);
+  if (f.q) q.set('q', f.q);
+  if (f.pagina) q.set('pagina', String(f.pagina));
+  return pedir<PaginaPedidos>(`/v1/admin/pedidos${q.size ? `?${q}` : ''}`);
+}
+
+export const obtenerPedido = (numero: string) => pedir<PedidoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(numero)}`);
+
+export const cambiarPedido = (numero: string, c: CambioPedido) =>
+  pedir<PedidoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(numero)}`, { method: 'PATCH', json: c });

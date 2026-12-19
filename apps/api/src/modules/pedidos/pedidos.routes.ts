@@ -1,0 +1,229 @@
+/**
+ * Rutas de pedidos.
+ *
+ * Públicas (la tienda):
+ *   POST /v1/pedidos                         crea el pedido y entrega el enlace de pago
+ *   GET  /v1/pedidos/:numero?t=…             estado del pedido (con el enlace privado)
+ *   POST /v1/pedidos/:numero/verificar?t=…   al volver de Mercado Pago, confirma el pago con su id
+ * Mercado Pago:
+ *   POST /v1/pagos/mercadopago/aviso         notificación de pago (se vuelve a consultar el pago)
+ * Prueba local (sin Mercado Pago, nunca en producción):
+ *   GET|POST /v1/pagos/simulado/:numero
+ * Panel (detrás de exigirAdmin):
+ *   GET /v1/admin/pedidos · GET /v1/admin/pedidos/:numero · PATCH /v1/admin/pedidos/:numero
+ */
+import express, { Router, type Request } from 'express';
+import { z } from 'zod';
+import { cambioPedidoSchema, ESTADOS_PEDIDO, nuevoPedidoSchema, type NuevoPedido } from '@motos360/shared';
+import type { Env } from '../../config/env';
+import type { Cartero } from '../../lib/correo';
+import { ErrorHttp } from '../../lib/errores';
+import type { Logger } from '../../lib/logger';
+import type { Limites } from '../../middlewares/limites';
+import { validarBody } from '../../middlewares/validar';
+import { obtenerSitio } from '../sitio/sitio.service';
+import { crearMercadoPago, crearSimulada, type Pasarela } from './pasarela';
+import * as pedidos from './pedidos.service';
+import type { PedidoDoc } from './pedido.model';
+
+const NUMERO = z.string().regex(/^P-\d{4}-\d{4,6}$/, 'Pedido no válido');
+const TOKEN = z.string().regex(/^[A-Za-z0-9_-]{20,64}$/);
+
+export interface Pagos {
+  pasarela: Pasarela;
+  simulada?: ReturnType<typeof crearSimulada>;
+  /** Dirección de la tienda para los enlaces de los correos. */
+  tienda: () => string;
+  /** Avisos: correos al cliente y al dueño. */
+  avisar: {
+    creado(d: PedidoDoc): void;
+    pagado(d: PedidoDoc): void;
+    cambio(d: PedidoDoc): void;
+  };
+}
+
+/** Arma la pasarela (Mercado Pago o la simulada de desarrollo) y los avisos por correo. */
+export function crearPagos(env: Env, cartero: Cartero, log: Logger, pasarela?: Pasarela): Pagos {
+  const tienda = () => env.TIENDA_URL ?? env.CORS_ORIGINS[0] ?? 'https://motos360.cl';
+  let simulada: ReturnType<typeof crearSimulada> | undefined;
+  if (!pasarela) {
+    if (env.MP_ACCESS_TOKEN) pasarela = crearMercadoPago(env);
+    else if (env.NODE_ENV !== 'production' || env.PAGO_SIMULADO) {
+      simulada = crearSimulada(() => (env.API_PUBLIC_URL ?? `http://localhost:${env.PORT}`).replace(/\/$/, ''));
+      pasarela = simulada;
+      log.warn('Sin MP_ACCESS_TOKEN: los pedidos usan el pago simulado de prueba (no cobra nada)');
+    } else {
+      pasarela = {
+        nombre: 'mercadopago',
+        crearCobro: async () => {
+          throw new ErrorHttp(503, 'El pago en línea todavía no está configurado. Escríbenos por WhatsApp para completar tu compra.');
+        },
+        consultarPago: async () => {
+          throw new ErrorHttp(503, 'Mercado Pago no está configurado');
+        },
+        avisoValido: () => false,
+      };
+      log.warn('Sin MP_ACCESS_TOKEN en producción: la tienda no puede cobrar pedidos');
+    }
+  }
+
+  const enviar = (para: string[], c: { asunto: string; texto: string } | null, responderA?: string) => {
+    if (c && cartero.activo && para.length) void cartero.enviar({ para, ...c, responderA });
+  };
+  const enlace = (d: PedidoDoc) => pedidos.urlPedido(tienda(), d.numero, d.token);
+  const nombreTienda = async () => (await obtenerSitio().catch(() => null))?.contenido.marca.nombreCompleto ?? 'Motos 360';
+  const contactoTienda = async () => (await obtenerSitio().catch(() => null))?.contenido.contacto.email;
+
+  return {
+    pasarela,
+    simulada,
+    tienda,
+    avisar: {
+      creado: (d) => void nombreTienda().then(async (n) => enviar([d.cliente.email], pedidos.correoCreado(d, enlace(d), n), await contactoTienda())),
+      pagado: (d) =>
+        void nombreTienda().then(async (n) => {
+          enviar([d.cliente.email], pedidos.correoPagadoCliente(d, enlace(d), n), await contactoTienda());
+          enviar(env.AVISO_SOLICITUDES_A, pedidos.correoPagadoDueno(d), d.cliente.email);
+        }),
+      cambio: (d) => void contactoTienda().then((c) => enviar([d.cliente.email], pedidos.correoCambioEstado(d, enlace(d)), c)),
+    },
+  };
+}
+
+/** Si un bot llenó el campo trampa, se responde como si todo saliera bien, sin crear nada. */
+const esBot = (req: Request) => typeof req.body?.sitioWeb === 'string' && req.body.sitioWeb.length > 0;
+
+export function rutasPedidos(pagos: Pagos, limites: Limites) {
+  const r = Router();
+
+  r.post('/', limites.formularios, validarBody(nuevoPedidoSchema), async (req, res) => {
+    if (esBot(req)) {
+      res.status(201).json({ numero: 'P-0000-0000', token: 'x'.repeat(32), urlPago: null, total: 0 });
+      return;
+    }
+    const { pedido, token } = await pedidos.crearPedido(req.body as NuevoPedido, { pasarela: pagos.pasarela, tiendaUrl: pagos.tienda(), ip: req.ip });
+    req.log.info({ numero: pedido.numero, total: pedido.total }, 'Pedido creado');
+    pagos.avisar.creado(pedido);
+    res.status(201).json({ numero: pedido.numero, token, urlPago: pedido.pago.urlPago, total: pedido.total });
+  });
+
+  r.get('/:numero', async (req, res) => {
+    const d = await pedidos.obtenerConToken(NUMERO.parse(req.params.numero), TOKEN.catch('').parse(req.query.t));
+    res.set('Cache-Control', 'no-store');
+    res.json(pedidos.publico(d));
+  });
+
+  /** Al volver de Mercado Pago la tienda manda el id del pago; la API lo consulta a Mercado Pago. */
+  r.post('/:numero/verificar', limites.formularios, async (req, res) => {
+    const d = await pedidos.obtenerConToken(NUMERO.parse(req.params.numero), TOKEN.catch('').parse(req.query.t));
+    const idPago = z.string().regex(/^[\w-]{1,40}$/).safeParse(req.body?.idPago);
+    if (idPago.success && d.estado === 'pendiente-pago') {
+      const p = await pagos.pasarela.consultarPago(idPago.data);
+      // El pago tiene que ser de este mismo pedido
+      if (p.numero === d.numero) {
+        const resultado = await pedidos.aplicarPago(p);
+        if (resultado?.recienPagado) pagos.avisar.pagado(resultado.pedido);
+      }
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json(pedidos.publico(await pedidos.obtenerConToken(d.numero, String(req.query.t))));
+  });
+
+  return r;
+}
+
+/** Avisos de Mercado Pago (no pasan por la protección CSRF de la tienda: no los manda un navegador). */
+export function rutasAvisosPago(pagos: Pagos, log: Logger) {
+  const r = Router();
+  r.post('/mercadopago/aviso', express.json({ limit: '16kb' }), async (req, res) => {
+    // Formatos: ?type=payment&data.id=123 (Webhooks) o ?topic=payment&id=123 (IPN), o en el cuerpo
+    const q = req.query as Record<string, string | undefined>;
+    const cuerpo = (req.body ?? {}) as { type?: string; action?: string; data?: { id?: string | number } };
+    const tipo = q.type ?? q.topic ?? cuerpo.type ?? '';
+    const id = String(q['data.id'] ?? q.id ?? cuerpo.data?.id ?? '');
+    if (!/payment/.test(tipo) || !/^\d{1,30}$/.test(id)) {
+      res.status(200).json({ ok: true, ignorado: true });
+      return;
+    }
+    if (!pagos.pasarela.avisoValido({ firma: req.get('x-signature'), idSolicitud: req.get('x-request-id') }, id)) {
+      log.warn({ id }, 'Aviso de Mercado Pago con firma no válida');
+      res.status(401).json({ error: 'Firma no válida' });
+      return;
+    }
+    try {
+      const p = await pagos.pasarela.consultarPago(id);
+      const resultado = await pedidos.aplicarPago(p);
+      if (resultado?.recienPagado) {
+        log.info({ numero: p.numero, idPago: p.idPago }, 'Pedido pagado');
+        pagos.avisar.pagado(resultado.pedido);
+      }
+      res.status(200).json({ ok: true });
+    } catch (err) {
+      // Un 500 hace que Mercado Pago reintente más tarde
+      log.error({ err, id }, 'No se pudo procesar el aviso de Mercado Pago');
+      res.status(500).json({ error: 'Reintentar' });
+    }
+  });
+
+  // Pago simulado, solo en desarrollo sin Mercado Pago
+  const sim = pagos.simulada;
+  if (sim) {
+    r.use('/simulado', (_req, res, next) => {
+      res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action *");
+      next();
+    });
+    const vueltaValida = (v: unknown) => (typeof v === 'string' && v.startsWith(pagos.tienda().replace(/\/$/, '') + '/pedido/') ? v : null);
+    r.get('/simulado/:numero', (req, res) => {
+      const numero = NUMERO.parse(req.params.numero);
+      const vuelta = vueltaValida(req.query.vuelta);
+      if (!vuelta) throw new ErrorHttp(400, 'Vuelta no válida');
+      const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      res.type('html').send(`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Pago de prueba ${numero}</title>
+<body style="font-family:system-ui;max-width:28rem;margin:4rem auto;padding:0 1rem">
+<h1>Pago de prueba</h1><p>Pedido <b>${numero}</b>. Esta página reemplaza a Mercado Pago en desarrollo: no se cobra nada.</p>
+<form method="post"><input type="hidden" name="vuelta" value="${esc(vuelta)}">
+<button name="resultado" value="approved" style="padding:.8rem 1.2rem">Aprobar pago</button>
+<button name="resultado" value="rejected" style="padding:.8rem 1.2rem">Rechazar pago</button></form></body>`);
+    });
+    r.post('/simulado/:numero', express.urlencoded({ extended: false, limit: '4kb' }), async (req, res) => {
+      const numero = NUMERO.parse(req.params.numero);
+      const vuelta = vueltaValida(req.body?.vuelta);
+      if (!vuelta) throw new ErrorHttp(400, 'Vuelta no válida');
+      const d = await pedidos.obtenerAdmin(numero);
+      const idPago = `${Date.now()}`;
+      const estado = req.body?.resultado === 'approved' ? 'approved' : 'rejected';
+      sim.pagos.set(idPago, { idPago, estado, numero, monto: d.total, moneda: 'CLP', pagadoEn: estado === 'approved' ? new Date() : undefined });
+      const u = new URL(vuelta);
+      u.searchParams.set('payment_id', idPago);
+      u.searchParams.set('status', estado);
+      res.redirect(303, u.toString());
+    });
+  }
+  return r;
+}
+
+export function rutasPedidosAdmin(pagos: Pagos) {
+  const r = Router();
+  const filtros = z.object({
+    estado: z.enum(ESTADOS_PEDIDO).optional().catch(undefined),
+    q: z.string().max(80).optional().catch(undefined),
+    pagina: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),
+  });
+
+  r.get('/', async (req, res) => {
+    res.json(await pedidos.listarAdmin(filtros.parse(req.query)));
+  });
+
+  r.get('/:numero', async (req, res) => {
+    res.json(pedidos.aAdmin(await pedidos.obtenerAdmin(NUMERO.parse(req.params.numero))));
+  });
+
+  r.patch('/:numero', validarBody(cambioPedidoSchema), async (req, res) => {
+    const { pedido, anterior } = await pedidos.cambiarPedido(NUMERO.parse(req.params.numero), req.body, req.sesion?.email ?? 'panel');
+    req.log.info({ numero: pedido.numero, de: anterior, a: pedido.estado, usuario: req.sesion?.email }, 'Pedido actualizado');
+    if (pedido.estado !== anterior) pagos.avisar.cambio(pedido);
+    res.json(pedidos.aAdmin(pedido));
+  });
+
+  return r;
+}

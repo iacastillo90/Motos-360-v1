@@ -47,8 +47,8 @@ ErrorDocument 404 /404.php
   RewriteCond %{REQUEST_URI} \.[a-zA-Z0-9]{1,5}$
   RewriteRule ^ 404.php [L]
 
-  # 10) El panel del dueño y las rutas antiguas /catalog las resuelve la app (React Router)
-  RewriteRule ^(admin|catalog)(/.*)?$ spa.html [L]
+  # 10) El panel del dueño, la compra (carro, checkout, pedido) y las rutas antiguas /catalog las resuelve la app
+  RewriteRule ^(admin|catalog|carro|checkout|pedido)(/.*)?$ spa.html [L]
 
   # 11) Páginas dibujadas en el build (scripts/prerender.mjs). Si la página no existe,
   #     _paginas/.htaccess responde 404 real. Con Accept: text/markdown se entrega el .md.

@@ -76,8 +76,8 @@ check('ficha producto: WhatsApp "¿Le sirve a mi moto?"', $$('a').some((a) => /L
 for (const [pth, re] of [['/mayoristas', /mayor/i], ['/contacto', /CENTRO DE OPERACIONES|Contacto/i], ['/no-existe', /404|no encontrada|no existe/i]]) {
   await go(pth); check(`${pth}: carga`, re.test(text()));
 }
-// Páginas de demostración que se quitaron (carrito, checkout y cuentas simuladas): dan 404 y no hay enlaces a ellas
-const quitadas = ['/login', '/cuenta', '/checkout'];
+// Páginas de demostración que se quitaron (cuentas simuladas): dan 404 y no hay enlaces a ellas. El carro y el checkout ahora son reales (ver compra.mjs)
+const quitadas = ['/login', '/cuenta'];
 for (const pth of quitadas) { await go(pth); check(`${pth}: quitada, da 404`, /404|no existe/i.test(text())); }
 await go('/');
 check('footer: "Baterías" -> /repuestos/baterias', $$('footer a').some((a) => a.getAttribute('href') === '/repuestos/baterias' && a.textContent.trim() === 'Baterías'));

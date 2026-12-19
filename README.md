@@ -55,6 +55,8 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | `GET /v1/productos?familia=&subcategoria=&q=&oferta=1` · `GET /v1/productos/:id` | Productos |
 | `GET /v1/motos` · `GET /v1/motos/:id` · `GET /v1/familias` | Motos y familias |
 | `GET /v1/sitio` | Contenido del sitio: contacto, condiciones, cifras, textos, testimonios, marcas, buscador y páginas legales |
+| `POST /v1/pedidos` · `GET /v1/pedidos/:numero?t=` · `POST /v1/pedidos/:numero/verificar?t=` | Compra en línea: crea el pedido (precios y stock de la base), estado con el enlace privado del cliente y confirmación al volver de Mercado Pago |
+| `POST /v1/pagos/mercadopago/aviso` | Notificaciones de pago de Mercado Pago (firma con `MP_WEBHOOK_SECRET`; el pago siempre se vuelve a consultar) |
 | `POST /mcp` · `GET /.well-known/mcp/server-card.json` | Servidor MCP para agentes de IA (solo lectura, abierto a cualquier origen) |
 | `GET /v1/fotos/:nombre` | Fotos subidas desde el panel (guardadas en MongoDB) |
 | `POST /v1/solicitudes/contacto` · `/mayorista` · `/reserva-moto` · `/newsletter` | Formularios del sitio; responden con un número (K-, C-, R-) |
@@ -70,6 +72,7 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | `DELETE /v1/admin/items/:tipo/:id` | Borra un producto o moto (queda marcado como borrado; la carga inicial no lo revive) |
 | `GET /v1/admin/familias` · `PUT /v1/admin/familias/:id` | Nombre y subcategorías de cada familia (no deja quitar una con productos) |
 | `GET /v1/admin/sitio` · `PUT /v1/admin/sitio` | Edita el contenido del sitio |
+| `GET /v1/admin/pedidos` · `GET/PATCH /v1/admin/pedidos/:numero` | Pedidos: preparar, despachar con seguimiento, entregar o anular (devuelve el stock); cada cambio avisa al cliente |
 | `POST /v1/admin/fotos` | Sube una foto (JPG, PNG o WEBP, máx. 5 MB); la guarda en 1200 y 480 px |
 | `GET /v1/admin/solicitudes` · `PATCH /v1/admin/solicitudes/:id` | Solicitudes recibidas y su estado (cada una nueva avisa por correo si hay SMTP) |
 
@@ -96,10 +99,11 @@ Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (
 - `/`: inicio (hero con buscador por moto, beneficios, familias, ofertas, motos, mayoristas, testimonios, local)
 - `/motos` y `/motos/:id`: showroom con filtros, ficha, cotización por WhatsApp y reserva (queda en la API)
 - `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías, con el filtro `?moto=` del buscador
-- `/producto/:id`: ficha de producto, se cotiza por WhatsApp
+- `/producto/:id`: ficha de producto; se agrega al carro o se cotiza por WhatsApp
+- `/carro`, `/checkout` y `/pedido/:numero`: compra en línea con pago en Mercado Pago (se apaga en Panel → Sitio → Venta en línea)
 - `/mayoristas`, `/nosotros`, `/contacto` (los formularios guardan en la API)
 - `/terminos`, `/privacidad`, `/cambios-y-devoluciones`: borradores para revisión legal
-- `/admin`: panel del dueño (productos y motos, categorías, contenido del sitio, solicitudes)
+- `/admin`: panel del dueño (productos y motos, pedidos, categorías, contenido del sitio, solicitudes)
 
 ## Dónde se editan los datos
 

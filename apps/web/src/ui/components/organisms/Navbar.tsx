@@ -4,6 +4,21 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
 import { Logo } from '../atoms/Logo';
 import { FAMILIAS } from '../../../data/categorias';
+import { useCarro, ventaEnLinea } from '../../../data/carro';
+
+/** Ícono del carro con la cantidad de unidades (solo si la venta en línea está activa). */
+function BotonCarro() {
+  const { unidades } = useCarro();
+  if (!ventaEnLinea()) return null;
+  return (
+    <Link to="/carro" className="relative p-1.5 sm:p-2 text-neutral-300 hover:text-texto rounded" aria-label={unidades ? `Carro: ${unidades} ${unidades === 1 ? 'producto' : 'productos'}` : 'Carro vacío'}>
+      <Icon name="shoppingCart" size={22} />
+      {unidades > 0 && (
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-marca px-1 font-mono text-[10px] font-bold text-white">{unidades}</span>
+      )}
+    </Link>
+  );
+}
 
 interface NavItem {
   label: string;
@@ -128,6 +143,7 @@ export const Navbar: React.FC = () => {
 
           {/* Zona 3: menú del celular */}
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
+            <BotonCarro />
 
             {/* Mobile Hamburger toggle */}
             <button

@@ -9,7 +9,7 @@ import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-route
 import { ExternalLink, LogOut } from 'lucide-react';
 import { Logo } from '@/ui/components/atoms/Logo';
 import { usePageMeta } from '@/ui/hooks/usePageMeta';
-import { estadoSesion, listarItems, listarSolicitudes, salir, ErrorApi } from './api';
+import { estadoSesion, listarItems, listarPedidos, listarSolicitudes, salir, ErrorApi } from './api';
 import type { ItemAdmin } from './items';
 import { LoginPanel } from './LoginPanel';
 import { ListaProductos } from './ListaProductos';
@@ -18,6 +18,7 @@ import { Solicitudes } from './Solicitudes';
 import { NuevoItem } from './NuevoItem';
 import { Categorias } from './Categorias';
 import { SitioEditor } from './SitioEditor';
+import { DetallePedido, Pedidos } from './Pedidos';
 
 type Estado =
   | { fase: 'cargando' }
@@ -30,6 +31,7 @@ export default function PanelApp() {
   const [estado, setEstado] = useState<Estado>({ fase: 'cargando' });
   const [items, setItems] = useState<ItemAdmin[]>([]);
   const [nuevas, setNuevas] = useState(0);
+  const [porPreparar, setPorPreparar] = useState(0);
   const navigate = useNavigate();
 
   const revisar = useCallback(async () => {
@@ -39,9 +41,10 @@ export default function PanelApp() {
         setEstado({ fase: 'fuera', configurado: s.configurado });
         return;
       }
-      const [lista, sol] = await Promise.all([listarItems(), listarSolicitudes({ estado: 'nueva' })]);
+      const [lista, sol, ped] = await Promise.all([listarItems(), listarSolicitudes({ estado: 'nueva' }), listarPedidos({ estado: 'pagado' })]);
       setItems(lista);
       setNuevas(sol.nuevas);
+      setPorPreparar(ped.porEstado.pagado ?? 0);
       setEstado({ fase: 'dentro' });
     } catch (e) {
       setEstado({ fase: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' });
@@ -107,6 +110,10 @@ export default function PanelApp() {
           </Link>
           <nav className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1" aria-label="Secciones del panel">
             <NavLink end to="/admin" className={pestana}>Productos</NavLink>
+            <NavLink to="/admin/pedidos" className={pestana}>
+              Pedidos
+              {porPreparar > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{porPreparar}</span>}
+            </NavLink>
             <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>
             <NavLink to="/admin/sitio" className={pestana}>Sitio</NavLink>
             <NavLink to="/admin/solicitudes" className={pestana}>
@@ -133,6 +140,8 @@ export default function PanelApp() {
           />
           <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
           <Route path="categorias" element={<Categorias onError={alFallar} />} />
+          <Route path="pedidos" element={<Pedidos onError={alFallar} onPorPreparar={setPorPreparar} />} />
+          <Route path="pedidos/:numero" element={<DetallePedido onError={alFallar} />} />
           <Route path="sitio" element={<SitioEditor onError={alFallar} />} />
           <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />

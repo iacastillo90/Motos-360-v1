@@ -181,6 +181,14 @@
     "Visa / Mastercard",
     "Transferencia"
   ],
+  "tienda": {
+    "ventaEnLinea": false,
+    "retiroEnLocal": true,
+    "costoRM": 3990,
+    "costoRegiones": 0,
+    "regionesPorPagar": true,
+    "horasParaPagar": 2
+  },
   "buscador": [
     {
       "marca": "Honda",

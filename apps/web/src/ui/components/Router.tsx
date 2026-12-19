@@ -19,6 +19,9 @@ const NotFoundPage = pagina(() => import('../pages/MayoristasPage'), 'NotFoundPa
 const TerminosPage = pagina(() => import('../pages/LegalPages'), 'TerminosPage');
 const PrivacidadPage = pagina(() => import('../pages/LegalPages'), 'PrivacidadPage');
 const CambiosPage = pagina(() => import('../pages/LegalPages'), 'CambiosPage');
+const CarroPage = pagina(() => import('../pages/CompraPages'), 'CarroPage');
+const CheckoutPage = pagina(() => import('../pages/CompraPages'), 'CheckoutPage');
+const PedidoPage = pagina(() => import('../pages/CompraPages'), 'PedidoPage');
 
 // Panel del dueño, cargado bajo demanda
 const AdminApp = ADMIN ? lazy(() => import('../../admin/AdminApp')) : null;
@@ -83,6 +86,11 @@ export const AppRouter: React.FC = () => {
           <Route path="/catalog/:category" element={<CatalogRedirect />} />
           <Route path="/catalog/:category/:subcategory" element={<CatalogRedirect />} />
           <Route path="/catalog/:category/:subcategory/:itemId" element={<CatalogRedirect />} />
+
+          {/* Compra en línea (pago con Mercado Pago) */}
+          <Route path="/carro" element={<CarroPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/pedido/:numero" element={<PedidoPage />} />
 
           <Route path="/terminos" element={<TerminosPage />} />
           <Route path="/privacidad" element={<PrivacidadPage />} />

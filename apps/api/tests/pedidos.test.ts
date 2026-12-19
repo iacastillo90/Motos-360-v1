@@ -1,0 +1,316 @@
+import { createHmac } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import express from 'express';
+import supertest from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { NuevoPedido } from '@motos360/shared';
+import { crearApp } from '../src/app';
+import { leerEnv } from '../src/config/env';
+import type { Cartero, Correo } from '../src/lib/correo';
+import { crearLogger } from '../src/lib/logger';
+import { ProductoModel } from '../src/modules/catalogo/producto.model';
+import { crearMercadoPago } from '../src/modules/pedidos/pasarela';
+import { PedidoModel } from '../src/modules/pedidos/pedido.model';
+import { liberarVencidos } from '../src/modules/pedidos/pedidos.service';
+import { SitioModel } from '../src/modules/sitio/sitio.model';
+import { cargarCatalogoInicial } from '../src/seed/seed';
+import { ADMIN, ORIGEN } from './ayuda';
+import { crearOActualizarAdmin } from '../src/modules/auth/auth.service';
+
+/* ---------- Mercado Pago falso ---------- */
+const mp = { preferencias: [] as Record<string, unknown>[], pagos: new Map<string, Record<string, unknown>>(), auth: [] as string[] };
+const servidorMp = express()
+  .use(express.json())
+  .post('/checkout/preferences', (req, res) => {
+    mp.auth.push(String(req.get('authorization')));
+    mp.preferencias.push(req.body);
+    const id = `pref-${mp.preferencias.length}`;
+    res.status(201).json({ id, init_point: `https://www.mercadopago.cl/checkout/v1/redirect?pref_id=${id}`, sandbox_init_point: `https://sandbox.mercadopago.cl/checkout/v1/redirect?pref_id=${id}` });
+  })
+  .get('/v1/payments/:id', (req, res) => {
+    const p = mp.pagos.get(req.params.id);
+    if (!p) return void res.status(404).json({ message: 'not found' });
+    res.json(p);
+  })
+  .listen(0, '127.0.0.1');
+const MP_URL = () => `http://127.0.0.1:${(servidorMp.address() as AddressInfo).port}`;
+const SECRETO = 'secreto-de-webhook';
+
+const correos: Correo[] = [];
+const cartero: Cartero = { activo: true, enviar: async (c) => void correos.push(c) };
+const env = () =>
+  leerEnv({
+    NODE_ENV: 'test',
+    MONGODB_URI: 'mongodb://x',
+    JWT_SECRET: 'p'.repeat(40),
+    CORS_ORIGINS: ORIGEN,
+    TIENDA_URL: 'https://motos360.cl',
+    API_PUBLIC_URL: 'https://api.motos360.cl',
+    MP_ACCESS_TOKEN: 'TEST-123',
+    MP_WEBHOOK_SECRET: SECRETO,
+    MP_API_URL: MP_URL(),
+    AVISO_SOLICITUDES_A: 'dueno@motos360.cl',
+  });
+let app: ReturnType<typeof crearApp>;
+const tienda = () => supertest(app);
+const conOrigen = (r: supertest.Test) => r.set('Origin', ORIGEN).set('X-Motos360', '1');
+
+const pedidoBase = (extra: Partial<NuevoPedido> = {}): NuevoPedido => ({
+  items: [{ productoId: 'motor-baterias-02', cantidad: 1 }],
+  cliente: { nombre: 'María González', email: 'maria@correo.cl', telefono: '+56 9 1234 5678', rut: '12.345.678-5' },
+  despacho: { tipo: 'rm', direccion: 'Av. Siempre Viva 742', comuna: 'Ñuñoa' },
+  aceptaTerminos: true,
+  ...extra,
+});
+const crear = (p: unknown) => conOrigen(tienda().post('/v1/pedidos')).send(p as object);
+/** Los correos salen sin hacer esperar al cliente: se les da un momento. */
+const correosListos = () => new Promise((r) => setTimeout(r, 150));
+const stock = async (slug: string) => (await ProductoModel.findOne({ slug }).lean())!.stock;
+
+/** Mercado Pago registra un pago y avisa al webhook, firmado como lo hace Mercado Pago. */
+async function pagar(numero: string, total: number, status = 'approved', monto = total) {
+  const id = String(1_000_000 + mp.pagos.size);
+  mp.pagos.set(id, { id: Number(id), status, status_detail: status === 'approved' ? 'accredited' : 'cc_rejected_other_reason', external_reference: numero, transaction_amount: monto, currency_id: 'CLP', date_approved: status === 'approved' ? new Date().toISOString() : null });
+  const ts = String(Math.floor(Date.now() / 1000));
+  const v1 = createHmac('sha256', SECRETO).update(`id:${id};request-id:req-${id};ts:${ts};`).digest('hex');
+  const r = await tienda().post(`/v1/pagos/mercadopago/aviso?type=payment&data.id=${id}`).set('x-signature', `ts=${ts},v1=${v1}`).set('x-request-id', `req-${id}`).send({ type: 'payment', data: { id } });
+  return { id, r };
+}
+
+describe('pedidos con Mercado Pago', () => {
+  beforeAll(async () => {
+    await cargarCatalogoInicial();
+    await ProductoModel.updateMany({ slug: /^motor-baterias-/ }, { $set: { stock: 500 } });
+    // La venta en línea parte apagada: el dueño la enciende cuando configura Mercado Pago
+    await SitioModel.updateOne({ _id: 'principal' }, { $set: { 'contenido.tienda.ventaEnLinea': true } });
+    await crearOActualizarAdmin(ADMIN.email, ADMIN.clave);
+    app = crearApp({ env: env(), log: crearLogger('silent', false), factorLimites: 100, cartero });
+  });
+  beforeEach(async () => {
+    await correosListos();
+    correos.length = 0;
+  });
+  afterAll(() => {
+    servidorMp.close();
+  });
+
+  it('crea el pedido con los precios de la base, guarda el stock y arma el cobro en Mercado Pago', async () => {
+    const antes = await stock('motor-baterias-02');
+    // El navegador no puede imponer precios: el esquema ni siquiera los acepta
+    await crear({ ...pedidoBase(), items: [{ productoId: 'motor-baterias-02', cantidad: 1, precio: 1 }] }).expect(400);
+
+    const r = await crear(pedidoBase()).expect(201);
+    expect(r.body.numero).toMatch(/^P-\d{4}-\d{4}$/);
+    // 34.000 no llega al mínimo de envío gratis (40.000): se cobra el despacho en la RM
+    expect(r.body.total).toBe(34000 + 3990);
+    expect(r.body.urlPago).toMatch(/^https:\/\/sandbox\.mercadopago\.cl\//);
+    expect(await stock('motor-baterias-02')).toBe(antes - 1);
+
+    const pref = mp.preferencias.at(-1)!;
+    expect(mp.auth.at(-1)).toBe('Bearer TEST-123');
+    expect(pref.external_reference).toBe(r.body.numero);
+    expect(pref.items).toEqual([
+      expect.objectContaining({ id: 'motor-baterias-02', quantity: 1, unit_price: 34000, currency_id: 'CLP' }),
+      expect.objectContaining({ id: 'despacho', unit_price: 3990 }),
+    ]);
+    expect(pref.notification_url).toBe('https://api.motos360.cl/v1/pagos/mercadopago/aviso?source_news=webhooks');
+    expect((pref.back_urls as { success: string }).success).toBe(`https://motos360.cl/pedido/${r.body.numero}?t=${r.body.token}`);
+
+    await correosListos();
+
+    expect(correos.map((c) => c.para[0])).toEqual(['maria@correo.cl']);
+    await correosListos();
+    expect(correos[0].texto).toContain(`https://motos360.cl/pedido/${r.body.numero}?t=${r.body.token}`);
+  });
+
+  it('el cliente ve su pedido solo con el enlace privado', async () => {
+    const { body } = await crear(pedidoBase()).expect(201);
+    const r = await tienda().get(`/v1/pedidos/${body.numero}?t=${body.token}`).expect(200);
+    expect(r.body).toMatchObject({ numero: body.numero, estado: 'pendiente-pago', total: body.total, despacho: { tipo: 'rm', comuna: 'Ñuñoa' } });
+    expect(r.body.cliente).toEqual({ nombre: 'María González', email: 'maria@correo.cl' });
+    expect(r.body).not.toHaveProperty('token');
+    await tienda().get(`/v1/pedidos/${body.numero}?t=${'x'.repeat(32)}`).expect(404);
+    await tienda().get(`/v1/pedidos/${body.numero}`).expect(404);
+  });
+
+  it('el aviso de Mercado Pago deja el pedido pagado una sola vez y avisa al cliente y al dueño', async () => {
+    const { body } = await crear(pedidoBase()).expect(201);
+    await correosListos();
+    correos.length = 0;
+    const { id, r } = await pagar(body.numero, body.total);
+    expect(r.status).toBe(200);
+    const d = await PedidoModel.findOne({ numero: body.numero }).lean();
+    expect(d).toMatchObject({ estado: 'pagado', pago: { estado: 'approved', idPago: id } });
+    await correosListos();
+    expect(correos.map((c) => c.para[0]).sort()).toEqual(['dueno@motos360.cl', 'maria@correo.cl']);
+    // Mercado Pago repite avisos: no se duplica nada
+    correos.length = 0;
+    await tienda().post(`/v1/pagos/mercadopago/aviso?type=payment&data.id=${id}`).set('x-signature', 'ts=1,v1=malo').expect(401);
+    const ts = '1';
+    const v1 = createHmac('sha256', SECRETO).update(`id:${id};ts:${ts};`).digest('hex');
+    await tienda().post(`/v1/pagos/mercadopago/aviso?type=payment&data.id=${id}`).set('x-signature', `ts=${ts},v1=${v1}`).expect(200);
+    await correosListos();
+    expect(correos).toHaveLength(0);
+  });
+
+  it('un pago por otro monto o rechazado no deja el pedido pagado', async () => {
+    const a = (await crear(pedidoBase()).expect(201)).body;
+    await pagar(a.numero, a.total, 'approved', a.total - 1000);
+    let d = await PedidoModel.findOne({ numero: a.numero }).lean();
+    expect(d?.estado).toBe('pendiente-pago');
+    expect(d?.nota).toMatch(/no coincide/);
+
+    const b = (await crear(pedidoBase()).expect(201)).body;
+    await pagar(b.numero, b.total, 'rejected');
+    d = await PedidoModel.findOne({ numero: b.numero }).lean();
+    expect(d).toMatchObject({ estado: 'pendiente-pago', pago: { estado: 'rejected' } });
+  });
+
+  it('al volver de Mercado Pago la tienda confirma el pago aunque el aviso no haya llegado', async () => {
+    const { body } = await crear(pedidoBase()).expect(201);
+    const id = '7777777';
+    mp.pagos.set(id, { id: 7777777, status: 'approved', external_reference: body.numero, transaction_amount: body.total, currency_id: 'CLP', date_approved: new Date().toISOString() });
+    const r = await conOrigen(tienda().post(`/v1/pedidos/${body.numero}/verificar?t=${body.token}`)).send({ idPago: id }).expect(200);
+    expect(r.body.estado).toBe('pagado');
+    // Un pago de otro pedido no sirve
+    const otro = (await crear(pedidoBase()).expect(201)).body;
+    const r2 = await conOrigen(tienda().post(`/v1/pedidos/${otro.numero}/verificar?t=${otro.token}`)).send({ idPago: id }).expect(200);
+    expect(r2.body.estado).toBe('pendiente-pago');
+  });
+
+  it('sin stock suficiente no crea nada y no toca el stock', async () => {
+    await ProductoModel.updateOne({ slug: 'motor-baterias-03' }, { $set: { stock: 1 } });
+    const r = await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-02', cantidad: 1 }, { productoId: 'motor-baterias-03', cantidad: 2 }] })).expect(409);
+    expect(r.body.error).toMatch(/No queda stock suficiente/);
+    expect(await stock('motor-baterias-03')).toBe(1);
+  });
+
+  it('productos ocultos, sin precio o que no existen no se pueden comprar', async () => {
+    await ProductoModel.updateOne({ slug: 'motor-baterias-04' }, { $set: { oculto: true } });
+    await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-04', cantidad: 1 }] })).expect(409);
+    await crear(pedidoBase({ items: [{ productoId: 'no-existe', cantidad: 1 }] })).expect(409);
+    await ProductoModel.updateOne({ slug: 'motor-baterias-05' }, { $set: { precio: 0 } });
+    const r = await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-05', cantidad: 1 }] })).expect(409);
+    expect(r.body.error).toMatch(/WhatsApp/);
+  });
+
+  it('valida los datos del cliente y del despacho', async () => {
+    const r = await crear(pedidoBase({ cliente: { nombre: 'Ma', email: 'no', telefono: '1', rut: '12.345.678-9' }, despacho: { tipo: 'regiones' } })).expect(400);
+    expect(Object.keys(r.body.campos)).toEqual(expect.arrayContaining(['cliente.nombre', 'cliente.email', 'cliente.telefono', 'cliente.rut', 'despacho.direccion', 'despacho.comuna', 'despacho.region']));
+    await crear({ ...pedidoBase(), aceptaTerminos: false }).expect(400);
+  });
+
+  it('despacho: gratis en la RM sobre el mínimo, retiro sin costo y regiones por pagar', async () => {
+    const rm = (await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-02', cantidad: 2 }] })).expect(201)).body;
+    expect(rm.total).toBe(68000);
+    const retiro = (await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-06', cantidad: 1 }], despacho: { tipo: 'retiro' } })).expect(201)).body;
+    const p = await tienda().get(`/v1/pedidos/${retiro.numero}?t=${retiro.token}`).expect(200);
+    expect(p.body.costoDespacho).toBe(0);
+    const reg = (await crear(pedidoBase({ despacho: { tipo: 'regiones', direccion: 'Calle 1 123', comuna: 'Temuco', region: 'La Araucanía' } })).expect(201)).body;
+    const pr = await tienda().get(`/v1/pedidos/${reg.numero}?t=${reg.token}`).expect(200);
+    expect(pr.body).toMatchObject({ costoDespacho: 0, despachoPorPagar: true });
+  });
+
+  it('un pedido que vence sin pago se anula y devuelve el stock', async () => {
+    const antes = await stock('motor-baterias-07');
+    const { body } = await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-07', cantidad: 3 }] })).expect(201);
+    expect(await stock('motor-baterias-07')).toBe(antes - 3);
+    await PedidoModel.updateOne({ numero: body.numero }, { $set: { venceEn: new Date(Date.now() - 1000) } });
+    expect(await liberarVencidos()).toBeGreaterThanOrEqual(1);
+    expect(await stock('motor-baterias-07')).toBe(antes);
+    expect((await PedidoModel.findOne({ numero: body.numero }).lean())?.estado).toBe('cancelado');
+    // Correr de nuevo no devuelve el stock dos veces
+    await liberarVencidos();
+    expect(await stock('motor-baterias-07')).toBe(antes);
+  });
+
+  it('con la venta en línea apagada no se aceptan pedidos', async () => {
+    await SitioModel.updateOne({ _id: 'principal' }, { $set: { 'contenido.tienda.ventaEnLinea': false } });
+    const r = await crear(pedidoBase()).expect(403);
+    expect(r.body.error).toMatch(/WhatsApp/);
+    await SitioModel.updateOne({ _id: 'principal' }, { $set: { 'contenido.tienda.ventaEnLinea': true } });
+  });
+
+  it('el panel lista los pedidos, los despacha con seguimiento y avisa al cliente', async () => {
+    const c = supertest.agent(app);
+    c.set('Origin', ORIGEN).set('X-Motos360', '1');
+    await c.post('/v1/auth/login').send(ADMIN).expect(200);
+    const { body } = await crear(pedidoBase()).expect(201);
+    await pagar(body.numero, body.total);
+
+    const lista = await c.get('/v1/admin/pedidos?estado=pagado').expect(200);
+    expect(lista.body.pedidos.some((p: { numero: string }) => p.numero === body.numero)).toBe(true);
+    expect(lista.body.porEstado.pagado).toBeGreaterThanOrEqual(1);
+    const uno = await c.get(`/v1/admin/pedidos/${body.numero}`).expect(200);
+    expect(uno.body.cliente).toMatchObject({ telefono: '+56 9 1234 5678', rut: '12.345.678-5' });
+
+    // Sin código de seguimiento no se puede marcar despachado
+    await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'despachado' }).expect(400);
+    await correosListos();
+    correos.length = 0;
+    const r = await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'despachado', seguimiento: { empresa: 'Starken', codigo: 'ABC123' } }).expect(200);
+    expect(r.body.estado).toBe('despachado');
+    expect(r.body.historial.map((h: { estado: string }) => h.estado)).toEqual(['pendiente-pago', 'pagado', 'despachado']);
+    await correosListos();
+    expect(correos[0].para).toEqual(['maria@correo.cl']);
+    await correosListos();
+    expect(correos[0].texto).toContain('ABC123');
+    // Un despachado no puede volver atrás
+    await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'pagado' }).expect(409);
+  });
+
+  it('anular un pedido pagado desde el panel devuelve el stock', async () => {
+    const c = supertest.agent(app);
+    c.set('Origin', ORIGEN).set('X-Motos360', '1');
+    await c.post('/v1/auth/login').send(ADMIN).expect(200);
+    const antes = await stock('motor-baterias-02');
+    const { body } = await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-02', cantidad: 1 }] })).expect(201);
+    await pagar(body.numero, body.total);
+    await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'cancelado' }).expect(200);
+    expect(await stock('motor-baterias-02')).toBe(antes);
+  });
+
+  it('el panel exige sesión y la tienda la cabecera anti-CSRF', async () => {
+    await supertest(app).get('/v1/admin/pedidos').set('Origin', ORIGEN).expect(401);
+    await tienda().post('/v1/pedidos').set('Origin', ORIGEN).send(pedidoBase()).expect(403);
+  });
+
+  it('la firma de Mercado Pago se calcula como en su documentación', () => {
+    const p = crearMercadoPago({ ...env(), MP_WEBHOOK_SECRET: 'abc' });
+    const v1 = createHmac('sha256', 'abc').update('id:123;request-id:r1;ts:99;').digest('hex');
+    expect(p.avisoValido({ firma: `ts=99,v1=${v1}`, idSolicitud: 'r1' }, '123')).toBe(true);
+    expect(p.avisoValido({ firma: `ts=99,v1=${v1}`, idSolicitud: 'r2' }, '123')).toBe(false);
+    expect(p.avisoValido({}, '123')).toBe(false);
+  });
+});
+
+describe('pago simulado en desarrollo', () => {
+  it('sin MP_ACCESS_TOKEN y fuera de producción, el pago se aprueba en una página de prueba', async () => {
+    const dev = crearApp({
+      env: leerEnv({ NODE_ENV: 'development', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' }),
+      log: crearLogger('silent', false),
+      factorLimites: 100,
+    });
+    const r = await supertest(dev).post('/v1/pedidos').set('Origin', ORIGEN).set('X-Motos360', '1').send(pedidoBase()).expect(201);
+    expect(r.body.urlPago).toMatch(/^http:\/\/localhost:4000\/v1\/pagos\/simulado\/P-/);
+    const ruta = new URL(r.body.urlPago);
+    const pagina = await supertest(dev).get(ruta.pathname + ruta.search).expect(200);
+    expect(pagina.text).toContain('Aprobar pago');
+    const vuelta = ruta.searchParams.get('vuelta')!;
+    const red = await supertest(dev).post(ruta.pathname).type('form').send({ vuelta, resultado: 'approved' }).expect(303);
+    const u = new URL(red.headers.location);
+    expect(u.searchParams.get('status')).toBe('approved');
+    const v = await supertest(dev).post(`/v1/pedidos/${r.body.numero}/verificar?t=${r.body.token}`).set('Origin', ORIGEN).set('X-Motos360', '1').send({ idPago: u.searchParams.get('payment_id') }).expect(200);
+    expect(v.body.estado).toBe('pagado');
+    // La vuelta tiene que ser a la tienda
+    await supertest(dev).get(`${ruta.pathname}?vuelta=${encodeURIComponent('https://malo.example/pedido/x')}`).expect(400);
+  });
+
+  it('en producción sin Mercado Pago no se crea el pedido ni se toca el stock', async () => {
+    const prod = crearApp({ env: leerEnv({ NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN }), log: crearLogger('silent', false), factorLimites: 100 });
+    const antes = await stock('motor-baterias-02');
+    const r = await supertest(prod).post('/v1/pedidos').set('Origin', ORIGEN).set('X-Motos360', '1').send(pedidoBase()).expect(503);
+    expect(r.body.error).toMatch(/WhatsApp/);
+    expect(await stock('motor-baterias-02')).toBe(antes);
+  });
+});

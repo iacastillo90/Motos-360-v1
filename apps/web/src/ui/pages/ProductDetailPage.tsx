@@ -12,6 +12,8 @@ import { SectionHeader } from '../components/home/shared';
 import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
 import { CONTACTO, SITE, whatsappLink } from '../../config/site';
+import { agregarAlCarro, sePuedeComprar } from '../../data/carro';
+import { useProducts } from '../../core/application/useProducts';
 
 /** Ficha única de producto (todo lo que no es moto). Los datos vienen de la API (src/data/catalogo.ts). */
 export const ProductDetailPage: React.FC = () => {
@@ -99,10 +101,12 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* Se cotiza por WhatsApp */}
+            {/* Compra en línea (si está activa) o cotización por WhatsApp */}
+            <AgregarAlCarro id={producto.id} nombre={producto.nombre} stock={producto.stock} visible={sePuedeComprar(producto)} />
             <Button
               size="lg"
-              className="mt-6 h-12 w-full"
+              variant={sePuedeComprar(producto) ? 'secondary' : 'primary'}
+              className={`${sePuedeComprar(producto) ? 'mt-3' : 'mt-6'} h-12 w-full`}
               href={whatsappLink(`Hola Motos 360, quiero cotizar "${producto.nombre}" (${sku})`)}
               leftIcon={<WhatsAppIcon size={18} />}
             >
@@ -149,3 +153,29 @@ export const ProductDetailPage: React.FC = () => {
     </PageLayout>
   );
 };
+
+/** Cantidad y botón "Agregar al carro" de la ficha. */
+function AgregarAlCarro({ id, nombre, stock, visible }: { id: string; nombre: string; stock: number; visible: boolean }) {
+  const [cantidad, setCantidad] = React.useState(1);
+  const { showToast } = useProducts();
+  if (!visible) return null;
+  const tope = Math.min(20, stock);
+  return (
+    <div className="mt-6 flex gap-3">
+      <label className="sr-only" htmlFor="cantidad">Cantidad</label>
+      <select id="cantidad" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} className="h-12 rounded-md border border-white/15 bg-black/50 px-3 font-mono text-texto">
+        {Array.from({ length: tope }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+      <Button
+        size="lg"
+        className="h-12 flex-1"
+        onClick={() => {
+          agregarAlCarro(id, cantidad);
+          showToast(`${cantidad} × ${nombre} quedó en tu carro.`, 'Agregado');
+        }}
+      >
+        Agregar al carro
+      </Button>
+    </div>
+  );
+}

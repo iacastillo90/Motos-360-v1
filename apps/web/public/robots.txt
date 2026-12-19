@@ -10,6 +10,9 @@ Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /admin
 Disallow: /catalog
+Disallow: /carro
+Disallow: /checkout
+Disallow: /pedido/
 Disallow: /_paginas/
 Disallow: /spa.html
 

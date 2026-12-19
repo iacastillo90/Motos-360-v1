@@ -13,6 +13,8 @@ import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
 import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
+import type { Pasarela } from './modules/pedidos/pasarela';
+import { crearPagos, rutasAvisosPago, rutasPedidos, rutasPedidosAdmin } from './modules/pedidos/pedidos.routes';
 import { exigirAdmin } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
@@ -29,11 +31,14 @@ export interface OpcionesApp {
   factorLimites?: number;
   /** Envío de correos (las pruebas pasan uno falso). */
   cartero?: Cartero;
+  /** Cobro de pedidos (las pruebas pasan una pasarela falsa). Por defecto, Mercado Pago o la simulada en desarrollo. */
+  pasarela?: Pasarela;
 }
 
-export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log) }: OpcionesApp) {
+export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
+  const pagos = crearPagos(env, cartero, log, pasarela);
 
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
@@ -71,16 +76,21 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
     res.status(db === 'conectada' ? 200 : 503).json({ ok: db === 'conectada', db, version: VERSION });
   });
 
+  // Avisos de pago de Mercado Pago (y el pago simulado en desarrollo): no vienen de la tienda
+  app.use('/v1/pagos', rutasAvisosPago(pagos, log));
+
   const v1 = express.Router();
   v1.get('/', (_req, res) => {
     res.json({
       version: VERSION,
       publico: ['GET /v1/catalogo', 'GET /v1/sitio', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
-        'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter'],
+        'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter',
+        'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso'],
       panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
         'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id',
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
-        'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio'],
+        'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
+        'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));
@@ -88,9 +98,11 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/sitio', rutasSitioPublico());
   v1.use('/fotos', rutasFotosPublicas());
   v1.use('/solicitudes', rutasSolicitudes(limites, cartero, env.AVISO_SOLICITUDES_A));
+  v1.use('/pedidos', rutasPedidos(pagos, limites));
   v1.use('/auth', rutasAuth(env, limites));
   v1.use('/admin', exigirAdmin(env.JWT_SECRET));
   v1.use('/admin/sitio', rutasSitioAdmin());
+  v1.use('/admin/pedidos', rutasPedidosAdmin(pagos));
   v1.use('/admin', rutasAdmin());
   app.use('/v1', v1);
 

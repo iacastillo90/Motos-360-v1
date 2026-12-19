@@ -10,7 +10,9 @@ export interface SitioRespuesta {
 export async function obtenerSitio(): Promise<SitioRespuesta> {
   const d = await SitioModel.findById('principal').lean();
   if (!d) throw new ErrorHttp(503, 'El contenido del sitio todavía no está cargado (corre npm run seed)');
-  return { contenido: d.contenido, actualizado: d.updatedAt?.toISOString() ?? null };
+  // Un contenido guardado antes de que existiera una sección nueva la recibe con sus valores por defecto
+  const r = sitioSchema.safeParse(d.contenido);
+  return { contenido: r.success ? r.data : d.contenido, actualizado: d.updatedAt?.toISOString() ?? null };
 }
 
 export async function guardarSitio(contenido: Sitio, editadoPor?: string): Promise<SitioRespuesta> {
