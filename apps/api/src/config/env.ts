@@ -53,12 +53,25 @@ const esquema = z
     API_PUBLIC_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
     /** Mercado Pago (Checkout Pro). Access Token de la cuenta del dueño: TEST-... para pruebas, APP_USR-... para cobrar. */
     MP_ACCESS_TOKEN: z.string().optional().or(z.literal('').transform(() => undefined)),
-    /** Clave secreta de las notificaciones (Webhooks) de Mercado Pago, para comprobar que el aviso viene de ellos. */
+    /**
+     * Clave secreta de las notificaciones (Webhooks) de Mercado Pago, para comprobar que el aviso viene de ellos.
+     * Obligatoria en producción cuando hay MP_ACCESS_TOKEN; en desarrollo y pruebas es opcional.
+     */
     MP_WEBHOOK_SECRET: z.string().optional().or(z.literal('').transform(() => undefined)),
     MP_API_URL: z.string().url().default('https://api.mercadopago.com'),
     /** Solo para probar en local (Docker): sin MP_ACCESS_TOKEN, usa el pago simulado aunque NODE_ENV sea production. No usar en el hosting. */
     PAGO_SIMULADO: booleano,
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV === 'production' && e.MP_ACCESS_TOKEN && !e.MP_WEBHOOK_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MP_WEBHOOK_SECRET'],
+        message:
+          'Falta MP_WEBHOOK_SECRET: en producción, con MP_ACCESS_TOKEN, es obligatoria (Mercado Pago Developers → la aplicación → Webhooks → clave secreta)',
+      });
+    }
   })
   .transform((e) => ({ ...e, COOKIE_SECURE: e.COOKIE_SECURE || e.NODE_ENV === 'production' }));
 

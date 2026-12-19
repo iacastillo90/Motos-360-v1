@@ -77,7 +77,7 @@ Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). N
 | `TIENDA_URL` | `https://motos360.cl` |
 | `API_PUBLIC_URL` | `https://api.motos360.cl` (Mercado Pago avisa los pagos a esta dirección) |
 | `MP_ACCESS_TOKEN` | Access Token de la aplicación de Mercado Pago del dueño (ver 3.4). `TEST-…` para probar, `APP_USR-…` para cobrar |
-| `MP_WEBHOOK_SECRET` | Clave secreta de las notificaciones de esa aplicación (ver 3.4) |
+| `MP_WEBHOOK_SECRET` | Clave secreta de las notificaciones de esa aplicación (ver 3.4). **Obligatoria** si hay `MP_ACCESS_TOKEN`: sin ella la API no arranca |
 
 `ADMIN_EMAIL` y `ADMIN_PASSWORD` no hacen falta si ya corriste `crear-admin`. Si las usas para el primer arranque, bórralas después.
 
@@ -96,7 +96,7 @@ Lo hace el dueño, con su cuenta de Mercado Pago:
 
 1. En [Mercado Pago Developers](https://www.mercadopago.cl/developers) → **Tus integraciones** → **Crear aplicación** (producto: pagos en línea, Checkout Pro).
 2. En la aplicación → **Credenciales de prueba**: copia el *Access Token* (`TEST-…`) a `MP_ACCESS_TOKEN` en hPanel. Con eso se prueba con las tarjetas de prueba de Mercado Pago, sin cobrar.
-3. En **Webhooks** → URL de producción `https://api.motos360.cl/v1/pagos/mercadopago/aviso`, evento **Pagos**. Copia la *clave secreta* a `MP_WEBHOOK_SECRET`.
+3. En **Webhooks** → URL de producción `https://api.motos360.cl/v1/pagos/mercadopago/aviso`, evento **Pagos**. Copia la *clave secreta* a `MP_WEBHOOK_SECRET`. Es obligatoria: con `MP_ACCESS_TOKEN` y sin esta clave la API no arranca y el registro dice `Falta MP_WEBHOOK_SECRET`. La API rechaza (401) los avisos sin firma válida.
 4. Enciende **Panel → Sitio → Venta en línea** y revisa los costos de despacho. Parte apagada, así la tienda no ofrece el carro antes de tener Mercado Pago.
 5. Cuando esté todo probado: **Credenciales de producción** → reemplaza `MP_ACCESS_TOKEN` por el `APP_USR-…` y reinicia la app.
 
