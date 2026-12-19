@@ -94,13 +94,14 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 
 | # | Tarea | Rama | Aceptación | Estado |
 |---|---|---|---|---|
-| 1.1 | CI con GitHub Actions: en cada PR a `integracion` y `main`, `npm ci`, lint, pruebas con un servicio `mongo:7` y build | `chore/ci` | El check aparece en el PR y falla si falla cualquier paso | 🟨 en curso |
-| 1.2 | Portar de `claude/project-thread-rpsr7o`: rutas `/about`, `/terms` y `/privacy` con redirección 301 (Router y `.htaccess`), enlaces del pie con `rel="terms-of-service"` y `rel="privacy-policy"`, registro WebMCP temprano en `index.html` y en `navigator.modelContext` y `document.modelContext` a la vez | `fix/seo-agentes` | Pruebas `seo.mjs` y `webmcp.mjs` actualizadas y en verde | 🟨 en curso |
-| 1.3 | Plantilla de PR, `.nvmrc` (Node 22), `CONTRIBUTING.md` corto con las reglas de la sección 0 | `chore/repo` | Archivos en el repo | ⬜ |
-| 1.4 | Lista de ramas ya integradas para borrar (las 24 sin cambios pendientes). **Se borran solo con un "sí"** | — | Lista entregada y aprobada | 🟨 lista entregada, esperando el sí |
-| 1.5 | Protección de ramas en GitHub para `main` y `chore/deploy-hostinger` (PR obligatorio, CI en verde). Lo activa el dueño del repo; el orquestador entrega los pasos | — | Confirmado por el equipo | ⬜ |
-| 1.6 | Subir `mongoose` a 9 (≥ 9.11.5) para cerrar las 2 vulnerabilidades críticas del driver `mongodb`; revisar los cambios mayores (tipos, `strictQuery`, callbacks) | `fix/mongoose-9` | `npm audit` sin críticas; lint, pruebas y build en verde | ⬜ |
-| 1.7 | `MP_WEBHOOK_SECRET` obligatorio cuando `NODE_ENV=production` y la venta en línea está activa: la API no arranca sin él | `fix/webhook-secreto` | Prueba que rechaza un aviso sin firma en producción | ⬜ |
+| 1.1 | CI con GitHub Actions: en cada PR a `integracion` y `main`, `npm ci`, lint, pruebas con un servicio `mongo:7` y build | `chore/ci` | El check aparece en el PR y falla si falla cualquier paso | ✅ PR #24 |
+| 1.2 | Portar de `claude/project-thread-rpsr7o`: rutas `/about`, `/terms` y `/privacy` con redirección 301 (Router y `.htaccess`), enlaces del pie con `rel="terms-of-service"` y `rel="privacy-policy"`, registro WebMCP temprano en `index.html` y en `navigator.modelContext` y `document.modelContext` a la vez | `fix/seo-agentes` | Pruebas `seo.mjs` y `webmcp.mjs` actualizadas y en verde | ✅ PR #25 |
+| 1.3 | Plantilla de PR, `.nvmrc` (Node 22), `CONTRIBUTING.md` corto con las reglas de la sección 0 | `chore/repo` | Archivos en el repo | ✅ PR #26 |
+| 1.4 | Lista de ramas ya integradas para borrar (las 24 sin cambios pendientes). **Se borran solo con un "sí"** | — | Lista entregada y aprobada | 🟨 lista en el Anexo A, esperando el sí |
+| 1.5 | Protección de ramas en GitHub para `main` y `chore/deploy-hostinger` (PR obligatorio, CI en verde). Lo activa el dueño del repo; el orquestador entrega los pasos | — | Confirmado por el equipo | 🟨 pasos en el Anexo B, falta que el dueño del repo los active |
+| 1.6 | Subir `mongoose` a 9 (≥ 9.11.5) para cerrar las 2 vulnerabilidades críticas del driver `mongodb`; revisar los cambios mayores (tipos, `strictQuery`, callbacks) | `fix/mongoose-9` | `npm audit` sin críticas; lint, pruebas y build en verde | ✅ PR #28 (mongoose 9.13.6; el CI ahora falla con críticas) |
+| 1.7 | `MP_WEBHOOK_SECRET` obligatorio cuando `NODE_ENV=production` y la venta en línea está activa: la API no arranca sin él | `fix/webhook-secreto` | Prueba que rechaza un aviso sin firma en producción | ✅ PR #27 |
+| 1.8 | Pasarela simulada solo con `NODE_ENV` `development` o `test` explícito: hoy, si falta `NODE_ENV` en el hosting, cualquiera puede marcar un pedido como pagado (hallazgo A1 de `docs/AUDITORIA-SEGURIDAD.md`). Exigir `?t=` en `/simulado` y registrar al arrancar qué pasarela quedó activa | `fix/pago-simulado` | Prueba: sin `NODE_ENV` y sin token, `/v1/pagos/simulado` no existe; la API avisa qué pasarela usa | ⬜ |
 
 ## Fase 2. Datos reales y carga masiva
 
@@ -122,7 +123,7 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 | # | Tarea | Rama | Aceptación |
 |---|---|---|---|
 | 3.1 | Mercado Pago de punta a punta con credenciales TEST: pago aprobado, rechazado y pendiente, webhook repetido (idempotencia), vuelta del cliente sin webhook y pago tardío después de que venció la reserva | `test/mercadopago-e2e` | Matriz de casos documentada y probada; ningún pedido queda pagado y con el stock liberado |
-| 3.2 | Vencimiento automático de las reservas de stock (`horasParaPagar`): tarea programada o barrido al consultar, que anula y devuelve el stock. Revisar también el límite de pedidos por IP (hoy 20 por hora) para que nadie acapare stock escaso | `feat/vencer-reservas` | Prueba que adelanta el reloj |
+| 3.2 | Vencimiento automático de las reservas de stock (`horasParaPagar`): tarea programada o barrido al consultar, que anula y devuelve el stock. Además, contra el acaparamiento de stock (hallazgo A2): límite propio para crear pedidos, máximo 2 pendientes por IP o correo, tope por línea según el stock y `horasParaPagar` ≤ 24 | `feat/vencer-reservas` | Prueba que adelanta el reloj |
 | 3.3 | Correos transaccionales con plantilla de marca: pedido recibido, pago confirmado, despachado con seguimiento, entregado y anulado. Versión en texto plano | `feat/correos-pedidos` | Vista previa en desarrollo; prueba con un cartero falso |
 | 3.4 | Despacho: tarifas por región o por courier (Starken, Chilexpress, Blue Express, según decida el dueño), peso o volumen si aplica, y número de seguimiento con enlace | `feat/despacho` | El checkout calcula el costo según las reglas aprobadas |
 | 3.5 | Boleta electrónica: integrar un proveedor autorizado por el SII (por ejemplo Bsale, OpenFactura o LibreDTE, a decidir). Se emite al confirmar el pago, se envía al cliente y queda en el pedido. Factura para mayoristas con RUT | `feat/boleta-electronica` | Boleta emitida en el ambiente de certificación del proveedor |
@@ -160,7 +161,7 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 
 | # | Tarea | Rama | Aceptación |
 |---|---|---|---|
-| 6.1 | Seguridad de la API: `npm audit` sin altas ni críticas; revisión de CORS, CSRF, cookies (`Secure`, `SameSite`), rotación de la sesión, validación real del tipo de archivo en las fotos y tope de píxeles menor a 10000 × 10000 (RAM de `sharp`), token `?t=` fuera de los logs, límites detrás del proxy (`TRUST_PROXY`) y que ningún error filtre datos internos | `fix/seguridad-api` | Informe con hallazgos y su corrección |
+| 6.1 | Seguridad de la API: `npm audit` sin altas ni críticas; revisión de CORS, CSRF, cookies (`Secure`, `SameSite`), rotación de la sesión, validación real del tipo de archivo en las fotos y tope de píxeles menor a 10000 × 10000 (RAM de `sharp`), token `?t=` fuera de los logs, límites detrás del proxy (`TRUST_PROXY`) y que ningún error filtre datos internos | `fix/seguridad-api` | Informe con hallazgos y su corrección. Hallazgos ya entregados en `docs/AUDITORIA-SEGURIDAD.md` (19-dic-2026); se corrigen en PRs separados |
 | 6.2 | Seguridad de la tienda: Content-Security-Policy y cabeceras en `.htaccess` y nginx | `fix/seguridad-web` | securityheaders.com en A |
 | 6.3 | Rendimiento: dividir el bundle de 576 kB (rutas y librerías pesadas aparte), imágenes con `srcset`, `loading="lazy"` y precarga de la imagen del hero, y caché en la API (`/v1/catalogo`) | `perf/web` | Lighthouse móvil ≥ 90 en rendimiento para inicio, catálogo y ficha; bundle inicial < 250 kB |
 | 6.4 | Accesibilidad WCAG 2.1 AA: contraste, foco visible, navegación con teclado, etiquetas de formularios, textos alternativos | `fix/accesibilidad` | Lighthouse ≥ 95 en accesibilidad y revisión con teclado |
@@ -209,6 +210,24 @@ Con un solo commit fuera, que es un merge sin cambios de código (2):
 Después de cerrar la 1.2 (1): `claude/project-thread-rpsr7o`.
 
 No se borran: `main`, `integracion`, `chore/deploy-hostinger`.
+
+---
+
+## Anexo B. Protección de ramas (tarea 1.5)
+
+Lo activa el dueño del repo en GitHub → Settings → Rules → Rulesets → New branch ruleset (o Settings → Branches → Add rule):
+1. **Target:** `main` y `chore/deploy-hostinger` (y, recomendado, `integracion`).
+2. Activar **Restrict deletions** y **Block force pushes**.
+3. Activar **Require a pull request before merging** (1 aprobación en `main` y `chore/deploy-hostinger`).
+4. Activar **Require status checks to pass** y elegir el check **"Lint, pruebas y build"** del CI; marcar **Require branches to be up to date**.
+5. En `chore/deploy-hostinger`, opcional: **Restrict updates** para que solo el dueño pueda actualizarla hasta el corte (8.6).
+
+## Anexo C. Bitácora de sesiones
+
+### 19-dic-2026
+- **Hecho:** plan verificado y en el repo (#23); CI (#24); SEO y WebMCP portados (#25); plantilla de PR, `.nvmrc` y CONTRIBUTING (#26); `MP_WEBHOOK_SECRET` obligatorio en producción (#27); mongoose 9 sin vulnerabilidades críticas (#28); auditoría de seguridad (`docs/AUDITORIA-SEGURIDAD.md`); lista de ramas para borrar (Anexo A); documento de decisiones con el dueño.
+- **En curso:** 1.4 (esperando el sí para borrar ramas), 1.5 (la activa el dueño del repo).
+- **Siguiente:** 1.8 (pago simulado, hallazgo alto), luego fases 2 y 3 según las decisiones del dueño.
 
 ---
 
