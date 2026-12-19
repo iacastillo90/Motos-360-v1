@@ -1,0 +1,61 @@
+# CI: en cada PR a integracion o main (y en cada push a integracion) instala, revisa tipos,
+# compila y corre las pruebas de la API y de la tienda contra un MongoDB de prueba.
+# Falla si falla cualquier paso.
+name: CI
+
+on:
+  pull_request:
+    branches: [integracion, main]
+  push:
+    branches: [integracion]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Lint, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      MONGODB_URI_TEST: mongodb://localhost:27017/motos360_test
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint (tipos)
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Vulnerabilidades críticas
+        # Solo informa mientras no se cierre la tarea 1.6 (mongoose 9); después pasa a bloquear.
+        continue-on-error: true
+        run: npm audit --audit-level=critical --omit=dev
