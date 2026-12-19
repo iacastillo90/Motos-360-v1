@@ -105,6 +105,8 @@ export interface ItemAdmin {
   /** true si el dueño cambió algo respecto del original. */
   editado: boolean;
   editadoEn: string | null;
+  /** Datos de ficha (no se restauran con "Restaurar original"). */
+  ficha: FichaProducto | FichaMoto;
   /** Valores originales, para mostrar "antes" y poder restaurar. */
   original: {
     nombre: string;
@@ -114,6 +116,31 @@ export interface ItemAdmin {
     imagen: string;
     imagenSm: string;
   };
+}
+
+/** Datos de catálogo de un producto que el panel edita directo (sin "original"). */
+export interface FichaProducto {
+  categoria: FamiliaId;
+  subcategoria: string;
+  marca: string;
+  stock: number;
+  sku?: string;
+  compatibilidad: Compatibilidad[];
+  specs: { nombre: string; valor: string }[];
+}
+
+/** Ficha técnica de una moto que el panel edita directo. */
+export interface FichaMoto {
+  tipo: TipoMoto;
+  marca: string;
+  modelo: string;
+  anio: number;
+  cilindrada: number;
+  potencia: string;
+  peso: string;
+  freno: string;
+  /** Fotos extra de la galería (la primera es la principal y se cambia con "foto"). */
+  galeria: string[];
 }
 
 /** Foto subida desde el panel, en los dos tamaños que usa la tienda. */

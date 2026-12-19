@@ -34,6 +34,19 @@ const esquema = z
     /** Crea el primer usuario del panel si no hay ninguno (solo si ambos están definidos). */
     ADMIN_EMAIL: z.string().email().optional().or(z.literal('').transform(() => undefined)),
     ADMIN_PASSWORD: z.string().min(10, 'ADMIN_PASSWORD debe tener al menos 10 caracteres').optional().or(z.literal('').transform(() => undefined)),
+    /** Correo saliente para avisar al dueño de cada solicitud nueva. Sin SMTP_HOST, no se envían avisos. */
+    SMTP_HOST: z.string().optional().or(z.literal('').transform(() => undefined)),
+    SMTP_PORT: z.coerce.number().int().positive().default(465),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    /** Remitente, por ejemplo "Motos 360 <avisos@motos360.cl>". */
+    SMTP_FROM: z.string().optional(),
+    /** A quién llegan los avisos de solicitudes (uno o varios correos separados por coma). */
+    AVISO_SOLICITUDES_A: z
+      .string()
+      .optional()
+      .transform((s) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean))
+      .pipe(z.array(z.string().email('AVISO_SOLICITUDES_A tiene un correo no válido'))),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .transform((e) => ({ ...e, COOKIE_SECURE: e.COOKIE_SECURE || e.NODE_ENV === 'production' }));

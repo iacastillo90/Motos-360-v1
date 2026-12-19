@@ -1,6 +1,7 @@
 import { Router, type Request } from 'express';
-import { contactoSchema, formatearPesos, mayoristaSchema, newsletterSchema, reservaMotoSchema } from '@motos360/shared';
+import { type Solicitud, contactoSchema, formatearPesos, mayoristaSchema, newsletterSchema, reservaMotoSchema } from '@motos360/shared';
 import type { z } from 'zod';
+import type { Cartero } from '../../lib/correo';
 import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
 import * as solicitudes from './solicitudes.service';
@@ -10,9 +11,20 @@ const esBot = (req: Request) => typeof req.body?.sitioWeb === 'string' && req.bo
 const respuestaFalsa = (tipo: string) => ({ numero: `${tipo}-0000-0000`, tipo, creadaEn: new Date().toISOString() });
 
 /** POST /v1/solicitudes/* — formularios públicos del sitio. */
-export function rutasSolicitudes(limites: Limites) {
+export function rutasSolicitudes(limites: Limites, cartero: Cartero, avisarA: string[]) {
   const r = Router();
   r.use(limites.formularios);
+
+  /** Aviso al dueño, sin hacer esperar al cliente. */
+  const avisar = (s: Solicitud) => {
+    if (!cartero.activo || !avisarA.length) return;
+    void cartero.enviar({
+      para: avisarA,
+      asunto: `Nueva solicitud ${s.numero}: ${s.titulo}`,
+      texto: solicitudes.textoAviso(s),
+      responderA: s.email || undefined,
+    });
+  };
 
   r.post('/contacto', validarBody(contactoSchema), async (req, res) => {
     if (esBot(req)) return void res.status(201).json(respuestaFalsa('K'));
@@ -26,6 +38,7 @@ export function rutasSolicitudes(limites: Limites) {
       datos: { Nombre: b.nombre, Correo: b.email, 'Teléfono': b.telefono ?? '', Motivo: b.motivo, Mensaje: b.mensaje },
       ip: req.ip,
     });
+    avisar(s);
     res.status(201).json(solicitudes.resumen(s));
   });
 
@@ -44,6 +57,7 @@ export function rutasSolicitudes(limites: Limites) {
       },
       ip: req.ip,
     });
+    avisar(s);
     res.status(201).json(solicitudes.resumen(s));
   });
 
@@ -65,6 +79,7 @@ export function rutasSolicitudes(limites: Limites) {
       },
       ip: req.ip,
     });
+    avisar(s);
     res.status(201).json(solicitudes.resumen(s));
   });
 

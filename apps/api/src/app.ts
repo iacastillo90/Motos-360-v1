@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env';
 import { estadoMongo } from './db/conexion';
+import { crearCartero, type Cartero } from './lib/correo';
 import type { Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
@@ -15,6 +16,7 @@ import { exigirAdmin } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
 import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
+import { rutasSitioAdmin, rutasSitioPublico } from './modules/sitio/sitio.routes';
 import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes';
 
 export const VERSION = '1.0.0';
@@ -24,9 +26,11 @@ export interface OpcionesApp {
   log: Logger;
   /** Multiplica los topes de solicitudes (las pruebas los aflojan). */
   factorLimites?: number;
+  /** Envío de correos (las pruebas pasan uno falso). */
+  cartero?: Cartero;
 }
 
-export function crearApp({ env, log, factorLimites = 1 }: OpcionesApp) {
+export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log) }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
 
@@ -64,18 +68,23 @@ export function crearApp({ env, log, factorLimites = 1 }: OpcionesApp) {
   v1.get('/', (_req, res) => {
     res.json({
       version: VERSION,
-      publico: ['GET /v1/catalogo', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
+      publico: ['GET /v1/catalogo', 'GET /v1/sitio', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
         'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter'],
       panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
-        'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id'],
+        'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id',
+        'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
+        'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));
   v1.use(rutasCatalogo());
+  v1.use('/sitio', rutasSitioPublico());
   v1.use('/fotos', rutasFotosPublicas());
-  v1.use('/solicitudes', rutasSolicitudes(limites));
+  v1.use('/solicitudes', rutasSolicitudes(limites, cartero, env.AVISO_SOLICITUDES_A));
   v1.use('/auth', rutasAuth(env, limites));
-  v1.use('/admin', exigirAdmin(env.JWT_SECRET), rutasAdmin());
+  v1.use('/admin', exigirAdmin(env.JWT_SECRET));
+  v1.use('/admin/sitio', rutasSitioAdmin());
+  v1.use('/admin', rutasAdmin());
   app.use('/v1', v1);
 
   app.use(rutaNoEncontrada);

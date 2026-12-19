@@ -5,7 +5,8 @@ import { aFamilia, FamiliaModel } from './familia.model';
 import { aMoto, MotoModel } from './moto.model';
 import { aProducto, ProductoModel } from './producto.model';
 
-const visibles = { oculto: { $ne: true } };
+/** Lo que ve la tienda: ni oculto ni borrado. */
+export const visibles = { oculto: { $ne: true }, eliminadoEn: null };
 
 export async function listarFamilias(): Promise<Familia[]> {
   const docs = await FamiliaModel.find().sort({ orden: 1 }).lean();

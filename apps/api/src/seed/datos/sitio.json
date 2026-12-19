@@ -1,0 +1,597 @@
+{
+  "marca": {
+    "nombre": "Motos 360",
+    "nombreCompleto": "Motos 360 Importadora",
+    "lema": "Pasión que te mueve",
+    "url": "https://motos360.cl"
+  },
+  "contacto": {
+    "whatsapps": [
+      {
+        "numero": "56987654987",
+        "texto": "+56 9 8765 4987"
+      },
+      {
+        "numero": "56966028916",
+        "texto": "+56 9 6602 8916"
+      }
+    ],
+    "telefono": "+56226656175",
+    "telefonoTexto": "+56 2 2665 6175",
+    "email": "ventas@motos360.cl",
+    "direccion": "Lira 683, Santiago Centro",
+    "region": "Región Metropolitana, Chile",
+    "horarioSemana": "Lunes a viernes 09:30 a 18:30",
+    "horarioSabado": "Sábados 10:00 a 14:00",
+    "instagram": "https://www.instagram.com/motos360.cl/",
+    "instagramTexto": "@motos360.cl",
+    "mapsLink": "https://www.google.com/maps/search/?api=1&query=Lira+683+Santiago+Chile",
+    "mapsEmbed": "https://www.google.com/maps?q=Lira+683,+Santiago,+Chile&output=embed"
+  },
+  "comercial": {
+    "envioGratisMinimo": 40000,
+    "cuotas": "3 cuotas sin interés",
+    "garantia": "6 meses de garantía",
+    "despacho": "Despacho en 24 a 48 horas a todo Chile",
+    "anuncio": "Envío gratis en la RM sobre {{envioGratis}}"
+  },
+  "cifras": {
+    "repuestosEnStock": "+5.000",
+    "despacho": "24-48 h",
+    "garantiaMeses": 6,
+    "aniosEnRubro": "20+",
+    "regionesDespacho": 16,
+    "cuotasSinInteres": 3,
+    "respuestaMayorista": "24 h"
+  },
+  "inicio": {
+    "etiqueta": "Importadora directa · Santiago · Detalle y mayorista",
+    "titulo": "Todo para tu moto, en",
+    "destacado": "360°",
+    "texto": "Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en {{direccion}}.",
+    "beneficios": [
+      {
+        "titulo": "Envíos a todo Chile",
+        "texto": "Rápido y con seguimiento"
+      },
+      {
+        "titulo": "Despacho {{despacho}}",
+        "texto": "Entrega ágil en días hábiles"
+      },
+      {
+        "titulo": "{{garantiaMeses}} meses de garantía",
+        "texto": "Calidad asegurada en cada pieza"
+      },
+      {
+        "titulo": "Pago 100% seguro",
+        "texto": "Webpay, tarjetas y transferencia"
+      },
+      {
+        "titulo": "{{cuotasSinInteres}} cuotas sin interés",
+        "texto": "Sin costo adicional"
+      }
+    ],
+    "pasos": [
+      {
+        "titulo": "Elige tu repuesto o moto",
+        "texto": "Navega el catálogo o usa el buscador por moto para ver solo lo compatible."
+      },
+      {
+        "titulo": "Confirma compatibilidad",
+        "texto": "Escríbenos por WhatsApp con tu modelo y año: un técnico valida la pieza antes de pagar."
+      },
+      {
+        "titulo": "Retira o recibe",
+        "texto": "Retira en {{direccion}} o recibe en tu casa o taller en {{despacho}}."
+      }
+    ],
+    "calidad": [
+      {
+        "titulo": "Control en cada partida",
+        "texto": "Revisamos cada importación en Santiago antes de ponerla a la venta."
+      },
+      {
+        "titulo": "{{garantiaMeses}} meses de garantía",
+        "texto": "Si una pieza falla, la cambiamos directo en el local."
+      },
+      {
+        "titulo": "Asesoría de mecánicos",
+        "texto": "Detrás del mesón hay técnicos que conocen tu moto."
+      }
+    ],
+    "mayoristas": [
+      {
+        "titulo": "Precio de importador",
+        "texto": "Lista mayorista por volumen para talleres, tiendas y flotas."
+      },
+      {
+        "titulo": "Stock propio en Santiago",
+        "texto": "{{repuestosEnStock}} repuestos en bodega, sin esperar contenedor."
+      },
+      {
+        "titulo": "Despacho a regiones",
+        "texto": "Consolidamos tu pedido y lo enviamos por transporte de carga."
+      },
+      {
+        "titulo": "Ejecutivo asignado",
+        "texto": "Cotizaciones por WhatsApp o correo en menos de {{respuestaMayorista}}."
+      }
+    ]
+  },
+  "nosotros": {
+    "mision": "Proveer a nuestros clientes a lo largo de todo Chile una oferta integral de repuestos y accesorios de excelente calidad y precios competitivos.",
+    "vision": "Ser la empresa líder en distribución de repuestos y accesorios de motos en Chile, reconocida por disponibilidad inmediata y excelencia operacional.",
+    "valores": [
+      {
+        "titulo": "Importación directa",
+        "texto": "Compramos en origen y traemos cada contenedor a Santiago: sin intermediarios, mejor precio."
+      },
+      {
+        "titulo": "Asesoría de taller",
+        "texto": "Detrás del mesón hay mecánicos. Validamos la compatibilidad antes de que pagues."
+      },
+      {
+        "titulo": "Garantía real",
+        "texto": "Seis meses de garantía y cambio directo en el local cuando algo falla."
+      },
+      {
+        "titulo": "Detalle y mayorista",
+        "texto": "Atendemos al piloto que necesita una pieza y al taller que compra por caja."
+      }
+    ]
+  },
+  "testimonios": [
+    {
+      "nombre": "Rodrigo M.",
+      "detalle": "Taller mecánico · Maipú",
+      "texto": "Compro baterías y bujías por caja para el taller. Siempre hay stock en Lira y, cuando tengo dudas de compatibilidad, me lo confirman por WhatsApp antes de pagar.",
+      "producto": "Baterías y bujías"
+    },
+    {
+      "nombre": "Camila F.",
+      "detalle": "Uso diario · Ñuñoa",
+      "texto": "Saqué mi primera moto 0 km con ellos. Me explicaron todo el papeleo, la retiré con la documentación lista y salí con casco y top case el mismo día.",
+      "producto": "Moto 0 km + accesorios"
+    },
+    {
+      "nombre": "Javier P.",
+      "detalle": "Reparto · Puente Alto",
+      "texto": "Trabajo con la moto todos los días, así que no puedo esperar repuestos. Pedí pastillas y aceite en la tarde y al día siguiente ya estaban en la casa.",
+      "producto": "Frenos y lubricantes"
+    }
+  ],
+  "marcas": [
+    {
+      "nombre": "CBF"
+    },
+    {
+      "nombre": "K&N"
+    },
+    {
+      "nombre": "Maxima Racing Oils"
+    },
+    {
+      "nombre": "NPC"
+    }
+  ],
+  "mediosPago": [
+    "Webpay Plus",
+    "Mercado Pago",
+    "Redcompra",
+    "Visa / Mastercard",
+    "Transferencia"
+  ],
+  "buscador": [
+    {
+      "marca": "Honda",
+      "modelos": [
+        {
+          "modelo": "CB190R",
+          "anios": [
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ]
+        },
+        {
+          "modelo": "XR150L",
+          "anios": [
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "CBF150",
+          "anios": [
+            2019,
+            2020,
+            2021,
+            2022,
+            2023
+          ]
+        },
+        {
+          "modelo": "Navi 110",
+          "anios": [
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "Wave 110",
+          "anios": [
+            2020,
+            2021,
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "CB125F",
+          "anios": [
+            2021,
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "CRF300L",
+          "anios": [
+            2023,
+            2024,
+            2025
+          ]
+        }
+      ]
+    },
+    {
+      "marca": "Yamaha",
+      "modelos": [
+        {
+          "modelo": "FZ 150",
+          "anios": [
+            2020,
+            2021,
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "YBR 125",
+          "anios": [
+            2018,
+            2019,
+            2020,
+            2021,
+            2022
+          ]
+        },
+        {
+          "modelo": "MT-03",
+          "anios": [
+            2022,
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "NMAX 155",
+          "anios": [
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "XTZ 125",
+          "anios": [
+            2020,
+            2021,
+            2022,
+            2023
+          ]
+        },
+        {
+          "modelo": "Crypton 110",
+          "anios": [
+            2020,
+            2021,
+            2022,
+            2023,
+            2024
+          ]
+        }
+      ]
+    },
+    {
+      "marca": "Suzuki",
+      "modelos": [
+        {
+          "modelo": "GN125",
+          "anios": [
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023
+          ]
+        },
+        {
+          "modelo": "EN125",
+          "anios": [
+            2019,
+            2020,
+            2021,
+            2022
+          ]
+        },
+        {
+          "modelo": "Gixxer 150",
+          "anios": [
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "DR150",
+          "anios": [
+            2021,
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "V-Strom 250",
+          "anios": [
+            2023,
+            2024,
+            2025
+          ]
+        }
+      ]
+    },
+    {
+      "marca": "Bajaj",
+      "modelos": [
+        {
+          "modelo": "Pulsar NS200",
+          "anios": [
+            2022,
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "Pulsar 150",
+          "anios": [
+            2020,
+            2021,
+            2022,
+            2023
+          ]
+        },
+        {
+          "modelo": "Dominar 250",
+          "anios": [
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "Boxer 150",
+          "anios": [
+            2020,
+            2021,
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "CT125",
+          "anios": [
+            2021,
+            2022,
+            2023
+          ]
+        }
+      ]
+    },
+    {
+      "marca": "Benelli",
+      "modelos": [
+        {
+          "modelo": "TNT 150",
+          "anios": [
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "Leoncino 250",
+          "anios": [
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "TNT 300",
+          "anios": [
+            2022,
+            2023,
+            2024
+          ]
+        },
+        {
+          "modelo": "180 S",
+          "anios": [
+            2023,
+            2024
+          ]
+        }
+      ]
+    },
+    {
+      "marca": "Zontes",
+      "modelos": [
+        {
+          "modelo": "310 R",
+          "anios": [
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "310 T",
+          "anios": [
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "350 D",
+          "anios": [
+            2024,
+            2025
+          ]
+        }
+      ]
+    },
+    {
+      "marca": "Voge",
+      "modelos": [
+        {
+          "modelo": "300 AC",
+          "anios": [
+            2023,
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "500 R",
+          "anios": [
+            2024,
+            2025
+          ]
+        },
+        {
+          "modelo": "300 Rally",
+          "anios": [
+            2024,
+            2025
+          ]
+        }
+      ]
+    }
+  ],
+  "legales": {
+    "aviso": "Borrador. Antes de publicar el sitio, el dueño debe completar su razón social y RUT, y revisar este texto con su asesor legal.",
+    "terminos": [
+      {
+        "titulo": "Quiénes venden",
+        "parrafos": [
+          "El sitio pertenece a {{nombreCompleto}}, con local en {{direccion}}, {{region}}. Puedes escribirnos a {{email}} o al WhatsApp {{whatsapp}}."
+        ]
+      },
+      {
+        "titulo": "Precios y stock",
+        "parrafos": [
+          "Los precios están en pesos chilenos e incluyen IVA. El precio que vale es el que ves al confirmar el pedido.",
+          "El stock se actualiza con cada venta. Si un producto se agota después de tu compra, te avisamos y te ofrecemos cambiarlo o devolverte el dinero completo."
+        ]
+      },
+      {
+        "titulo": "Medios de pago",
+        "parrafos": [
+          "Aceptamos Webpay Plus, Mercado Pago y transferencia bancaria. Con transferencia, el pedido se prepara cuando el pago queda acreditado."
+        ]
+      },
+      {
+        "titulo": "Despacho y retiro",
+        "parrafos": [
+          "Puedes retirar gratis en el local o pedir despacho a todo Chile. El costo depende de la región y se muestra antes de pagar. En la Región Metropolitana el despacho es gratis sobre {{envioGratis}}.",
+          "Las motos 0 km se entregan en el local, con su documentación al día."
+        ]
+      },
+      {
+        "titulo": "Garantía legal",
+        "parrafos": [
+          "Todos los productos nuevos tienen la garantía legal de seis meses que establece la Ley 19.496 sobre Protección de los Derechos de los Consumidores. Si un producto falla, puedes elegir cambiarlo, repararlo o recibir la devolución de lo pagado."
+        ]
+      }
+    ],
+    "privacidad": [
+      {
+        "titulo": "Qué datos pedimos",
+        "parrafos": [
+          "Nombre, correo, teléfono y, si pides despacho, la dirección de entrega. Los usamos solo para procesar tu pedido, responder tus cotizaciones y avisarte del estado de tu compra."
+        ]
+      },
+      {
+        "titulo": "Con quién los compartimos",
+        "parrafos": [
+          "Con la empresa de despacho y con el medio de pago que elijas, solo lo necesario para completar la compra. No vendemos ni arrendamos tus datos."
+        ]
+      },
+      {
+        "titulo": "Correos de ofertas",
+        "parrafos": [
+          "Solo te enviamos ofertas si lo aceptas expresamente. Cada correo trae un enlace para darte de baja."
+        ]
+      },
+      {
+        "titulo": "Tus derechos",
+        "parrafos": [
+          "Puedes pedir acceder, corregir o eliminar tus datos escribiendo a {{email}}, según la Ley 19.628 y la Ley 21.719 sobre protección de datos personales."
+        ]
+      }
+    ],
+    "cambios": [
+      {
+        "titulo": "Derecho a retracto",
+        "parrafos": [
+          "En compras por el sitio tienes 10 días desde que recibes el producto para arrepentirte, siempre que esté sin uso, con su embalaje y etiquetas. Te devolvemos lo pagado por el mismo medio de pago."
+        ]
+      },
+      {
+        "titulo": "Productos con falla",
+        "parrafos": [
+          "Si un producto falla dentro de los seis meses de garantía legal, tráelo al local o escríbenos y coordinamos el cambio, la reparación o la devolución."
+        ]
+      },
+      {
+        "titulo": "Excepciones",
+        "parrafos": [
+          "Por seguridad e higiene, no se aceptan devoluciones de cascos usados ni de lubricantes abiertos, salvo que tengan una falla de fábrica."
+        ]
+      },
+      {
+        "titulo": "Cómo pedirlo",
+        "parrafos": [
+          "Escríbenos a {{email}} o al WhatsApp {{whatsapp}} con tu número de pedido."
+        ]
+      }
+    ]
+  }
+}

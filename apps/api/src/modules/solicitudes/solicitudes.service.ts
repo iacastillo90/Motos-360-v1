@@ -63,7 +63,7 @@ export async function crear(n: Nueva): Promise<Solicitud> {
 }
 
 export async function datosMoto(slug: string) {
-  const m = await MotoModel.findOne({ slug, oculto: { $ne: true } }).select('nombre anio precio').lean();
+  const m = await MotoModel.findOne({ slug, oculto: { $ne: true }, eliminadoEn: null }).select('nombre anio precio').lean();
   if (!m) throw noEncontrado('Moto');
   return m;
 }
@@ -99,4 +99,19 @@ export async function cambiarEstado(id: string, c: { estado: EstadoSolicitud; no
   const d = await SolicitudModel.findByIdAndUpdate(id, { $set: { estado: c.estado, ...(c.nota !== undefined ? { nota: c.nota } : {}) } }, { new: true });
   if (!d) throw noEncontrado('Solicitud');
   return aSolicitud(d);
+}
+
+const NOMBRE_TIPO: Record<TipoSolicitud, string> = { contacto: 'Contacto', mayorista: 'Lista mayorista', 'reserva-moto': 'Reserva de moto', newsletter: 'Newsletter' };
+
+/** Cuerpo del correo que recibe el dueño. */
+export function textoAviso(s: Solicitud) {
+  const datos = Object.entries(s.datos).map(([k, v]) => `${k}: ${v}`).join('\n');
+  return [
+    `${NOMBRE_TIPO[s.tipo]} · ${s.numero}`,
+    s.titulo,
+    '',
+    datos,
+    '',
+    'Puedes responder este correo para escribirle al cliente, o verla en el panel: Panel → Solicitudes.',
+  ].join('\n');
 }

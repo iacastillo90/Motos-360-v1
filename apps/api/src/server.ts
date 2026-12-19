@@ -12,7 +12,8 @@ async function iniciar() {
   await conectarMongo(env.MONGODB_URI, log);
 
   if (env.SEED_ON_START) {
-    const r = await cargarCatalogoInicial({ soloSiVacio: true });
+    // Solo agrega lo que falta; nunca pisa lo editado en el panel.
+    const r = await cargarCatalogoInicial();
     if (r.cargado) log.info(r, 'Catálogo inicial cargado');
   }
   if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD && !(await hayAdmins())) {

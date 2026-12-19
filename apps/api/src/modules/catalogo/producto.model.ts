@@ -33,6 +33,10 @@ export interface IProducto {
   oculto: boolean;
   orden: number;
   editadoEn: Date | null;
+  /** Borrado desde el panel (se guarda para que la carga inicial no lo vuelva a crear). */
+  eliminadoEn: Date | null;
+  /** true si se creó desde el panel (no viene del catálogo inicial). */
+  creadoEnPanel: boolean;
   original: OriginalProducto;
   createdAt?: Date;
   updatedAt?: Date;
@@ -79,6 +83,8 @@ const productoSchema = new Schema<IProducto>(
     /** Orden en que se muestra (el del catálogo original). */
     orden: { type: Number, default: 0 },
     editadoEn: { type: Date, default: null },
+    eliminadoEn: { type: Date, default: null, index: true },
+    creadoEnPanel: { type: Boolean, default: false },
     original: { type: originalSchema, required: true },
   },
   { timestamps: true, versionKey: false },

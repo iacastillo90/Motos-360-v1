@@ -3,7 +3,7 @@
  * la tienda y el panel las usan para avisar antes de enviar.
  */
 import { z } from 'zod';
-import { ESTADOS_SOLICITUD } from './tipos';
+import { ESTADOS_SOLICITUD, FAMILIA_IDS, TIPOS_MOTO } from './tipos';
 
 export const MAX_PRECIO = 500_000_000;
 export const MAX_DESCRIPCION = 3000;
@@ -23,6 +23,11 @@ const pesos = (campo: string) =>
     .max(MAX_PRECIO, `${campo} es demasiado alto`);
 
 const rutaFoto = z.string().regex(/^\/v1\/fotos\/[a-f0-9]{24}(-480)?\.(webp|jpg)$/, 'Foto no válida');
+/** Fotos de la galería: subidas al panel o las que vienen con el sitio (/img/...). */
+const rutaImagen = z.string().regex(/^(\/v1\/fotos\/[a-f0-9]{24}(-480)?\.(webp|jpg)|\/img\/[a-z0-9/_.-]{1,160}\.(webp|jpg|png))$/, 'Foto no válida');
+export const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const textoCorto = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
+const anio = z.number().int('El año debe ser un número entero').min(1950, 'Año no válido').max(2100, 'Año no válido');
 
 /** Lo que el panel puede cambiar de un producto o moto. El id y el SKU nunca cambian. */
 export const edicionItemSchema = z
@@ -105,3 +110,105 @@ export const estadoSolicitudSchema = z.object({
 
 /** $1.234.567 (formato chileno, sin decimales). */
 export const formatearPesos = (n: number) => '$' + Math.round(n).toLocaleString('es-CL');
+
+const compatibilidadSchema = z
+  .object({
+    marca: textoCorto(40, 'Escribe la marca de la moto'),
+    modelo: textoCorto(60, 'Escribe el modelo de la moto'),
+    anioDesde: anio.optional(),
+    anioHasta: anio.optional(),
+  })
+  .strict()
+  .refine((c) => c.anioDesde == null || c.anioHasta == null || c.anioDesde <= c.anioHasta, { message: 'El año "desde" debe ser menor o igual al año "hasta"', path: ['anioDesde'] });
+
+const specSchema = z.object({ nombre: textoCorto(40), valor: textoCorto(120) }).strict();
+
+/** Ficha de un producto: lo que no es "vitrina" (eso va en edicionItemSchema). */
+export const fichaProductoSchema = z
+  .object({
+    categoria: z.enum(FAMILIA_IDS, { error: 'Familia no válida' }),
+    subcategoria: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Subcategoría no válida'),
+    marca: textoCorto(60, 'Escribe la marca (o Genérico)'),
+    stock: z.number({ error: 'El stock debe ser un número' }).int('El stock debe ser un número entero').min(0, 'El stock no puede ser negativo').max(1_000_000),
+    sku: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional(),
+    compatibilidad: z.array(compatibilidadSchema).max(200),
+    specs: z.array(specSchema).max(40),
+  })
+  .partial()
+  .strict();
+export type EdicionFichaProducto = z.infer<typeof fichaProductoSchema>;
+
+export const fichaMotoSchema = z
+  .object({
+    tipo: z.enum(TIPOS_MOTO, { error: 'Tipo de moto no válido' }),
+    marca: textoCorto(60),
+    modelo: textoCorto(60),
+    anio,
+    cilindrada: z.number().int().min(0).max(3000),
+    potencia: z.string().transform(limpiarTexto).pipe(z.string().max(60)),
+    peso: z.string().transform(limpiarTexto).pipe(z.string().max(60)),
+    freno: z.string().transform(limpiarTexto).pipe(z.string().max(80)),
+    galeria: z.array(rutaImagen).max(12),
+  })
+  .partial()
+  .strict();
+export type EdicionFichaMoto = z.infer<typeof fichaMotoSchema>;
+
+const nombre = z.string().transform(limpiarTexto).pipe(z.string().min(MIN_NOMBRE, `El nombre debe tener entre ${MIN_NOMBRE} y ${MAX_NOMBRE} caracteres`).max(MAX_NOMBRE, `El nombre debe tener entre ${MIN_NOMBRE} y ${MAX_NOMBRE} caracteres`));
+const precio = z.number({ error: 'El precio debe ser un número' }).int('El precio debe ser un número entero en pesos').min(0).max(MAX_PRECIO);
+const descripcion = z.string().transform(limpiarParrafos).pipe(z.string().max(MAX_DESCRIPCION, `La descripción es muy larga (máximo ${MAX_DESCRIPCION} caracteres)`));
+const fotoNueva = z.object({ grande: rutaFoto, chica: rutaFoto }).strict();
+
+/** Producto nuevo creado desde el panel. La URL se arma sola con el nombre. */
+export const nuevoProductoSchema = z
+  .object({
+    nombre,
+    categoria: z.enum(FAMILIA_IDS, { error: 'Elige la familia' }),
+    subcategoria: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Elige la subcategoría'),
+    marca: textoCorto(60, 'Escribe la marca (o Genérico)').default('Genérico'),
+    precio,
+    precioOferta: precio.positive().optional(),
+    stock: z.number().int().min(0).max(1_000_000).default(0),
+    sku: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional(),
+    descripcion: descripcion.optional().default(''),
+    foto: fotoNueva.optional(),
+    compatibilidad: z.array(compatibilidadSchema).max(200).optional().default([]),
+    specs: z.array(specSchema).max(40).optional().default([]),
+  })
+  .strict()
+  .refine((p) => p.precioOferta == null || p.precioOferta < p.precio, { message: 'La oferta debe ser menor que el precio normal', path: ['precioOferta'] });
+export type NuevoProducto = z.infer<typeof nuevoProductoSchema>;
+
+export const nuevaMotoSchema = z
+  .object({
+    nombre,
+    tipo: z.enum(TIPOS_MOTO, { error: 'Elige el tipo de moto' }),
+    marca: textoCorto(60),
+    modelo: textoCorto(60),
+    anio,
+    cilindrada: z.number().int().min(0).max(3000),
+    potencia: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional().default(''),
+    peso: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional().default(''),
+    freno: z.string().transform(limpiarTexto).pipe(z.string().max(80)).optional().default(''),
+    precio,
+    descripcion: descripcion.optional().default(''),
+    foto: fotoNueva.optional(),
+  })
+  .strict();
+export type NuevaMoto = z.infer<typeof nuevaMotoSchema>;
+
+/** Familias: el nombre y la lista de subcategorías (en orden). */
+export const familiaSchema = z
+  .object({
+    nombre: textoCorto(60),
+    subcategorias: z
+      .array(z.object({ slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Dirección de subcategoría no válida'), nombre: textoCorto(60) }).strict())
+      .min(1, 'Cada familia necesita al menos una subcategoría')
+      .max(40)
+      .refine((l) => new Set(l.map((s) => s.slug)).size === l.length, 'Hay dos subcategorías con la misma dirección'),
+  })
+  .strict();
+
+/** Convierte un nombre en una dirección web: "Pastillas de freno CBF" → "pastillas-de-freno-cbf". */
+export const slugDe = (s: string) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'item';

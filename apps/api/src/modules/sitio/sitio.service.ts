@@ -1,0 +1,20 @@
+import { sitioSchema, type Sitio } from '@motos360/shared';
+import { ErrorHttp } from '../../lib/errores';
+import { SitioModel } from './sitio.model';
+
+export interface SitioRespuesta {
+  contenido: Sitio;
+  actualizado: string | null;
+}
+
+export async function obtenerSitio(): Promise<SitioRespuesta> {
+  const d = await SitioModel.findById('principal').lean();
+  if (!d) throw new ErrorHttp(503, 'El contenido del sitio todavía no está cargado (corre npm run seed)');
+  return { contenido: d.contenido, actualizado: d.updatedAt?.toISOString() ?? null };
+}
+
+export async function guardarSitio(contenido: Sitio, editadoPor?: string): Promise<SitioRespuesta> {
+  const limpio = sitioSchema.parse(contenido);
+  const d = await SitioModel.findByIdAndUpdate('principal', { $set: { contenido: limpio, editadoPor } }, { upsert: true, new: true }).lean();
+  return { contenido: d!.contenido, actualizado: d!.updatedAt?.toISOString() ?? null };
+}

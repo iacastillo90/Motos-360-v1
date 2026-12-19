@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { edicionItemSchema, estadoSolicitudSchema, TIPOS_SOLICITUD, ESTADOS_SOLICITUD } from '@motos360/shared';
+import { edicionItemSchema, estadoSolicitudSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, FAMILIA_IDS, TIPOS_SOLICITUD, ESTADOS_SOLICITUD } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
 import { subirFoto } from '../fotos/fotos.routes';
 import * as solicitudes from '../solicitudes/solicitudes.service';
+import * as familias from './familias.service';
 import * as items from './items.service';
 
 const tipo = z.enum(['producto', 'moto']);
@@ -36,6 +37,40 @@ export function rutasAdmin() {
     const item = await items.restaurarItem(tipo.parse(req.params.tipo), slug.parse(req.params.slug));
     req.log.info({ tipo: item.tipo, id: item.id, usuario: req.sesion?.email }, 'Producto restaurado');
     res.json(item);
+  });
+
+  /** Ficha del producto o moto (stock, marca, familia, compatibilidad, ficha técnica, galería). */
+  r.patch('/items/producto/:slug/ficha', validarBody(fichaProductoSchema), async (req, res) => {
+    res.json(await items.editarFichaProducto(slug.parse(req.params.slug), req.body));
+  });
+  r.patch('/items/moto/:slug/ficha', validarBody(fichaMotoSchema), async (req, res) => {
+    res.json(await items.editarFichaMoto(slug.parse(req.params.slug), req.body));
+  });
+
+  r.post('/productos', validarBody(nuevoProductoSchema), async (req, res) => {
+    const item = await items.crearProducto(req.body);
+    req.log.info({ id: item.id, usuario: req.sesion?.email }, 'Producto creado');
+    res.status(201).json(item);
+  });
+  r.post('/motos', validarBody(nuevaMotoSchema), async (req, res) => {
+    const item = await items.crearMoto(req.body);
+    req.log.info({ id: item.id, usuario: req.sesion?.email }, 'Moto creada');
+    res.status(201).json(item);
+  });
+
+  r.delete('/items/:tipo/:slug', async (req, res) => {
+    const t = tipo.parse(req.params.tipo);
+    const s = slug.parse(req.params.slug);
+    await items.eliminarItem(t, s);
+    req.log.info({ tipo: t, id: s, usuario: req.sesion?.email }, 'Producto borrado');
+    res.json({ ok: true });
+  });
+
+  r.get('/familias', async (_req, res) => {
+    res.json(await familias.listarFamiliasAdmin());
+  });
+  r.put('/familias/:id', validarBody(familiaSchema), async (req, res) => {
+    res.json(await familias.actualizarFamilia(z.enum(FAMILIA_IDS).parse(req.params.id), req.body));
   });
 
   r.post('/fotos', ...subirFoto);

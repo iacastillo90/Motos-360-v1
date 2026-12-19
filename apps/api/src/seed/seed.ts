@@ -5,10 +5,12 @@
  * lo que el dueño editó desde el panel (sus cambios de nombre, precio, foto, etc. se conservan)
  * y nunca borra productos.
  */
-import type { Familia, Moto, Producto } from '@motos360/shared';
+import type { Familia, Moto, Producto, Sitio } from '@motos360/shared';
 import familiasJson from './datos/familias.json';
 import motosJson from './datos/motos.json';
 import productosJson from './datos/productos.json';
+import sitioJson from './datos/sitio.json';
+import { SitioModel } from '../modules/sitio/sitio.model';
 import { FamiliaModel } from '../modules/catalogo/familia.model';
 import { MotoModel } from '../modules/catalogo/moto.model';
 import { ProductoModel } from '../modules/catalogo/producto.model';
@@ -16,6 +18,7 @@ import { ProductoModel } from '../modules/catalogo/producto.model';
 export const PRODUCTOS_SEMILLA = productosJson as Producto[];
 export const MOTOS_SEMILLA = motosJson as Moto[];
 export const FAMILIAS_SEMILLA = familiasJson as Omit<Familia, 'href'>[];
+export const SITIO_SEMILLA = sitioJson as Sitio;
 
 const originalProducto = (p: Producto) => ({
   nombre: p.nombre,
@@ -37,56 +40,47 @@ const originalMoto = (m: Moto) => ({
   imagenes: m.imagenes,
 });
 
-export async function cargarCatalogoInicial({ soloSiVacio = false } = {}) {
-  if (soloSiVacio && (await ProductoModel.estimatedDocumentCount()) > 0) {
-    return { cargado: false, productos: 0, motos: 0, familias: 0 };
-  }
-
-  await FamiliaModel.bulkWrite(
+/**
+ * Solo agrega lo que falta: nunca cambia ni borra lo que ya está en la base, porque desde el panel
+ * se edita todo (precios, stock, fichas, subcategorías). Un producto borrado en el panel tampoco
+ * vuelve, porque se guarda marcado como borrado.
+ */
+export async function cargarCatalogoInicial() {
+  const rf = await FamiliaModel.bulkWrite(
     FAMILIAS_SEMILLA.map((f, orden) => ({
-      updateOne: { filter: { _id: f.id }, update: { $set: { nombre: f.nombre, orden, subcategorias: f.subcategorias } }, upsert: true },
+      updateOne: { filter: { _id: f.id }, update: { $setOnInsert: { nombre: f.nombre, orden, subcategorias: f.subcategorias } }, upsert: true },
     })),
   );
 
-  const editadosP = new Set((await ProductoModel.find({ editadoEn: { $ne: null } }).select('slug').lean()).map((d) => d.slug));
-  await ProductoModel.bulkWrite(
+  const rp = await ProductoModel.bulkWrite(
     PRODUCTOS_SEMILLA.map((p, orden) => {
-      const { id, nombre, precio, precioOferta, descripcion, imagen, imagenSm, imagenLg, ...fijos } = p;
-      const editables = { nombre, precio, descripcion: descripcion ?? '', imagen, imagenSm, imagenLg };
-      const sinEditar = !editadosP.has(id);
+      const { id, ...resto } = p;
       return {
         updateOne: {
           filter: { slug: id },
-          update: {
-            $set: { ...fijos, orden, original: originalProducto(p), ...(sinEditar ? editables : {}), ...(sinEditar && precioOferta != null ? { precioOferta } : {}) },
-            ...(sinEditar && precioOferta == null ? { $unset: { precioOferta: 1 } } : {}),
-            $setOnInsert: { slug: id, oculto: false, editadoEn: null, ...(sinEditar ? {} : editables) },
-          },
+          update: { $setOnInsert: { ...resto, slug: id, orden, oculto: false, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalProducto(p) } },
           upsert: true,
         },
       };
     }),
   );
 
-  const editadosM = new Set((await MotoModel.find({ editadoEn: { $ne: null } }).select('slug').lean()).map((d) => d.slug));
-  await MotoModel.bulkWrite(
+  const rm = await MotoModel.bulkWrite(
     MOTOS_SEMILLA.map((m, orden) => {
-      const { id, nombre, precio, descripcion, imagenPrincipal, imagenSm, imagenLg, imagenes, ...fijos } = m;
-      const editables = { nombre, precio, descripcion, imagenPrincipal, imagenSm, imagenLg, imagenes };
-      const sinEditar = !editadosM.has(id);
+      const { id, ...resto } = m;
       return {
         updateOne: {
           filter: { slug: id },
-          update: {
-            $set: { ...fijos, orden, original: originalMoto(m), ...(sinEditar ? editables : {}) },
-            $setOnInsert: { slug: id, oculto: false, editadoEn: null, ...(sinEditar ? {} : editables) },
-          },
+          update: { $setOnInsert: { ...resto, slug: id, orden, oculto: false, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalMoto(m) } },
           upsert: true,
         },
       };
     }),
   );
+
+  const rs = await SitioModel.updateOne({ _id: 'principal' }, { $setOnInsert: { contenido: SITIO_SEMILLA } }, { upsert: true });
 
   await Promise.all([ProductoModel.syncIndexes(), MotoModel.syncIndexes()]);
-  return { cargado: true, productos: PRODUCTOS_SEMILLA.length, motos: MOTOS_SEMILLA.length, familias: FAMILIAS_SEMILLA.length };
+  const cargado = rp.upsertedCount + rm.upsertedCount + rf.upsertedCount + rs.upsertedCount > 0;
+  return { cargado, productos: rp.upsertedCount, motos: rm.upsertedCount, familias: rf.upsertedCount, sitio: rs.upsertedCount };
 }
