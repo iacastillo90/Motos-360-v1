@@ -17,6 +17,6 @@ export async function obtenerSitio(): Promise<SitioRespuesta> {
 
 export async function guardarSitio(contenido: Sitio, editadoPor?: string): Promise<SitioRespuesta> {
   const limpio = sitioSchema.parse(contenido);
-  const d = await SitioModel.findByIdAndUpdate('principal', { $set: { contenido: limpio, editadoPor } }, { upsert: true, new: true }).lean();
+  const d = await SitioModel.findByIdAndUpdate('principal', { $set: { contenido: limpio, editadoPor } }, { upsert: true, returnDocument: 'after' }).lean();
   return { contenido: d!.contenido, actualizado: d!.updatedAt?.toISOString() ?? null };
 }
