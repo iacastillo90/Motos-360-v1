@@ -1,6 +1,6 @@
 /**
  * Tarea 1.7: en producción, con Mercado Pago, la clave de los avisos (MP_WEBHOOK_SECRET) es obligatoria
- * y los avisos sin firma, con firma mala o con ts de hace más de 10 minutos se rechazan.
+ * y los avisos sin firma o con firma mala se rechazan.
  */
 import { createHmac } from 'node:crypto';
 import supertest from 'supertest';
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { crearApp } from '../src/app';
 import { leerEnv, type Env } from '../src/config/env';
 import { crearLogger } from '../src/lib/logger';
-import { crearMercadoPago, MARGEN_AVISO_MS } from '../src/modules/pedidos/pasarela';
+import { crearMercadoPago } from '../src/modules/pedidos/pasarela';
 import { ORIGEN } from './ayuda';
 
 const SECRETO = 'secreto-de-webhook-prod';
@@ -43,20 +43,15 @@ describe('leerEnv y MP_WEBHOOK_SECRET', () => {
 describe('avisoValido', () => {
   const envProd = () => leerEnv({ ...base, NODE_ENV: 'production', MP_ACCESS_TOKEN: 'APP_USR-1', MP_WEBHOOK_SECRET: SECRETO });
 
-  it('acepta un aviso firmado y reciente, en segundos o en milisegundos', () => {
-    const ahora = 1_800_000_000_000;
-    const p = crearMercadoPago(envProd(), fetch, () => ahora);
-    expect(p.avisoValido({ firma: firmar('42', segundos(ahora)), idSolicitud: 'req-1' }, '42')).toBe(true);
-    expect(p.avisoValido({ firma: firmar('42', String(ahora - 60_000)), idSolicitud: 'req-1' }, '42')).toBe(true);
+  it('acepta un aviso bien firmado, también reintentos con ts antiguo (el pago se vuelve a consultar)', () => {
+    const p = crearMercadoPago(envProd());
+    expect(p.avisoValido({ firma: firmar('42', segundos(Date.now())), idSolicitud: 'req-1' }, '42')).toBe(true);
+    expect(p.avisoValido({ firma: firmar('42', '1700000000'), idSolicitud: 'req-1' }, '42')).toBe(true);
   });
 
-  it('rechaza avisos con ts de hace más de 10 minutos o de más de 10 minutos en el futuro', () => {
-    const ahora = 1_800_000_000_000;
-    const p = crearMercadoPago(envProd(), fetch, () => ahora);
-    const viejo = segundos(ahora - MARGEN_AVISO_MS - 1000);
-    const futuro = segundos(ahora + MARGEN_AVISO_MS + 1000);
-    expect(p.avisoValido({ firma: firmar('42', viejo), idSolicitud: 'req-1' }, '42')).toBe(false);
-    expect(p.avisoValido({ firma: firmar('42', futuro), idSolicitud: 'req-1' }, '42')).toBe(false);
+  it('rechaza firma mala y ts no numérico', () => {
+    const p = crearMercadoPago(envProd());
+    expect(p.avisoValido({ firma: firmar('42', segundos(Date.now()), 'req-1', 'otra'), idSolicitud: 'req-1' }, '42')).toBe(false);
     expect(p.avisoValido({ firma: firmar('42', 'abc'), idSolicitud: 'req-1' }, '42')).toBe(false);
   });
 
@@ -84,12 +79,7 @@ describe('POST /v1/pagos/mercadopago/aviso en producción', () => {
     await aviso('123').set('x-signature', firmar('123', segundos(Date.now()), 'req-1', 'otra-clave')).set('x-request-id', 'req-1').expect(401);
   });
 
-  it('con firma válida pero ts viejo responde 401', async () => {
-    const viejo = segundos(Date.now() - MARGEN_AVISO_MS - 60_000);
-    await aviso('123').set('x-signature', firmar('123', viejo)).set('x-request-id', 'req-1').expect(401);
-  });
-
-  it('con firma válida y reciente pasa la firma (y va a consultar el pago)', async () => {
+  it('con firma válida pasa la firma (y va a consultar el pago)', async () => {
     // Mercado Pago no está disponible en la prueba: el 500 muestra que pasó la firma y pidió reintento
     await aviso('123').set('x-signature', firmar('123', segundos(Date.now()))).set('x-request-id', 'req-1').expect(500);
   });

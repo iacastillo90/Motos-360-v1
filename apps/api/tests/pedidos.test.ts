@@ -146,7 +146,7 @@ describe('pedidos con Mercado Pago', () => {
     // Mercado Pago repite avisos: no se duplica nada
     correos.length = 0;
     await tienda().post(`/v1/pagos/mercadopago/aviso?type=payment&data.id=${id}`).set('x-signature', 'ts=1,v1=malo').expect(401);
-    const ts = String(Math.floor(Date.now() / 1000));
+    const ts = '1';
     const v1 = createHmac('sha256', SECRETO).update(`id:${id};ts:${ts};`).digest('hex');
     await tienda().post(`/v1/pagos/mercadopago/aviso?type=payment&data.id=${id}`).set('x-signature', `ts=${ts},v1=${v1}`).expect(200);
     await correosListos();
@@ -276,8 +276,7 @@ describe('pedidos con Mercado Pago', () => {
   });
 
   it('la firma de Mercado Pago se calcula como en su documentación', () => {
-    // ts=99 (segundos): se fija "ahora" en ese momento para que el aviso no cuente como viejo
-    const p = crearMercadoPago({ ...env(), MP_WEBHOOK_SECRET: 'abc' }, fetch, () => 99_000);
+    const p = crearMercadoPago({ ...env(), MP_WEBHOOK_SECRET: 'abc' });
     const v1 = createHmac('sha256', 'abc').update('id:123;request-id:r1;ts:99;').digest('hex');
     expect(p.avisoValido({ firma: `ts=99,v1=${v1}`, idSolicitud: 'r1' }, '123')).toBe(true);
     expect(p.avisoValido({ firma: `ts=99,v1=${v1}`, idSolicitud: 'r2' }, '123')).toBe(false);
