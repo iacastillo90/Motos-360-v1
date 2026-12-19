@@ -52,7 +52,7 @@
 
 **Riesgos que no estaban en el plan:**
 - `npm audit`: 2 críticas en `mongodb` (redirección SRV, respuestas cruzadas por timeout, fuga de token OIDC). El arreglo exige `mongoose` ≥ 9.11.5, un cambio mayor. Se adelanta a la Fase 1 (tarea 1.6).
-- Si falta `MP_WEBHOOK_SECRET`, la API acepta cualquier aviso de pago sin verificar la firma (`pasarela.ts`). Debe ser obligatorio en producción (tarea 1.7).
+- Si falta `MP_WEBHOOK_SECRET`, la API acepta avisos de pago sin verificar la firma (`pasarela.ts`). No se pueden marcar pedidos como pagados con avisos falsos, porque el pago siempre se confirma consultando a Mercado Pago (`consultarPago`); el riesgo es abuso o volumen de consultas a Mercado Pago. Severidad media. Igual se exige la clave con `NODE_ENV=production` (tarea 1.7).
 - Las fotos aceptan hasta 10000 × 10000 px: con `sharp`, una foto así puede usar cientos de MB de RAM en un plan compartido de Hostinger (6.1).
 - Un pedido sin pagar retiene stock 2 horas y se permiten 20 por hora por IP: alguien podría dejar sin stock productos escasos (3.2 y 6.1).
 - El token privado del pedido (`?t=`) queda escrito en los logs de acceso (6.1).
