@@ -1,0 +1,155 @@
+/**
+ * Modelo de datos de Motos 360, el mismo para la tienda y para la API.
+ * La API guarda estos objetos en MongoDB y los entrega tal cual a la tienda.
+ */
+
+/** Familias de producto que se venden en el catálogo (las motos van aparte). */
+export const FAMILIA_IDS = ['repuestos', 'lubricantes', 'accesorios'] as const;
+export type FamiliaId = (typeof FAMILIA_IDS)[number];
+
+export const TIPOS_MOTO = ['calle', 'deportiva', 'touring', 'enduro', 'custom', 'atv'] as const;
+export type TipoMoto = (typeof TIPOS_MOTO)[number];
+
+/** Una entrada de compatibilidad: marca, modelo y rango de años (sin años = todos). */
+export interface Compatibilidad {
+  marca: string;
+  modelo: string;
+  anioDesde?: number;
+  anioHasta?: number;
+}
+
+/** Todo lo que no es moto. */
+export interface Producto {
+  /** Slug único; es la URL /producto/<id> y nunca cambia. */
+  id: string;
+  nombre: string;
+  categoria: FamiliaId;
+  subcategoria: string;
+  precio: number;
+  precioOferta?: number;
+  marca: string;
+  compatibilidad: Compatibilidad[];
+  stock: number;
+  imagen: string;
+  imagenSm: string;
+  imagenLg: string;
+  sku?: string;
+  descripcion?: string;
+  specs?: { nombre: string; valor: string }[];
+  demo: boolean;
+}
+
+export interface Moto {
+  /** Slug único; es la URL /motos/<id> y nunca cambia. */
+  id: string;
+  nombre: string;
+  tipo: TipoMoto;
+  marca: string;
+  modelo: string;
+  anio: number;
+  cilindrada: number;
+  potencia: string;
+  peso: string;
+  freno: string;
+  /** Pesos chilenos. 0 = "Precio a consultar". */
+  precio: number;
+  descripcion: string;
+  imagenes: string[];
+  imagenPrincipal: string;
+  imagenSm: string;
+  imagenLg: string;
+  demo: boolean;
+}
+
+export interface Subcategoria {
+  slug: string;
+  nombre: string;
+}
+
+export interface Familia {
+  id: FamiliaId;
+  nombre: string;
+  /** Ruta de la familia: /repuestos, /lubricantes, /accesorios */
+  href: string;
+  subcategorias: Subcategoria[];
+}
+
+/** Respuesta de GET /v1/catalogo: todo lo publicado, en una sola llamada. */
+export interface CatalogoPublico {
+  familias: Familia[];
+  productos: Producto[];
+  motos: Moto[];
+  /** Fecha ISO del último cambio hecho desde el panel. */
+  actualizado: string | null;
+}
+
+export type TipoItem = 'producto' | 'moto';
+
+/** Un producto o moto tal como lo ve el panel /admin (incluye los ocultos). */
+export interface ItemAdmin {
+  tipo: TipoItem;
+  id: string;
+  nombre: string;
+  marca: string;
+  /** Repuestos, Lubricantes y fluidos, Accesorios o Motos. */
+  grupo: string;
+  subgrupo: string;
+  precio: number;
+  precioOferta?: number;
+  descripcion: string;
+  imagen: string;
+  imagenSm: string;
+  /** Ruta pública en la tienda. */
+  href: string;
+  oculto: boolean;
+  /** true si el dueño cambió algo respecto del original. */
+  editado: boolean;
+  editadoEn: string | null;
+  /** Valores originales, para mostrar "antes" y poder restaurar. */
+  original: {
+    nombre: string;
+    precio: number;
+    precioOferta?: number;
+    descripcion: string;
+    imagen: string;
+    imagenSm: string;
+  };
+}
+
+/** Foto subida desde el panel, en los dos tamaños que usa la tienda. */
+export interface FotoSubida {
+  /** 1200 px, para la ficha. */
+  grande: string;
+  /** 480 px, para las tarjetas. */
+  chica: string;
+}
+
+/** Solicitudes que llegan desde los formularios del sitio. */
+export const TIPOS_SOLICITUD = ['contacto', 'mayorista', 'reserva-moto', 'newsletter'] as const;
+export type TipoSolicitud = (typeof TIPOS_SOLICITUD)[number];
+
+export const ESTADOS_SOLICITUD = ['nueva', 'en-proceso', 'cerrada'] as const;
+export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
+
+export interface Solicitud {
+  id: string;
+  /** Número visible para el cliente, por ejemplo C-2612-0042. */
+  numero: string;
+  tipo: TipoSolicitud;
+  estado: EstadoSolicitud;
+  titulo: string;
+  nombre: string;
+  email: string;
+  telefono?: string;
+  /** Datos del formulario, como pares etiqueta → valor. */
+  datos: Record<string, string>;
+  creadaEn: string;
+  nota?: string;
+}
+
+/** Respuesta común de error de la API. */
+export interface ErrorRespuesta {
+  error: string;
+  /** Detalle por campo cuando falla la validación. */
+  campos?: Record<string, string>;
+}

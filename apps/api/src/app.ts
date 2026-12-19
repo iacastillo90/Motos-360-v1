@@ -1,0 +1,84 @@
+import compression from 'compression';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import type { Env } from './config/env';
+import { estadoMongo } from './db/conexion';
+import type { Logger } from './lib/logger';
+import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
+import { crearLimites } from './middlewares/limites';
+import { exigirMismoOrigen } from './middlewares/origen';
+import { rutasAdmin } from './modules/admin/admin.routes';
+import { exigirAdmin } from './modules/auth/auth.middleware';
+import { rutasAuth } from './modules/auth/auth.routes';
+import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
+import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
+import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes';
+
+export const VERSION = '1.0.0';
+
+export interface OpcionesApp {
+  env: Env;
+  log: Logger;
+  /** Multiplica los topes de solicitudes (las pruebas los aflojan). */
+  factorLimites?: number;
+}
+
+export function crearApp({ env, log, factorLimites = 1 }: OpcionesApp) {
+  const app = express();
+  const limites = crearLimites(factorLimites);
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.set('etag', 'weak');
+
+  app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' } }));
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+  app.use(
+    cors({
+      origin: (origen, cb) => cb(null, !origen || env.CORS_ORIGINS.includes(origen.replace(/\/$/, ''))),
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+      allowedHeaders: ['Content-Type', 'X-Motos360'],
+      maxAge: 600,
+    }),
+  );
+  app.use(compression());
+  app.use(express.json({ limit: '64kb' }));
+  app.use(cookieParser());
+  app.use(limites.general);
+
+  app.get('/', (_req, res) => {
+    res.json({ nombre: 'API Motos 360', version: VERSION, docs: '/v1' });
+  });
+
+  /** Para el monitoreo del hosting y de Docker. */
+  app.get('/salud', (_req, res) => {
+    const db = estadoMongo();
+    res.status(db === 'conectada' ? 200 : 503).json({ ok: db === 'conectada', db, version: VERSION });
+  });
+
+  const v1 = express.Router();
+  v1.get('/', (_req, res) => {
+    res.json({
+      version: VERSION,
+      publico: ['GET /v1/catalogo', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
+        'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter'],
+      panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
+        'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id'],
+    });
+  });
+  v1.use(exigirMismoOrigen(env.CORS_ORIGINS));
+  v1.use(rutasCatalogo());
+  v1.use('/fotos', rutasFotosPublicas());
+  v1.use('/solicitudes', rutasSolicitudes(limites));
+  v1.use('/auth', rutasAuth(env, limites));
+  v1.use('/admin', exigirAdmin(env.JWT_SECRET), rutasAdmin());
+  app.use('/v1', v1);
+
+  app.use(rutaNoEncontrada);
+  app.use(manejarErrores);
+  return app;
+}

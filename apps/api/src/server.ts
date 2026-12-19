@@ -1,0 +1,41 @@
+import { crearApp } from './app';
+import { leerEnv } from './config/env';
+import { conectarMongo, desconectarMongo } from './db/conexion';
+import { crearLogger } from './lib/logger';
+import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
+import { cargarCatalogoInicial } from './seed/seed';
+
+const env = leerEnv();
+const log = crearLogger(env.LOG_LEVEL, env.NODE_ENV === 'development');
+
+async function iniciar() {
+  await conectarMongo(env.MONGODB_URI, log);
+
+  if (env.SEED_ON_START) {
+    const r = await cargarCatalogoInicial({ soloSiVacio: true });
+    if (r.cargado) log.info(r, 'Catálogo inicial cargado');
+  }
+  if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD && !(await hayAdmins())) {
+    await crearOActualizarAdmin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, 'Dueño');
+    log.info({ email: env.ADMIN_EMAIL }, 'Usuario del panel creado desde ADMIN_EMAIL');
+  }
+
+  const app = crearApp({ env, log });
+  const server = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
+
+  const cerrar = (senal: string) => {
+    log.info(`${senal}: cerrando`);
+    server.close(async () => {
+      await desconectarMongo();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on('SIGTERM', () => cerrar('SIGTERM'));
+  process.on('SIGINT', () => cerrar('SIGINT'));
+}
+
+iniciar().catch((e) => {
+  log.fatal({ err: e }, 'La API no pudo partir');
+  process.exit(1);
+});

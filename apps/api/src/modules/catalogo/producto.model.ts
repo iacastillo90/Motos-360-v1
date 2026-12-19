@@ -1,0 +1,120 @@
+import { Schema, model, type HydratedDocument } from 'mongoose';
+import { FAMILIA_IDS, type Compatibilidad, type FamiliaId, type Producto } from '@motos360/shared';
+
+/** Valores editables tal como venían en el catálogo, antes de cualquier cambio del panel. */
+export interface OriginalProducto {
+  nombre: string;
+  precio: number;
+  precioOferta?: number;
+  descripcion: string;
+  imagen: string;
+  imagenSm: string;
+  imagenLg: string;
+}
+
+/** Documento de la colección "productos". */
+export interface IProducto {
+  slug: string;
+  nombre: string;
+  categoria: FamiliaId;
+  subcategoria: string;
+  precio: number;
+  precioOferta?: number;
+  marca: string;
+  compatibilidad: Compatibilidad[];
+  stock: number;
+  imagen: string;
+  imagenSm: string;
+  imagenLg: string;
+  sku?: string;
+  descripcion: string;
+  specs?: { nombre: string; valor: string }[];
+  demo: boolean;
+  oculto: boolean;
+  orden: number;
+  editadoEn: Date | null;
+  original: OriginalProducto;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+/** Valores del producto antes de que el dueño lo editara (para "Restaurar original"). */
+const originalSchema = new Schema<OriginalProducto>(
+  {
+    nombre: { type: String, required: true },
+    precio: { type: Number, required: true },
+    precioOferta: Number,
+    descripcion: { type: String, default: '' },
+    imagen: { type: String, required: true },
+    imagenSm: { type: String, required: true },
+    imagenLg: { type: String, required: true },
+  },
+  { _id: false },
+);
+
+const productoSchema = new Schema<IProducto>(
+  {
+    /** Slug público (URL /producto/<slug>). Nunca cambia. */
+    slug: { type: String, required: true, unique: true, match: /^[a-z0-9][a-z0-9-]{0,79}$/ },
+    nombre: { type: String, required: true, trim: true, maxlength: 120 },
+    categoria: { type: String, required: true, enum: FAMILIA_IDS, index: true },
+    subcategoria: { type: String, required: true, index: true },
+    precio: { type: Number, required: true, min: 0 },
+    precioOferta: { type: Number, min: 0 },
+    marca: { type: String, default: 'Genérico' },
+    compatibilidad: {
+      type: [{ _id: false, marca: String, modelo: String, anioDesde: Number, anioHasta: Number }],
+      default: [],
+    },
+    stock: { type: Number, default: 0, min: 0 },
+    imagen: { type: String, required: true },
+    imagenSm: { type: String, required: true },
+    imagenLg: { type: String, required: true },
+    sku: String,
+    descripcion: { type: String, default: '' },
+    specs: { type: [{ _id: false, nombre: String, valor: String }], default: undefined },
+    demo: { type: Boolean, default: true },
+    /** Oculto desde el panel: no sale en la tienda. */
+    oculto: { type: Boolean, default: false, index: true },
+    /** Orden en que se muestra (el del catálogo original). */
+    orden: { type: Number, default: 0 },
+    editadoEn: { type: Date, default: null },
+    original: { type: originalSchema, required: true },
+  },
+  { timestamps: true, versionKey: false },
+);
+
+productoSchema.index({ categoria: 1, subcategoria: 1, orden: 1 });
+productoSchema.index({ nombre: 'text', marca: 'text', descripcion: 'text' }, { default_language: 'spanish' });
+
+export type ProductoDoc = HydratedDocument<IProducto>;
+
+/** Documento → objeto Producto que espera la tienda. */
+export function aProducto(d: IProducto): Producto {
+  const p: Producto = {
+    id: d.slug,
+    nombre: d.nombre,
+    categoria: d.categoria,
+    subcategoria: d.subcategoria,
+    precio: d.precio,
+    marca: d.marca ?? 'Genérico',
+    compatibilidad: (d.compatibilidad ?? []).map((c) => ({
+      marca: c.marca ?? '',
+      modelo: c.modelo ?? '',
+      ...(c.anioDesde != null ? { anioDesde: c.anioDesde } : {}),
+      ...(c.anioHasta != null ? { anioHasta: c.anioHasta } : {}),
+    })),
+    stock: d.stock ?? 0,
+    imagen: d.imagen,
+    imagenSm: d.imagenSm,
+    imagenLg: d.imagenLg,
+    descripcion: d.descripcion ?? '',
+    demo: d.demo ?? false,
+  };
+  if (d.precioOferta != null) p.precioOferta = d.precioOferta;
+  if (d.sku) p.sku = d.sku;
+  if (d.specs?.length) p.specs = d.specs.map((s) => ({ nombre: s.nombre ?? '', valor: s.valor ?? '' }));
+  return p;
+}
+
+export const ProductoModel = model<IProducto>('Producto', productoSchema, 'productos');

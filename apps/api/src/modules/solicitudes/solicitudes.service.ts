@@ -1,0 +1,102 @@
+import { createHash } from 'node:crypto';
+import type { EstadoSolicitud, Solicitud, TipoSolicitud } from '@motos360/shared';
+import { noEncontrado } from '../../lib/errores';
+import { MotoModel } from '../catalogo/moto.model';
+import { ContadorModel, SolicitudModel, type SolicitudDoc } from './solicitud.model';
+
+const PREFIJO: Record<TipoSolicitud, string> = { contacto: 'K', mayorista: 'C', 'reserva-moto': 'R', newsletter: 'N' };
+
+export async function siguienteNumero(tipo: TipoSolicitud, ahora = new Date()) {
+  const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;
+  const clave = `${PREFIJO[tipo]}-${yymm}`;
+  const c = await ContadorModel.findOneAndUpdate({ _id: clave }, { $inc: { seq: 1 } }, { upsert: true, new: true });
+  return `${clave}-${String(c.seq).padStart(4, '0')}`;
+}
+
+export const hashIp = (ip?: string) => createHash('sha256').update(ip ?? 'desconocida').digest('hex').slice(0, 32);
+
+export function aSolicitud(d: SolicitudDoc): Solicitud {
+  return {
+    id: String(d._id),
+    numero: d.numero,
+    tipo: d.tipo,
+    estado: d.estado,
+    titulo: d.titulo,
+    nombre: d.nombre ?? '',
+    email: d.email,
+    ...(d.telefono ? { telefono: d.telefono } : {}),
+    datos: Object.fromEntries(d.datos ?? new Map()),
+    creadaEn: d.creadaEn.toISOString(),
+    ...(d.nota ? { nota: d.nota } : {}),
+  };
+}
+
+/** Respuesta pública: lo mínimo para mostrar al cliente su número. */
+export const resumen = (s: Solicitud) => ({ numero: s.numero, tipo: s.tipo, creadaEn: s.creadaEn });
+
+interface Nueva {
+  tipo: TipoSolicitud;
+  titulo: string;
+  nombre: string;
+  email: string;
+  telefono?: string;
+  datos: Record<string, string>;
+  motoSlug?: string;
+  ip?: string;
+}
+
+const sinVacios = (d: Record<string, string>) => Object.fromEntries(Object.entries(d).filter(([, v]) => v !== '' && v != null));
+
+export async function crear(n: Nueva): Promise<Solicitud> {
+  const doc = await SolicitudModel.create({
+    numero: await siguienteNumero(n.tipo),
+    tipo: n.tipo,
+    titulo: n.titulo,
+    nombre: n.nombre,
+    email: n.email,
+    telefono: n.telefono || undefined,
+    datos: sinVacios(n.datos),
+    motoSlug: n.motoSlug,
+    ipHash: hashIp(n.ip),
+  });
+  return aSolicitud(doc);
+}
+
+export async function datosMoto(slug: string) {
+  const m = await MotoModel.findOne({ slug, oculto: { $ne: true } }).select('nombre anio precio').lean();
+  if (!m) throw noEncontrado('Moto');
+  return m;
+}
+
+/** Suscripción al newsletter: si el correo ya estaba, responde igual (no revela quién está suscrito). */
+export async function suscribir(email: string, ip?: string) {
+  const ya = await SolicitudModel.findOne({ tipo: 'newsletter', email });
+  if (ya) return aSolicitud(ya);
+  try {
+    return await crear({ tipo: 'newsletter', titulo: 'Suscripción a ofertas', nombre: '', email, datos: {}, ip });
+  } catch (e) {
+    // Dos envíos al mismo tiempo: el índice único deja pasar solo uno.
+    const otro = await SolicitudModel.findOne({ tipo: 'newsletter', email });
+    if (otro) return aSolicitud(otro);
+    throw e;
+  }
+}
+
+export async function listar(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud; pagina: number }) {
+  const porPagina = 50;
+  const filtro: Record<string, unknown> = {};
+  if (f.tipo) filtro.tipo = f.tipo;
+  if (f.estado) filtro.estado = f.estado;
+  const [total, docs, nuevas] = await Promise.all([
+    SolicitudModel.countDocuments(filtro),
+    SolicitudModel.find(filtro).sort({ creadaEn: -1 }).skip((f.pagina - 1) * porPagina).limit(porPagina),
+    SolicitudModel.countDocuments({ estado: 'nueva' }),
+  ]);
+  return { total, pagina: f.pagina, porPagina, nuevas, solicitudes: docs.map(aSolicitud) };
+}
+
+export async function cambiarEstado(id: string, c: { estado: EstadoSolicitud; nota?: string }) {
+  const d = await SolicitudModel.findByIdAndUpdate(id, { $set: { estado: c.estado, ...(c.nota !== undefined ? { nota: c.nota } : {}) } }, { new: true });
+  if (!d) throw noEncontrado('Solicitud');
+  return aSolicitud(d);
+}

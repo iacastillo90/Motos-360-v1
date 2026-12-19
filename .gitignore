@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# API
+apps/api/deploy/

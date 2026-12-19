@@ -1,0 +1,64 @@
+import type { CatalogoPublico, Familia, FamiliaId, Moto, Producto } from '@motos360/shared';
+import { FAMILIA_IDS } from '@motos360/shared';
+import { noEncontrado } from '../../lib/errores';
+import { aFamilia, FamiliaModel } from './familia.model';
+import { aMoto, MotoModel } from './moto.model';
+import { aProducto, ProductoModel } from './producto.model';
+
+const visibles = { oculto: { $ne: true } };
+
+export async function listarFamilias(): Promise<Familia[]> {
+  const docs = await FamiliaModel.find().sort({ orden: 1 }).lean();
+  return docs.map(aFamilia);
+}
+
+export interface FiltroProductos {
+  familia?: FamiliaId;
+  subcategoria?: string;
+  q?: string;
+  oferta?: boolean;
+}
+
+export async function listarProductos(f: FiltroProductos = {}): Promise<Producto[]> {
+  const filtro: Record<string, unknown> = { ...visibles };
+  if (f.familia) filtro.categoria = f.familia;
+  if (f.subcategoria) filtro.subcategoria = f.subcategoria;
+  if (f.oferta) filtro.precioOferta = { $gt: 0 };
+  if (f.q) filtro.$text = { $search: f.q };
+  const docs = await ProductoModel.find(filtro).sort({ orden: 1 }).lean();
+  return docs.map(aProducto);
+}
+
+export async function obtenerProducto(slug: string): Promise<Producto> {
+  const d = await ProductoModel.findOne({ slug, ...visibles }).lean();
+  if (!d) throw noEncontrado('Producto');
+  return aProducto(d);
+}
+
+export async function listarMotos(): Promise<Moto[]> {
+  const docs = await MotoModel.find(visibles).sort({ orden: 1 }).lean();
+  return docs.map(aMoto);
+}
+
+export async function obtenerMoto(slug: string): Promise<Moto> {
+  const d = await MotoModel.findOne({ slug, ...visibles }).lean();
+  if (!d) throw noEncontrado('Moto');
+  return aMoto(d);
+}
+
+/** Fecha del último cambio en productos o motos (para que la tienda sepa si hay novedades). */
+export async function ultimoCambio(): Promise<string | null> {
+  const [p, m] = await Promise.all([
+    ProductoModel.findOne().sort({ updatedAt: -1 }).select('updatedAt').lean(),
+    MotoModel.findOne().sort({ updatedAt: -1 }).select('updatedAt').lean(),
+  ]);
+  const fechas = [p?.updatedAt, m?.updatedAt].filter((x): x is Date => !!x).map((x) => x.getTime());
+  return fechas.length ? new Date(Math.max(...fechas)).toISOString() : null;
+}
+
+export async function catalogoPublico(): Promise<CatalogoPublico> {
+  const [familias, productos, motos, actualizado] = await Promise.all([listarFamilias(), listarProductos(), listarMotos(), ultimoCambio()]);
+  return { familias, productos, motos, actualizado };
+}
+
+export const esFamiliaId = (s: unknown): s is FamiliaId => typeof s === 'string' && (FAMILIA_IDS as readonly string[]).includes(s);

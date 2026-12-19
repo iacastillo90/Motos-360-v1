@@ -1,0 +1,92 @@
+[
+  {
+    "id": "repuestos",
+    "nombre": "Repuestos",
+    "subcategorias": [
+      {
+        "slug": "frenos",
+        "nombre": "Frenos"
+      },
+      {
+        "slug": "neumaticos",
+        "nombre": "Neumáticos"
+      },
+      {
+        "slug": "focos-delanteros",
+        "nombre": "Focos delanteros"
+      },
+      {
+        "slug": "focos-traseros",
+        "nombre": "Focos traseros"
+      },
+      {
+        "slug": "reloj-velocimetro",
+        "nombre": "Reloj velocímetro"
+      },
+      {
+        "slug": "baterias",
+        "nombre": "Baterías"
+      },
+      {
+        "slug": "bujias",
+        "nombre": "Bujías"
+      },
+      {
+        "slug": "cerchas-de-partida",
+        "nombre": "Cerchas de partida"
+      },
+      {
+        "slug": "empaquetaduras",
+        "nombre": "Empaquetaduras"
+      }
+    ]
+  },
+  {
+    "id": "lubricantes",
+    "nombre": "Lubricantes y fluidos",
+    "subcategorias": [
+      {
+        "slug": "4t",
+        "nombre": "Aceite de motor 4T"
+      },
+      {
+        "slug": "2t",
+        "nombre": "Aceite 2T"
+      },
+      {
+        "slug": "transmision",
+        "nombre": "Transmisión y limpieza"
+      },
+      {
+        "slug": "frenos",
+        "nombre": "Frenos e hidráulicos"
+      },
+      {
+        "slug": "cadena",
+        "nombre": "Cadena y grasas"
+      },
+      {
+        "slug": "refrigerante",
+        "nombre": "Refrigerantes"
+      }
+    ]
+  },
+  {
+    "id": "accesorios",
+    "nombre": "Accesorios",
+    "subcategorias": [
+      {
+        "slug": "cascos",
+        "nombre": "Cascos"
+      },
+      {
+        "slug": "maletas",
+        "nombre": "Maletas y baúles"
+      },
+      {
+        "slug": "general",
+        "nombre": "Otros accesorios"
+      }
+    ]
+  }
+]

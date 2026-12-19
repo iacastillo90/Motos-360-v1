@@ -1,0 +1,48 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { FAMILIA_IDS } from '@motos360/shared';
+import * as catalogo from './catalogo.service';
+
+const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
+const filtroProductos = z.object({
+  familia: z.enum(FAMILIA_IDS).optional(),
+  subcategoria: z.string().regex(/^[a-z0-9-]{1,60}$/).optional(),
+  q: z.string().trim().max(80).optional(),
+  oferta: z.enum(['1', 'true']).optional(),
+});
+
+/** Rutas públicas de solo lectura. La tienda revalida en cada visita (ETag), así ve al tiro lo que cambia el dueño. */
+export function rutasCatalogo() {
+  const r = Router();
+  r.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-cache');
+    next();
+  });
+
+  r.get('/catalogo', async (_req, res) => {
+    res.json(await catalogo.catalogoPublico());
+  });
+
+  r.get('/familias', async (_req, res) => {
+    res.json(await catalogo.listarFamilias());
+  });
+
+  r.get('/productos', async (req, res) => {
+    const f = filtroProductos.parse(req.query);
+    res.json(await catalogo.listarProductos({ ...f, oferta: !!f.oferta }));
+  });
+
+  r.get('/productos/:slug', async (req, res) => {
+    res.json(await catalogo.obtenerProducto(slug.parse(req.params.slug)));
+  });
+
+  r.get('/motos', async (_req, res) => {
+    res.json(await catalogo.listarMotos());
+  });
+
+  r.get('/motos/:slug', async (req, res) => {
+    res.json(await catalogo.obtenerMoto(slug.parse(req.params.slug)));
+  });
+
+  return r;
+}
