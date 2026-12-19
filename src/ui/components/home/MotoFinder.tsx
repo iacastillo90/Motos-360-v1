@@ -48,6 +48,9 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
     <form
       id="buscador"
       onSubmit={submit}
+      // WebMCP declarativo: los agentes del navegador pueden usar este formulario como herramienta
+      toolname="buscar_repuestos_por_moto"
+      tooldescription="Busca repuestos compatibles con una moto según su marca, modelo y año, y abre el catálogo con el resultado."
       aria-label="Buscador por moto"
       className="w-full rounded-xl border border-marca/40 bg-superficie/85 backdrop-blur-md p-4 sm:p-5 lg:p-4 shadow-[0_0_40px_color-mix(in_srgb,var(--color-marca)_18%,transparent)]"
     >
@@ -63,21 +66,21 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
       <div className={`grid gap-3 lg:gap-2 ${compact ? 'sm:grid-cols-2 lg:grid-cols-4' : ''}`}>
         {field(
           '1. Marca',
-          <select className={selectCls} value={marca} onChange={(e) => { setMarca(e.target.value); setModelo(''); setAnio(''); }} aria-label="Marca de tu moto">
+          <select className={selectCls} value={marca} onChange={(e) => { setMarca(e.target.value); setModelo(''); setAnio(''); }} name="marca" toolparamdescription="Marca de la moto" aria-label="Marca de tu moto">
             <option value="">Selecciona marca</option>
             {Object.keys(MARCAS_MODELOS).map((m) => <option key={m} value={m}>{m}</option>)}
           </select>,
         )}
         {field(
           '2. Modelo',
-          <select className={selectCls} value={modelo} disabled={!marca} onChange={(e) => { setModelo(e.target.value); setAnio(''); }} aria-label="Modelo de tu moto">
+          <select className={selectCls} value={modelo} disabled={!marca} onChange={(e) => { setModelo(e.target.value); setAnio(''); }} name="modelo" toolparamdescription="Modelo de la moto" aria-label="Modelo de tu moto">
             <option value="">{marca ? 'Selecciona modelo' : 'Primero elige la marca'}</option>
             {modelos.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>,
         )}
         {field(
           '3. Año',
-          <select className={selectCls} value={anio} disabled={!modelo} onChange={(e) => setAnio(e.target.value)} aria-label="Año de tu moto">
+          <select className={selectCls} value={anio} disabled={!modelo} onChange={(e) => setAnio(e.target.value)} name="anio" toolparamdescription="Año de la moto" aria-label="Año de tu moto">
             <option value="">Cualquier año</option>
             {anios.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>,

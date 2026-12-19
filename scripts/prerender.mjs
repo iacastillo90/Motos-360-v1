@@ -1,0 +1,492 @@
+// Dibuja cada página pública en HTML durante el build, para que buscadores y agentes de IA
+// lean el contenido sin ejecutar JavaScript. Corre después de `vite build` (npm run build).
+//
+// Genera en dist/:
+//   index.html               inicio ya dibujado
+//   _paginas/<ruta>.html     el resto de las páginas (el .htaccess las sirve en su URL limpia)
+//   _paginas/<ruta>.md       la misma página en Markdown (para agentes)
+//   404.html                 página de error (la sirve 404.php con código 404)
+//   spa.html                 la app sin dibujar, para /admin
+//   sitemap.xml, llms.txt    índices para buscadores y agentes
+//   api/_catalogo.json       catálogo base para el servidor MCP (api/mcp.php)
+//
+// Los precios y fotos que el dueño cambió en /admin se toman de la carpeta privada del servidor
+// (MOTOS360_PRIVADO, o ~/domains/motos360.cl/motos360-privado). Sin esa carpeta, se usa el catálogo del repo.
+import { JSDOM } from 'jsdom';
+import { createServer } from 'vite';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'fs';
+import { dirname, join } from 'path';
+import { homedir } from 'os';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
+const DIST = join(ROOT, 'dist');
+const inicio = Date.now();
+
+if (!existsSync(join(DIST, 'index.html'))) {
+  console.error('prerender: falta dist/index.html. Corre primero vite build.');
+  process.exit(1);
+}
+
+// ---------- Navegador simulado (igual que las pruebas de tests/demo) ----------
+const dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>', {
+  url: 'https://motos360.cl/',
+  pretendToBeVisual: true,
+});
+const g = globalThis;
+const w = dom.window;
+for (const k of ['window', 'document', 'navigator', 'localStorage', 'sessionStorage', 'HTMLElement', 'HTMLAnchorElement', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'location', 'history', 'DOMParser', 'Element', 'SVGElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLFormElement', 'FormData', 'PopStateEvent']) {
+  try { Object.defineProperty(g, k, { value: w[k], configurable: true, writable: true }); } catch { /* */ }
+}
+w.scrollTo = () => {}; g.scrollTo = () => {};
+w.HTMLElement.prototype.scrollIntoView = function () {};
+w.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+w.HTMLMediaElement.prototype.pause = function () {};
+w.HTMLMediaElement.prototype.load = function () {};
+const IO = class { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } };
+w.IntersectionObserver = IO; g.IntersectionObserver = IO; w.ResizeObserver = IO; g.ResizeObserver = IO;
+// Escritorio: el sitio dibuja la versión de computador
+const mm = (q) => ({ matches: /min-width/.test(q), media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+w.matchMedia = mm; g.matchMedia = mm;
+Object.defineProperty(w, 'innerWidth', { value: 1440, configurable: true });
+// Sin red durante el dibujo: la app no debe esperar a la API
+g.fetch = async () => { throw new Error('sin red en el prerender'); };
+w.fetch = g.fetch;
+
+const server = await createServer({
+  root: ROOT,
+  configFile: join(ROOT, 'vite.config.ts'),
+  logLevel: 'error',
+  server: { middlewareMode: true, hmr: false, watch: null },
+  appType: 'custom',
+});
+const req = createRequire(join(ROOT, 'package.json'));
+const React = req('react');
+const { createRoot } = req('react-dom/client');
+
+const cargar = (m) => server.ssrLoadModule(m);
+const { SITE, CONTACTO, whatsappLink } = await cargar('/src/config/site.ts');
+const { fijarCambios } = await cargar('/src/data/cambios-servidor.ts');
+const catalogo = await cargar('/src/data/catalogo.ts');
+const { FAMILIAS, SUBCATEGORIA_ALIAS } = await cargar('/src/data/categorias.ts');
+
+// ---------- Cambios del panel ----------
+const archivoCambios = join(process.env.MOTOS360_PRIVADO || join(homedir(), 'domains/motos360.cl/motos360-privado'), 'cambios.json');
+if (existsSync(archivoCambios)) {
+  try {
+    fijarCambios(JSON.parse(readFileSync(archivoCambios, 'utf8')));
+    catalogo.recargarCatalogo();
+    console.log(`prerender: cambios del panel tomados de ${archivoCambios}`);
+  } catch (e) {
+    console.warn(`prerender: no se pudo leer ${archivoCambios} (${e.message}); uso el catálogo del repo`);
+  }
+} else {
+  console.log('prerender: sin carpeta privada; uso el catálogo del repo');
+}
+const { PRODUCTOS, MOTOS, PRODUCTOS_BASE, MOTOS_BASE, precioFinal, marcaVisible } = catalogo;
+
+const { default: App } = await cargar('/src/App.tsx');
+const raiz = document.getElementById('root');
+const root = createRoot(raiz);
+root.render(React.createElement(App));
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Navega a la ruta y espera a que la página termine de dibujarse (carga diferida incluida). */
+async function dibujar(ruta) {
+  w.history.pushState({}, '', ruta);
+  w.dispatchEvent(new w.PopStateEvent('popstate'));
+  let previo = '';
+  let iguales = 0;
+  for (let i = 0; i < 200; i++) {
+    await sleep(25);
+    const main = raiz.querySelector('main');
+    // Se compara el texto (no el HTML): hay efectos de luz que cambian estilos todo el tiempo
+    const html = main ? `${w.location.pathname}|${raiz.textContent}` : '';
+    if (main && main.children.length && raiz.querySelector('h1') && html === previo) {
+      if (++iguales >= 3) return;
+    } else iguales = 0;
+    previo = html;
+  }
+  throw new Error(`prerender: ${ruta} no terminó de dibujarse`);
+}
+
+// ---------- Rutas ----------
+const rutas = [
+  { ruta: '/', tipo: 'inicio', prioridad: '1.0' },
+  { ruta: '/motos', tipo: 'motos', prioridad: '0.9' },
+  ...MOTOS.map((m) => ({ ruta: `/motos/${m.id}`, tipo: 'moto', item: m, prioridad: '0.8' })),
+  ...FAMILIAS.flatMap((f) => [
+    { ruta: f.href, tipo: 'familia', familia: f, prioridad: '0.9' },
+    ...f.subcategorias.map((s) => ({ ruta: `${f.href}/${s.slug}`, tipo: 'familia', familia: f, sub: s, prioridad: '0.7' })),
+  ]),
+  ...PRODUCTOS.map((p) => ({ ruta: `/producto/${p.id}`, tipo: 'producto', item: p, prioridad: '0.6' })),
+  { ruta: '/mayoristas', tipo: 'pagina', prioridad: '0.7' },
+  { ruta: '/nosotros', tipo: 'nosotros', prioridad: '0.6' },
+  { ruta: '/contacto', tipo: 'contacto', prioridad: '0.7' },
+  { ruta: '/terminos', tipo: 'pagina', prioridad: '0.3' },
+  { ruta: '/privacidad', tipo: 'pagina', prioridad: '0.3' },
+  { ruta: '/cambios-y-devoluciones', tipo: 'pagina', prioridad: '0.3' },
+];
+
+// ---------- Utilidades ----------
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const abs = (ruta) => `${SITE.url}${ruta === '/' ? '/' : ruta}`;
+const mdDe = (ruta) => (ruta === '/' ? '/index.md' : `${ruta}.md`);
+const jsonLd = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
+const escribir = (archivo, contenido) => {
+  mkdirSync(dirname(archivo), { recursive: true });
+  writeFileSync(archivo, contenido);
+};
+
+// ---------- Datos estructurados (schema.org) ----------
+const ID_NEGOCIO = `${SITE.url}/#negocio`;
+const ID_SITIO = `${SITE.url}/#sitio`;
+const horas = (texto) => (texto.match(/(\d{2}:\d{2})\s*a\s*(\d{2}:\d{2})/) || []).slice(1);
+const [abreLV, cierraLV] = horas(CONTACTO.horarioSemana);
+const [abreS, cierraS] = horas(CONTACTO.horarioSabado);
+
+const negocio = {
+  '@type': ['LocalBusiness', 'MotorcycleDealer'],
+  '@id': ID_NEGOCIO,
+  name: SITE.nombreCompleto,
+  alternateName: SITE.nombre,
+  slogan: SITE.lema,
+  description: 'Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor en Santiago Centro.',
+  url: `${SITE.url}/`,
+  logo: `${SITE.url}/brand/motos360-logo.png`,
+  image: `${SITE.url}/brand/og-image.jpg`,
+  telephone: CONTACTO.telefono,
+  email: CONTACTO.email,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: CONTACTO.direccion.split(',')[0].trim(),
+    addressLocality: 'Santiago',
+    addressRegion: 'Región Metropolitana',
+    addressCountry: 'CL',
+  },
+  hasMap: SITE.mapsLink,
+  ...(abreLV && abreS
+    ? {
+        openingHoursSpecification: [
+          { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: abreLV, closes: cierraLV },
+          { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Saturday', opens: abreS, closes: cierraS },
+        ],
+      }
+    : {}),
+  contactPoint: [
+    ...CONTACTO.whatsapps.map((x) => ({ '@type': 'ContactPoint', telephone: `+${x.numero}`, contactType: 'sales', availableLanguage: 'es', contactOption: 'WhatsApp' })),
+    { '@type': 'ContactPoint', telephone: CONTACTO.telefono, email: CONTACTO.email, contactType: 'customer service', availableLanguage: 'es' },
+  ],
+  sameAs: [CONTACTO.instagram],
+};
+const sitio = { '@type': 'WebSite', '@id': ID_SITIO, url: `${SITE.url}/`, name: SITE.nombreCompleto, inLanguage: 'es-CL', publisher: { '@id': ID_NEGOCIO } };
+
+function migas(r, titulo) {
+  if (r.ruta === '/') return null;
+  const items = [{ name: 'Inicio', item: `${SITE.url}/` }];
+  if (r.tipo === 'moto') items.push({ name: 'Motos', item: abs('/motos') });
+  if (r.tipo === 'familia' && r.sub) items.push({ name: r.familia.nombre, item: abs(r.familia.href) });
+  if (r.tipo === 'producto') {
+    const f = FAMILIAS.find((x) => x.id === r.item.categoria);
+    if (f) items.push({ name: f.nombre, item: abs(f.href) });
+  }
+  items.push({ name: titulo, item: abs(r.ruta) });
+  return { '@type': 'BreadcrumbList', itemListElement: items.map((x, i) => ({ '@type': 'ListItem', position: i + 1, ...x })) };
+}
+
+function nodoProducto(p) {
+  const precio = precioFinal(p);
+  return {
+    '@type': 'Product',
+    '@id': `${abs(`/producto/${p.id}`)}#producto`,
+    name: p.nombre,
+    url: abs(`/producto/${p.id}`),
+    image: `${SITE.url}${p.imagenLg || p.imagen}`,
+    ...(p.descripcion ? { description: p.descripcion } : {}),
+    ...(p.sku ? { sku: p.sku } : {}),
+    ...(marcaVisible(p) ? { brand: { '@type': 'Brand', name: p.marca } } : {}),
+    category: p.subcategoria,
+    ...(precio > 0
+      ? {
+          offers: {
+            '@type': 'Offer',
+            price: precio,
+            priceCurrency: 'CLP',
+            availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            url: abs(`/producto/${p.id}`),
+            seller: { '@id': ID_NEGOCIO },
+          },
+        }
+      : {}),
+  };
+}
+
+function nodoMoto(m) {
+  return {
+    '@type': 'Motorcycle',
+    '@id': `${abs(`/motos/${m.id}`)}#moto`,
+    name: m.nombre,
+    url: abs(`/motos/${m.id}`),
+    image: m.imagenes.map((i) => `${SITE.url}${i}`),
+    description: m.descripcion,
+    brand: { '@type': 'Brand', name: m.marca },
+    model: m.modelo,
+    vehicleModelDate: String(m.anio),
+    itemCondition: 'https://schema.org/NewCondition',
+    ...(m.precio > 0
+      ? { offers: { '@type': 'Offer', price: m.precio, priceCurrency: 'CLP', url: abs(`/motos/${m.id}`), seller: { '@id': ID_NEGOCIO } } }
+      : {}),
+  };
+}
+
+const tipoPagina = { inicio: 'WebPage', contacto: 'ContactPage', nosotros: 'AboutPage', familia: 'CollectionPage', motos: 'CollectionPage' };
+
+function grafo(r, titulo, descripcion) {
+  const pagina = {
+    '@type': tipoPagina[r.tipo] || (r.tipo === 'producto' || r.tipo === 'moto' ? 'ItemPage' : 'WebPage'),
+    '@id': `${abs(r.ruta)}#pagina`,
+    url: abs(r.ruta),
+    name: titulo,
+    description: descripcion,
+    inLanguage: 'es-CL',
+    isPartOf: { '@id': ID_SITIO },
+    about: { '@id': ID_NEGOCIO },
+  };
+  const nodos = [negocio, sitio, pagina];
+  const m = migas(r, titulo.replace(/ \| .*$/, ''));
+  if (m) nodos.push(m);
+  if (r.tipo === 'producto') nodos.push(nodoProducto(r.item));
+  if (r.tipo === 'moto') nodos.push(nodoMoto(r.item));
+  if (r.tipo === 'familia' || r.tipo === 'motos') {
+    const items = r.tipo === 'motos'
+      ? MOTOS.map((x) => ({ url: abs(`/motos/${x.id}`), name: x.nombre }))
+      : PRODUCTOS.filter((p) => p.categoria === r.familia.id && (!r.sub || p.subcategoria === r.sub.slug)).map((p) => ({ url: abs(`/producto/${p.id}`), name: p.nombre }));
+    pagina.mainEntity = { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((x, i) => ({ '@type': 'ListItem', position: i + 1, ...x })) };
+  }
+  return { '@context': 'https://schema.org', '@graph': nodos };
+}
+
+// ---------- HTML a Markdown (solo el contenido principal) ----------
+const SALTAR = new Set(['SCRIPT', 'STYLE', 'SVG', 'svg', 'FORM', 'BUTTON', 'SELECT', 'INPUT', 'TEXTAREA', 'NOSCRIPT', 'VIDEO', 'IFRAME', 'TEMPLATE']);
+const BLOQUES = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'ASIDE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TABLE', 'TR', 'DL', 'DT', 'DD', 'FIGURE', 'BLOCKQUOTE', 'NAV', 'MAIN']);
+
+function aMarkdown(el) {
+  const lineas = [];
+  let actual = '';
+  const cortar = () => { const t = actual.replace(/\s+/g, ' ').trim(); if (t) lineas.push(t); actual = ''; };
+  const textoEnLinea = (n) => {
+    if (n.nodeType === 3) return n.textContent;
+    if (n.nodeType !== 1 || SALTAR.has(n.tagName) || n.getAttribute('aria-hidden') === 'true' || n.hidden) return '';
+    if (n.tagName === 'BR') return ' ';
+    let t = '';
+    for (const c of n.childNodes) t += textoEnLinea(c);
+    if (n.tagName === 'A') {
+      const href = n.getAttribute('href') || '';
+      const limpio = t.replace(/\s+/g, ' ').trim();
+      if (!limpio) return '';
+      if (/^\//.test(href)) return ` [${limpio}](${SITE.url}${href}) `;
+      if (/^(https?:|mailto:|tel:)/.test(href)) return ` [${limpio}](${href}) `;
+      return limpio;
+    }
+    if (n.tagName === 'STRONG' || n.tagName === 'B') { const x = t.trim(); return x ? ` **${x}** ` : ''; }
+    return t;
+  };
+  const tieneBloques = (n) => [...n.children].some((c) => BLOQUES.has(c.tagName));
+  const recorrer = (n) => {
+    if (n.nodeType === 3) { actual += n.textContent; return; }
+    if (n.nodeType !== 1 || SALTAR.has(n.tagName) || n.getAttribute('aria-hidden') === 'true' || n.hidden) return;
+    const tag = n.tagName;
+    const h = /^H([1-6])$/.exec(tag);
+    if (h) { cortar(); const t = textoEnLinea(n).replace(/\s+/g, ' ').trim(); if (t) lineas.push('', `${'#'.repeat(+h[1])} ${t}`, ''); return; }
+    if (tag === 'LI' && !tieneBloques(n)) { cortar(); const t = textoEnLinea(n).replace(/\s+/g, ' ').trim(); if (t) lineas.push(`- ${t}`); return; }
+    if (tag === 'IMG') return;
+    if ((tag === 'P' || tag === 'A' || tag === 'SPAN' || tag === 'DT' || tag === 'DD') && !tieneBloques(n)) {
+      if (tag === 'P' || tag === 'DT' || tag === 'DD') cortar();
+      actual += textoEnLinea(n);
+      if (tag === 'P' || tag === 'DT' || tag === 'DD') cortar();
+      return;
+    }
+    const bloque = BLOQUES.has(tag);
+    if (bloque) cortar();
+    for (const c of n.childNodes) recorrer(c);
+    if (bloque) cortar();
+  };
+  recorrer(el);
+  cortar();
+  // Sin líneas repetidas seguidas ni más de una línea en blanco
+  const salida = [];
+  for (const l of lineas) {
+    if (l === '' && salida[salida.length - 1] === '') continue;
+    if (l !== '' && l === salida[salida.length - 1]) continue;
+    salida.push(l);
+  }
+  return salida.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const pieMarkdown = [
+  '---',
+  `**${SITE.nombreCompleto}** · ${CONTACTO.direccion}, ${CONTACTO.region}`,
+  `- Horario: ${CONTACTO.horarioSemana} · ${CONTACTO.horarioSabado}`,
+  `- WhatsApp: ${CONTACTO.whatsapps.map((x) => `[${x.texto}](https://wa.me/${x.numero})`).join(' / ')}`,
+  `- Teléfono: [${CONTACTO.telefonoTexto}](tel:${CONTACTO.telefono}) · Correo: [${CONTACTO.email}](mailto:${CONTACTO.email})`,
+  `- Más páginas: ${SITE.url}/llms.txt`,
+].join('\n');
+
+// ---------- Plantilla ----------
+const plantilla = readFileSync(join(DIST, 'index.html'), 'utf8');
+writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', '<head>\n    <meta name="robots" content="noindex, nofollow" />'));
+
+/**
+ * Los íconos SVG se dejan vacíos en el HTML dibujado: pesan más de la mitad de la página y no
+ * aportan texto. Conservan su tamaño, así que el diseño no salta; React los dibuja al cargar.
+ */
+const aligerar = (html) => html.replace(/(<svg\b[^>]*>)[\s\S]*?<\/svg>/g, '$1</svg>');
+
+function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld, md }) {
+  const contenido = aligerar(completo);
+  const cabeza = [
+    `<link rel="canonical" href="${esc(abs(ruta))}" />`,
+    `<meta property="og:url" content="${esc(abs(ruta))}" />`,
+    `<meta name="robots" content="${esc(robots)}" />`,
+    md ? `<link rel="alternate" type="text/markdown" href="${esc(md)}" title="Versión en Markdown" />` : '',
+    '<link rel="sitemap" type="application/xml" href="/sitemap.xml" />',
+    ld ? jsonLd(ld) : '',
+  ].filter(Boolean).join('\n    ');
+  let html = plantilla
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(titulo)}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(descripcion)}$2`)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(titulo)}$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(descripcion)}$2`)
+    .replace('</head>', `    ${cabeza}\n  </head>`)
+    .replace('<div id="root"></div>', `<div id="root">${contenido}</div>`);
+  if (!html.includes(contenido.slice(0, 50))) throw new Error(`prerender: no se pudo insertar el contenido de ${ruta}`);
+  return html;
+}
+
+const meta = (n, a = 'name') => document.head.querySelector(`meta[${a}="${n}"]`)?.getAttribute('content') ?? '';
+const problemas = [];
+const paginas = [];
+
+for (const r of rutas) {
+  await dibujar(r.ruta);
+  const titulo = document.title;
+  const descripcion = meta('description');
+  const robots = meta('robots') || 'index, follow';
+  const h1 = raiz.querySelectorAll('h1').length;
+  if (h1 !== 1) problemas.push(`${r.ruta}: ${h1} títulos h1`);
+  if (/noindex/.test(robots)) problemas.push(`${r.ruta}: quedó como noindex`);
+  const main = raiz.querySelector('main');
+  const markdown = `${aMarkdown(main)}\n\n${pieMarkdown}\n`;
+  const contenido = raiz.innerHTML;
+  const html = armarHtml({ ruta: r.ruta, titulo, descripcion, robots, contenido, ld: grafo(r, titulo, descripcion), md: mdDe(r.ruta) });
+  const md = `<!-- ${titulo} · ${abs(r.ruta)} -->\n> ${descripcion}\n\n${markdown}`;
+  if (r.ruta === '/') {
+    escribir(join(DIST, 'index.html'), html);
+    escribir(join(DIST, '_paginas/index.md'), md);
+  } else {
+    escribir(join(DIST, `_paginas${r.ruta}.html`), html);
+    escribir(join(DIST, `_paginas${r.ruta}.md`), md);
+  }
+  paginas.push({ ...r, titulo, descripcion, bytes: Buffer.byteLength(html), bytesMd: Buffer.byteLength(md) });
+}
+
+// Página 404
+await dibujar('/esta-ruta-no-existe');
+const html404 = armarHtml({
+  ruta: '/404', titulo: document.title, descripcion: meta('description'), robots: 'noindex, nofollow',
+  contenido: raiz.innerHTML, ld: null, md: null,
+}).replace(/\s*<link rel="canonical"[^>]*>/, '').replace(/\s*<meta property="og:url"[^>]*>/, '');
+escribir(join(DIST, '404.html'), html404);
+
+root.unmount();
+await server.close();
+
+// ---------- sitemap.xml ----------
+const hoy = new Date().toISOString().slice(0, 10);
+escribir(join(DIST, 'sitemap.xml'), [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...paginas.map((p) => `  <url><loc>${esc(abs(p.ruta))}</loc><lastmod>${hoy}</lastmod><priority>${p.prioridad}</priority></url>`),
+  '</urlset>',
+  '',
+].join('\n'));
+
+// ---------- llms.txt ----------
+const enlace = (p) => `- [${p.titulo.replace(/ \| .*$/, '')}](${SITE.url}${mdDe(p.ruta)}): ${p.descripcion}`;
+const porRuta = Object.fromEntries(paginas.map((p) => [p.ruta, p]));
+const llms = [
+  `# ${SITE.nombreCompleto}`,
+  '',
+  `> Importadora de motos 0 km, repuestos, lubricantes y accesorios en ${CONTACTO.direccion}, ${CONTACTO.region}. Venta al detalle y por mayor. Las ventas se cotizan por WhatsApp o en el local.`,
+  '',
+  `- Dirección: ${CONTACTO.direccion}, ${CONTACTO.region} ([mapa](${SITE.mapsLink}))`,
+  `- Horario: ${CONTACTO.horarioSemana}. ${CONTACTO.horarioSabado}.`,
+  `- WhatsApp: ${CONTACTO.whatsapps.map((x) => `${x.texto} (https://wa.me/${x.numero})`).join(' / ')}`,
+  `- Teléfono: ${CONTACTO.telefonoTexto} · Correo: ${CONTACTO.email}`,
+  `- Instagram: ${CONTACTO.instagram}`,
+  '',
+  'Cada página del sitio tiene una versión en Markdown: agrega .md a la URL (el inicio es /index.md) o pide la página con la cabecera Accept: text/markdown.',
+  '',
+  '## Páginas principales',
+  ...['/', '/motos', '/repuestos', '/lubricantes', '/accesorios', '/mayoristas', '/nosotros', '/contacto'].map((x) => enlace(porRuta[x])),
+  '',
+  '## Motos 0 km',
+  ...MOTOS.map((m) => `- [${m.nombre}](${SITE.url}/motos/${m.id}.md): ${m.anio}, ${m.cilindrada} cc, ${m.precio ? `$${m.precio.toLocaleString('es-CL')} CLP` : 'precio a consultar'}`),
+  '',
+  '## Catálogo de productos',
+  ...FAMILIAS.flatMap((f) => [
+    `- [${f.nombre}](${SITE.url}${f.href}.md): ${PRODUCTOS.filter((p) => p.categoria === f.id).length} productos`,
+    ...f.subcategorias.map((s) => `  - [${s.nombre}](${SITE.url}${f.href}/${s.slug}.md): ${PRODUCTOS.filter((p) => p.categoria === f.id && p.subcategoria === s.slug).length} productos`),
+  ]),
+  '',
+  '## Herramientas para agentes',
+  `- Servidor MCP (Streamable HTTP, solo lectura): ${SITE.url}/api/mcp · ficha: ${SITE.url}/.well-known/mcp/server-card.json`,
+  '- En el navegador, el sitio registra herramientas WebMCP: buscar_productos, ver_producto, listar_motos y datos_contacto.',
+  '',
+  '## Políticas',
+  ...['/terminos', '/privacidad', '/cambios-y-devoluciones'].map((x) => enlace(porRuta[x])),
+  '',
+  '## Optional',
+  `- [Mapa del sitio](${SITE.url}/sitemap.xml): todas las páginas, incluidas las ${PRODUCTOS.length} fichas de producto`,
+  '',
+].join('\n');
+escribir(join(DIST, 'llms.txt'), llms);
+
+// ---------- Catálogo para el servidor MCP ----------
+// El catálogo del repo, sin los cambios del panel: api/mcp.php los aplica al vuelo con el cambios.json vigente.
+escribir(join(DIST, 'api/_catalogo.json'), JSON.stringify({
+  sitio: { nombre: SITE.nombreCompleto, url: SITE.url },
+  contacto: {
+    direccion: `${CONTACTO.direccion}, ${CONTACTO.region}`,
+    horario: [CONTACTO.horarioSemana, CONTACTO.horarioSabado],
+    whatsapp: CONTACTO.whatsapps.map((x) => ({ texto: x.texto, enlace: `https://wa.me/${x.numero}` })),
+    telefono: CONTACTO.telefonoTexto,
+    email: CONTACTO.email,
+    instagram: CONTACTO.instagram,
+    mapa: SITE.mapsLink,
+  },
+  familias: FAMILIAS.map((f) => ({ id: f.id, nombre: f.nombre, subcategorias: f.subcategorias })),
+  productos: PRODUCTOS_BASE,
+  motos: MOTOS_BASE,
+  cotizar: whatsappLink('Hola Motos 360, quiero cotizar'),
+}));
+
+// ---------- Redirecciones de subcategorías antiguas, dentro del .htaccess ----------
+const htaccess = join(DIST, '.htaccess');
+const alias = Object.entries(SUBCATEGORIA_ALIAS).flatMap(([fam, m]) =>
+  Object.entries(m).map(([viejo, nuevo]) => `  RewriteRule ^${fam}/${viejo}/?$ /${fam}/${nuevo} [R=301,L]`));
+const ht = readFileSync(htaccess, 'utf8');
+if (!ht.includes('# @alias-subcategorias')) throw new Error('prerender: falta la marca # @alias-subcategorias en public/.htaccess');
+writeFileSync(htaccess, ht.replace('  # @alias-subcategorias', `  # Subcategorías con nombre antiguo (generado por scripts/prerender.mjs)\n${alias.join('\n')}`));
+
+// ---------- Resumen ----------
+const kb = (b) => `${(b / 1024).toFixed(0)} KB`;
+const masGrande = [...paginas].sort((a, b) => b.bytes - a.bytes)[0];
+console.log(`prerender: ${paginas.length} páginas + 404 en ${((Date.now() - inicio) / 1000).toFixed(1)} s · más pesada ${masGrande.ruta} (${kb(masGrande.bytes)})`);
+if (problemas.length) {
+  console.error('prerender: revisar\n  ' + problemas.join('\n  '));
+  process.exit(1);
+}
+process.exit(0);

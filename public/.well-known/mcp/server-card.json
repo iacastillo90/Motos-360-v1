@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "cl.motos360/catalogo",
+  "title": "Motos 360 Importadora",
+  "version": "1.0.0",
+  "description": "Catálogo público de Motos 360 Importadora (Lira 683, Santiago, Chile): busca repuestos, lubricantes, accesorios y motos 0 km, y entrega los datos de contacto. Solo lectura, sin autenticación.",
+  "websiteUrl": "https://motos360.cl",
+  "icons": [
+    { "src": "https://motos360.cl/brand/icon-512.png", "mimeType": "image/png", "sizes": ["512x512"] }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://motos360.cl/api/mcp",
+      "supportedProtocolVersions": ["2025-11-25", "2025-06-18", "2025-03-26"]
+    }
+  ],
+  "endpoint": "https://motos360.cl/api/mcp",
+  "capabilities": { "tools": { "listChanged": false } },
+  "authentication": { "required": false },
+  "tools": ["buscar_productos", "ver_producto", "listar_motos", "datos_contacto"]
+}
