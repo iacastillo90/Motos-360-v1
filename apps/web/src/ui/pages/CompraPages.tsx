@@ -2,7 +2,7 @@
  * Compra en línea: carro (/carro), datos y despacho (/checkout) y estado del pedido (/pedido/:numero?t=…).
  * El pago se hace en Mercado Pago; al volver, esta página confirma el pago con la API.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock, CreditCard, Minus, Package, Plus, ShoppingCart, Trash2, Truck, XCircle } from 'lucide-react';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@motos360/shared';
 import { PageLayout } from '../components/templates/PageLayout';
 import { ProductImage } from '../components/atoms/ProductImage';
+import { NuevaPestana } from '../components/atoms/NuevaPestana';
 import { cambiarCantidad, quitarDelCarro, useCarro, vaciarCarro, ventaEnLinea } from '../../data/carro';
 import { contenido, txt } from '../../data/sitio';
 import { formatCLP, whatsappLink } from '../../config/site';
@@ -23,7 +24,7 @@ import { CampoTrampa, leerTrampa, useEnvio } from '../../lib/solicitudes';
 import { ErrorApi } from '../../lib/api';
 
 const input =
-  'w-full rounded-md border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
+  'w-full rounded-md border borde-campo bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
 const tituloPagina = 'font-racing text-4xl sm:text-5xl font-extrabold uppercase text-texto leading-none';
 
 function SinVenta() {
@@ -42,13 +43,40 @@ export const CarroPage: React.FC = () => {
   const { lineas, subtotal } = useCarro();
   const minimo = contenido().comercial.envioGratisMinimo;
   const faltaStock = lineas.some((l) => l.faltaStock);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const lista = useRef<HTMLUListElement>(null);
+  // Lo que cambió en el carro, para lectores de pantalla (WCAG 4.1.3)
+  const [anuncio, setAnuncio] = useState('');
+
+  /** Cambia la cantidad de una línea (0 la quita), lo anuncia y, si la línea desaparece, deja el foco en la siguiente o en el título. */
+  const cambiar = (i: number, cantidad: number) => {
+    const l = lineas[i];
+    const nuevoSubtotal = formatCLP(subtotal + l.precio * (cantidad - l.cantidad));
+    if (cantidad > 0) {
+      cambiarCantidad(l.productoId, cantidad);
+      setAnuncio(`${l.producto.nombre}: ${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'}. Subtotal ${nuevoSubtotal}`);
+      return;
+    }
+    quitarDelCarro(l.productoId);
+    setAnuncio(`${l.producto.nombre} quitado del carro. Subtotal ${nuevoSubtotal}`);
+    requestAnimationFrame(() => {
+      const filas = lista.current?.querySelectorAll<HTMLElement>('li a[data-nombre]');
+      (filas?.length ? filas[Math.min(i, filas.length - 1)] : titulo.current)?.focus();
+    });
+  };
+  const vaciar = () => {
+    vaciarCarro();
+    setAnuncio('Carro vacío');
+    requestAnimationFrame(() => titulo.current?.focus());
+  };
 
   if (!ventaEnLinea()) return <PageLayout title="Carro" noindex><SinVenta /></PageLayout>;
 
   return (
     <PageLayout title="Carro de compras" noindex>
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <h1 className={tituloPagina}>Tu carro</h1>
+        <h1 ref={titulo} tabIndex={-1} className={`${tituloPagina} focus:outline-none`}>Tu carro</h1>
+        <p className="sr-only" aria-live="polite">{anuncio}</p>
         {lineas.length === 0 ? (
           <div className="mt-10 rounded-xl border border-white/10 bg-superficie p-10 text-center">
             <ShoppingCart size={40} className="mx-auto text-suave" aria-hidden />
@@ -57,19 +85,20 @@ export const CarroPage: React.FC = () => {
           </div>
         ) : (
           <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
-            <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-superficie">
-              {lineas.map((l) => (
+            <ul ref={lista} className="divide-y divide-white/10 rounded-xl border border-white/10 bg-superficie">
+              {lineas.map((l, i) => (
                 <li key={l.productoId} className="flex gap-4 p-4">
-                  <Link to={`/producto/${l.productoId}`} className="w-20 shrink-0"><ProductImage src={l.producto.imagenSm || l.producto.imagen} alt="" /></Link>
+                  {/* La foto repite el enlace del nombre: fuera del orden del foco y de los lectores de pantalla */}
+                  <Link to={`/producto/${l.productoId}`} tabIndex={-1} aria-hidden="true" className="w-20 shrink-0"><ProductImage src={l.producto.imagenSm || l.producto.imagen} alt="" /></Link>
                   <div className="min-w-0 flex-1">
-                    <Link to={`/producto/${l.productoId}`} className="font-racing text-lg font-bold uppercase leading-tight text-texto hover:text-marca-claro line-clamp-2">{l.producto.nombre}</Link>
+                    <Link to={`/producto/${l.productoId}`} data-nombre className="font-racing text-lg font-bold uppercase leading-tight text-texto hover:text-marca-claro line-clamp-2">{l.producto.nombre}</Link>
                     <p className="mt-1 font-mono text-xs text-suave">{formatCLP(l.precio)} c/u</p>
                     {l.faltaStock && <p className="mt-1 text-xs text-amber-400">Quedan {l.producto.stock}: ajusta la cantidad.</p>}
                     <div className="mt-3 flex items-center gap-2">
-                      <button type="button" aria-label={`Una unidad menos de ${l.producto.nombre}`} onClick={() => cambiarCantidad(l.productoId, l.cantidad - 1)} className="rounded-md border border-white/15 p-2 hover:border-marca"><Minus size={14} /></button>
-                      <span className="w-8 text-center font-mono" aria-label="Cantidad">{l.cantidad}</span>
-                      <button type="button" aria-label={`Una unidad más de ${l.producto.nombre}`} disabled={l.cantidad >= Math.min(MAX_UNIDADES_POR_PRODUCTO, l.producto.stock)} onClick={() => cambiarCantidad(l.productoId, l.cantidad + 1)} className="rounded-md border border-white/15 p-2 hover:border-marca disabled:opacity-40"><Plus size={14} /></button>
-                      <button type="button" onClick={() => quitarDelCarro(l.productoId)} className="ml-auto inline-flex items-center gap-1 text-xs text-suave hover:text-marca-claro"><Trash2 size={14} /> Quitar</button>
+                      <button type="button" aria-label={`Una unidad menos de ${l.producto.nombre}`} onClick={() => cambiar(i, l.cantidad - 1)} className="rounded-md border border-white/15 p-2 hover:border-marca"><Minus size={14} /></button>
+                      <span className="w-8 text-center font-mono"><span className="sr-only">Cantidad: </span>{l.cantidad}</span>
+                      <button type="button" aria-label={`Una unidad más de ${l.producto.nombre}`} disabled={l.cantidad >= Math.min(MAX_UNIDADES_POR_PRODUCTO, l.producto.stock)} onClick={() => cambiar(i, l.cantidad + 1)} className="rounded-md border border-white/15 p-2 hover:border-marca disabled:opacity-40"><Plus size={14} /></button>
+                      <button type="button" onClick={() => cambiar(i, 0)} aria-label={`Quitar ${l.producto.nombre}`} className="ml-auto inline-flex items-center gap-1 text-xs text-suave hover:text-marca-claro"><Trash2 size={14} /> Quitar</button>
                     </div>
                   </div>
                   <p className="shrink-0 font-mono font-bold text-texto">{formatCLP(l.subtotal)}</p>
@@ -86,11 +115,11 @@ export const CarroPage: React.FC = () => {
                 to="/checkout"
                 aria-disabled={faltaStock}
                 onClick={(e) => faltaStock && e.preventDefault()}
-                className={`mt-5 flex w-full items-center justify-center gap-2 rounded-md bg-marca py-3 font-racing font-bold uppercase text-texto hover:bg-marca-claro ${faltaStock ? 'pointer-events-none opacity-50' : ''}`}
+                className={`mt-5 flex w-full items-center justify-center gap-2 rounded-md bg-marca py-3 font-racing font-bold uppercase text-texto hover:bg-marca-oscuro ${faltaStock ? 'pointer-events-none opacity-50' : ''}`}
               >
                 Continuar compra
               </Link>
-              <button type="button" onClick={vaciarCarro} className="mt-3 w-full text-center font-mono text-[11px] uppercase text-suave hover:text-texto">Vaciar carro</button>
+              <button type="button" onClick={vaciar} className="mt-3 w-full text-center font-mono text-[11px] uppercase text-suave hover:text-texto">Vaciar carro</button>
             </aside>
           </div>
         )}
@@ -104,7 +133,7 @@ export const CarroPage: React.FC = () => {
 export const CheckoutPage: React.FC = () => {
   const { lineas, subtotal } = useCarro();
   const navigate = useNavigate();
-  const envio = useEnvio();
+  const envio = useEnvio('checkout');
   const s = contenido();
   const opciones = useMemo(() => {
     const o: { tipo: TipoDespacho; nombre: string; detalle: string }[] = [];
@@ -116,7 +145,8 @@ export const CheckoutPage: React.FC = () => {
   const [tipo, setTipo] = useState<TipoDespacho>(opciones[0].tipo);
   const envioCalculado = costoDespacho(tipo, subtotal, s.tienda, s.comercial.envioGratisMinimo);
   const total = subtotal + envioCalculado.costo;
-  const err = (c: string) => envio.campos[c] && <span className="mt-1 block text-[11px] text-marca-claro">{envio.campos[c]}</span>;
+  // Mensaje de error de un campo, enlazado al control con envio.campo(c) (aria-invalid + aria-describedby)
+  const err = (c: string) => envio.campos[c] && <span id={envio.idError(c)} className="mt-1 block text-xs text-marca-claro">{envio.campos[c]}</span>;
 
   if (!ventaEnLinea()) return <PageLayout title="Checkout" noindex><SinVenta /></PageLayout>;
   if (lineas.length === 0) {
@@ -135,9 +165,11 @@ export const CheckoutPage: React.FC = () => {
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <h1 className={tituloPagina}>Datos de la compra</h1>
         <form
+          ref={envio.raiz}
           className="relative mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (envio.enviando) return;
             const f = new FormData(e.currentTarget);
             const v = (k: string) => String(f.get(k) ?? '').trim();
             const r = await envio.enviar(() =>
@@ -162,17 +194,17 @@ export const CheckoutPage: React.FC = () => {
           <div className="space-y-6">
             <fieldset className="grid gap-4 rounded-xl border border-white/10 bg-superficie p-5 sm:grid-cols-2">
               <legend className="px-1 font-racing text-xl font-bold uppercase text-texto">Tus datos</legend>
-              <label className="sm:col-span-2 text-xs text-neutral-400">Nombre y apellido<input name="nombre" required autoComplete="name" className={`${input} mt-1`} />{err('cliente.nombre')}</label>
-              <label className="text-xs text-neutral-400">Correo<input name="email" type="email" required autoComplete="email" className={`${input} mt-1`} />{err('cliente.email')}</label>
-              <label className="text-xs text-neutral-400">Teléfono<input name="telefono" type="tel" required autoComplete="tel" placeholder="+56 9 ..." className={`${input} mt-1`} />{err('cliente.telefono')}</label>
-              <label className="text-xs text-neutral-400">RUT (opcional, para la boleta)<input name="rut" placeholder="12.345.678-5" className={`${input} mt-1`} />{err('cliente.rut')}</label>
+              <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Nombre y apellido<input name="nombre" required autoComplete="name" {...envio.campo('cliente.nombre')} className={`${input} mt-1`} /></label>{err('cliente.nombre')}</div>
+              <div><label className="block text-xs text-neutral-400">Correo<input name="email" type="email" required autoComplete="email" {...envio.campo('cliente.email')} className={`${input} mt-1`} /></label>{err('cliente.email')}</div>
+              <div><label className="block text-xs text-neutral-400">Teléfono<input name="telefono" type="tel" required autoComplete="tel" placeholder="+56 9 ..." {...envio.campo('cliente.telefono')} className={`${input} mt-1`} /></label>{err('cliente.telefono')}</div>
+              <div><label className="block text-xs text-neutral-400">RUT (opcional, para la boleta)<input name="rut" placeholder="12.345.678-5" {...envio.campo('cliente.rut')} className={`${input} mt-1`} /></label>{err('cliente.rut')}</div>
             </fieldset>
 
             <fieldset className="rounded-xl border border-white/10 bg-superficie p-5">
               <legend className="px-1 font-racing text-xl font-bold uppercase text-texto">Entrega</legend>
               <div className="grid gap-2 sm:grid-cols-3">
                 {opciones.map((o) => (
-                  <label key={o.tipo} className={`cursor-pointer rounded-lg border p-3 text-sm ${tipo === o.tipo ? 'border-marca bg-marca/10' : 'border-white/15'}`}>
+                  <label key={o.tipo} className={`cursor-pointer rounded-lg border p-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${tipo === o.tipo ? 'border-marca bg-marca/10' : 'borde-campo'}`}>
                     <input type="radio" name="tipo" value={o.tipo} checked={tipo === o.tipo} onChange={() => setTipo(o.tipo)} className="sr-only" />
                     <span className="block font-bold text-texto">{o.nombre}</span>
                     <span className="block text-xs text-suave">{o.detalle}</span>
@@ -181,20 +213,25 @@ export const CheckoutPage: React.FC = () => {
               </div>
               {tipo !== 'retiro' && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="sm:col-span-2 text-xs text-neutral-400">Dirección<input name="direccion" required autoComplete="street-address" placeholder="Calle, número, depto." className={`${input} mt-1`} />{err('despacho.direccion')}</label>
-                  <label className="text-xs text-neutral-400">Comuna<input name="comuna" required className={`${input} mt-1`} />{err('despacho.comuna')}</label>
+                  <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Dirección<input name="direccion" required autoComplete="street-address" placeholder="Calle, número, depto." {...envio.campo('despacho.direccion')} className={`${input} mt-1`} /></label>{err('despacho.direccion')}</div>
+                  <div><label className="block text-xs text-neutral-400">Comuna<input name="comuna" required {...envio.campo('despacho.comuna')} className={`${input} mt-1`} /></label>{err('despacho.comuna')}</div>
                   {tipo === 'regiones' && (
-                    <label className="text-xs text-neutral-400">Región
-                      <select name="region" required defaultValue="" className={`${input} mt-1`}>
-                        <option value="" disabled>Elige la región</option>
-                        {REGIONES_CHILE.filter((r) => r !== 'Metropolitana de Santiago').map((r) => <option key={r}>{r}</option>)}
-                      </select>
+                    <div>
+                      <label className="block text-xs text-neutral-400">Región
+                        <select name="region" required defaultValue="" {...envio.campo('despacho.region')} className={`${input} mt-1`}>
+                          <option value="" disabled>Elige la región</option>
+                          {REGIONES_CHILE.filter((r) => r !== 'Metropolitana de Santiago').map((r) => <option key={r}>{r}</option>)}
+                        </select>
+                      </label>
                       {err('despacho.region')}
-                    </label>
+                    </div>
                   )}
                 </div>
               )}
-              <label className="mt-4 block text-xs text-neutral-400">Notas para la entrega (opcional)<textarea name="notas" rows={2} maxLength={300} className={`${input} mt-1`} /></label>
+              <div className="mt-4">
+                <label className="block text-xs text-neutral-400">Notas para la entrega (opcional)<textarea name="notas" rows={2} maxLength={300} {...envio.campo('despacho.notas')} className={`${input} mt-1`} /></label>
+                {err('despacho.notas')}
+              </div>
             </fieldset>
           </div>
 
@@ -207,12 +244,13 @@ export const CheckoutPage: React.FC = () => {
             <p className="flex justify-between border-t border-white/10 pt-3 text-sm text-suave">Despacho <span className="font-mono text-texto">{tipo === 'retiro' ? 'Retiro' : envioCalculado.porPagar ? 'Por pagar' : envioCalculado.costo ? formatCLP(envioCalculado.costo) : 'Gratis'}</span></p>
             <p className="flex justify-between font-racing text-xl font-bold uppercase text-texto">Total <span className="font-mono">{formatCLP(total)}</span></p>
             <label className="flex items-start gap-2 text-xs text-neutral-300">
-              <input type="checkbox" name="terminos" required className="mt-0.5 accent-[var(--color-marca)]" />
-              <span>Acepto los <Link to="/terminos" target="_blank" className="underline">términos y condiciones</Link> y la <Link to="/cambios-y-devoluciones" target="_blank" className="underline">política de cambios</Link>.</span>
+              <input type="checkbox" name="terminos" required {...envio.campo('aceptaTerminos')} className="mt-0.5 accent-[var(--color-marca)]" />
+              <span>Acepto los <Link to="/terminos" target="_blank" className="underline">términos y condiciones<NuevaPestana /></Link> y la <Link to="/cambios-y-devoluciones" target="_blank" className="underline">política de cambios<NuevaPestana /></Link>.</span>
             </label>
             {err('aceptaTerminos')}
-            {envio.error && <p role="alert" className="rounded-md border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>}
-            <button type="submit" disabled={envio.enviando} className="flex w-full items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing font-bold uppercase text-texto hover:bg-marca-claro disabled:opacity-50">
+            {envio.error && <p role="alert" tabIndex={-1} data-error-general className="rounded-md border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>}
+            {/* aria-disabled y no disabled: un botón deshabilitado suelta el foco y se pierde (WCAG 2.4.3) */}
+            <button type="submit" aria-disabled={envio.enviando} className="flex w-full items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing font-bold uppercase text-texto hover:bg-marca-oscuro aria-disabled:opacity-50">
               <CreditCard size={16} aria-hidden /> {envio.enviando ? 'Preparando el pago…' : 'Pagar con Mercado Pago'}
             </button>
             <p className="text-center text-[11px] text-suave">Pagas en Mercado Pago con tarjeta o saldo. Guardamos tus productos por {s.tienda.horasParaPagar} {s.tienda.horasParaPagar === 1 ? 'hora' : 'horas'}.</p>
@@ -282,7 +320,7 @@ export const PedidoPage: React.FC = () => {
             )}
             {pedido.venceEn && <p className="mt-1 text-xs text-suave">Guardamos tus productos hasta las {new Date(pedido.venceEn).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}.</p>}
             {pedido.urlPago && (
-              <a href={pedido.urlPago} className="mt-4 inline-flex items-center gap-2 rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase text-texto hover:bg-marca-claro">
+              <a href={pedido.urlPago} className="mt-4 inline-flex items-center gap-2 rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase text-texto hover:bg-marca-oscuro">
                 <CreditCard size={16} aria-hidden /> Pagar con Mercado Pago
               </a>
             )}

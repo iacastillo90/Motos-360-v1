@@ -79,6 +79,48 @@ tecla('Escape');
 await esperar(() => !wa(), 1000);
 check('WhatsApp: Escape cierra y el foco vuelve al enlace de origen', !wa() && activo() === flotante);
 
+// ---------- Carro y checkout (X5, X6, X11, X20, X24) ----------
+await mongoose.connection.collection('sitio').updateOne({ _id: 'principal' }, { $set: { 'contenido.tienda.ventaEnLinea': true } });
+await recargar();
+await go('/repuestos/frenos');
+await esperar(() => $$('button').filter((b) => /^Agregar al carro: /.test(b.getAttribute('aria-label') ?? '')).length >= 2);
+for (const b of $$('button').filter((b) => /^Agregar al carro: /.test(b.getAttribute('aria-label') ?? '')).slice(0, 2)) await click(b);
+await go('/carro');
+await esperar(() => $$('main li').length === 2);
+check('carro: la foto que repite el enlace queda fuera del foco (tabindex -1, aria-hidden)', $$('main li a[aria-hidden="true"][tabindex="-1"]').length === 2);
+check('carro: la cantidad es texto con etiqueta sr-only (sin aria-label en un span)', !document.querySelector('main span[aria-label="Cantidad"]') && /Cantidad: \d/.test(document.querySelector('main li').textContent));
+const vivo = document.querySelector('main [aria-live="polite"]');
+await click($$('main button').find((b) => /^Una unidad más de /.test(b.getAttribute('aria-label') ?? '')));
+check('carro: sumar una unidad se anuncia en una región aria-live', /: 2 unidades\. Subtotal \$/.test(vivo?.textContent ?? ''), vivo?.textContent);
+const quitar = $$('main button').find((b) => /^Quitar /.test(b.getAttribute('aria-label') ?? ''));
+quitar.focus();
+await click(quitar);
+await sleep(50);
+check('carro: al quitar una línea el foco pasa a la siguiente (no se pierde)', $$('main li').length === 1 && activo()?.matches('main li a[data-nombre]'), activo()?.outerHTML.slice(0, 80));
+check('carro: quitar se anuncia', /quitado del carro/.test(vivo.textContent));
+
+await go('/checkout');
+await esperar(() => !!document.querySelector('main form input[name="nombre"]'));
+const form = document.querySelector('main form');
+check('checkout: los enlaces a términos avisan que abren otra pestaña', $$('main form a[target="_blank"]').every((a) => a.textContent.includes('(abre en otra pestaña)')));
+check('checkout: las opciones de entrega muestran el foco del radio (has-[:focus-visible])', $$('main fieldset label').some((l) => l.className.includes('has-[:focus-visible]:outline')));
+form.noValidate = true;
+setValor(form.querySelector('[name="nombre"]'), '');
+setValor(form.querySelector('[name="email"]'), 'no-es-correo');
+setValor(form.querySelector('[name="telefono"]'), '+56 9 1234 5678');
+const pagar = form.querySelector('button[type="submit"]');
+pagar.focus();
+await enviar(form);
+await esperar(() => !!form.querySelector('[aria-invalid="true"]'), 5000);
+const invalidos = $$('main form [aria-invalid="true"]');
+check('checkout con error: los campos con error tienen aria-invalid', invalidos.length >= 1, String(invalidos.length));
+check('checkout con error: aria-describedby apunta al mensaje de cada campo', invalidos.length > 0 && invalidos.every((el) => {
+  const m = document.getElementById(el.getAttribute('aria-describedby'));
+  return !!m && m.textContent.trim().length > 0 && !el.closest('label').contains(m);
+}));
+check('checkout con error: el foco va al primer campo con error', activo() === invalidos[0], activo()?.outerHTML.slice(0, 80));
+check('checkout: el botón de pagar usa aria-disabled en vez de disabled', !pagar.hasAttribute('disabled') && pagar.hasAttribute('aria-disabled'));
+
 console.log(`\n${ok} OK, ${fail} FAIL`);
 await close();
 process.exit(fail ? 1 : 0);
