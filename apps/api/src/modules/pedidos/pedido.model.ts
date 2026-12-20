@@ -207,11 +207,15 @@ const pedidoSchema = new Schema<IPedido>(
 );
 
 pedidoSchema.index({ creadoEn: -1 });
+// Lista del panel filtrada por estado, lo más nuevo primero (listarAdmin)
+pedidoSchema.index({ estado: 1, creadoEn: -1 });
 // Barrido de reservas vencidas y tope de pedidos pendientes por IP (tarea 3.2)
 pedidoSchema.index({ estado: 1, venceEn: 1 });
 pedidoSchema.index({ ipHash: 1, estado: 1 });
 // Documentos tributarios pendientes (3.5A, dashboard 4.1): pedidos con el pago aprobado
 pedidoSchema.index({ 'pago.estado': 1, estado: 1 });
+// Documentos pendientes en el orden del pago, sin ordenar en memoria todos los pagados de la historia
+pedidoSchema.index({ 'pago.estado': 1, 'pago.pagadoEn': 1, creadoEn: 1 });
 
 export type PedidoDoc = HydratedDocument<IPedido>;
 export const PedidoModel = model<IPedido>('Pedido', pedidoSchema, 'pedidos');

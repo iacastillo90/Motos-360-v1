@@ -98,6 +98,10 @@ const productoSchema = new Schema<IProducto>(
 );
 
 productoSchema.index({ categoria: 1, subcategoria: 1, orden: 1 });
+// Catálogo público y búsqueda: los vigentes en su orden, sin ordenar en memoria (auditoría R17)
+productoSchema.index({ eliminadoEn: 1, orden: 1 });
+// ultimoCambio(): el último producto editado (catálogo público y cada mensaje del asistente)
+productoSchema.index({ updatedAt: -1 });
 productoSchema.index({ nombre: 'text', marca: 'text', descripcion: 'text' }, { default_language: 'spanish' });
 
 export type ProductoDoc = HydratedDocument<IProducto>;
