@@ -1,6 +1,7 @@
 /**
  * Panel → Asistente (tarea 5.5): configuración (solo el dueño), conversaciones en Solicitudes para
- * ambos roles con filtro por etiqueta, preguntas sin respuesta y botón "Probar".
+ * ambos roles con filtro por etiqueta, preguntas sin respuesta (ambos las ven y marcan; solo el dueño
+ * las convierte) y botón "Probar" (solo el dueño).
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asistenteConfigSchema, type PanelAsistente, type PreguntaSinRespuesta, type RespuestaAsistente, type Solicitud } from '@motos360/shared';
@@ -207,12 +208,13 @@ describe('preguntas sin respuesta', () => {
     await dueno.post('/v1/admin/asistente/sin-respuesta/000000000000000000000000/convertir').send({ destino: 'sinonimo', termino: 'bateria', palabra: 'x' }).expect(404);
   });
 
-  it('el vendedor no ve ni convierte las preguntas sin respuesta', async () => {
-    const [q] = await sembrar();
-    await vendedor.get('/v1/admin/asistente/sin-respuesta').expect(403);
-    await vendedor.patch(`/v1/admin/asistente/sin-respuesta/${q.id}`).send({ estado: 'resuelta' }).expect(403);
+  it('el vendedor las ve y las marca, pero no las convierte (eso cambia la configuración)', async () => {
+    const [q, otra] = await sembrar();
+    expect((await sinRespuesta(vendedor)).preguntas.map((x) => x.texto)).toEqual(['venden pilas de moto', 'xqzv wpt']);
+    await vendedor.patch(`/v1/admin/asistente/sin-respuesta/${otra.id}`).send({ estado: 'ignorada' }).expect(200);
     await vendedor.post(`/v1/admin/asistente/sin-respuesta/${q.id}/convertir`).send({ destino: 'sinonimo', termino: 'bateria', palabra: 'pilas' }).expect(403);
-    expect((await sinRespuesta()).pendientes).toBe(2);
+    expect((await sinRespuesta()).preguntas.map((x) => x.texto)).toEqual(['venden pilas de moto']);
+    expect((await panel()).config.sinonimos.find((s) => s.termino === 'bateria')!.variantes).not.toContain('pilas');
   });
 });
 

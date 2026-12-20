@@ -24,12 +24,12 @@ export const PERMISOS = {
   'pedidos.gestionar': 'Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura',
   'pedidos.cotizar': 'Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago',
   'pedidos.anular': 'Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago)',
-  'solicitudes.gestionar': 'Ver y atender las solicitudes de los formularios',
+  'solicitudes.gestionar': 'Ver y atender las solicitudes de los formularios y las conversaciones del asistente, y marcar las preguntas que el asistente no supo responder',
   'inventario.movimientos': 'Registrar entradas, mermas y ajustes de inventario',
   'inventario.sincronizar': 'Ver y lanzar la sincronización con el sistema de inventario del local',
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
   'auditoria.ver': 'Ver el registro de cambios',
-  'asistente.configurar': 'Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos y puntaje, y revisar las preguntas sin respuesta',
+  'asistente.configurar': 'Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, y convertir las preguntas sin respuesta',
 } as const satisfies Record<string, string>;
 
 export type Permiso = keyof typeof PERMISOS;

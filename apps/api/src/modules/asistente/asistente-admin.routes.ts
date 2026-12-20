@@ -17,8 +17,11 @@ const filtroSinRespuesta = z.object({
 });
 
 /**
- * /v1/admin/asistente — Panel → Asistente (tarea 5.5). Todo pide asistente.configurar (solo el dueño).
- * Las conversaciones se atienden en /v1/admin/solicitudes?tipo=chat (solicitudes.gestionar, ambos roles).
+ * /v1/admin/asistente — Panel → Asistente (tarea 5.5).
+ * - Configurar, convertir preguntas sin respuesta y probar: asistente.configurar (solo el dueño).
+ * - Ver las preguntas sin respuesta y marcarlas resueltas o ignoradas: solicitudes.gestionar (dueño y
+ *   vendedor, como en docs/CHATBOT.md 7.4: el vendedor es quien mejor sabe qué preguntan los clientes).
+ * Las conversaciones se atienden en /v1/admin/solicitudes?tipo=chat (solicitudes.gestionar).
  */
 export function rutasAsistenteAdmin() {
   const r = Router();
@@ -36,11 +39,11 @@ export function rutasAsistenteAdmin() {
     res.json(panel);
   });
 
-  r.get('/sin-respuesta', exigirPermiso('asistente.configurar'), async (req, res) => {
+  r.get('/sin-respuesta', exigirPermiso('solicitudes.gestionar'), async (req, res) => {
     res.json(await listarSinRespuesta(filtroSinRespuesta.parse(req.query)));
   });
 
-  r.patch('/sin-respuesta/:id', exigirPermiso('asistente.configurar'), validarBody(estadoSinRespuestaSchema), async (req, res) => {
+  r.patch('/sin-respuesta/:id', exigirPermiso('solicitudes.gestionar'), validarBody(estadoSinRespuestaSchema), async (req, res) => {
     res.json(await cambiarEstadoSinRespuesta(idSinRespuesta.parse(req.params.id), (req.body as { estado: EstadoSinRespuesta }).estado));
   });
 
