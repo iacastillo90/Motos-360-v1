@@ -8,7 +8,7 @@
    ================================================================ */
 @theme {
   /* Paleta "Logo 360": rojo intenso con brillo, plata cromada, negro y carbón */
-  --color-marca: #e8202a;        /* rojo del "360": botones, acentos (texto blanco encima: 4.5:1) */
+  --color-marca: #d41a23;        /* rojo del "360": botones, acentos (texto claro encima: 4,76:1; blanco: 5,29:1. WCAG AA). Antes #e8202a, cambiado el 20-dic-2026 con el visto bueno del dueño */
   --color-marca-claro: #ff3b30;  /* rojo brillo: hover, degradados y texto rojo sobre fondo oscuro */
   --color-marca-oscuro: #a80d14; /* presionado */
   --color-acento: #c9ced6;       /* plata cromada: detalles y foco */

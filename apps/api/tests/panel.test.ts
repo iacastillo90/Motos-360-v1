@@ -153,7 +153,7 @@ describe('edición de productos y motos', () => {
 });
 
 describe('fotos', () => {
-  const png = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: '#e8202a' } }).png().toBuffer();
+  const png = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: '#d41a23' } }).png().toBuffer();
 
   it('sube una foto, la guarda en dos tamaños y la usa en el producto y la moto', async () => {
     const c = await admin();
