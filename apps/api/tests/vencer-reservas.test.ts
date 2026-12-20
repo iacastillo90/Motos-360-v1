@@ -119,7 +119,7 @@ describe('vencimiento de las reservas de stock', () => {
 
     // Se avisa con el correo de cambio de estado (anulado)
     await new Promise((r) => setTimeout(r, 100));
-    expect(correos.some((c) => c.para.includes(d.cliente.email) && /anulado/.test(c.texto))).toBe(true);
+    expect(correos.some((c) => c.para.includes(d.cliente.email) && /anul/i.test(c.texto) && /plazo/.test(c.texto))).toBe(true);
 
     // Otra pasada no devuelve el stock dos veces
     expect(await liberarVencidos()).toBe(0);

@@ -23,10 +23,9 @@ import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso, exigirPermisoSi } from '../auth/auth.middleware';
-import { obtenerSitio } from '../sitio/sitio.service';
+import { crearAvisosPedido, type AvisosPedido } from '../correos/avisos-pedidos';
 import { crearMercadoPago, crearSimulada, crearSinPasarela, elegirPasarela, type Pasarela } from './pasarela';
 import * as pedidos from './pedidos.service';
-import type { PedidoDoc } from './pedido.model';
 
 const NUMERO = z.string().regex(/^P-\d{4}-\d{4,6}$/, 'Pedido no válido');
 const TOKEN = z.string().regex(/^[A-Za-z0-9_-]{20,64}$/);
@@ -36,12 +35,8 @@ export interface Pagos {
   simulada?: ReturnType<typeof crearSimulada>;
   /** Dirección de la tienda para los enlaces de los correos. */
   tienda: () => string;
-  /** Avisos: correos al cliente y al dueño. */
-  avisar: {
-    creado(d: PedidoDoc): void;
-    pagado(d: PedidoDoc): void;
-    cambio(d: PedidoDoc): void;
-  };
+  /** Avisos: correos al cliente y al dueño (plantillas en src/modules/correos). */
+  avisar: AvisosPedido;
 }
 
 /** Arma la pasarela (Mercado Pago o la simulada de desarrollo) y los avisos por correo. */
@@ -66,26 +61,11 @@ export function crearPagos(env: Env, cartero: Cartero, log: Logger, pasarela?: P
     }
   }
 
-  const enviar = (para: string[], c: { asunto: string; texto: string } | null, responderA?: string) => {
-    if (c && cartero.activo && para.length) void cartero.enviar({ para, ...c, responderA });
-  };
-  const enlace = (d: PedidoDoc) => pedidos.urlPedido(tienda(), d.numero, d.token);
-  const nombreTienda = async () => (await obtenerSitio().catch(() => null))?.contenido.marca.nombreCompleto ?? 'Motos 360';
-  const contactoTienda = async () => (await obtenerSitio().catch(() => null))?.contenido.contacto.email;
-
   return {
     pasarela,
     simulada,
     tienda,
-    avisar: {
-      creado: (d) => void nombreTienda().then(async (n) => enviar([d.cliente.email], pedidos.correoCreado(d, enlace(d), n), await contactoTienda())),
-      pagado: (d) =>
-        void nombreTienda().then(async (n) => {
-          enviar([d.cliente.email], pedidos.correoPagadoCliente(d, enlace(d), n), await contactoTienda());
-          enviar(env.AVISO_SOLICITUDES_A, pedidos.correoPagadoDueno(d), d.cliente.email);
-        }),
-      cambio: (d) => void contactoTienda().then((c) => enviar([d.cliente.email], pedidos.correoCambioEstado(d, enlace(d)), c)),
-    },
+    avisar: crearAvisosPedido({ cartero, tienda, avisarA: env.AVISO_SOLICITUDES_A, log }),
   };
 }
 

@@ -9,7 +9,10 @@ import type { Logger } from './logger';
 export interface Correo {
   para: string[];
   asunto: string;
+  /** Versión en texto plano: siempre va (algunos programas de correo solo muestran esta). */
   texto: string;
+  /** Versión con diseño (opcional). Ver src/modules/correos. */
+  html?: string;
   responderA?: string;
 }
 
@@ -35,7 +38,7 @@ export function crearCartero(env: Env, log: Logger, transporte?: Transporter): C
     async enviar(c) {
       if (!t || !c.para.length) return;
       try {
-        await t.sendMail({ from: desde, to: c.para.join(', '), subject: c.asunto, text: c.texto, replyTo: c.responderA });
+        await t.sendMail({ from: desde, to: c.para.join(', '), subject: c.asunto, text: c.texto, ...(c.html ? { html: c.html } : {}), replyTo: c.responderA });
       } catch (err) {
         // Un correo que no sale nunca hace fallar la solicitud del cliente: queda en el registro.
         log.error({ err, asunto: c.asunto }, 'No se pudo enviar el aviso por correo');

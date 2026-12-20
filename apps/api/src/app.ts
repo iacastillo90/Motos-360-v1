@@ -23,6 +23,7 @@ import { rutasInventarioExterno } from './modules/inventario-externo/inventario-
 import { exigirSesion } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
+import { rutasVistaPreviaCorreos } from './modules/correos/vista-previa.routes';
 import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
 import { rutasSitioAdmin, rutasSitioPublico } from './modules/sitio/sitio.routes';
 import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes';
@@ -109,6 +110,9 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
 
   // Avisos de pago de Mercado Pago (y el pago simulado en desarrollo): no vienen de la tienda
   app.use('/v1/pagos', rutasAvisosPago(pagos, log));
+
+  // Vista previa de los correos: solo en desarrollo, nunca en producción ni en pruebas
+  if (env.NODE_ENV === 'development') app.use('/v1/dev/correos', rutasVistaPreviaCorreos());
 
   const v1 = express.Router();
   v1.get('/', (_req, res) => {
