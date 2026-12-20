@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import type { EstadoSolicitud, Solicitud, TipoSolicitud } from '@motos360/shared';
+import type { EstadoSolicitud, EtiquetaChat, Solicitud, TipoSolicitud } from '@motos360/shared';
 import { noEncontrado } from '../../lib/errores';
 import { MotoModel } from '../catalogo/moto.model';
 import { ContadorModel, SolicitudModel, type SolicitudDoc } from './solicitud.model';
 
-const PREFIJO: Record<TipoSolicitud, string> = { contacto: 'K', mayorista: 'C', 'reserva-moto': 'R', newsletter: 'N' };
+const PREFIJO: Record<TipoSolicitud, string> = { contacto: 'K', mayorista: 'C', 'reserva-moto': 'R', newsletter: 'N', chat: 'A' };
 
 export async function siguienteNumero(tipo: TipoSolicitud, ahora = new Date()) {
   const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;
@@ -28,6 +28,9 @@ export function aSolicitud(d: SolicitudDoc): Solicitud {
     datos: Object.fromEntries(d.datos ?? new Map()),
     creadaEn: d.creadaEn.toISOString(),
     ...(d.nota ? { nota: d.nota } : {}),
+    ...(d.chat
+      ? { chat: { puntaje: d.chat.puntaje, etiqueta: d.chat.etiqueta, mensajes: d.chat.mensajes.map((m) => ({ de: m.de, texto: m.texto, en: m.en.toISOString() })) } }
+      : {}),
   };
 }
 
@@ -82,15 +85,19 @@ export async function suscribir(email: string, ip?: string) {
   }
 }
 
-export async function listar(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud; pagina: number }) {
+/** Los chats del asistente solo cuentan como nuevos si quedaron "lista para comprar" (no llenan el aviso con consultas simples). */
+const NUEVAS: Record<string, unknown> = { estado: 'nueva', $or: [{ tipo: { $ne: 'chat' } }, { 'chat.etiqueta': 'lista-para-comprar' }] };
+
+export async function listar(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud; etiqueta?: EtiquetaChat; pagina: number }) {
   const porPagina = 50;
   const filtro: Record<string, unknown> = {};
   if (f.tipo) filtro.tipo = f.tipo;
   if (f.estado) filtro.estado = f.estado;
+  if (f.etiqueta) filtro['chat.etiqueta'] = f.etiqueta;
   const [total, docs, nuevas] = await Promise.all([
     SolicitudModel.countDocuments(filtro),
     SolicitudModel.find(filtro).sort({ creadaEn: -1 }).skip((f.pagina - 1) * porPagina).limit(porPagina),
-    SolicitudModel.countDocuments({ estado: 'nueva' }),
+    SolicitudModel.countDocuments(NUEVAS),
   ]);
   return { total, pagina: f.pagina, porPagina, nuevas, solicitudes: docs.map(aSolicitud) };
 }
@@ -101,7 +108,7 @@ export async function cambiarEstado(id: string, c: { estado: EstadoSolicitud; no
   return aSolicitud(d);
 }
 
-const NOMBRE_TIPO: Record<TipoSolicitud, string> = { contacto: 'Contacto', mayorista: 'Lista mayorista', 'reserva-moto': 'Reserva de moto', newsletter: 'Newsletter' };
+const NOMBRE_TIPO: Record<TipoSolicitud, string> = { contacto: 'Contacto', mayorista: 'Lista mayorista', 'reserva-moto': 'Reserva de moto', newsletter: 'Newsletter', chat: 'Chat del asistente' };
 
 /** Cuerpo del correo que recibe el dueño. */
 export function textoAviso(s: Solicitud) {

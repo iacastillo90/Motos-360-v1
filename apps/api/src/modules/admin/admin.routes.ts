@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { edicionItemSchema, estadoSolicitudSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, FAMILIA_IDS, TIPOS_SOLICITUD, ESTADOS_SOLICITUD } from '@motos360/shared';
+import { edicionItemSchema, estadoSolicitudSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, FAMILIA_IDS, TIPOS_SOLICITUD, ESTADOS_SOLICITUD, ETIQUETAS_CHAT } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
@@ -95,6 +95,8 @@ export function rutasAdmin() {
   const filtro = z.object({
     tipo: z.enum(TIPOS_SOLICITUD).optional(),
     estado: z.enum(ESTADOS_SOLICITUD).optional(),
+    /** Solo chats del asistente: "consulta" o "lista-para-comprar". */
+    etiqueta: z.enum(ETIQUETAS_CHAT).optional(),
     pagina: z.coerce.number().int().min(1).max(1000).default(1),
   });
   r.get('/solicitudes', exigirPermiso('solicitudes.gestionar'), async (req, res) => {
