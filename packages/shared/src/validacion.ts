@@ -132,6 +132,8 @@ export const fichaProductoSchema = z
     stock: z.number({ error: 'El stock debe ser un número' }).int('El stock debe ser un número entero').min(0, 'El stock no puede ser negativo').max(1_000_000),
     stockMinimo: z.number({ error: 'El stock mínimo debe ser un número' }).int('El stock mínimo debe ser un número entero').min(0, 'El stock mínimo no puede ser negativo').max(1_000_000),
     sku: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional(),
+    /** Producto manual: la sincronización con el sistema del local no toca su precio ni su stock. */
+    manual: z.boolean({ error: 'Marca manual no válida' }),
     compatibilidad: z.array(compatibilidadSchema).max(200),
     specs: z.array(specSchema).max(40),
   })

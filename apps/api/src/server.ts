@@ -3,6 +3,7 @@ import { leerEnv } from './config/env';
 import { conectarMongo, desconectarMongo } from './db/conexion';
 import { crearLogger } from './lib/logger';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
+import { inventarioDesdeEnv } from './modules/inventario-externo/inventario-externo';
 import { liberarVencidos } from './modules/pedidos/pedidos.service';
 import { revisarPagosAlArrancar } from './modules/pedidos/revisar-pagos';
 import { cargarCatalogoInicial } from './seed/seed';
@@ -24,7 +25,8 @@ async function iniciar() {
     log.info({ email: env.ADMIN_EMAIL }, 'Usuario del panel creado desde ADMIN_EMAIL');
   }
 
-  const app = crearApp({ env, log });
+  const inventarioExterno = inventarioDesdeEnv(env);
+  const app = crearApp({ env, log, inventarioExterno });
 
   await revisarPagosAlArrancar(env, log);
 
@@ -34,10 +36,13 @@ async function iniciar() {
       .then((n) => n && log.info({ n }, 'Pedidos vencidos sin pago anulados'))
       .catch((err) => log.error({ err }, 'No se pudieron revisar los pedidos vencidos'));
   }, 5 * 60_000).unref();
+  // Sincronización con el sistema de inventario del local cada INVENTARIO_SYNC_MINUTOS (apagada por defecto)
+  const detenerSincronizacion = inventarioExterno.programar(log);
   const server = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
 
   const cerrar = (senal: string) => {
     log.info(`${senal}: cerrando`);
+    detenerSincronizacion();
     server.close(async () => {
       await desconectarMongo();
       process.exit(0);

@@ -18,6 +18,7 @@ import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
 import { ProductoModel } from '../catalogo/producto.model';
 import { asignarPedido, moverStock } from '../inventario/inventario.service';
+import { hayMargen, informarVenta, margenDe } from '../inventario-externo/inventario-externo';
 import { obtenerSitio } from '../sitio/sitio.service';
 import { ContadorModel } from '../solicitudes/solicitud.model';
 import { hashIp } from '../solicitudes/solicitudes.service';
@@ -89,12 +90,18 @@ interface Origen {
 async function reservarStock(lineas: { productoId: string; cantidad: number; nombre: string }[], origen: Origen) {
   const hechas: typeof lineas = [];
   const movimientos: unknown[] = [];
+  // Margen de seguridad del inventario del local (tarea 2.5): esas unidades no se venden en línea
+  const margenes = hayMargen()
+    ? new Map((await ProductoModel.find({ slug: { $in: lineas.map((l) => l.productoId) } }).select('slug sku manual').lean()).map((p) => [p.slug, margenDe(p)]))
+    : new Map<string, number>();
   for (const l of lineas) {
-    const m = await moverStock({ producto: l.productoId, cantidad: -l.cantidad, tipo: 'venta', ...origen, filtro: visibles });
+    const reservar = margenes.get(l.productoId) ?? 0;
+    const m = await moverStock({ producto: l.productoId, cantidad: -l.cantidad, tipo: 'venta', ...origen, filtro: visibles, reservar });
     if (!m) {
       await devolverStock(hechas, { ...origen, motivo: 'Reserva incompleta: faltó stock de otro producto del pedido' });
       const p = await ProductoModel.findOne({ slug: l.productoId }).select('stock').lean();
-      throw new ErrorHttp(409, `No queda stock suficiente de "${l.nombre}" (quedan ${Math.max(0, p?.stock ?? 0)}).`, { [`items.${l.productoId}`]: `Quedan ${Math.max(0, p?.stock ?? 0)}` });
+      const quedan = Math.max(0, (p?.stock ?? 0) - reservar);
+      throw new ErrorHttp(409, `No queda stock suficiente de "${l.nombre}" (quedan ${quedan}).`, { [`items.${l.productoId}`]: `Quedan ${quedan}` });
     }
     hechas.push(l);
     movimientos.push(m._id);
@@ -253,6 +260,8 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
         await PedidoModel.updateOne({ _id: d._id }, { $set: { nota: 'Pago recibido después de vencer y ya no queda stock de algún producto: revisar con el cliente.' } });
       }
     }
+    // Si el sistema de inventario del local recibe ventas, se le avisa (si falla, el pedido sigue igual y queda registrado)
+    await informarVenta(d);
     return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: true };
   }
 

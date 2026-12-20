@@ -16,6 +16,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `pedidos.anular` | Anular pedidos (devuelve el stock; el pago se devuelve en Mercado Pago) | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios | ✅ | ✅ |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
+| `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
 | `auditoria.ver` | Ver el registro de cambios | ✅ | — |
 
@@ -43,7 +44,7 @@ Cada producto tiene su **historial de inventario** (Panel → Productos → el p
 |---|---|---|
 | Entrada | Dueño (`inventario.movimientos`), con motivo | Llegó mercadería. También al crear un producto con stock ("Stock inicial al crear el producto"). |
 | Merma | Dueño (`inventario.movimientos`), con motivo | Se rompió, venció o se perdió. |
-| Ajuste | Dueño (`inventario.movimientos`), con motivo; o quien edita la ficha (`catalogo.editar`) | Corrección tras contar (suma o resta). Si se cambia el número de stock en la ficha del producto, queda como ajuste con el motivo "Editado en la ficha del producto". |
+| Ajuste | Dueño (`inventario.movimientos`), con motivo; o quien edita la ficha (`catalogo.editar`); o la sincronización (`sincronización`) | Corrección tras contar (suma o resta). Si se cambia el número de stock en la ficha del producto, queda como ajuste con el motivo "Editado en la ficha del producto". Los cambios que trae el sistema del local quedan con quién = `sincronización` (ver `docs/INVENTARIO-EXTERNO.md`). |
 | Venta | La API (`cliente`) | Al crear un pedido en línea se reserva el stock. |
 | Devolución | La API (`sistema`) o quien anula | El pedido vence sin pago, se anula o no se pudo crear el cobro. |
 

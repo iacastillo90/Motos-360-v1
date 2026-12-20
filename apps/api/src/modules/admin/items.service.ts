@@ -45,6 +45,7 @@ function productoAItem(p: ProductoDoc, fam: Familias): ItemAdmin {
       stock: p.stock ?? 0,
       stockMinimo: p.stockMinimo ?? 0,
       ...(p.sku ? { sku: p.sku } : {}),
+      manual: !!p.manual,
       compatibilidad: (p.compatibilidad ?? []).map((c) => ({
         marca: c.marca, modelo: c.modelo, ...(c.anioDesde != null ? { anioDesde: c.anioDesde } : {}), ...(c.anioHasta != null ? { anioHasta: c.anioHasta } : {}),
       })),
@@ -201,6 +202,7 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto,
   if (f.marca !== undefined) p.marca = f.marca;
   if (f.stockMinimo !== undefined) p.stockMinimo = f.stockMinimo;
   if (f.sku !== undefined) p.sku = f.sku || undefined;
+  if (f.manual !== undefined) p.manual = f.manual;
   if (f.compatibilidad) p.set('compatibilidad', f.compatibilidad);
   if (f.specs) p.set('specs', f.specs.length ? f.specs : undefined);
   // El stock no se guarda con save(): pasa por el inventario para quedar registrado como ajuste
