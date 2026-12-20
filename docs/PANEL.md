@@ -89,6 +89,31 @@ API:
 - `POST /v1/admin/inventario/:id/movimientos` (`inventario.movimientos`): `{ "tipo": "entrada" | "merma", "cantidad": 5, "motivo": "…" }` o `{ "tipo": "ajuste", "cantidad": -2, "motivo": "…" }`. Responde 201 con el movimiento y el producto.
 - `GET /v1/admin/inventario/stock-bajo` (`catalogo.ver`): productos con `stockMinimo > 0` y `stock <= stockMinimo` (para el dashboard de la tarea 4.1).
 
+## Caché del catálogo público
+
+`GET /v1/catalogo` y `GET /v1/sitio` (lo que lee la tienda en cada visita) salen de una **caché en memoria** de la API (`apps/api/src/modules/catalogo/cache-publica.ts`): el cuerpo ya serializado y comprimido (brotli y gzip) con un ETag fuerte. Un 304 o un 200 repetido no consulta MongoDB. Las cabeceras siguen siendo `Cache-Control: no-cache`, así que el navegador revalida en cada visita y **lo que cambia el dueño se ve al tiro** (con una sola instancia de la API).
+
+**Se invalida con cada escritura** a través de un único punto, `invalidarCatalogo()`, llamado después de que MongoDB confirmó el cambio:
+
+| Quién escribe | Dónde se invalida |
+|---|---|
+| Panel: editar precio, oferta, nombre, foto u ocultar; restaurar (`PUT /admin/items/...`, `.../restaurar`) | `admin/items.service.ts` → `editarItem` (productos y motos) |
+| Panel: ficha del producto o de la moto (categoría, SKU, manual, compatibilidad, galería...) | `editarFichaProducto`, `editarFichaMoto` |
+| Panel: producto o moto nuevos, y borrar | `crearProducto`, `crearMoto`, `eliminarItem` |
+| Panel: subcategorías y nombre de una familia | `admin/familias.service.ts` → `actualizarFamilia` |
+| **Todo cambio de stock**: movimientos del panel (4.2), stock en la ficha, ventas al crear un pedido, devoluciones al vencer, anular o fallar el cobro de un pedido, y el stock de la sincronización 2.5 | `inventario/inventario.service.ts` → `moverStock`, `fijarStock` y el deshacer de `anotar` (todo cambio de stock pasa por ahí) |
+| Sincronización con el sistema del local (2.5): precios | `inventario-externo/sincronizacion.service.ts` (el stock pasa por `fijarStock`) |
+| Configuración del inventario externo (margen de seguridad, que cambia el stock publicado) | `usarInventarioExterno` |
+| Editor del sitio (`PUT /admin/sitio`) | `sitio/sitio.service.ts` → `guardarSitio` |
+| Seed y migración desde el PHP | `seed/seed.ts` → `cargarCatalogoInicial`, `seed/migracion.ts` |
+
+Pagar un pedido no cambia stock ni precios (el stock se descontó al crearlo), así que no necesita invalidar. Una escritura nueva a productos, motos, familias o al sitio **tiene que** llamar a `invalidarCatalogo()`; la prueba `apps/api/tests/cache-catalogo.test.ts` cubre cada vía de la tabla.
+
+- **El checkout no usa la caché.** Crear un pedido, cotizarlo y cobrarlo leen precio, stock y costos de envío directo de MongoDB (`crearPedido`, `obtenerSitio`). La caché es solo de las dos rutas públicas; el panel (`GET /v1/admin/sitio`, `/v1/admin/items`) tampoco la usa.
+- **TTL de respaldo: 30 s** (`TTL_CACHE_MS`). Con **varias instancias** de la API, una escritura solo invalida la memoria de la instancia que la recibió: las demás pueden mostrar el dato viejo hasta 30 s. Lo mismo con cambios hechos fuera de la API (scripts, consola de Atlas). La app Node.js de Hostinger normalmente corre un solo proceso (confirmarlo al publicar). Si se escala a varias, o hay que bajar esa ventana, usar un aviso compartido (por ejemplo un change stream de MongoDB o Redis) en vez de bajar el TTL.
+- La cabecera `X-Cache: HIT | MISS` dice si la respuesta salió de la memoria.
+- Las lecturas públicas cacheables (`GET /v1/catalogo`, `/v1/sitio`, `/v1/fotos/*`) tienen su propio tope por IP (1.200 por minuto) y no gastan el general de 300, para que varios clientes detrás de la misma IP no reciban 429 (R16).
+
 ## Usuarios
 
 - **El primer dueño** se crea en el servidor con `npm run crear-admin -w @motos360/api -- correo "clave larga"` (o con `ADMIN_EMAIL` y `ADMIN_PASSWORD` en el primer arranque). Ver [DESPLIEGUE.md](DESPLIEGUE.md).

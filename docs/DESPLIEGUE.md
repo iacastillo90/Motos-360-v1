@@ -166,4 +166,6 @@ La tienda anterior sigue en la rama `claude/project-thread-rpsr7o` y sus datos e
 - **Usuarios y roles:** el dueño crea a los vendedores en Panel → Usuarios. Ver [PANEL.md](PANEL.md).
 - **Respaldos:** Atlas M0 no tiene respaldos automáticos. Una vez por semana: `mongodump --uri "$MONGODB_URI" --out respaldo-$(date +%F)`. En planes pagados, activa *Cloud Backup*.
 - **Actualizar la API:** vuelve a generar el zip (`./scripts/empaquetar-api.sh`) y súbelo, o haz *Redeploy* si está conectada a GitHub.
+- **Caché del catálogo:** la API guarda en memoria `/v1/catalogo` y `/v1/sitio` y la invalida con cada cambio del panel, de un pedido o de la sincronización. Un cambio hecho a mano en Atlas (o con un script) tarda hasta 30 s en verse. Con **más de una instancia** de la API, lo que cambia en una tarda hasta 30 s en verse en las otras. Ver [PANEL.md](PANEL.md#caché-del-catálogo-público).
+- **Índices de MongoDB:** la API crea los índices nuevos al arrancar. Tras actualizar a la versión con `{ producto, en, _id }` en `movimientos_inventario`, el índice viejo `producto_1_en_-1` queda de más: se puede borrar desde Atlas (no es obligatorio).
 - **Logs:** hPanel → la app Node.js → Logs. La API escribe una línea JSON por solicitud.
