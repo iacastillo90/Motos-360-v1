@@ -92,8 +92,9 @@ export function servirDesdeCache(clave: string, cargar: () => Promise<unknown>):
       res.status(304).end();
       return;
     }
-    // Sin Accept-Encoding el cliente no pidió compresión: va sin comprimir
-    const codificacion = req.headers['accept-encoding'] ? req.acceptsEncodings('br', 'gzip', 'identity') : 'identity';
+    // Brotli si el cliente lo acepta (es más chico), si no gzip. Sin Accept-Encoding va sin comprimir.
+    const acepta = (c: string) => !!req.headers['accept-encoding'] && req.acceptsEncodings(c) === c;
+    const codificacion = acepta('br') ? 'br' : acepta('gzip') ? 'gzip' : 'identity';
     if (codificacion === 'br' || codificacion === 'gzip') {
       // Ya va comprimido: el middleware compression no lo vuelve a comprimir si hay Content-Encoding
       res.set('Content-Encoding', codificacion);
