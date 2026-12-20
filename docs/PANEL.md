@@ -14,7 +14,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `pedidos.ver` | Ver los pedidos | ✅ | ✅ |
 | `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura | ✅ | ✅ |
 | `pedidos.cotizar` | Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago | ✅ | ✅ |
-| `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago) | ✅ | — |
+| `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago), registrar esa devolución y ver los montos del resumen | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios | ✅ | ✅ |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
@@ -66,6 +66,53 @@ API:
 - `GET /v1/documentos/:nombre` (sesión + `pedidos.ver`): el PDF.
 - `PATCH /v1/admin/pedidos/:numero` con `{ "estado": "cancelado", "notaCredito": { … } }` para anular un pagado.
 - `GET /v1/admin/pedidos/documentos-pendientes` (`pedidos.ver`): `{ total, pedidos: [{ numero, estado, documento, cliente, total, pagadoEn }] }` (para el dashboard 4.1).
+- `GET /v1/admin/pedidos?devolucion=pendiente` y `?documento=pendiente` (`pedidos.ver`): la lista filtrada (reemplazan el filtro por estado). La respuesta trae además `devolucionesPendientes` y `documentosPendientes` (conteos).
+- `POST /v1/admin/pedidos/:numero/devolucion` (`pedidos.anular`): `{ "monto": 34000, "fecha": "2026-12-20", "nota"?: "…" }`. Ver "Devolución pendiente".
+
+**Devolución pendiente (decisión del dueño, 20-dic-2026).** Al anular un pedido **pagado** (con nota de
+crédito si ya tenía boleta o factura; directo si no), el pedido queda con la etiqueta **Devolución
+pendiente** en la lista, en el detalle y en el resumen, hasta que el dueño registra que devolvió el dinero
+en Mercado Pago. El panel no devuelve dinero: la devolución se hace en Mercado Pago y aquí solo se anota.
+En el detalle del pedido, el bloque "Devolución del dinero" (`pedidos.anular`, solo el dueño) pide el monto
+(por defecto el total pagado; puede ser menor si fue parcial), la fecha (por defecto hoy, hora de Chile) y
+una nota opcional (por ejemplo el número de la operación). Se guarda quién la registró y cuándo, deja una
+línea en el historial del pedido y en el registro de cambios (`pedido.devolucion`), y no se puede cambiar
+después. La API responde 409 si el pedido no está pagado y anulado, si ya tiene devolución o si el monto
+supera el total pagado; si dos personas la registran a la vez, solo una queda guardada. El vendedor ve la
+etiqueta, pero no el formulario. Filtro propio en Panel → Pedidos ("Devolución pendiente").
+
+## Resumen (página de entrada, 4.1)
+
+Al entrar al panel (`/admin`), quien tiene `pedidos.ver` llega al **Resumen**; la lista de productos está en
+`/admin/productos` (pestaña "Productos"). Quien no ve pedidos entra directo a Productos (o a Mi cuenta).
+Cada tarjeta abre la lista ya filtrada:
+
+| Tarjeta | Qué cuenta | Abre |
+|---|---|---|
+| Despachos por cotizar | Pedidos `por-cotizar` | `/admin/pedidos?estado=por-cotizar` |
+| Pedidos por preparar | Pedidos `pagado` | `/admin/pedidos?estado=pagado` |
+| Documentos pendientes | Pagados, no anulados, sin boleta ni factura (3.5A) | `/admin/pedidos?pendiente=documento` |
+| Devoluciones pendientes | Pagados y anulados sin la devolución registrada (y, para el dueño, el monto por devolver) | `/admin/pedidos?pendiente=devolucion` |
+| Productos con poco stock | Stock en su mínimo o menos (4.2), con los 5 más bajos | `/admin/productos?stock=bajo` |
+| Solicitudes sin responder | Formularios del sitio en estado "nueva" (sin contar los chats) | `/admin/solicitudes?estado=nueva` |
+| Chats listos para comprar | Chats del asistente con la etiqueta "lista para comprar" en estado "nueva" (0 mientras no haya) | `/admin/solicitudes?tipo=chat&etiqueta=lista-para-comprar&estado=nueva` |
+| Ventas pagadas: hoy, esta semana, este mes | Pedidos con el pago aprobado (por la fecha del pago), sin los anulados | — |
+| Pedidos por estado | Un conteo por estado, incluidos `por-cotizar` y `pendiente-pago` | `/admin/pedidos?estado=…` |
+
+- **Hora de Chile.** El día, la semana (parte el lunes) y el mes se cuentan en `America/Santiago`, con el
+  cambio de horario: el día en que el reloj se adelanta empieza a la 01:00 (en Chile el cambio es a la
+  medianoche). Un pago del domingo a las 23:30 cuenta el domingo, aunque en UTC ya sea lunes.
+- **Montos.** Las ventas en pesos y el monto por devolver solo los ve quien tiene `pedidos.anular` (hoy, el
+  dueño): el vendedor ve cada pedido con su total en la lista, pero en el resumen ve cuántos pedidos se
+  pagaron, sin la suma de la tienda. No hay un permiso propio para reportes; si el dueño quiere que el
+  vendedor vea las ventas, se agrega `ventas.ver` en `packages/shared/src/permisos.ts` y se cambia
+  `PERMISO_MONTOS` en `apps/api/src/modules/resumen/resumen.routes.ts`.
+- **Stock bajo** sale solo con `catalogo.ver`; **solicitudes y chats** solo con `solicitudes.gestionar`.
+- Antes de contar, la API anula las reservas vencidas (igual que la lista de pedidos). Todas las cifras son
+  conteos o agregaciones con los índices existentes (`estado`, `pago.estado + estado`, `tipo + chat.etiqueta`).
+
+API: `GET /v1/admin/resumen` (`pedidos.ver`):
+`{ generadoEn, zonaHoraria, verMontos, ventas: { dia, semana, mes: { desde, pedidos, monto? } }, pedidosPorEstado, documentosPendientes, devolucionesPendientes: { total, monto? }, stockBajo?: { total, productos }, solicitudesSinResponder?, chatsListos? }`.
 
 ## Inventario
 
