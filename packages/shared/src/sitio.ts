@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { limpiarParrafos, limpiarTexto } from './validacion';
 import { MAX_HORAS_COTIZAR, MAX_HORAS_RESERVA } from './reservas';
 import { asistenteSitioSchema } from './asistente-sitio';
+import { esEmbedGoogleMaps, MENSAJE_EMBED_GOOGLE_MAPS } from './mapas';
 
 const t = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
 const tOpc = (max: number) => z.string().transform(limpiarTexto).pipe(z.string().max(max));
@@ -36,7 +37,8 @@ export const sitioSchema = z
         instagram: url,
         instagramTexto: t(40),
         mapsLink: url,
-        mapsEmbed: url,
+        /** Solo embeds de Google Maps (mapas.ts). Vacío = sin mapa. */
+        mapsEmbed: z.string().trim().max(400).refine((u) => u === '' || esEmbedGoogleMaps(u), MENSAJE_EMBED_GOOGLE_MAPS),
       })
       .strict(),
     comercial: z
