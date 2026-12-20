@@ -4,7 +4,8 @@
  */
 import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, PaginaMovimientos, PaginaSincronizaciones, ProductoStockBajo, RegistroSincronizacion, SinPareja } from '@motos360/shared';
 import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
-import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, EtiquetaChat, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
+import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
+import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
 import { ErrorApi, pedir } from '@/lib/api';
@@ -249,3 +250,24 @@ export const listarSinPareja = () => pedir<SinPareja>('/v1/admin/inventario-exte
 
 export const sincronizarAhora = () =>
   pedir<RegistroSincronizacion>('/v1/admin/inventario-externo/sincronizar', { method: 'POST', json: {}, timeoutMs: 120000 }).then(refrescarTienda);
+
+/* ---------- Asistente (5.5) ---------- */
+
+export const leerAsistente = () => pedir<PanelAsistente>('/v1/admin/asistente');
+export const guardarAsistente = (e: EdicionPanelAsistente) => pedir<PanelAsistente>('/v1/admin/asistente', { method: 'PUT', json: e });
+
+export interface PaginaSinRespuesta {
+  total: number;
+  pagina: number;
+  porPagina: number;
+  pendientes: number;
+  preguntas: PreguntaSinRespuesta[];
+}
+export const listarSinRespuesta = (estado: EstadoSinRespuesta = 'pendiente', pagina = 1) =>
+  pedir<PaginaSinRespuesta>(`/v1/admin/asistente/sin-respuesta?estado=${estado}&pagina=${pagina}`);
+export const cambiarSinRespuesta = (id: string, estado: EstadoSinRespuesta) =>
+  pedir<PreguntaSinRespuesta>(`/v1/admin/asistente/sin-respuesta/${id}`, { method: 'PATCH', json: { estado } });
+export const convertirSinRespuesta = (id: string, c: ConversionSinRespuesta) =>
+  pedir<{ pregunta: PreguntaSinRespuesta; config: PanelAsistente['config'] }>(`/v1/admin/asistente/sin-respuesta/${id}/convertir`, { method: 'POST', json: c });
+export const probarAsistente = (texto: string) => pedir<PruebaAsistente>('/v1/admin/asistente/probar', { method: 'POST', json: { texto } });
+export const borrarConversacion = (numero: string) => pedir<{ ok: true }>(`/v1/admin/asistente/conversaciones/${encodeURIComponent(numero)}`, { method: 'DELETE' });

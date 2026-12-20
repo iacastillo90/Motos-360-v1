@@ -1,8 +1,8 @@
 /**
  * Panel del dueño (motos360.cl/admin): entra con correo y clave y llega al resumen de la tienda (4.1); crea, edita y borra
  * productos y motos (precio, oferta, foto, ficha, stock e inventario), ordena las categorías, edita el
- * contenido del sitio, revisa las solicitudes, gestiona los usuarios del panel y ve la sincronización
- * con el sistema de inventario del local.
+ * contenido del sitio, revisa las solicitudes y los chats del asistente, configura el asistente,
+ * gestiona los usuarios del panel y ve la sincronización con el sistema de inventario del local.
  * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
  * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
  */
@@ -30,6 +30,7 @@ import { Usuarios } from './Usuarios';
 import { Registro } from './Registro';
 import { Sincronizacion } from './Sincronizacion';
 import { RecuperarClave } from './RecuperarClave';
+import { Asistente } from './Asistente';
 
 type Estado =
   | { fase: 'cargando' }
@@ -155,6 +156,7 @@ export default function PanelApp() {
                 {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}</span>}
               </NavLink>
             )}
+            {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <NavLink to="/admin/asistente" className={pestana}>Asistente</NavLink>}
             {puede('usuarios.gestionar') && <NavLink to="/admin/usuarios" className={pestana}>Usuarios</NavLink>}
             {puede('inventario.sincronizar') && <NavLink to="/admin/sistema-local" className={pestana}>Sistema local</NavLink>}
             {puede('auditoria.ver') && <NavLink to="/admin/registro" className={pestana}>Registro</NavLink>}
@@ -205,6 +207,7 @@ export default function PanelApp() {
             )}
             {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
             {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
+            {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <Route path="asistente" element={<Asistente onError={alFallar} onNuevas={setNuevas} />} />}
             {puede('usuarios.gestionar') && <Route path="usuarios" element={<Usuarios yo={estado.usuario.email} onError={alFallar} />} />}
             {puede('inventario.sincronizar') && <Route path="sistema-local" element={<Sincronizacion onError={alFallar} />} />}
             {puede('auditoria.ver') && <Route path="registro" element={<Registro onError={alFallar} />} />}
