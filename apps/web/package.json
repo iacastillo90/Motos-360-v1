@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node tests/demo/run.mjs"
+    "test": "node tests/demo/run.mjs",
+    "tamano-js": "node scripts/tamano-js.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
