@@ -131,7 +131,7 @@ describe('la lista de permisos por rol', () => {
   });
 
   it('el vendedor ve pedidos y los gestiona, y atiende solicitudes', () => {
-    expect([...PERMISOS_POR_ROL.vendedor].sort()).toEqual(['catalogo.ver', 'pedidos.gestionar', 'pedidos.ver', 'solicitudes.gestionar']);
+    expect([...PERMISOS_POR_ROL.vendedor].sort()).toEqual(['catalogo.ver', 'pedidos.cotizar', 'pedidos.gestionar', 'pedidos.ver', 'solicitudes.gestionar']);
   });
 
   it('el dueño tiene todos los permisos, incluido inventario.movimientos', () => {

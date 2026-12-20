@@ -264,6 +264,7 @@ export const CheckoutPage: React.FC = () => {
 /* ---------- Estado del pedido ---------- */
 
 const ICONO: Record<PedidoPublico['estado'], React.ElementType> = {
+  'por-cotizar': Truck,
   'pendiente-pago': Clock,
   pagado: CheckCircle2,
   preparando: Package,

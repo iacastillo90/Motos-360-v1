@@ -5,6 +5,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   NOMBRE_ESTADO_PEDIDO,
+  documentoPendiente,
   RESERVA_POR_ESTADO,
   SIGUIENTES_ESTADOS,
   costoDespacho,
@@ -59,13 +60,15 @@ function aPublico(d: PedidoDoc): PedidoPublico {
     cliente: { nombre: d.cliente.nombre, email: d.cliente.email },
     pago: { metodo: 'mercadopago', estado: d.pago.estado, ...(d.pago.pagadoEn ? { pagadoEn: d.pago.pagadoEn.toISOString() } : {}) },
     ...(d.seguimiento?.codigo ? { seguimiento: { empresa: d.seguimiento.empresa, codigo: d.seguimiento.codigo, ...(d.seguimiento.url ? { url: d.seguimiento.url } : {}) } } : {}),
+    ...(d.cotizacion ? { cotizacion: { costo: d.cotizacion.costo, forma: d.cotizacion.forma, ...(d.cotizacion.nota ? { nota: d.cotizacion.nota } : {}) } } : {}),
+    pideFactura: !!d.factura,
     ...(d.estado === 'pendiente-pago' && d.pago.urlPago ? { urlPago: d.pago.urlPago } : {}),
     ...(RESERVA_POR_ESTADO[d.estado] && d.venceEn ? { venceEn: d.venceEn.toISOString() } : {}),
   };
 }
 
 export function aAdmin(d: PedidoDoc): PedidoAdmin {
-  const p = aPublico(d);
+  const { cotizacion, ...p } = aPublico(d);
   return {
     ...p,
     id: String(d._id),
@@ -74,6 +77,21 @@ export function aAdmin(d: PedidoDoc): PedidoAdmin {
     pago: { ...p.pago, ...(d.pago.idPago ? { idPago: d.pago.idPago } : {}), ...(d.pago.detalle ? { detalle: d.pago.detalle } : {}) },
     historial: d.historial.map((h) => ({ estado: h.estado, en: h.en.toISOString(), por: h.por, ...(h.nota ? { nota: h.nota } : {}) })),
     ...(d.nota ? { nota: d.nota } : {}),
+    ...(cotizacion && d.cotizacion ? { cotizacion: { ...cotizacion, por: d.cotizacion.por, en: d.cotizacion.en.toISOString() } } : {}),
+    ...(d.factura ? { factura: { rut: d.factura.rut, razonSocial: d.factura.razonSocial, giro: d.factura.giro, direccion: d.factura.direccion, comuna: d.factura.comuna, region: d.factura.region } } : {}),
+    documentos: (d.documentos ?? []).map((x) => ({
+      tipo: x.tipo,
+      folio: x.folio,
+      fecha: x.fecha,
+      ...(x.pdf ? { pdf: x.pdf } : {}),
+      ...(x.referencia?.tipo ? { referencia: { tipo: x.referencia.tipo, folio: x.referencia.folio } } : {}),
+      registradoPor: x.registradoPor,
+      registradoEn: x.registradoEn.toISOString(),
+    })),
+    ...(() => {
+      const falta = documentoPendiente(d);
+      return falta ? { documentoPendiente: falta } : {};
+    })(),
   };
 }
 

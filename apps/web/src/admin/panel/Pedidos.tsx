@@ -23,6 +23,7 @@ const FILTROS: { id: EstadoPedido | ''; label: string }[] = [
 ];
 
 const TONO: Record<EstadoPedido, string> = {
+  'por-cotizar': 'border-amber-500/60 text-amber-300',
   'pendiente-pago': 'border-linea text-suave',
   pagado: 'border-marca bg-marca/15 text-marca-claro',
   preparando: 'border-amber-500/60 text-amber-300',
