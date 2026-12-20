@@ -13,6 +13,7 @@ import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
 import { noIndexarEnStaging } from './middlewares/staging';
 import { rutasAdmin } from './modules/admin/admin.routes';
+import { rutasAsistente } from './modules/asistente/asistente.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
 import { rutasDocumentosPdf } from './modules/pedidos/documentos-pdf';
@@ -126,6 +127,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
       version: VERSION,
       publico: ['GET /v1/catalogo', 'GET /v1/sitio', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
         'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter',
+        'POST /v1/asistente/mensajes', 'POST /v1/asistente/eventos', 'POST /v1/asistente/contacto',
         'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso'],
       panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'POST /v1/auth/clave', 'POST /v1/auth/recuperar', 'POST /v1/auth/restablecer', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
         'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id',
@@ -143,6 +145,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/sitio', rutasSitioPublico());
   v1.use('/fotos', rutasFotosPublicas());
   v1.use('/solicitudes', rutasSolicitudes(limites, cartero, env.AVISO_SOLICITUDES_A));
+  v1.use('/asistente', rutasAsistente(limites, cartero, env.AVISO_SOLICITUDES_A));
   v1.use('/pedidos', rutasPedidos(pagos, limites, env.PEDIDOS_PENDIENTES_MAX));
   v1.use('/auth', rutasAuth(env, limites, cartero));
   // Panel: todo exige sesión, y cada ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)

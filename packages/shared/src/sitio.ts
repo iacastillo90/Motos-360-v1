@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { limpiarParrafos, limpiarTexto } from './validacion';
 import { MAX_HORAS_COTIZAR, MAX_HORAS_RESERVA } from './reservas';
+import { asistenteSitioSchema } from './asistente-sitio';
 
 const t = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
 const tOpc = (max: number) => z.string().transform(limpiarTexto).pipe(z.string().max(max));
@@ -130,6 +131,8 @@ export const sitioSchema = z
         cambios: z.array(z.object({ titulo: t(80), parrafos: z.array(parrafo(1500)).min(1).max(10) }).strict()).min(1).max(30),
       })
       .strict(),
+    /** Asistente de la tienda (opcional: sin esta sección rigen los valores por defecto, ver asistenteDelSitio). */
+    asistente: asistenteSitioSchema.optional(),
   })
   .strict();
 
