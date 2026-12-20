@@ -75,6 +75,8 @@ export interface IPedido {
   factura?: DatosFactura;
   /** Documentos tributarios registrados, en orden. */
   documentos: IDocumento[];
+  /** Devolución del dinero en Mercado Pago (pedido pagado y anulado), registrada por el dueño. */
+  devolucion?: IDevolucion;
   /** true cuando el stock reservado ya se devolvió (pedido anulado o vencido). */
   stockDevuelto: boolean;
   /**
@@ -138,6 +140,26 @@ const documentoSchema = new Schema<IDocumento>(
   { _id: false },
 );
 
+export interface IDevolucion {
+  monto: number;
+  /** AAAA-MM-DD en que se devolvió el dinero. */
+  fecha: string;
+  nota?: string;
+  registradoPor: string;
+  registradoEn: Date;
+}
+
+const devolucionSchema = new Schema<IDevolucion>(
+  {
+    monto: { type: Number, required: true, min: 1 },
+    fecha: { type: String, required: true },
+    nota: String,
+    registradoPor: { type: String, required: true },
+    registradoEn: { type: Date, required: true },
+  },
+  { _id: false },
+);
+
 const pedidoSchema = new Schema<IPedido>(
   {
     numero: { type: String, required: true, unique: true },
@@ -174,6 +196,7 @@ const pedidoSchema = new Schema<IPedido>(
     cotizacion: { type: cotizacionSchema, default: undefined },
     factura: { type: facturaSchema, default: undefined },
     documentos: { type: [documentoSchema], default: [] },
+    devolucion: { type: devolucionSchema, default: undefined },
     stockDevuelto: { type: Boolean, default: false },
     venceEn: { type: Date, index: true },
     historial: [{ _id: false, estado: { type: String, enum: ESTADOS_PEDIDO }, en: Date, por: String, nota: String }],

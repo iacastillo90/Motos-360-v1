@@ -206,6 +206,10 @@ export interface PedidoAdmin extends PedidoPublico {
   documentoPendiente?: 'boleta' | 'factura';
   /** Enlace privado del pedido (el mismo de los correos), para copiarlo y mandarlo por WhatsApp. */
   enlace?: string;
+  /** Devolución del dinero en Mercado Pago, registrada por el dueño (pedido pagado y anulado). */
+  devolucion?: DevolucionRegistrada;
+  /** true si el pedido está pagado y anulado y todavía no se registra la devolución del dinero. */
+  devolucionPendiente?: boolean;
 }
 
 /** Nota de crédito al anular un pedido pagado (3.5A). */
@@ -233,6 +237,52 @@ export const cambioPedidoSchema = z
   .refine((c) => c.estado || c.seguimiento || c.nota !== undefined, 'No hay cambios')
   .refine((c) => !c.notaCredito || c.estado === 'cancelado', { path: ['notaCredito'], message: 'La nota de crédito se registra al anular el pedido' });
 export type CambioPedido = z.infer<typeof cambioPedidoSchema>;
+
+/* ---------- Devolución del dinero de un pedido pagado y anulado (20-dic-2026) ---------- */
+
+/** Fecha AAAA-MM-DD que exista en el calendario. */
+const fechaDevolucion = z.string({ error: 'Escribe la fecha de la devolución' }).superRefine((f, ctx) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) {
+    ctx.addIssue({ code: 'custom', message: 'Escribe la fecha como AAAA-MM-DD' });
+    return;
+  }
+  const d = new Date(`${f}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== f || d.getUTCFullYear() < 2000)
+    ctx.addIssue({ code: 'custom', message: 'La fecha de la devolución no es válida' });
+});
+
+/**
+ * Lo que registra el dueño (permiso pedidos.anular) cuando devolvió el dinero en Mercado Pago.
+ * Que el monto no pase del total del pedido lo revisa la API. Quién y cuándo los pone la API.
+ */
+export const registroDevolucionSchema = z
+  .object({
+    monto: z
+      .number({ error: 'El monto debe ser un número' })
+      .int('El monto debe ser un número entero en pesos')
+      .min(1, 'El monto debe ser mayor que 0')
+      .max(100_000_000, 'El monto es demasiado alto'),
+    fecha: fechaDevolucion,
+    nota: texto(0, 500, '').optional(),
+  })
+  .strict();
+export type RegistroDevolucion = z.infer<typeof registroDevolucionSchema>;
+
+/** Devolución guardada en el pedido. */
+export interface DevolucionRegistrada extends RegistroDevolucion {
+  /** Correo de quien la registró. */
+  registradoPor: string;
+  /** Fecha y hora ISO del registro. */
+  registradoEn: string;
+}
+
+/**
+ * "Devolución pendiente": el pedido se pagó, se anuló y nadie ha registrado que el dinero se devolvió.
+ * Se muestra en el pedido y en el dashboard (4.1) hasta que el dueño registra monto y fecha.
+ */
+export function devolucionPendiente(p: { estado: EstadoPedido; pago: { estado: string }; devolucion?: unknown }): boolean {
+  return p.estado === 'cancelado' && p.pago.estado === 'approved' && !p.devolucion;
+}
 
 /* ---------- Documento tributario del pedido (3.5A) ---------- */
 

@@ -8,6 +8,7 @@ import {
   NOMBRE_ESTADO_PEDIDO,
   NOMBRE_TIPO_DOCUMENTO,
   documentoPendiente,
+  devolucionPendiente,
   RESERVA_POR_ESTADO,
   SIGUIENTES_ESTADOS,
   estadosConReserva,
@@ -99,6 +100,10 @@ export function aAdmin(d: PedidoDoc, tiendaUrl?: string): PedidoAdmin {
       return falta ? { documentoPendiente: falta } : {};
     })(),
     ...(tiendaUrl && d.token ? { enlace: urlPedido(tiendaUrl, d.numero, d.token) } : {}),
+    ...(d.devolucion
+      ? { devolucion: { monto: d.devolucion.monto, fecha: d.devolucion.fecha, ...(d.devolucion.nota ? { nota: d.devolucion.nota } : {}), registradoPor: d.devolucion.registradoPor, registradoEn: d.devolucion.registradoEn.toISOString() } }
+      : {}),
+    ...(devolucionPendiente(d) ? { devolucionPendiente: true } : {}),
   };
 }
 
