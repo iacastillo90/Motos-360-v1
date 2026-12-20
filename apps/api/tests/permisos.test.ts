@@ -1,9 +1,10 @@
 /**
- * Tarea 4.3: roles y permisos del panel, ruta por ruta.
+ * Tareas 4.3 y 5.5: roles y permisos del panel, ruta por ruta.
  * - Cada ruta de /v1/admin pide un permiso (se lee de las mismas rutas que monta la API).
  * - La tabla de abajo tiene una solicitud de ejemplo por ruta: si se agrega una ruta al panel y no
  *   a la tabla, la prueba falla (así nadie suma una ruta sin decidir qué permiso pide).
- * - El vendedor recibe 403 justo donde su rol no tiene el permiso, y el dueño pasa en todas.
+ * - Cada fila dice qué responde a quien tiene el permiso: el dueño recibe eso, el vendedor eso o 403
+ *   según PERMISOS_POR_ROL, y sin sesión todas responden 401.
  */
 import supertest from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -50,43 +51,57 @@ function rutasMontadas(): RutaDeclarada[] {
   return lista;
 }
 
-/** Una solicitud de ejemplo por cada ruta del panel. Los datos no hace falta que sean válidos: el permiso se revisa antes. */
-const TABLA: { metodo: string; ruta: string; url: string; body?: object }[] = [
-  { metodo: 'GET', ruta: '/v1/admin/sitio', url: '/v1/admin/sitio' },
-  { metodo: 'PUT', ruta: '/v1/admin/sitio', url: '/v1/admin/sitio', body: {} },
-  { metodo: 'GET', ruta: '/v1/admin/pedidos', url: '/v1/admin/pedidos' },
-  { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000' },
-  { metodo: 'PATCH', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000', body: { nota: 'x' } },
-  { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero/mensaje', url: '/v1/admin/pedidos/P-0000-0000/mensaje' },
-  { metodo: 'GET', ruta: '/v1/admin/pedidos/documentos-pendientes', url: '/v1/admin/pedidos/documentos-pendientes' },
-  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos', url: '/v1/admin/pedidos/P-0000-0000/documentos', body: { tipo: 'boleta', folio: 1, fecha: '2026-12-20' } },
-  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos/pdf', url: '/v1/admin/pedidos/P-0000-0000/documentos/pdf' },
-  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/cotizacion', url: '/v1/admin/pedidos/P-0000-0000/cotizacion', body: { costo: 1000, forma: 'Starken' } },
-  { metodo: 'GET', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios' },
-  { metodo: 'POST', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', body: {} },
-  { metodo: 'PATCH', ruta: '/v1/admin/usuarios/:id', url: '/v1/admin/usuarios/000000000000000000000000', body: { nombre: 'x' } },
-  { metodo: 'GET', ruta: '/v1/admin/auditoria', url: '/v1/admin/auditoria' },
-  { metodo: 'GET', ruta: '/v1/admin/items', url: '/v1/admin/items' },
-  { metodo: 'GET', ruta: '/v1/admin/items/:tipo/:slug', url: '/v1/admin/items/producto/no-existe' },
-  { metodo: 'PUT', ruta: '/v1/admin/items/:tipo/:slug', url: '/v1/admin/items/producto/no-existe', body: { precio: 1 } },
-  { metodo: 'POST', ruta: '/v1/admin/items/:tipo/:slug/restaurar', url: '/v1/admin/items/producto/no-existe/restaurar', body: {} },
-  { metodo: 'PATCH', ruta: '/v1/admin/items/producto/:slug/ficha', url: '/v1/admin/items/producto/no-existe/ficha', body: { stock: 1 } },
-  { metodo: 'PATCH', ruta: '/v1/admin/items/moto/:slug/ficha', url: '/v1/admin/items/moto/no-existe/ficha', body: {} },
-  { metodo: 'POST', ruta: '/v1/admin/productos', url: '/v1/admin/productos', body: {} },
-  { metodo: 'POST', ruta: '/v1/admin/motos', url: '/v1/admin/motos', body: {} },
-  { metodo: 'DELETE', ruta: '/v1/admin/items/:tipo/:slug', url: '/v1/admin/items/producto/no-existe' },
-  { metodo: 'GET', ruta: '/v1/admin/familias', url: '/v1/admin/familias' },
-  { metodo: 'PUT', ruta: '/v1/admin/familias/:id', url: '/v1/admin/familias/motor', body: {} },
-  { metodo: 'POST', ruta: '/v1/admin/fotos', url: '/v1/admin/fotos' },
-  { metodo: 'GET', ruta: '/v1/admin/solicitudes', url: '/v1/admin/solicitudes' },
-  { metodo: 'PATCH', ruta: '/v1/admin/solicitudes/:id', url: '/v1/admin/solicitudes/000000000000000000000000', body: { estado: 'cerrada' } },
-  { metodo: 'GET', ruta: '/v1/admin/inventario/stock-bajo', url: '/v1/admin/inventario/stock-bajo' },
-  { metodo: 'GET', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/motor-baterias-02/movimientos' },
-  { metodo: 'POST', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/no-existe/movimientos', body: { tipo: 'entrada', cantidad: 1, motivo: 'Prueba de permisos' } },
-  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/estado', url: '/v1/admin/inventario-externo/estado' },
-  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/sincronizaciones', url: '/v1/admin/inventario-externo/sincronizaciones' },
-  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/sin-pareja', url: '/v1/admin/inventario-externo/sin-pareja' },
-  { metodo: 'POST', ruta: '/v1/admin/inventario-externo/sincronizar', url: '/v1/admin/inventario-externo/sincronizar', body: {} },
+/**
+ * Una solicitud de ejemplo por cada ruta del panel, con lo que responde a quien tiene el permiso (`ok`).
+ * Las lecturas responden 200. Las escrituras van con datos inválidos o de algo que no existe
+ * (400, 404 o 409) para que la tabla no cambie nada al correrla con cada rol: el permiso se revisa
+ * antes que los datos, así que igual prueba la puerta. Lo que pasa con datos válidos lo cubre la
+ * prueba de cada módulo (pedidos, inventario, asistente...).
+ * Esperado: dueño = ok; vendedor = ok si PERMISOS_POR_ROL.vendedor tiene el permiso, si no 403;
+ * sin sesión = 401.
+ */
+const TABLA: { metodo: string; ruta: string; url: string; body?: object; ok: number }[] = [
+  { metodo: 'GET', ruta: '/v1/admin/sitio', url: '/v1/admin/sitio', ok: 200 },
+  { metodo: 'PUT', ruta: '/v1/admin/sitio', url: '/v1/admin/sitio', body: {}, ok: 400 },
+  { metodo: 'GET', ruta: '/v1/admin/pedidos', url: '/v1/admin/pedidos', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000', ok: 404 },
+  { metodo: 'PATCH', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000', body: { nota: 'x' }, ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero/mensaje', url: '/v1/admin/pedidos/P-0000-0000/mensaje', ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/pedidos/documentos-pendientes', url: '/v1/admin/pedidos/documentos-pendientes', ok: 200 },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos', url: '/v1/admin/pedidos/P-0000-0000/documentos', body: { tipo: 'boleta', folio: 1, fecha: '2026-12-20' }, ok: 404 },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos/pdf', url: '/v1/admin/pedidos/P-0000-0000/documentos/pdf', ok: 400 },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/cotizacion', url: '/v1/admin/pedidos/P-0000-0000/cotizacion', body: { costo: 1000, forma: 'Starken' }, ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', ok: 200 },
+  { metodo: 'POST', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', body: {}, ok: 400 },
+  { metodo: 'PATCH', ruta: '/v1/admin/usuarios/:id', url: '/v1/admin/usuarios/000000000000000000000000', body: { nombre: 'x' }, ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/auditoria', url: '/v1/admin/auditoria', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/items', url: '/v1/admin/items', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/items/:tipo/:slug', url: '/v1/admin/items/producto/motor-baterias-02', ok: 200 },
+  { metodo: 'PUT', ruta: '/v1/admin/items/:tipo/:slug', url: '/v1/admin/items/producto/no-existe', body: { precio: 1 }, ok: 404 },
+  { metodo: 'POST', ruta: '/v1/admin/items/:tipo/:slug/restaurar', url: '/v1/admin/items/producto/no-existe/restaurar', body: {}, ok: 404 },
+  { metodo: 'PATCH', ruta: '/v1/admin/items/producto/:slug/ficha', url: '/v1/admin/items/producto/no-existe/ficha', body: { stock: 1 }, ok: 404 },
+  { metodo: 'PATCH', ruta: '/v1/admin/items/moto/:slug/ficha', url: '/v1/admin/items/moto/no-existe/ficha', body: {}, ok: 404 },
+  { metodo: 'POST', ruta: '/v1/admin/productos', url: '/v1/admin/productos', body: {}, ok: 400 },
+  { metodo: 'POST', ruta: '/v1/admin/motos', url: '/v1/admin/motos', body: {}, ok: 400 },
+  { metodo: 'DELETE', ruta: '/v1/admin/items/:tipo/:slug', url: '/v1/admin/items/producto/no-existe', ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/familias', url: '/v1/admin/familias', ok: 200 },
+  { metodo: 'PUT', ruta: '/v1/admin/familias/:id', url: '/v1/admin/familias/motor', body: {}, ok: 400 },
+  { metodo: 'POST', ruta: '/v1/admin/fotos', url: '/v1/admin/fotos', ok: 400 },
+  { metodo: 'GET', ruta: '/v1/admin/solicitudes', url: '/v1/admin/solicitudes', ok: 200 },
+  { metodo: 'PATCH', ruta: '/v1/admin/solicitudes/:id', url: '/v1/admin/solicitudes/000000000000000000000000', body: { estado: 'cerrada' }, ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/inventario/stock-bajo', url: '/v1/admin/inventario/stock-bajo', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/motor-baterias-02/movimientos', ok: 200 },
+  { metodo: 'POST', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/no-existe/movimientos', body: { tipo: 'entrada', cantidad: 1, motivo: 'Prueba de permisos' }, ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/estado', url: '/v1/admin/inventario-externo/estado', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/sincronizaciones', url: '/v1/admin/inventario-externo/sincronizaciones', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/sin-pareja', url: '/v1/admin/inventario-externo/sin-pareja', ok: 200 },
+  { metodo: 'POST', ruta: '/v1/admin/inventario-externo/sincronizar', url: '/v1/admin/inventario-externo/sincronizar', body: {}, ok: 409 },
+  { metodo: 'GET', ruta: '/v1/admin/asistente', url: '/v1/admin/asistente', ok: 200 },
+  { metodo: 'PUT', ruta: '/v1/admin/asistente', url: '/v1/admin/asistente', body: {}, ok: 400 },
+  { metodo: 'GET', ruta: '/v1/admin/asistente/sin-respuesta', url: '/v1/admin/asistente/sin-respuesta', ok: 200 },
+  { metodo: 'PATCH', ruta: '/v1/admin/asistente/sin-respuesta/:id', url: '/v1/admin/asistente/sin-respuesta/000000000000000000000000', body: { estado: 'resuelta' }, ok: 404 },
+  { metodo: 'POST', ruta: '/v1/admin/asistente/sin-respuesta/:id/convertir', url: '/v1/admin/asistente/sin-respuesta/000000000000000000000000/convertir', body: { destino: 'sinonimo', termino: 'bateria', palabra: 'pila' }, ok: 404 },
+  { metodo: 'POST', ruta: '/v1/admin/asistente/probar', url: '/v1/admin/asistente/probar', body: { texto: 'hola' }, ok: 200 },
 ];
 
 const clave = (r: { metodo: string; ruta: string }) => `${r.metodo} ${r.ruta}`;
@@ -129,8 +144,8 @@ describe('todas las rutas del panel piden un permiso', () => {
 });
 
 describe('la lista de permisos por rol', () => {
-  it('el vendedor no edita precios ni el sitio, no anula, no gestiona usuarios ni ve el registro', () => {
-    for (const p of ['catalogo.editar', 'sitio.editar', 'pedidos.anular', 'usuarios.gestionar', 'auditoria.ver', 'inventario.movimientos', 'inventario.sincronizar'] as Permiso[]) {
+  it('el vendedor no edita precios ni el sitio, no anula, no gestiona usuarios, no ve el registro ni configura el asistente', () => {
+    for (const p of ['catalogo.editar', 'sitio.editar', 'pedidos.anular', 'usuarios.gestionar', 'auditoria.ver', 'inventario.movimientos', 'inventario.sincronizar', 'asistente.configurar'] as Permiso[]) {
       expect(tienePermiso('vendedor', p), p).toBe(false);
     }
   });
@@ -145,28 +160,37 @@ describe('la lista de permisos por rol', () => {
   });
 });
 
-describe('ruta por ruta', () => {
+describe('ruta por ruta: dueño, vendedor y sin sesión', () => {
   for (const t of TABLA) {
-    it(`${t.metodo} ${t.ruta}`, async () => {
-      const permiso = permisoDe(t);
+    const permiso = permisoDe(t);
+    const vendedorPuede = !!permiso && tienePermiso('vendedor', permiso);
+    it(`${t.metodo} ${t.ruta} (${permiso}): dueño ${t.ok}, vendedor ${vendedorPuede ? t.ok : 403}, sin sesión 401`, async () => {
       expect(permiso, 'la ruta no está montada o no pide permiso').toBeDefined();
 
+      const anonimo = await pedir(cliente(), t);
+      expect(anonimo.status, `sin sesión: ${JSON.stringify(anonimo.body)}`).toBe(401);
+
       const v = await pedir(vendedor, t);
-      if (tienePermiso('vendedor', permiso!)) expect(v.status, `vendedor: ${JSON.stringify(v.body)}`).not.toBe(403);
-      else {
-        expect(v.status, `vendedor: ${JSON.stringify(v.body)}`).toBe(403);
-        expect(v.body.error).toMatch(/no tiene permiso/);
-      }
-      expect(v.status).not.toBe(401);
+      expect(v.status, `vendedor: ${JSON.stringify(v.body)}`).toBe(vendedorPuede ? t.ok : 403);
+      if (!vendedorPuede) expect(v.body.error).toMatch(/no tiene permiso/);
 
       const d = await pedir(dueno, t);
-      expect([401, 403], `dueño: ${d.status} ${JSON.stringify(d.body)}`).not.toContain(d.status);
+      expect(d.status, `dueño: ${JSON.stringify(d.body)}`).toBe(t.ok);
     });
   }
 
-  it('sin sesión, todas responden 401', async () => {
-    const anonimo = cliente();
-    for (const t of TABLA) expect((await pedir(anonimo, t)).status, clave(t)).toBe(401);
+  it('la tabla prueba al menos una lectura con 200 por cada permiso de lectura', () => {
+    const conDoscientos = new Set(TABLA.filter((t) => t.metodo === 'GET' && t.ok === 200).map((t) => permisoDe(t)));
+    for (const p of ['catalogo.ver', 'sitio.editar', 'pedidos.ver', 'solicitudes.gestionar', 'usuarios.gestionar', 'auditoria.ver', 'inventario.sincronizar', 'asistente.configurar'] as Permiso[]) {
+      expect(conDoscientos.has(p), p).toBe(true);
+    }
+  });
+
+  it('fuera de /v1/admin: el PDF de un documento tributario pide sesión y pedidos.ver', async () => {
+    const url = '/v1/documentos/P-0000-0000-boleta-1.pdf';
+    expect((await cliente().get(url)).status).toBe(401);
+    expect([401, 403]).not.toContain((await vendedor.get(url)).status);
+    expect([401, 403]).not.toContain((await dueno.get(url)).status);
   });
 });
 

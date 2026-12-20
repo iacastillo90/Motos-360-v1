@@ -29,6 +29,7 @@ export const PERMISOS = {
   'inventario.sincronizar': 'Ver y lanzar la sincronización con el sistema de inventario del local',
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
   'auditoria.ver': 'Ver el registro de cambios',
+  'asistente.configurar': 'Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos y puntaje, y revisar las preguntas sin respuesta',
 } as const satisfies Record<string, string>;
 
 export type Permiso = keyof typeof PERMISOS;
@@ -37,7 +38,9 @@ export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
 /**
  * Qué puede hacer cada rol. Es la única lista que hay que tocar para cambiar un permiso.
  * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, los movimientos de
- * inventario y la sincronización con el sistema del local quedan solo para el dueño.
+ * inventario, la sincronización con el sistema del local y la configuración del asistente quedan
+ * solo para el dueño. Las conversaciones del asistente son solicitudes de tipo "chat": las ven
+ * ambos roles con solicitudes.gestionar.
  */
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
   dueno: LISTA_PERMISOS,
@@ -118,7 +121,7 @@ export interface UsuarioPanel {
 
 /* ---------- Registro de cambios ---------- */
 
-export const ENTIDADES_AUDITORIA = ['producto', 'moto', 'familia', 'foto', 'sitio', 'pedido', 'solicitud', 'usuario'] as const;
+export const ENTIDADES_AUDITORIA = ['producto', 'moto', 'familia', 'foto', 'sitio', 'pedido', 'solicitud', 'usuario', 'asistente'] as const;
 export type EntidadAuditoria = (typeof ENTIDADES_AUDITORIA)[number];
 
 export interface CambioRegistrado {

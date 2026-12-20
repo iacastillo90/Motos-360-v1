@@ -13,6 +13,7 @@
  */
 import { z } from 'zod';
 import { SLUG, limpiarParrafos, limpiarTexto } from './validacion';
+import { asistenteSitioSchema, type AsistenteSitio } from './asistente-sitio';
 
 const txt = (max: number) => z.string().transform(limpiarTexto).pipe(z.string().min(1, 'Este campo es obligatorio').max(max));
 const parrafo = (max: number) => z.string().transform(limpiarParrafos).pipe(z.string().min(1, 'Este texto no puede quedar vacío').max(max));
@@ -453,4 +454,75 @@ export interface ResumenChat {
   puntaje: number;
   etiqueta: EtiquetaChat;
   mensajes: { de: 'cliente' | 'asistente'; texto: string; en: string }[];
+}
+
+/* ---------- Panel del asistente (tarea 5.5) ---------- */
+
+/**
+ * Lo que el dueño edita en Panel → Asistente (PUT /v1/admin/asistente): la sección "asistente" del
+ * sitio (interruptor, WhatsApp de derivación, horario humano, saludo y aviso de privacidad) y la
+ * configuración del motor completa (lo que la pantalla no muestra vuelve tal como llegó del GET).
+ */
+export const panelAsistenteSchema = z.object({ sitio: asistenteSitioSchema, config: asistenteConfigSchema }).strict();
+export type EdicionPanelAsistente = z.input<typeof panelAsistenteSchema>;
+
+/** GET /v1/admin/asistente. */
+export interface PanelAsistente {
+  sitio: AsistenteSitio;
+  config: ConfigAsistente;
+  /** Última vez que se guardó la configuración del motor (null = rigen los valores por defecto). */
+  actualizado: string | null;
+  resumen: { conversaciones: number; listasParaComprar: number; sinRespuesta: number };
+}
+
+export const ESTADOS_SIN_RESPUESTA = ['pendiente', 'resuelta', 'ignorada'] as const;
+export type EstadoSinRespuesta = (typeof ESTADOS_SIN_RESPUESTA)[number];
+export const NOMBRE_ESTADO_SIN_RESPUESTA: Record<EstadoSinRespuesta, string> = { pendiente: 'Pendiente', resuelta: 'Resuelta', ignorada: 'Ignorada' };
+
+/** Pregunta que el asistente no supo responder (ya sin datos personales y normalizada). */
+export interface PreguntaSinRespuesta {
+  id: string;
+  texto: string;
+  veces: number;
+  primeraVez: string;
+  ultimaVez: string;
+  ultimaConversacion: string;
+  estado: EstadoSinRespuesta;
+}
+
+export const estadoSinRespuestaSchema = z.object({ estado: z.enum(ESTADOS_SIN_RESPUESTA, 'Elige un estado') }).strict();
+
+/**
+ * Convertir una pregunta sin respuesta: se suma como palabra clave a una pregunta frecuente que ya
+ * existe, crea una pregunta frecuente nueva o se suma como variante a un sinónimo (si el término no
+ * existe, se crea el grupo). La palabra es el texto de la pregunta, que el dueño puede acortar.
+ */
+export const convertirSinRespuestaSchema = z.discriminatedUnion(
+  'destino',
+  [
+    z.object({ destino: z.literal('pregunta'), preguntaId: z.string().regex(SLUG, 'Elige una pregunta frecuente'), palabra: txt(60) }).strict(),
+    z
+      .object({
+        destino: z.literal('pregunta-nueva'),
+        palabra: txt(60),
+        pregunta: z.object({ id: z.string().regex(SLUG, 'Usa solo minúsculas, números y guiones'), titulo: txt(60), respuesta: parrafo(800) }).strict(),
+      })
+      .strict(),
+    z.object({ destino: z.literal('sinonimo'), termino: txt(60), palabra: txt(60) }).strict(),
+  ],
+  'Elige qué hacer con la pregunta',
+);
+export type ConversionSinRespuesta = z.infer<typeof convertirSinRespuestaSchema>;
+
+/** Botón "Probar" del panel: qué respondería el asistente, sin guardar nada. */
+export const probarAsistenteSchema = z
+  .object({ texto: z.string().trim().min(1, 'Escribe una pregunta').max(MAX_TEXTO_ASISTENTE, `Máximo ${MAX_TEXTO_ASISTENTE} caracteres`) })
+  .strict();
+
+export interface PruebaAsistente {
+  intencion: string;
+  bloques: BloqueAsistente[];
+  botones: BotonAsistente[];
+  /** true = este texto se guardaría en "preguntas sin respuesta". */
+  sinRespuesta: boolean;
 }

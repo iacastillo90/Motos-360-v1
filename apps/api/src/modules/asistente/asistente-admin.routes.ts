@@ -1,0 +1,61 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import {
+  convertirSinRespuestaSchema, estadoSinRespuestaSchema, panelAsistenteSchema, probarAsistenteSchema, ESTADOS_SIN_RESPUESTA,
+  type AsistenteSitio, type ConfigAsistente, type ConversionSinRespuesta, type EstadoSinRespuesta,
+} from '@motos360/shared';
+import { validarBody } from '../../middlewares/validar';
+import { contexto } from '../agentes/mcp.routes';
+import { registrarCambio } from '../auditoria/auditoria.service';
+import { exigirPermiso } from '../auth/auth.middleware';
+import { cambiarEstadoSinRespuesta, convertirSinRespuesta, guardarPanel, leerPanel, listarSinRespuesta, probarTexto } from './panel';
+
+const idSinRespuesta = z.string().regex(/^[a-f0-9]{24}$/, 'Pregunta no válida');
+const filtroSinRespuesta = z.object({
+  estado: z.enum(ESTADOS_SIN_RESPUESTA).default('pendiente'),
+  pagina: z.coerce.number().int().min(1).max(1000).default(1),
+});
+
+/**
+ * /v1/admin/asistente — Panel → Asistente (tarea 5.5). Todo pide asistente.configurar (solo el dueño).
+ * Las conversaciones se atienden en /v1/admin/solicitudes?tipo=chat (solicitudes.gestionar, ambos roles).
+ */
+export function rutasAsistenteAdmin() {
+  const r = Router();
+
+  r.get('/', exigirPermiso('asistente.configurar'), async (_req, res) => {
+    res.json(await leerPanel());
+  });
+
+  /** Reemplaza la configuración completa (encendido, sinónimos, preguntas frecuentes, pesos y umbral...). */
+  r.put('/', exigirPermiso('asistente.configurar'), validarBody(panelAsistenteSchema), async (req, res) => {
+    const { panel, cambioActivo } = await guardarPanel(req.body as { sitio: AsistenteSitio; config: ConfigAsistente }, req.sesion?.email);
+    const accion = cambioActivo ? (panel.sitio.activo ? 'asistente.encendido' : 'asistente.apagado') : 'asistente.editado';
+    await registrarCambio(req, { accion, entidad: 'asistente', entidadId: 'asistente', detalle: { activo: panel.sitio.activo, umbral: panel.config.umbral } });
+    req.log.info({ usuario: req.sesion?.email, activo: panel.sitio.activo }, 'Asistente configurado');
+    res.json(panel);
+  });
+
+  r.get('/sin-respuesta', exigirPermiso('asistente.configurar'), async (req, res) => {
+    res.json(await listarSinRespuesta(filtroSinRespuesta.parse(req.query)));
+  });
+
+  r.patch('/sin-respuesta/:id', exigirPermiso('asistente.configurar'), validarBody(estadoSinRespuestaSchema), async (req, res) => {
+    res.json(await cambiarEstadoSinRespuesta(idSinRespuesta.parse(req.params.id), (req.body as { estado: EstadoSinRespuesta }).estado));
+  });
+
+  /** Convierte la pregunta en palabra clave de una pregunta frecuente, en una pregunta nueva o en sinónimo. */
+  r.post('/sin-respuesta/:id/convertir', exigirPermiso('asistente.configurar'), validarBody(convertirSinRespuestaSchema), async (req, res) => {
+    const c = req.body as ConversionSinRespuesta;
+    const x = await convertirSinRespuesta(idSinRespuesta.parse(req.params.id), c, req.sesion?.email);
+    await registrarCambio(req, { accion: `asistente.${c.destino}`, entidad: 'asistente', entidadId: 'asistente', detalle: { destino: x.detalle, palabra: c.palabra } });
+    res.json(x);
+  });
+
+  /** Qué respondería el asistente a un texto, con la configuración guardada y sin guardar nada (funciona apagado). */
+  r.post('/probar', exigirPermiso('asistente.configurar'), validarBody(probarAsistenteSchema), async (req, res) => {
+    res.json(await probarTexto((req.body as { texto: string }).texto, contexto(req)));
+  });
+
+  return r;
+}

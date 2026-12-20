@@ -14,6 +14,7 @@ import { exigirMismoOrigen } from './middlewares/origen';
 import { noIndexarEnStaging } from './middlewares/staging';
 import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasAsistente } from './modules/asistente/asistente.routes';
+import { rutasAsistenteAdmin } from './modules/asistente/asistente-admin.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
 import { rutasDocumentosPdf } from './modules/pedidos/documentos-pdf';
@@ -64,6 +65,7 @@ export function rutasDelPanel(
     ['/auditoria', rutasAuditoria()],
     ['/inventario-externo', rutasInventarioExterno(inventarioExterno)],
     ['/inventario', rutasInventario()],
+    ['/asistente', rutasAsistenteAdmin()],
     ['', rutasAdmin()],
   ];
 }
@@ -137,7 +139,9 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'GET /v1/admin/pedidos/documentos-pendientes', 'POST /v1/admin/pedidos/:numero/documentos', 'POST /v1/admin/pedidos/:numero/documentos/pdf', 'GET /v1/documentos/:nombre',
         'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria',
         'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos',
-        'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar'],
+        'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar',
+        'GET /v1/admin/asistente', 'PUT /v1/admin/asistente', 'GET /v1/admin/asistente/sin-respuesta', 'PATCH /v1/admin/asistente/sin-respuesta/:id',
+        'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));
