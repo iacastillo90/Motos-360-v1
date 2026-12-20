@@ -3,7 +3,7 @@
  * La sesión va en una cookie HttpOnly que maneja la API; aquí no se guarda ninguna clave.
  */
 import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, PaginaMovimientos, PaginaSincronizaciones, ProductoStockBajo, RegistroSincronizacion, SinPareja } from '@motos360/shared';
-import type { CambioPedido, CambioRegistrado, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
+import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
@@ -132,6 +132,43 @@ export const obtenerPedido = (numero: string) => pedir<PedidoAdmin>(`/v1/admin/p
 
 export const cambiarPedido = (numero: string, c: CambioPedido) =>
   pedir<PedidoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(numero)}`, { method: 'PATCH', json: c });
+
+/** Cotiza el despacho (3.4): el pedido pasa a esperar el pago y el cliente recibe el total por correo. */
+export const cotizarPedido = (numero: string, c: Cotizacion) =>
+  pedir<PedidoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(numero)}/cotizacion`, { method: 'POST', json: c });
+
+/** Enlace privado del pedido y texto del correo vigente, para copiarlos y mandarlos por WhatsApp. */
+export interface MensajePedido {
+  enlace: string;
+  correo?: string;
+  asunto?: string;
+  texto?: string;
+}
+/** Registra la boleta, la factura o una nota de crédito emitida en el sistema del local (3.5A). */
+export const registrarDocumento = (numero: string, r: RegistroDocumento) =>
+  pedir<PedidoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(numero)}/documentos`, { method: 'POST', json: r });
+
+export const MAX_PDF_MB = 5;
+
+/** Sube el PDF del documento; devuelve su ruta para registrarlo. */
+export function subirPdfDocumento(numero: string, archivo: File) {
+  const fd = new FormData();
+  fd.append('pdf', archivo);
+  return pedir<{ pdf: string }>(`/v1/admin/pedidos/${encodeURIComponent(numero)}/documentos/pdf`, { method: 'POST', body: fd, timeoutMs: 60000 });
+}
+
+/** Pedidos pagados sin boleta ni factura (para el dashboard 4.1). */
+export interface DocumentoPendiente {
+  numero: string;
+  estado: EstadoPedido;
+  documento: 'boleta' | 'factura';
+  cliente: string;
+  total: number;
+  pagadoEn?: string;
+}
+export const documentosPendientes = () => pedir<{ total: number; pedidos: DocumentoPendiente[] }>('/v1/admin/pedidos/documentos-pendientes');
+
+export const mensajePedido = (numero: string) => pedir<MensajePedido>(`/v1/admin/pedidos/${encodeURIComponent(numero)}/mensaje`);
 
 /* ---------- Usuarios del panel y registro de cambios ---------- */
 

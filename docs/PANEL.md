@@ -12,8 +12,9 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `catalogo.editar` | Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías | ✅ | — |
 | `sitio.editar` | Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales) | ✅ | — |
 | `pedidos.ver` | Ver los pedidos | ✅ | ✅ |
-| `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado y anotar pedidos | ✅ | ✅ |
-| `pedidos.anular` | Anular pedidos (devuelve el stock; el pago se devuelve en Mercado Pago) | ✅ | — |
+| `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura | ✅ | ✅ |
+| `pedidos.cotizar` | Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago | ✅ | ✅ |
+| `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago) | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios | ✅ | ✅ |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
@@ -35,6 +36,36 @@ Se edita solo `PERMISOS_POR_ROL` en `packages/shared/src/permisos.ts`. Las rutas
 1. Ponle su permiso: `r.get('/algo', exigirPermiso('catalogo.ver'), …)`. Si el permiso depende de lo que llega (como anular dentro del mismo `PATCH` de pedidos), suma `exigirPermisoSi('permiso', (req) => …)`.
 2. Agrégala a la tabla `TABLA` de `apps/api/tests/permisos.test.ts`. La prueba falla si hay una ruta montada sin permiso o que no está en la tabla.
 3. Si es un router nuevo, móntalo en `rutasDelPanel` de `apps/api/src/app.ts` (todo lo de ahí queda detrás de la sesión).
+
+## Pedidos: despacho cotizado y documento tributario
+
+**Checkout mixto (3.4).** El retiro en el local se paga de inmediato con Mercado Pago. El despacho llega como
+**Por cotizar** (filtro propio en Panel → Pedidos y suma en el contador de la pestaña): el stock queda
+guardado `horasParaCotizar` horas (Sitio → Venta en línea, 24 por defecto, máximo 72). Quien tiene
+`pedidos.cotizar` abre el pedido, escribe el costo del envío (0 = gratis), la forma de envío y una nota
+opcional para el cliente, y guarda: el pedido pasa a **Esperando el pago** con `horasParaPagar`, se crea el
+cobro por el total y el cliente recibe "Tu cotización de despacho está lista" con el enlace para pagar. El
+bloque "Enlace de pago para el cliente" deja copiar el enlace privado y el texto del correo, o mandarlos por
+WhatsApp. Si nadie cotiza a tiempo, o el cliente no paga, el pedido se anula solo y el stock vuelve (3.2).
+"Envío por pagar en destino" (Sitio → Venta en línea, apagado por defecto) deja al cliente pagar ahora solo
+los productos y el envío al recibir.
+
+**Documento tributario manual (3.5A).** Un pedido pagado muestra **Documento pendiente** (boleta, o
+factura si el cliente marcó "Necesito factura"; sus datos se ven en el pedido). Se emite en el sistema del
+local y se registra en el bloque "Documento tributario" (`pedidos.gestionar`): tipo, folio, fecha y,
+opcional, el PDF (solo PDF, hasta 5 MB; se guarda en MongoDB y solo se abre con sesión del panel). Sin
+documento, el pedido no se puede marcar despachado, listo para retirar ni entregado (409). Para anular un
+pedido pagado (`pedidos.anular`) hay que registrar la nota de crédito que anula su boleta o factura; si el
+pago llegó y aún no se emitió documento, se anula directo, sin nota de crédito.
+
+API:
+- `POST /v1/admin/pedidos/:numero/cotizacion` (`pedidos.cotizar`): `{ "costo": 4990, "forma": "Starken a domicilio", "nota": "…" }`.
+- `GET /v1/admin/pedidos/:numero/mensaje` (`pedidos.ver`): `{ enlace, correo, asunto, texto }` del correo vigente.
+- `POST /v1/admin/pedidos/:numero/documentos` (`pedidos.gestionar`): `{ "tipo": "boleta" | "factura" | "nota-credito", "folio": 123, "fecha": "2026-12-20", "pdf"?: "/v1/documentos/<id>.pdf", "referencia"?: { "tipo": "boleta", "folio": 123 } }`.
+- `POST /v1/admin/pedidos/:numero/documentos/pdf` (`pedidos.gestionar`): multipart con el campo `pdf`. Responde `{ pdf }`.
+- `GET /v1/documentos/:nombre` (sesión + `pedidos.ver`): el PDF.
+- `PATCH /v1/admin/pedidos/:numero` con `{ "estado": "cancelado", "notaCredito": { … } }` para anular un pagado.
+- `GET /v1/admin/pedidos/documentos-pendientes` (`pedidos.ver`): `{ total, pedidos: [{ numero, estado, documento, cliente, total, pagadoEn }] }` (para el dashboard 4.1).
 
 ## Inventario
 

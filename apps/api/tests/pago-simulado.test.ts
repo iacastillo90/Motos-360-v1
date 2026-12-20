@@ -34,7 +34,7 @@ function loggerQueAnota() {
 const pedidoBase = (): NuevoPedido => ({
   items: [{ productoId: 'motor-baterias-02', cantidad: 1 }],
   cliente: { nombre: 'María González', email: 'maria@correo.cl', telefono: '+56 9 1234 5678', rut: '12.345.678-5' },
-  despacho: { tipo: 'rm', direccion: 'Av. Siempre Viva 742', comuna: 'Ñuñoa' },
+  despacho: { tipo: 'retiro' },
   aceptaTerminos: true,
 });
 const crearPedido = (app: ReturnType<typeof crearApp>) => supertest(app).post('/v1/pedidos').set('Origin', ORIGEN).set('X-Motos360', '1').send(pedidoBase());

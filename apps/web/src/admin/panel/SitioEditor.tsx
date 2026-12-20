@@ -3,7 +3,7 @@
  * (contacto, condiciones, cifras, textos, testimonios, marcas, buscador por moto y páginas legales).
  */
 import { useEffect, useState } from 'react';
-import { MAX_HORAS_RESERVA, VARIABLES_TEXTO, type SeccionLegal, type Sitio, type TarjetaTexto } from '@motos360/shared';
+import { MAX_HORAS_COTIZAR, MAX_HORAS_RESERVA, VARIABLES_TEXTO, type SeccionLegal, type Sitio, type TarjetaTexto } from '@motos360/shared';
 import { urlImagen } from '@/lib/api';
 import { guardarSitio, leerSitio } from './api';
 import { Bloque, Campo, ListaEditable, Mensajes, Numero, PrecioInput, Texto, claseInput } from './campos';
@@ -281,7 +281,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
       </div>
 
       <div id="sitio-tienda">
-        <Bloque titulo="Venta en línea" descripcion="Carro y pago con Mercado Pago. Apagada, la tienda solo cotiza por WhatsApp. El despacho en la RM es gratis desde el monto de Condiciones.">
+        <Bloque titulo="Venta en línea" descripcion="Carro y pago con Mercado Pago. Apagada, la tienda solo cotiza por WhatsApp. El retiro en el local se paga al confirmar; el despacho se cotiza en Pedidos antes de cobrarlo.">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={s.tienda.ventaEnLinea} onChange={(e) => set('tienda', { ...s.tienda, ventaEnLinea: e.target.checked })} className="h-4 w-4 accent-[var(--color-marca)]" />
             Vender en línea (carro y pago con Mercado Pago)
@@ -291,22 +291,17 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             Ofrecer retiro en el local
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo id="t-rm" etiqueta="Despacho en la RM">
-              <PrecioInput id="t-rm" valor={String(s.tienda.costoRM || '')} onCambio={(v) => set('tienda', { ...s.tienda, costoRM: Number(v || 0) })} />
-            </Campo>
             <Campo id="t-horas" etiqueta={`Horas para pagar (se guarda el stock, máximo ${MAX_HORAS_RESERVA})`}>
               <Numero id="t-horas" valor={s.tienda.horasParaPagar} onCambio={(v) => set('tienda', { ...s.tienda, horasParaPagar: Math.min(MAX_HORAS_RESERVA, Math.max(1, v ?? 1)) })} min={1} max={MAX_HORAS_RESERVA} />
             </Campo>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={s.tienda.regionesPorPagar} onChange={(e) => set('tienda', { ...s.tienda, regionesPorPagar: e.target.checked })} className="h-4 w-4 accent-[var(--color-marca)]" />
-            Despacho a regiones por pagar (el cliente lo paga al recibir)
-          </label>
-          {!s.tienda.regionesPorPagar && (
-            <Campo id="t-regiones" etiqueta="Despacho a regiones">
-              <PrecioInput id="t-regiones" valor={String(s.tienda.costoRegiones || '')} onCambio={(v) => set('tienda', { ...s.tienda, costoRegiones: Number(v || 0) })} />
+            <Campo id="t-horas-cotizar" etiqueta={`Horas para cotizar un despacho (se guarda el stock, máximo ${MAX_HORAS_COTIZAR})`}>
+              <Numero id="t-horas-cotizar" valor={s.tienda.horasParaCotizar} onCambio={(v) => set('tienda', { ...s.tienda, horasParaCotizar: Math.min(MAX_HORAS_COTIZAR, Math.max(1, v ?? 1)) })} min={1} max={MAX_HORAS_COTIZAR} />
             </Campo>
-          )}
+          </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={s.tienda.envioPorPagarEnDestino} onChange={(e) => set('tienda', { ...s.tienda, envioPorPagarEnDestino: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[var(--color-marca)]" />
+            <span>Ofrecer "envío por pagar en destino": el cliente paga ahora los productos y el envío al recibir, sin esperar la cotización</span>
+          </label>
         </Bloque>
       </div>
 

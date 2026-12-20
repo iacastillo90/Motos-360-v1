@@ -57,6 +57,11 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object }[] = [
   { metodo: 'GET', ruta: '/v1/admin/pedidos', url: '/v1/admin/pedidos' },
   { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000' },
   { metodo: 'PATCH', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000', body: { nota: 'x' } },
+  { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero/mensaje', url: '/v1/admin/pedidos/P-0000-0000/mensaje' },
+  { metodo: 'GET', ruta: '/v1/admin/pedidos/documentos-pendientes', url: '/v1/admin/pedidos/documentos-pendientes' },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos', url: '/v1/admin/pedidos/P-0000-0000/documentos', body: { tipo: 'boleta', folio: 1, fecha: '2026-12-20' } },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos/pdf', url: '/v1/admin/pedidos/P-0000-0000/documentos/pdf' },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/cotizacion', url: '/v1/admin/pedidos/P-0000-0000/cotizacion', body: { costo: 1000, forma: 'Starken' } },
   { metodo: 'GET', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios' },
   { metodo: 'POST', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', body: {} },
   { metodo: 'PATCH', ruta: '/v1/admin/usuarios/:id', url: '/v1/admin/usuarios/000000000000000000000000', body: { nombre: 'x' } },
@@ -131,7 +136,7 @@ describe('la lista de permisos por rol', () => {
   });
 
   it('el vendedor ve pedidos y los gestiona, y atiende solicitudes', () => {
-    expect([...PERMISOS_POR_ROL.vendedor].sort()).toEqual(['catalogo.ver', 'pedidos.gestionar', 'pedidos.ver', 'solicitudes.gestionar']);
+    expect([...PERMISOS_POR_ROL.vendedor].sort()).toEqual(['catalogo.ver', 'pedidos.cotizar', 'pedidos.gestionar', 'pedidos.ver', 'solicitudes.gestionar']);
   });
 
   it('el dueño tiene todos los permisos, incluido inventario.movimientos', () => {

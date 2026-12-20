@@ -1,7 +1,9 @@
 import { rateLimit } from 'express-rate-limit';
 
-const opciones = (windowMs: number, limit: number, error: string) =>
-  rateLimit({ windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error } });
+const opciones = (windowMs: number, limit: number, error: string, extra: Partial<Parameters<typeof rateLimit>[0]> = {}) =>
+  rateLimit({ windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error }, ...extra });
+
+const ASISTENTE = 'Recibimos muchos mensajes desde tu conexión. Escríbenos por WhatsApp y te atendemos.';
 
 /** Se crean por cada app (así las pruebas no comparten contadores). `factor` permite aflojarlos en pruebas. */
 export function crearLimites(factor = 1) {
@@ -16,6 +18,11 @@ export function crearLimites(factor = 1) {
     pedidos: opciones(60 * 60 * 1000, 6 * factor, 'Hiciste varios pedidos seguidos desde tu conexión. Intenta en un rato o escríbenos por WhatsApp.'),
     /** Servidor MCP para agentes, por IP. */
     mcp: opciones(60 * 1000, 60 * factor, 'Demasiadas consultas al servidor MCP. Intenta en un minuto.'),
+    /** Asistente de la tienda (docs/CHATBOT.md, sección 9): mensajes por IP cada 10 minutos y al día. */
+    asistente: opciones(10 * 60 * 1000, 30 * factor, ASISTENTE),
+    asistenteDia: opciones(24 * 60 * 60 * 1000, 200 * factor, ASISTENTE),
+    /** Conversaciones nuevas del asistente por IP (solo cuentan los mensajes sin conversación). */
+    asistenteNuevas: opciones(60 * 60 * 1000, 10 * factor, ASISTENTE, { skip: (req) => !!req.body?.conversacion }),
     /** Tope general para toda la API. */
     general: opciones(60 * 1000, 300 * factor, 'Demasiadas solicitudes. Intenta en un minuto.'),
   };

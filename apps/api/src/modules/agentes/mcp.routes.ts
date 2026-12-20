@@ -13,7 +13,8 @@ import { atender, fichaServidor, type Contexto } from './mcp.service';
 
 const LOTE_MAXIMO = 20;
 
-const contexto = (req: Request): Contexto => ({ urlApi: `${req.protocol}://${req.get('host')}` });
+/** Dirección pública de la API según la solicitud (para armar enlaces de imágenes). También la usa el asistente. */
+export const contexto = (req: Request): Contexto => ({ urlApi: `${req.protocol}://${req.get('host')}` });
 
 export function rutasMcp(limites: Limites) {
   const r = Router();

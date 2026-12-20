@@ -1,5 +1,5 @@
 import { Schema, model, type HydratedDocument } from 'mongoose';
-import { ESTADOS_SOLICITUD, TIPOS_SOLICITUD, type EstadoSolicitud, type TipoSolicitud } from '@motos360/shared';
+import { ACCIONES_INTENCION, ESTADOS_SOLICITUD, ETIQUETAS_CHAT, TIPOS_SOLICITUD, type AccionIntencion, type EstadoSolicitud, type EtiquetaChat, type TipoSolicitud } from '@motos360/shared';
 
 /** Documento de la colección "solicitudes". */
 export interface ISolicitud {
@@ -14,9 +14,49 @@ export interface ISolicitud {
   motoSlug?: string;
   nota?: string;
   ipHash?: string;
+  /** Solo las de tipo "chat" (asistente de la tienda). */
+  chat?: IChat;
   creadaEn: Date;
   actualizadaEn: Date;
 }
+
+/** Conversación del asistente (docs/CHATBOT.md, sección 7.3). */
+export interface IChat {
+  puntaje: number;
+  etiqueta: EtiquetaChat;
+  acciones: { tipo: AccionIntencion; en: Date; producto?: string }[];
+  /** Texto ya sin datos personales. Se guardan los últimos 60. */
+  mensajes: { de: 'cliente' | 'asistente'; texto: string; en: Date }[];
+  /** Lo que el asistente recuerda (moto, lo que busca, productos vistos...). */
+  estado: Record<string, unknown>;
+  /** Fecha y versión del aviso que aceptó al dejar nombre y teléfono (Ley 21.719). */
+  consentimiento?: { en: Date; version: string };
+  /** El token de la conversación se guarda solo como hash. */
+  tokenHash: string;
+  /** Borrado automático (índice TTL): 90 días sin datos de contacto, 12 meses con ellos. */
+  expiraEn: Date;
+  totalMensajes: number;
+  eventos: number;
+  /** Ya se avisó al dueño por correo. */
+  avisado?: boolean;
+}
+
+const chatSchema = new Schema<IChat>(
+  {
+    puntaje: { type: Number, default: 0 },
+    etiqueta: { type: String, enum: ETIQUETAS_CHAT, default: 'consulta' },
+    acciones: [{ _id: false, tipo: { type: String, enum: ACCIONES_INTENCION, required: true }, en: { type: Date, default: Date.now }, producto: String }],
+    mensajes: [{ _id: false, de: { type: String, enum: ['cliente', 'asistente'], required: true }, texto: String, en: { type: Date, default: Date.now } }],
+    estado: { type: Schema.Types.Mixed, default: {} },
+    consentimiento: { type: new Schema({ en: Date, version: String }, { _id: false }), default: undefined },
+    tokenHash: { type: String, required: true },
+    expiraEn: { type: Date, required: true },
+    totalMensajes: { type: Number, default: 0 },
+    eventos: { type: Number, default: 0 },
+    avisado: Boolean,
+  },
+  { _id: false, minimize: false },
+);
 
 /** Lo que llega desde los formularios del sitio: contacto, mayoristas, reservas de moto y newsletter. */
 const solicitudSchema = new Schema<ISolicitud>(
@@ -35,11 +75,15 @@ const solicitudSchema = new Schema<ISolicitud>(
     nota: String,
     /** Hash de la IP, solo para frenar abusos. */
     ipHash: String,
+    chat: { type: chatSchema, default: undefined },
   },
   { timestamps: { createdAt: 'creadaEn', updatedAt: 'actualizadaEn' }, versionKey: false },
 );
 
 solicitudSchema.index({ creadaEn: -1 });
+// Chats del asistente: listado por etiqueta y borrado automático (solo los chats tienen chat.expiraEn)
+solicitudSchema.index({ tipo: 1, 'chat.etiqueta': 1, creadaEn: -1 });
+solicitudSchema.index({ 'chat.expiraEn': 1 }, { expireAfterSeconds: 0 });
 // Un correo se suscribe una sola vez al newsletter.
 solicitudSchema.index({ tipo: 1, email: 1 }, { unique: true, partialFilterExpression: { tipo: 'newsletter' } });
 
