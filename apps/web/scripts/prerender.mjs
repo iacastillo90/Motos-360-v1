@@ -4,6 +4,8 @@
 // Los datos salen de la API (los mismos que ve un visitante): GET /v1/sitio y /v1/catalogo.
 //   PRERENDER_API_URL       dónde consultar la API durante el build (por defecto, VITE_API_URL)
 //   PRERENDER_REQUERIDO=1   falla si la API no responde (lo usa scripts/deploy-hostinger.sh)
+//   VITE_AMBIENTE=staging   ambiente de pruebas (docs/STAGING.md): todas las páginas con noindex, robots.txt
+//                           que bloquea todo, sin sitemap y con X-Robots-Tag en el .htaccess. En producción, vacía.
 // Sin API y sin PRERENDER_REQUERIDO, avisa y el sitio queda como app sin dibujar (sirve para Docker).
 //
 // Genera en dist/:
@@ -40,6 +42,26 @@ if (!existsSync(join(DIST, 'index.html'))) {
 const RUTA_MANIFIESTO = join(DIST, '.vite/manifest.json');
 const manifiesto = existsSync(RUTA_MANIFIESTO) ? JSON.parse(readFileSync(RUTA_MANIFIESTO, 'utf8')) : null;
 rmSync(join(DIST, '.vite'), { recursive: true, force: true });
+// La plantilla se lee antes de cualquier cambio a dist/index.html
+const plantilla = readFileSync(join(DIST, 'index.html'), 'utf8');
+
+// ---------- Staging (tarea 8.1) ----------
+// Lo mismo que lee la app (import.meta.env.VITE_AMBIENTE, ver src/ui/hooks/usePageMeta.ts).
+const STAGING = (process.env.VITE_AMBIENTE || loadEnv('production', REPO, 'VITE_').VITE_AMBIENTE || '').trim().toLowerCase() === 'staging';
+const NOINDEX = 'noindex, nofollow';
+const metaNoindex = `<meta name="robots" content="${NOINDEX}" />`;
+if (STAGING) {
+  process.env.VITE_AMBIENTE = 'staging';
+  // Se hace antes de consultar la API: aunque el dibujo no corra, lo publicado ya queda sin indexar
+  writeFileSync(join(DIST, 'robots.txt'), '# Motos 360 · ambiente de pruebas (staging): no indexar nada\nUser-agent: *\nDisallow: /\n');
+  rmSync(join(DIST, 'sitemap.xml'), { force: true });
+  writeFileSync(join(DIST, 'index.html'), plantilla.replace('<head>', `<head>\n    ${metaNoindex}`));
+  // Encabezado en todo lo que sirve Apache (también los .md, las fotos y llms.txt)
+  const rutaHt = join(DIST, '.htaccess');
+  const ht = readFileSync(rutaHt, 'utf8').replace(/, <\/sitemap\.xml>; rel=\\"sitemap\\"; type=\\"application\/xml\\"/, '');
+  writeFileSync(rutaHt, `# Ambiente de pruebas (staging): ningún archivo se indexa (scripts/prerender.mjs)\n<IfModule mod_headers.c>\n  Header always set X-Robots-Tag "${NOINDEX}"\n</IfModule>\n\n${ht}`);
+  console.log('prerender: ambiente de pruebas (VITE_AMBIENTE=staging): noindex en todo, robots.txt bloquea todo y sin sitemap');
+}
 
 // ---------- API ----------
 // La dirección pública (la que queda en el sitio) y la que se usa para leer durante el build
@@ -429,8 +451,7 @@ function precargarPoster(cuerpo) {
 }
 
 // ---------- Plantilla ----------
-const plantilla = readFileSync(join(DIST, 'index.html'), 'utf8');
-writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', '<head>\n    <meta name="robots" content="noindex, nofollow" />'));
+writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', `<head>\n    ${metaNoindex}`));
 
 /**
  * Los íconos SVG se dejan vacíos en el HTML dibujado: pesan más de la mitad de la página y no
@@ -445,9 +466,9 @@ function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld,
     ...precargaApi,
     `<link rel="canonical" href="${esc(abs(ruta))}" />`,
     `<meta property="og:url" content="${esc(abs(ruta))}" />`,
-    `<meta name="robots" content="${esc(robots)}" />`,
+    `<meta name="robots" content="${esc(STAGING ? NOINDEX : robots)}" />`,
     md ? `<link rel="alternate" type="text/markdown" href="${esc(md)}" title="Versión en Markdown" />` : '',
-    '<link rel="sitemap" type="application/xml" href="/sitemap.xml" />',
+    STAGING ? '' : '<link rel="sitemap" type="application/xml" href="/sitemap.xml" />',
     ld ? jsonLd(ld) : '',
   ].filter(Boolean).join('\n    ');
   const html = plantilla
@@ -472,7 +493,9 @@ for (const r of rutas) {
   const robots = meta('robots') || 'index, follow';
   const h1 = raiz.querySelectorAll('h1').length;
   if (h1 !== 1) problemas.push(`${r.ruta}: ${h1} títulos h1`);
-  if (/noindex/.test(robots)) problemas.push(`${r.ruta}: quedó como noindex`);
+  if (!STAGING && /noindex/.test(robots)) problemas.push(`${r.ruta}: quedó como noindex`);
+  // En staging la app misma (usePageMeta) tiene que pedir noindex: es lo que ve un buscador que ejecuta JS
+  if (STAGING && !/noindex/.test(robots)) problemas.push(`${r.ruta}: en staging la app no puso noindex (¿VITE_AMBIENTE llegó a usePageMeta?)`);
   const main = raiz.querySelector('main');
   const markdown = `${aMarkdown(main)}\n\n${pieMarkdown}\n`;
   let precargas = [];
@@ -507,9 +530,9 @@ escribir(join(DIST, '404.html'), html404);
 root.unmount();
 await server.close();
 
-// ---------- sitemap.xml ----------
+// ---------- sitemap.xml (en staging no se publica) ----------
 const hoy = new Date().toISOString().slice(0, 10);
-escribir(join(DIST, 'sitemap.xml'), [
+if (!STAGING) escribir(join(DIST, 'sitemap.xml'), [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ...paginas.map((p) => `  <url><loc>${esc(abs(p.ruta))}</loc><lastmod>${hoy}</lastmod><priority>${p.prioridad}</priority></url>`),
@@ -523,6 +546,7 @@ const porRuta = Object.fromEntries(paginas.map((p) => [p.ruta, p]));
 const llms = [
   `# ${SITE.nombreCompleto}`,
   '',
+  ...(STAGING ? ['> Ambiente de pruebas (staging): los precios, el stock y los pedidos de este sitio no son reales.', ''] : []),
   `> ${resumenSitio} Local en ${CONTACTO.direccion}, ${CONTACTO.region}. Las ventas se cotizan por WhatsApp o en el local.`,
   '',
   `- Dirección: ${CONTACTO.direccion}, ${CONTACTO.region} ([mapa](${SITE.mapsLink}))`,
@@ -552,9 +576,11 @@ const llms = [
   '## Políticas',
   ...['/terminos', '/privacidad', '/cambios-y-devoluciones'].map((x) => enlace(porRuta[x])),
   '',
-  '## Optional',
-  `- [Mapa del sitio](${WEB}/sitemap.xml): todas las páginas, incluidas las ${PRODUCTOS.length} fichas de producto`,
-  '',
+  ...(STAGING ? [] : [
+    '## Optional',
+    `- [Mapa del sitio](${WEB}/sitemap.xml): todas las páginas, incluidas las ${PRODUCTOS.length} fichas de producto`,
+    '',
+  ]),
 ].join('\n');
 escribir(join(DIST, 'llms.txt'), llms);
 
@@ -581,7 +607,7 @@ writeFileSync(htaccess, ht);
 // ---------- Resumen ----------
 const kb = (b) => `${(b / 1024).toFixed(0)} KB`;
 const masGrande = [...paginas].sort((a, b) => b.bytes - a.bytes)[0];
-console.log(`prerender: ${paginas.length} páginas + 404 en ${((Date.now() - inicio) / 1000).toFixed(1)} s con datos de ${API_BUILD} · más pesada ${masGrande.ruta} (${kb(masGrande.bytes)})`);
+console.log(`prerender: ${paginas.length} páginas + 404${STAGING ? ' (staging, noindex)' : ''} en ${((Date.now() - inicio) / 1000).toFixed(1)} s con datos de ${API_BUILD} · más pesada ${masGrande.ruta} (${kb(masGrande.bytes)})`);
 if (problemas.length) {
   console.error('prerender: revisar\n  ' + problemas.join('\n  '));
   process.exit(1);

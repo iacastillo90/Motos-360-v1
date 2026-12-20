@@ -11,6 +11,7 @@ import type { Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
+import { noIndexarEnStaging } from './middlewares/staging';
 import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
@@ -42,6 +43,8 @@ export interface OpcionesApp {
   pasarela?: Pasarela;
   /** Sistema de inventario del local (las pruebas pasan uno con el proveedor falso). Por defecto, según INVENTARIO_PROVEEDOR. */
   inventarioExterno?: InventarioExterno;
+  /** `staging` = ambiente de pruebas: no indexar (ver middlewares/staging.ts). Por defecto, AMBIENTE del entorno. */
+  ambiente?: string;
 }
 
 /**
@@ -63,7 +66,7 @@ export function rutasDelPanel(
   ];
 }
 
-export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, inventarioExterno = inventarioDesdeEnv(env) }: OpcionesApp) {
+export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, inventarioExterno = inventarioDesdeEnv(env), ambiente = process.env.AMBIENTE }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
   const pagos = crearPagos(env, cartero, log, pasarela);
@@ -78,6 +81,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
 
   app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' } }));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+  // En staging: X-Robots-Tag en todo y /robots.txt que bloquea todo (en producción no hace nada)
+  app.use(noIndexarEnStaging(ambiente));
 
   // Servidor MCP para agentes de IA: solo lectura, abierto a cualquier origen, sin cookies
   app.use(rutasMcp(limites));
