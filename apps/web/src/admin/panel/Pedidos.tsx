@@ -2,18 +2,23 @@
  * Panel → Pedidos: lo que se compró en la tienda. El pago lo confirma Mercado Pago; el dueño lo
  * prepara, lo despacha con su código de seguimiento y lo marca entregado. Cada cambio avisa al cliente.
  * Anular un pedido aparece solo para quien tiene el permiso pedidos.anular (el dueño).
+ *
+ * Despacho cotizado (3.4): los pedidos con despacho llegan "por cotizar". Quien tiene pedidos.cotizar
+ * ingresa costo, forma de envío y nota; el cliente recibe el total y el enlace para pagar. El enlace y el
+ * texto del correo se pueden copiar para mandarlos por WhatsApp.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Mail, MessageCircle, Phone, Search } from 'lucide-react';
-import { NOMBRE_ESTADO_PEDIDO, SIGUIENTES_ESTADOS, type EstadoPedido, type PedidoAdmin } from '@motos360/shared';
+import { ArrowLeft, Copy, Mail, MessageCircle, Phone, Search } from 'lucide-react';
+import { NOMBRE_ESTADO_PEDIDO, SIGUIENTES_ESTADOS, cotizacionSchema, type EstadoPedido, type PedidoAdmin } from '@motos360/shared';
 import { formatCLP, whatsappLink } from '@/config/site';
-import { cambiarPedido, listarPedidos, obtenerPedido, type PaginaPedidos } from './api';
-import { Bloque, Campo, Mensajes, Seleccion, Texto } from './campos';
+import { cambiarPedido, cotizarPedido, listarPedidos, mensajePedido, obtenerPedido, type MensajePedido, type PaginaPedidos } from './api';
+import { Bloque, Campo, Mensajes, PrecioInput, Seleccion, Texto } from './campos';
 import { usePuede } from './permisos';
 
 const FILTROS: { id: EstadoPedido | ''; label: string }[] = [
   { id: '', label: 'Todos' },
+  { id: 'por-cotizar', label: 'Por cotizar' },
   { id: 'pagado', label: 'Por preparar' },
   { id: 'preparando', label: 'En preparación' },
   { id: 'despachado', label: 'Despachados' },
@@ -38,6 +43,131 @@ const numeroWhatsApp = (tel: string) => {
   return d.startsWith('56') ? d : `56${d.replace(/^0+/, '')}`;
 };
 
+/** Despacho del pedido como se lee en el panel. */
+const textoDespacho = (p: PedidoAdmin) =>
+  p.despacho.tipo === 'retiro'
+    ? 'Retiro en el local'
+    : p.despachoPorPagar
+      ? 'Por pagar al recibir'
+      : p.cotizacion
+        ? `${p.cotizacion.forma}: ${formatCLP(p.cotizacion.costo)}`
+        : p.despacho.tipo === 'despacho'
+          ? 'Por cotizar'
+          : formatCLP(p.costoDespacho);
+
+/** Copia un texto al portapapeles (con respaldo para navegadores sin permiso). */
+async function copiar(texto: string) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    const t = document.createElement('textarea');
+    t.value = texto;
+    t.setAttribute('readonly', '');
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  }
+}
+
+/** Cotizar el despacho (pedidos.cotizar): costo, forma de envío y nota para el cliente. */
+function CotizarDespacho({ p, onListo, onError }: { p: PedidoAdmin; onListo: (x: PedidoAdmin) => void; onError: (e: unknown) => void }) {
+  const [costo, setCosto] = useState('');
+  const [forma, setForma] = useState('');
+  const [nota, setNota] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const [campos, setCampos] = useState<Record<string, string>>({});
+  const total = p.subtotal + Number(costo || 0);
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (guardando) return;
+    const datos = { costo: costo === '' ? NaN : Number(costo), forma, ...(nota.trim() ? { nota } : {}) };
+    const r = cotizacionSchema.safeParse(datos);
+    if (!r.success) {
+      setCampos(Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message])));
+      setError('Revisa los datos de la cotización.');
+      return;
+    }
+    setCampos({});
+    setError('');
+    setGuardando(true);
+    try {
+      onListo(await cotizarPedido(p.numero, r.data));
+    } catch (err) {
+      onError(err);
+      setError(err instanceof Error ? err.message : 'No se pudo guardar la cotización.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <form onSubmit={enviar} noValidate>
+      <Bloque titulo="Cotizar el despacho" descripcion={`Al guardar, el pedido pasa a "Esperando el pago" y ${p.cliente.email} recibe el total con el enlace para pagar.`}>
+        <p className="text-sm">Destino: {p.despacho.direccion}, {p.despacho.comuna}{p.despacho.region ? `, ${p.despacho.region}` : ''}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo id="cot-costo" etiqueta="Costo del envío (0 = gratis)" error={campos.costo}>
+            <PrecioInput id="cot-costo" valor={costo} onCambio={setCosto} />
+          </Campo>
+          <Campo id="cot-forma" etiqueta="Forma de envío" error={campos.forma}>
+            <Texto id="cot-forma" valor={forma} onCambio={setForma} max={80} placeholder="Starken a domicilio, Chilexpress sucursal…" />
+          </Campo>
+        </div>
+        <Campo id="cot-nota" etiqueta="Nota para el cliente (opcional, sale en el correo)" error={campos.nota}>
+          <Texto id="cot-nota" multilinea filas={2} valor={nota} onCambio={setNota} max={500} placeholder="Llega en 2 a 3 días hábiles." />
+        </Campo>
+        <p className="flex justify-between border-t border-linea pt-3 font-bold">Total para el cliente <span className="font-mono">{formatCLP(total)}</span></p>
+        <Mensajes error={error} />
+        <button type="submit" aria-disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
+          {guardando ? 'Guardando…' : 'Guardar cotización y avisar al cliente'}
+        </button>
+      </Bloque>
+    </form>
+  );
+}
+
+/** Enlace privado y texto del correo vigente, para copiarlos o mandarlos por WhatsApp. */
+function MensajeCliente({ p }: { p: PedidoAdmin }) {
+  const [m, setM] = useState<MensajePedido | null>(null);
+  const [aviso, setAviso] = useState('');
+  useEffect(() => {
+    let vivo = true;
+    mensajePedido(p.numero).then((x) => vivo && setM(x)).catch(() => vivo && setM(null));
+    return () => {
+      vivo = false;
+    };
+  }, [p.numero, p.estado]);
+  if (!m) return null;
+  const tel = numeroWhatsApp(p.cliente.telefono);
+  const textoWhatsApp = m.texto ?? `Hola ${p.cliente.nombre.split(' ')[0]}, este es el enlace de tu pedido ${p.numero}: ${m.enlace}`;
+  const copiarYAvisar = async (texto: string, que: string) => setAviso((await copiar(texto)) ? `${que} copiado.` : 'No se pudo copiar: selecciónalo y cópialo a mano.');
+  return (
+    <Bloque titulo={p.estado === 'pendiente-pago' ? 'Enlace de pago para el cliente' : 'Enlace y mensaje para el cliente'} descripcion="El mismo enlace privado y el mismo texto del correo, para mandarlos por WhatsApp.">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input readOnly value={m.enlace} aria-label="Enlace privado del pedido" onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-xl border border-linea bg-fondo p-3 font-mono text-xs text-texto" />
+        <button type="button" onClick={() => copiarYAvisar(m.enlace, 'Enlace')} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Copy className="h-4 w-4" aria-hidden /> Copiar enlace</button>
+      </div>
+      {m.texto && (
+        <>
+          <label htmlFor="texto-correo" className="block text-sm text-suave">Texto del correo{m.asunto ? `: ${m.asunto}` : ''}</label>
+          <textarea id="texto-correo" readOnly value={m.texto} rows={8} className="w-full rounded-xl border border-linea bg-fondo p-3 font-mono text-xs leading-relaxed text-texto" />
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {m.texto && <button type="button" onClick={() => copiarYAvisar(m.texto!, 'Texto')} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Copy className="h-4 w-4" aria-hidden /> Copiar texto</button>}
+        <a href={whatsappLink(textoWhatsApp, tel)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><MessageCircle className="h-4 w-4" aria-hidden /> Mandar por WhatsApp</a>
+      </div>
+      <p className="text-xs text-suave" role="status">{aviso}</p>
+    </Bloque>
+  );
+}
+
 function Estado({ e }: { e: EstadoPedido }) {
   return <span className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${TONO[e]}`}>{NOMBRE_ESTADO_PEDIDO[e]}</span>;
 }
@@ -54,7 +184,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
       try {
         const r = await listarPedidos({ estado: filtro || undefined, q: q.trim() || undefined, pagina });
         setDatos((prev) => (pagina > 1 && prev ? { ...r, pedidos: [...prev.pedidos, ...r.pedidos] } : r));
-        onPorPreparar(r.porEstado.pagado ?? 0);
+        onPorPreparar((r.porEstado.pagado ?? 0) + (r.porEstado['por-cotizar'] ?? 0));
       } catch (e) {
         onError(e);
         setError(e instanceof Error ? e.message : 'No se pudieron cargar los pedidos.');
@@ -112,7 +242,8 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
 
 export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
   const { numero = '' } = useParams();
-  const puedeAnular = usePuede()('pedidos.anular');
+  const puede = usePuede();
+  const puedeAnular = puede('pedidos.anular');
   const [p, setP] = useState<PedidoAdmin | null>(null);
   const [estado, setEstado] = useState<EstadoPedido | ''>('');
   const [empresa, setEmpresa] = useState('');
@@ -122,6 +253,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [avisoCotizacion, setAvisoCotizacion] = useState('');
 
   const mostrar = (x: PedidoAdmin) => {
     setP(x);
@@ -167,7 +299,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
 
   const d = p.despacho;
   return (
-    <form onSubmit={guardar} className="space-y-5">
+    <div className="space-y-5">
       <Link to="/admin/pedidos" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto"><ArrowLeft className="h-4 w-4" aria-hidden /> Pedidos</Link>
       <div>
         <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">{p.numero}</h1>
@@ -181,8 +313,10 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
             <li key={l.productoId} className="flex justify-between gap-3"><span>{l.cantidad} × {l.nombre}{l.sku ? <span className="font-mono text-suave"> · {l.sku}</span> : ''}</span><span className="shrink-0 font-mono">{formatCLP(l.subtotal)}</span></li>
           ))}
         </ul>
-        <p className="flex justify-between border-t border-linea pt-3 text-sm text-suave">Despacho <span className="font-mono text-texto">{d.tipo === 'retiro' ? 'Retiro en el local' : p.despachoPorPagar ? 'Por pagar al recibir' : formatCLP(p.costoDespacho)}</span></p>
+        <p className="flex justify-between gap-3 border-t border-linea pt-3 text-sm text-suave">Despacho <span className="text-right font-mono text-texto">{textoDespacho(p)}</span></p>
+        {p.cotizacion?.nota && <p className="text-xs text-suave">Nota de la cotización: {p.cotizacion.nota}</p>}
         <p className="flex justify-between font-bold">Total <span className="font-mono">{formatCLP(p.total)}</span></p>
+        {p.venceEn && <p className="text-xs text-suave">{p.estado === 'por-cotizar' ? 'Cotizar antes del' : 'Pagar antes del'} {fecha(p.venceEn)}: si no, se anula solo y el stock vuelve.</p>}
         <p className="text-xs text-suave">Pago Mercado Pago: {p.pago.estado === 'approved' ? `aprobado${p.pago.pagadoEn ? ` el ${fecha(p.pago.pagadoEn)}` : ''}` : p.pago.estado}{p.pago.idPago ? ` · n° ${p.pago.idPago}` : ''}</p>
       </Bloque>
 
@@ -197,33 +331,49 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
         {d.notas && <p className="text-sm text-suave">Notas: {d.notas}</p>}
       </Bloque>
 
-      <Bloque titulo="Avanzar el pedido" descripcion="Al cambiar el estado se le avisa al cliente por correo.">
-        {siguientes.length > 0 ? (
-          <Campo id="estado" etiqueta="Nuevo estado">
-            <Seleccion id="estado" valor={estado} onCambio={(v) => setEstado(v as EstadoPedido | '')} opciones={[{ valor: '', etiqueta: `Sin cambio (${NOMBRE_ESTADO_PEDIDO[p.estado]})` }, ...siguientes.map((s) => ({ valor: s, etiqueta: s === 'despachado' && d.tipo === 'retiro' ? 'Listo para retirar' : NOMBRE_ESTADO_PEDIDO[s] }))]} />
-          </Campo>
-        ) : (
-          <p className="text-sm text-suave">
-            {SIGUIENTES_ESTADOS[p.estado].length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
-          </p>
-        )}
-        {pideSeguimiento && (
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Campo id="empresa" etiqueta="Empresa de despacho"><Texto id="empresa" valor={empresa} onCambio={setEmpresa} max={60} placeholder="Starken, Chilexpress…" /></Campo>
-            <Campo id="codigo" etiqueta="Código de seguimiento"><Texto id="codigo" valor={codigo} onCambio={setCodigo} max={60} /></Campo>
-            <Campo id="url-seguimiento" etiqueta="Enlace de seguimiento (opcional)"><Texto id="url-seguimiento" valor={url} onCambio={setUrl} max={400} placeholder="https://…" /></Campo>
-          </div>
-        )}
-        <Campo id="nota" etiqueta="Nota interna (el cliente no la ve)"><Texto id="nota" multilinea filas={2} valor={nota} onCambio={setNota} max={1000} /></Campo>
-        <Mensajes error={error} aviso={aviso} />
-        <button type="submit" disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">{guardando ? 'Guardando…' : 'Guardar'}</button>
-      </Bloque>
+      {p.estado === 'por-cotizar' && puede('pedidos.cotizar') && (
+        <CotizarDespacho
+          p={p}
+          onError={onError}
+          onListo={(x) => {
+            mostrar(x);
+            setAvisoCotizacion(`Cotización guardada. Le avisamos a ${x.cliente.email} con el total (${formatCLP(x.total)}) y el enlace para pagar.`);
+          }}
+        />
+      )}
+      {p.estado === 'por-cotizar' && !puede('pedidos.cotizar') && <Mensajes aviso="Este pedido espera la cotización del despacho. Pídesela a quien tenga permiso para cotizar." />}
+      {avisoCotizacion && <Mensajes aviso={avisoCotizacion} />}
+      {p.estado !== 'cancelado' && <MensajeCliente p={p} />}
 
-      <Bloque titulo="Historial">
-        <ul className="space-y-1 text-sm text-suave">
-          {p.historial.map((h, i) => <li key={i}>{fecha(h.en)} · {NOMBRE_ESTADO_PEDIDO[h.estado]} · {h.por}{h.nota ? ` · ${h.nota}` : ''}</li>)}
-        </ul>
-      </Bloque>
-    </form>
+      <form onSubmit={guardar} className="space-y-5">
+        <Bloque titulo="Avanzar el pedido" descripcion="Al cambiar el estado se le avisa al cliente por correo.">
+          {siguientes.length > 0 ? (
+            <Campo id="estado" etiqueta="Nuevo estado">
+              <Seleccion id="estado" valor={estado} onCambio={(v) => setEstado(v as EstadoPedido | '')} opciones={[{ valor: '', etiqueta: `Sin cambio (${NOMBRE_ESTADO_PEDIDO[p.estado]})` }, ...siguientes.map((s) => ({ valor: s, etiqueta: s === 'despachado' && d.tipo === 'retiro' ? 'Listo para retirar' : NOMBRE_ESTADO_PEDIDO[s] }))]} />
+            </Campo>
+          ) : (
+            <p className="text-sm text-suave">
+              {SIGUIENTES_ESTADOS[p.estado].length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
+            </p>
+          )}
+          {pideSeguimiento && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Campo id="empresa" etiqueta="Empresa de despacho"><Texto id="empresa" valor={empresa} onCambio={setEmpresa} max={60} placeholder="Starken, Chilexpress…" /></Campo>
+              <Campo id="codigo" etiqueta="Código de seguimiento"><Texto id="codigo" valor={codigo} onCambio={setCodigo} max={60} /></Campo>
+              <Campo id="url-seguimiento" etiqueta="Enlace de seguimiento (opcional)"><Texto id="url-seguimiento" valor={url} onCambio={setUrl} max={400} placeholder="https://…" /></Campo>
+            </div>
+          )}
+          <Campo id="nota" etiqueta="Nota interna (el cliente no la ve)"><Texto id="nota" multilinea filas={2} valor={nota} onCambio={setNota} max={1000} /></Campo>
+          <Mensajes error={error} aviso={aviso} />
+          <button type="submit" disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">{guardando ? 'Guardando…' : 'Guardar'}</button>
+        </Bloque>
+
+        <Bloque titulo="Historial">
+          <ul className="space-y-1 text-sm text-suave">
+            {p.historial.map((h, i) => <li key={i}>{fecha(h.en)} · {NOMBRE_ESTADO_PEDIDO[h.estado]} · {h.por}{h.nota ? ` · ${h.nota}` : ''}</li>)}
+          </ul>
+        </Bloque>
+      </form>
+    </div>
   );
 }

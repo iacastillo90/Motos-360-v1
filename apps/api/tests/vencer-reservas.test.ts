@@ -26,6 +26,7 @@ import { aplicarPago, liberarVencidos } from '../src/modules/pedidos/pedidos.ser
 import { programarVencimientos } from '../src/modules/pedidos/vencimientos';
 import { SitioModel } from '../src/modules/sitio/sitio.model';
 import { cargarCatalogoInicial } from '../src/seed/seed';
+import { MOTIVO_SIN_COTIZAR } from '../src/modules/correos/avisos-pedidos';
 import { ORIGEN, conRol } from './ayuda';
 
 const HORA = 3600_000;
@@ -51,12 +52,12 @@ let app: ReturnType<typeof appCon>;
 
 let n = 0;
 /** Cada pedido sale de una IP y un correo nuevos, salvo que se pidan. */
-function comprar(items: NuevoPedido['items'], o: { ip?: string; email?: string; a?: ReturnType<typeof appCon>; bot?: boolean } = {}) {
+function comprar(items: NuevoPedido['items'], o: { ip?: string; email?: string; a?: ReturnType<typeof appCon>; bot?: boolean; despacho?: NuevoPedido['despacho'] } = {}) {
   n++;
   const body: NuevoPedido = {
     items,
     cliente: { nombre: 'María González', email: o.email ?? `cliente${n}@correo.cl`, telefono: '+56 9 1234 5678' },
-    despacho: { tipo: 'retiro' },
+    despacho: o.despacho ?? { tipo: 'retiro' },
     aceptaTerminos: true,
     ...(o.bot ? { sitioWeb: 'http://spam.example' } : {}),
   };
@@ -83,7 +84,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   // Que no queden pedidos vencidos de una prueba anterior para el barrido de la siguiente
   vi.useRealTimers();
-  await PedidoModel.updateMany({ estado: 'pendiente-pago' }, { $set: { estado: 'cancelado', stockDevuelto: true }, $unset: { venceEn: 1 } });
+  await PedidoModel.updateMany({ estado: { $in: ['por-cotizar', 'pendiente-pago'] } }, { $set: { estado: 'cancelado', stockDevuelto: true }, $unset: { venceEn: 1 } });
   correos.length = 0;
   vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
 });
@@ -326,5 +327,88 @@ describe('contra el acaparamiento de stock (A2)', () => {
     } finally {
       await SitioModel.updateOne({ _id: 'principal' }, { $set: { 'contenido.tienda.horasParaPagar': 2 } });
     }
+  });
+});
+
+describe('despacho por cotizar (3.4): reserva con su propio plazo', () => {
+  const DESPACHO = { tipo: 'despacho' as const, direccion: 'Av. Siempre Viva 742', comuna: 'Temuco', region: 'La Araucanía' as const };
+
+  it('vence sin cotizar con horasParaCotizar, devuelve el stock y avisa sin hablar de falta de pago', async () => {
+    const P = 'repuestos-frenos-06';
+    await fijarStock(P, 10);
+    const { body } = await comprar([{ productoId: P, cantidad: 2 }], { despacho: DESPACHO }).expect(201);
+    expect(body.estado).toBe('por-cotizar');
+    expect(await stock(P)).toBe(8);
+    const d0 = await pedidoDe(body.numero);
+    expect(d0.venceEn!.getTime() - d0.creadoEn.getTime()).toBeGreaterThanOrEqual(24 * HORA - 1000);
+    expect(d0.venceEn!.getTime() - d0.creadoEn.getTime()).toBeLessThanOrEqual(24 * HORA + 1000);
+
+    // Pasado el plazo para pagar (2 h) sigue guardado: su plazo es el de cotizar
+    adelantar(23 * HORA);
+    expect(await liberarVencidos()).toBe(0);
+    expect(await stock(P)).toBe(8);
+
+    correos.length = 0;
+    adelantar(HORA + 60_000);
+    expect(await liberarVencidos()).toBe(1);
+    expect(await stock(P)).toBe(10);
+    const d = await pedidoDe(body.numero);
+    expect(d).toMatchObject({ estado: 'cancelado', stockDevuelto: true });
+    expect(d.venceEn).toBeUndefined();
+    expect(d.historial.at(-1)).toMatchObject({ estado: 'cancelado', por: 'sistema', nota: 'Venció sin cotizar' });
+    const mov = await MovimientoModel.find({ pedido: body.numero }).sort({ en: 1 }).lean();
+    expect(mov.map((m) => [m.tipo, m.cantidad])).toEqual([
+      ['venta', -2],
+      ['devolucion', 2],
+    ]);
+    await new Promise((r) => setTimeout(r, 100));
+    const aviso = correos.find((c) => c.para.includes(d.cliente.email));
+    expect(aviso?.texto).toContain(MOTIVO_SIN_COTIZAR);
+    expect(aviso?.texto).not.toMatch(/no recibimos el pago/);
+
+    // Ya no se puede cotizar
+    const dueno = await conRol('dueno', app);
+    const r = await dueno.post(`/v1/admin/pedidos/${body.numero}/cotizacion`).send({ costo: 4990, forma: 'Starken' }).expect(409);
+    expect(r.body.error).toMatch(/venció sin cotizar/);
+  });
+
+  it('el plazo para cotizar se configura en el panel (hasta 72 h)', async () => {
+    const dueno = await conRol('dueno', app);
+    const actual = (await dueno.get('/v1/admin/sitio').expect(200)).body.contenido as Sitio;
+    expect(actual.tienda).toMatchObject({ horasParaCotizar: 24, envioPorPagarEnDestino: false });
+    await dueno.put('/v1/admin/sitio').send({ ...actual, tienda: { ...actual.tienda, horasParaCotizar: 73 } }).expect(400);
+    await dueno.put('/v1/admin/sitio').send({ ...actual, tienda: { ...actual.tienda, horasParaCotizar: 48 } }).expect(200);
+    try {
+      const { body } = await comprar([{ productoId: 'repuestos-frenos-07', cantidad: 1 }], { despacho: DESPACHO }).expect(201);
+      const d = await pedidoDe(body.numero);
+      expect(Math.round((d.venceEn!.getTime() - d.creadoEn.getTime()) / HORA)).toBe(48);
+    } finally {
+      await SitioModel.updateOne({ _id: 'principal' }, { $set: { 'contenido.tienda.horasParaCotizar': 24 } });
+    }
+  });
+
+  it('cotizado y sin pago: vence con horasParaPagar desde la cotización y devuelve el stock', async () => {
+    const P = 'repuestos-frenos-01';
+    await fijarStock(P, 10);
+    const { body } = await comprar([{ productoId: P, cantidad: 1 }], { despacho: DESPACHO }).expect(201);
+    adelantar(20 * HORA);
+    const dueno = await conRol('dueno', app);
+    const cot = await dueno.post(`/v1/admin/pedidos/${body.numero}/cotizacion`).send({ costo: 6990, forma: 'Starken a domicilio' }).expect(200);
+    expect(cot.body.estado).toBe('pendiente-pago');
+    // Ahora tiene 2 h para pagar (aunque al plazo de cotizar le quedaban 4)
+    adelantar(2 * HORA - 60_000);
+    expect(await liberarVencidos()).toBe(0);
+    adelantar(2 * 60_000);
+    expect(await liberarVencidos()).toBe(1);
+    expect(await stock(P)).toBe(10);
+    expect((await pedidoDe(body.numero)).historial.at(-1)).toMatchObject({ estado: 'cancelado', nota: 'Venció sin pago' });
+  });
+
+  it('un despacho por cotizar cuenta para el tope de pedidos sin pagar', async () => {
+    const email = 'acaparador-cotiza@correo.cl';
+    await fijarStock('repuestos-frenos-02', 50);
+    await comprar([{ productoId: 'repuestos-frenos-02', cantidad: 1 }], { email, despacho: DESPACHO }).expect(201);
+    await comprar([{ productoId: 'repuestos-frenos-02', cantidad: 1 }], { email, despacho: DESPACHO }).expect(201);
+    await comprar([{ productoId: 'repuestos-frenos-02', cantidad: 1 }], { email }).expect(429);
   });
 });

@@ -60,7 +60,8 @@ export default function PanelApp() {
       ]);
       setItems(lista);
       setNuevas(sol.nuevas);
-      setPorPreparar(ped.porEstado.pagado ?? 0);
+      // Por atender: pagados por preparar y despachos por cotizar (3.4)
+      setPorPreparar((ped.porEstado.pagado ?? 0) + ((ped.porEstado as Record<string, number>)['por-cotizar'] ?? 0));
       setEstado({ fase: 'dentro', usuario: s.usuario });
     } catch (e) {
       setEstado({ fase: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' });

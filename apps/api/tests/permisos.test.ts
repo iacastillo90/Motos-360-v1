@@ -57,6 +57,8 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object }[] = [
   { metodo: 'GET', ruta: '/v1/admin/pedidos', url: '/v1/admin/pedidos' },
   { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000' },
   { metodo: 'PATCH', ruta: '/v1/admin/pedidos/:numero', url: '/v1/admin/pedidos/P-0000-0000', body: { nota: 'x' } },
+  { metodo: 'GET', ruta: '/v1/admin/pedidos/:numero/mensaje', url: '/v1/admin/pedidos/P-0000-0000/mensaje' },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/cotizacion', url: '/v1/admin/pedidos/P-0000-0000/cotizacion', body: { costo: 1000, forma: 'Starken' } },
   { metodo: 'GET', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios' },
   { metodo: 'POST', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', body: {} },
   { metodo: 'PATCH', ruta: '/v1/admin/usuarios/:id', url: '/v1/admin/usuarios/000000000000000000000000', body: { nombre: 'x' } },

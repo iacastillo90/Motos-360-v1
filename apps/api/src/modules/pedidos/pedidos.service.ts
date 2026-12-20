@@ -8,11 +8,12 @@ import {
   documentoPendiente,
   RESERVA_POR_ESTADO,
   SIGUIENTES_ESTADOS,
-  costoDespacho,
   estadosConReserva,
+  formatearPesos,
   topeUnidadesPorLinea,
   vencimientoReserva,
   type CambioPedido,
+  type Cotizacion,
   type EstadoPedido,
   type NuevoPedido,
   type PedidoAdmin,
@@ -67,7 +68,8 @@ function aPublico(d: PedidoDoc): PedidoPublico {
   };
 }
 
-export function aAdmin(d: PedidoDoc): PedidoAdmin {
+/** Pedido para el panel. Con `tiendaUrl` y el token cargado (+token), incluye el enlace privado para copiarlo. */
+export function aAdmin(d: PedidoDoc, tiendaUrl?: string): PedidoAdmin {
   const { cotizacion, ...p } = aPublico(d);
   return {
     ...p,
@@ -92,6 +94,7 @@ export function aAdmin(d: PedidoDoc): PedidoAdmin {
       const falta = documentoPendiente(d);
       return falta ? { documentoPendiente: falta } : {};
     })(),
+    ...(tiendaUrl && d.token ? { enlace: urlPedido(tiendaUrl, d.numero, d.token) } : {}),
   };
 }
 
@@ -164,21 +167,52 @@ async function revisarPendientes(email: string, ipHash: string, max: number, aho
   ]);
   const plural = max === 1 ? 'un pedido' : `${max} pedidos`;
   if (porCorreo >= max) {
-    throw new ErrorHttp(429, `Ya tienes ${plural} esperando el pago con este correo. Págalos o espera a que venzan para hacer otro, o escríbenos por WhatsApp.`, {
+    throw new ErrorHttp(429, `Ya tienes ${plural} sin pagar (o con el despacho por cotizar) con este correo. Págalos o espera a que venzan para hacer otro, o escríbenos por WhatsApp.`, {
       'cliente.email': 'Tienes pedidos sin pagar',
     });
   }
   if (porIp >= max) {
-    throw new ErrorHttp(429, `Desde tu conexión ya hay ${plural} esperando el pago. Págalos o espera a que venzan para hacer otro, o escríbenos por WhatsApp.`);
+    throw new ErrorHttp(429, `Desde tu conexión ya hay ${plural} sin pagar. Págalos o espera a que venzan para hacer otro, o escríbenos por WhatsApp.`);
   }
 }
 
+/**
+ * Entrega del pedido nuevo: `retiro` o `despacho`. Los `rm` y `regiones` de una tienda con la versión
+ * anterior en caché se tratan como despacho (por cotizar); `rm` sin región queda en la RM.
+ */
+function entregaDe(n: NuevoPedido) {
+  const d = n.despacho;
+  if (d.tipo === 'retiro') return { tipo: 'retiro' as const, ...(d.notas ? { notas: d.notas } : {}) };
+  return {
+    tipo: 'despacho' as const,
+    direccion: d.direccion,
+    comuna: d.comuna,
+    region: d.region ?? (d.tipo === 'rm' ? 'Metropolitana de Santiago' : undefined),
+    ...(d.notas ? { notas: d.notas } : {}),
+  };
+}
+
+/**
+ * Crea el pedido (checkout mixto, tarea 3.4):
+ * - retiro en el local → `pendiente-pago` con el cobro de Mercado Pago listo;
+ * - despacho → `por-cotizar`, sin cobro: el stock queda reservado (horasParaCotizar) hasta que la
+ *   tienda cotiza el envío (cotizarPedido);
+ * - despacho con "envío por pagar en destino" (si la tienda lo ofrece) → `pendiente-pago` por los
+ *   productos; el envío se paga al recibir.
+ */
 export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   const { contenido: sitio } = await obtenerSitio();
   if (!sitio.tienda.ventaEnLinea) throw new ErrorHttp(403, 'Por ahora los pedidos se hacen por WhatsApp.');
-  // Sin pasarela no se reserva stock ni se crea nada
+  // Sin pasarela no se reserva stock ni se crea nada (un despacho cotizado también se paga en línea)
   if (ctx.pasarela.nombre === 'ninguna') throw new ErrorHttp(503, 'El pago en línea todavía no está configurado. Escríbenos por WhatsApp para completar tu compra.');
   if (n.despacho.tipo === 'retiro' && !sitio.tienda.retiroEnLocal) throw new ErrorHttp(400, 'El retiro en el local no está disponible.', { 'despacho.tipo': 'Elige un despacho' });
+  const porPagarEnDestino = n.despacho.tipo !== 'retiro' && !!n.despacho.porPagarEnDestino;
+  if (porPagarEnDestino && !sitio.tienda.envioPorPagarEnDestino) {
+    throw new ErrorHttp(400, 'El envío por pagar en destino no está disponible. Te cotizamos el despacho antes de pagar.', { 'despacho.porPagarEnDestino': 'No disponible' });
+  }
+  const despacho = entregaDe(n);
+  // Despacho sin "por pagar": se cotiza antes de cobrar
+  const estado: EstadoPedido = despacho.tipo === 'despacho' && !porPagarEnDestino ? 'por-cotizar' : 'pendiente-pago';
 
   const ipHash = hashIp(ctx.ip);
   await revisarPendientes(n.cliente.email, ipHash, ctx.maxPendientes);
@@ -207,32 +241,33 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   });
 
   const subtotal = lineas.reduce((s, l) => s + l.precioUnitario * l.cantidad, 0);
-  const envio = costoDespacho(n.despacho.tipo, subtotal, sitio.tienda, sitio.comercial.envioGratisMinimo);
-  const total = subtotal + envio.costo;
+  // El despacho no suma nada al crear el pedido: se cotiza (por-cotizar) o se paga al recibir
+  const total = subtotal;
 
   const reservas = await reservarStock(lineas, { quien: 'cliente', motivo: 'Compra en línea' });
   const numero = await siguienteNumeroPedido();
   await asignarPedido(reservas, numero);
   const token = randomBytes(24).toString('base64url');
-  // El pedido nace esperando el pago: su reserva vence según la tabla de reservas (horasParaPagar)
-  const venceEn = vencimientoReserva('pendiente-pago', sitio.tienda);
-  const despacho = n.despacho.tipo === 'retiro' ? { tipo: 'retiro' as const, notas: n.despacho.notas } : n.despacho;
+  // La reserva vence según la tabla de reservas: horasParaCotizar (por-cotizar) u horasParaPagar (pendiente-pago)
+  const venceEn = vencimientoReserva(estado, sitio.tienda);
 
   let doc: PedidoDoc;
   try {
     doc = await PedidoModel.create({
       numero,
       token,
+      estado,
       lineas,
       subtotal,
-      costoDespacho: envio.costo,
-      despachoPorPagar: envio.porPagar,
+      costoDespacho: 0,
+      despachoPorPagar: porPagarEnDestino,
       total,
       cliente: n.cliente,
       despacho,
+      ...(n.factura ? { factura: n.factura } : {}),
       pago: { metodo: 'mercadopago', estado: 'pendiente' },
       venceEn,
-      historial: [{ estado: 'pendiente-pago', en: new Date(), por: 'cliente' }],
+      historial: [{ estado, en: new Date(), por: 'cliente' }],
       ipHash,
     });
   } catch (e) {
@@ -240,24 +275,76 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
     throw e;
   }
 
-  try {
-    const cobro = await ctx.pasarela.crearCobro({
-      numero,
-      lineas: lineas.map((l) => ({ ...l, imagen: l.imagen })),
-      costoDespacho: envio.costo,
-      cliente: n.cliente,
-      urlVuelta: urlPedido(ctx.tiendaUrl, numero, token),
-      venceEn: venceEn!,
-    });
-    doc.pago.preferenciaId = cobro.referencia;
-    doc.pago.urlPago = cobro.urlPago;
-    await doc.save();
-  } catch (e) {
-    // Sin cobro no hay pedido: se anula y el stock vuelve
-    await anular(doc, 'sistema', 'No se pudo crear el cobro en la pasarela');
-    throw e;
+  if (estado === 'pendiente-pago') {
+    try {
+      const cobro = await crearCobroDe(doc, token, ctx, venceEn!);
+      doc.pago.preferenciaId = cobro.referencia;
+      doc.pago.urlPago = cobro.urlPago;
+      await doc.save();
+    } catch (e) {
+      // Sin cobro no hay pedido: se anula y el stock vuelve
+      await anular(doc, 'sistema', 'No se pudo crear el cobro en la pasarela');
+      throw e;
+    }
   }
   return { pedido: doc, token };
+}
+
+/** Cobro en la pasarela por el total del pedido (productos + despacho cotizado). */
+function crearCobroDe(d: Pick<PedidoDoc, 'numero' | 'lineas' | 'cliente'>, token: string, ctx: Pick<Contexto, 'pasarela' | 'tiendaUrl'>, venceEn: Date, costoEnvio = 0) {
+  return ctx.pasarela.crearCobro({
+    numero: d.numero,
+    lineas: d.lineas.map((l) => ({ productoId: l.productoId, nombre: l.nombre, cantidad: l.cantidad, precioUnitario: l.precioUnitario, imagen: l.imagen })),
+    costoDespacho: costoEnvio,
+    cliente: { nombre: d.cliente.nombre, email: d.cliente.email },
+    urlVuelta: urlPedido(ctx.tiendaUrl, d.numero, token),
+    venceEn,
+  });
+}
+
+/* ---------- Cotizar el despacho (3.4) ---------- */
+
+/**
+ * La tienda cotiza el despacho de un pedido `por-cotizar`: guarda costo, forma de envío y nota, suma
+ * el costo al total, crea el cobro en la pasarela y deja el pedido en `pendiente-pago` con el plazo
+ * para pagar (horasParaPagar). El correo al cliente lo manda la ruta (CORREO_POR_ESTADO).
+ */
+export async function cotizarPedido(numero: string, c: Cotizacion, por: string, ctx: Pick<Contexto, 'pasarela' | 'tiendaUrl'>) {
+  const d = await obtenerAdmin(numero);
+  if (d.estado !== 'por-cotizar') {
+    const vencio = d.estado === 'cancelado' && d.historial.at(-1)?.nota === RESERVA_POR_ESTADO['por-cotizar']?.motivo;
+    throw new ErrorHttp(
+      409,
+      vencio
+        ? 'Este pedido venció sin cotizar y se anuló: el stock volvió a la venta. Pídele al cliente que haga el pedido de nuevo.'
+        : `Este pedido está "${NOMBRE_ESTADO_PEDIDO[d.estado]}": solo se cotiza un pedido por cotizar.`,
+      { estado: 'No está por cotizar' },
+    );
+  }
+  if (ctx.pasarela.nombre === 'ninguna') throw new ErrorHttp(503, 'El pago en línea no está configurado: no se puede crear el enlace de pago.');
+  const venceEn = (await venceEnPara('pendiente-pago'))!;
+  // Primero el cobro: si la pasarela falla, el pedido sigue por cotizar sin cambios
+  const cobro = await crearCobroDe(d, d.token, ctx, venceEn, c.costo);
+  const ahora = new Date();
+  const listo = await PedidoModel.findOneAndUpdate(
+    { _id: d._id, estado: 'por-cotizar' },
+    {
+      $set: {
+        estado: 'pendiente-pago',
+        costoDespacho: c.costo,
+        total: d.subtotal + c.costo,
+        cotizacion: { costo: c.costo, forma: c.forma, ...(c.nota ? { nota: c.nota } : {}), por, en: ahora },
+        'pago.preferenciaId': cobro.referencia,
+        'pago.urlPago': cobro.urlPago,
+        venceEn,
+      },
+      $push: { historial: { estado: 'pendiente-pago', en: ahora, por, nota: `Despacho cotizado: ${c.forma}, ${formatearPesos(c.costo)}` } },
+    },
+    { returnDocument: 'after' },
+  ).select('+token');
+  // Venció o lo cotizó otra persona justo antes
+  if (!listo) throw new ErrorHttp(409, 'El pedido cambió mientras lo cotizabas. Vuelve a abrirlo.');
+  return listo;
 }
 
 /* ---------- Leer ---------- */
@@ -460,7 +547,7 @@ export async function listarAdmin(f: { estado?: EstadoPedido; q?: string; pagina
     PedidoModel.aggregate<{ _id: EstadoPedido; n: number }>([{ $group: { _id: '$estado', n: { $sum: 1 } } }]),
   ]);
   return {
-    pedidos: docs.map(aAdmin),
+    pedidos: docs.map((d) => aAdmin(d)),
     total,
     pagina,
     paginas: Math.max(1, Math.ceil(total / POR_PAGINA)),
