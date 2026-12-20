@@ -1,7 +1,14 @@
+import { existsSync } from 'fs';
+import { fileURLToPath } from 'url';
 import { go, text, $$, click, path, close, sleep, w, llamadas, API_URL } from './harness.mjs';
 let ok = 0, fail = 0; const res = [];
 const check = (name, cond, extra = '') => { (cond ? ok++ : fail++); res.push(`${cond ? 'OK  ' : 'FAIL'} ${name}${extra ? ' :: ' + extra : ''}`); };
 const setSel = async (sel, v) => { const set = Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype, 'value').set; set.call(sel, v); sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(200); };
+const conMedida = (i) => +i.getAttribute('width') > 0 && +i.getAttribute('height') > 0;
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
+/** Rutas fijas (de /public) del src y el srcset de las imágenes de la página que no existen en el repo. */
+const imagenesFaltantes = () => [...new Set($$('img').flatMap((i) => [i.getAttribute('src'), ...(i.getAttribute('srcset') || '').split(',').map((x) => x.trim().split(' ')[0])]))]
+  .filter((u) => u && u.startsWith('/') && !u.startsWith('//') && !u.startsWith('/v1/') && !existsSync(PUBLIC + u));
 const precios = () => $$('article').map((a) => (a.textContent.match(/\$([\d.]+)/) || [])[1]).filter(Boolean).map((x) => +x.replace(/\./g, ''));
 
 // HOME
@@ -19,6 +26,15 @@ check('home: testimonios de Chile, sin Madrid/Navarra', /Maipú/.test(t) && !/Ma
 check('home: 9 secciones (hero h1 + beneficios + 7 con título)', $$('h1').length === 1 && h2.length === 7, h2.join(' | '));
 check('home: tarjeta de moto con precio', /1\.690\.000/.test(t));
 check('home: "Cotizar por WhatsApp" en tarjetas de moto', $$('a').filter((a) => /Cotizar por WhatsApp/.test(a.textContent)).length >= 4);
+const bentoImgs = $$('section img').filter((i) => /\/img\/bento\//.test(i.getAttribute('src')));
+check('home: 6 fotos bento con srcset, sizes y medida', bentoImgs.length === 6 && bentoImgs.every((i) => /-320\.webp 320w/.test(i.getAttribute('srcset')) && i.getAttribute('sizes') && conMedida(i)), String(bentoImgs.length));
+const logoMenu = document.querySelector('header img');
+check('home: logo del menú con versiones 1x/2x y medida', /motos360-logo-128\.webp 128w/.test(logoMenu?.getAttribute('srcset')) && /-256\.webp 256w/.test(logoMenu?.getAttribute('srcset')) && conMedida(logoMenu) && logoMenu.getAttribute('loading') === 'eager');
+const emblema = document.querySelector('footer img');
+check('home: emblema del pie con versiones 225/450, medida y lazy', /emblema-fondo-oscuro-225\.webp 225w/.test(emblema?.getAttribute('srcset')) && conMedida(emblema) && emblema.getAttribute('loading') === 'lazy');
+const sinMedida = $$('img').filter((i) => !conMedida(i)).map((i) => i.getAttribute('src'));
+check('home: fotos de producto, moto, bento y marca con width/height', !sinMedida.some((u) => /\/img\/(bento|repuestos|lubricantes|accesorios|motos)\/|\/brand\//.test(u)), sinMedida.join(','));
+check('home: src y srcset apuntan a archivos que existen', !imagenesFaltantes().length, imagenesFaltantes().join(','));
 check('home: sin rutas de imagen borradas', !$$('img').some((i) => /img\/brand\/|fachada|logo\.png/.test(i.getAttribute('src'))));
 
 // MOTOS
@@ -69,7 +85,15 @@ await go('/repuestos/baterias');
 const cards = $$('article');
 check('/repuestos/baterias: 7 productos', cards.length === 7, String(cards.length));
 check('cards: "Cotizar" por WhatsApp, sin carrito', cards.every((c) => /Cotizar/.test(c.textContent) && c.querySelector('a[href^="https://wa.me/"]')) && !document.querySelector('[aria-label="Ver carrito"]'));
+const fotosCards = cards.map((c) => c.querySelector('img'));
+check('catálogo: primera fila sin lazy y con fetchpriority alto (2 primeras)', fotosCards.slice(0, 2).every((i) => i.getAttribute('loading') === 'eager' && i.getAttribute('fetchpriority') === 'high'));
+check('catálogo: 3.ª y 4.ª sin lazy ni prioridad; desde la 5.ª, lazy', fotosCards.slice(2, 4).every((i) => i.getAttribute('loading') === 'eager' && !i.getAttribute('fetchpriority')) && fotosCards.slice(4).every((i) => i.getAttribute('loading') === 'lazy'));
+check('catálogo: fotos con srcset 480/1200, sizes y medida', fotosCards.every((i) => /-480\.webp 480w, .*-1200\.webp 1200w$/.test(i.getAttribute('srcset')) && i.getAttribute('sizes') && conMedida(i)));
+check('catálogo: src y srcset apuntan a archivos que existen', !imagenesFaltantes().length, imagenesFaltantes().join(','));
 await go('/producto/motor-baterias-01'); t = text();
+const fotoFicha = $$('main img')[0];
+check('ficha producto: foto principal con prioridad alta, srcset y medida', !!fotoFicha?.getAttribute('alt') && fotoFicha.getAttribute('loading') === 'eager' && fotoFicha.getAttribute('fetchpriority') === 'high' && /480w, .*1200w/.test(fotoFicha.getAttribute('srcset')) && conMedida(fotoFicha));
+check('ficha producto: relacionados sin prioridad y lazy', $$('main article img').length > 0 && $$('main article img').every((i) => !i.getAttribute('fetchpriority') && i.getAttribute('loading') === 'lazy'));
 check('ficha producto: precio y "Cotizar por WhatsApp"', /Cotizar por WhatsApp/.test(t) && !/Agregar al carrito/.test(t) && /\$/.test(t));
 check('ficha producto: WhatsApp "¿Le sirve a mi moto?"', $$('a').some((a) => /Le sirve a mi moto/.test(a.textContent) && /wa\.me|whatsapp/.test(a.href)));
 

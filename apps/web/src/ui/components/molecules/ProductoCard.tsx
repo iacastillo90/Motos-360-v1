@@ -16,8 +16,9 @@ import { Icon } from '../atoms/Icon';
 /**
  * Card única de producto (todo lo que no es moto).
  * Imagen y nombre llevan a la ficha /producto/:id; el botón abre la cotización por WhatsApp.
+ * `prioridad` y `lazy` pasan a la foto: la primera fila del catálogo no carga perezosa (es el LCP).
  */
-export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
+export const ProductoCard: React.FC<{ p: Producto; prioridad?: boolean; lazy?: boolean }> = ({ p, prioridad, lazy }) => {
   const pct = descuentoPct(p);
   const sub = getSubcategoria(p.categoria, p.subcategoria)?.nombre ?? p.subcategoria;
   const agotado = p.stock <= 0;
@@ -27,7 +28,7 @@ export const ProductoCard: React.FC<{ p: Producto }> = ({ p }) => {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
       <Link to={`/producto/${p.id}`} className="block" tabIndex={-1} aria-hidden="true">
-        <ProductImage src={p.imagenSm || p.imagen} alt="" zoom>
+        <ProductImage src={p.imagenSm || p.imagen} srcSm={p.imagenSm} srcLg={p.imagenLg} alt="" prioridad={prioridad} lazy={lazy} zoom>
           {pct > 0 && <Badge className="absolute left-3 top-3">-{pct}%</Badge>}
         </ProductImage>
       </Link>
