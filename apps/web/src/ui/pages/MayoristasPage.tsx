@@ -6,18 +6,21 @@ import { puntosMayoristas, BrandsStrip } from '../components/home/HomeSections';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { CONTACTO, saludo, whatsappLink } from '../../config/site';
 import { CampoTrampa, enviarMayorista, leerTrampa, useEnvio, type DatosMayorista } from '../../lib/solicitudes';
+import { useFocoPendiente } from '../hooks/useFocoPendiente';
 
 const TIPOS_NEGOCIO = ['Taller mecánico', 'Tienda de repuestos', 'Flota / delivery', 'Distribuidor regional', 'Otro'];
 const INTERESES = ['Repuestos', 'Motor y encendido', 'Lubricantes', 'Neumáticos', 'Cascos y accesorios', 'Motos 0 km'];
 
 const input =
-  'w-full rounded-md border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
+  'w-full rounded-md border borde-campo bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
 
 export const MayoristasPage: React.FC = () => {
   const [sent, setSent] = useState<{ numero: string; datos: DatosMayorista } | null>(null);
   const [intereses, setIntereses] = useState<string[]>([]);
-  const envio = useEnvio();
-  const err = (campo: string) => envio.campos[campo] && <span className="mt-1 block text-[11px] text-marca-claro">{envio.campos[campo]}</span>;
+  const envio = useEnvio('mayorista');
+  const enfocar = useFocoPendiente();
+  // Mensaje de error de un campo, enlazado al control con envio.campo(c) (aria-invalid + aria-describedby)
+  const err = (c: string) => envio.campos[c] && <span id={envio.idError(c)} className="mt-1 block text-xs text-marca-claro">{envio.campos[c]}</span>;
 
   const toggle = (i: string) => setIntereses((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
 
@@ -33,6 +36,7 @@ export const MayoristasPage: React.FC = () => {
             highlight="negocio"
             description="Talleres, tiendas, flotas y distribuidores de regiones compran directo a Motos 360: lista de precios por volumen, crédito para clientes recurrentes y despacho consolidado."
           />
+          <h2 className="sr-only">Beneficios</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {puntosMayoristas().map(({ icon: I, title, text }) => (
               <div key={title} className="rounded-xl border border-white/10 bg-black/40 p-5">
@@ -76,7 +80,7 @@ export const MayoristasPage: React.FC = () => {
           {sent ? (
             <div className="flex h-full flex-col items-center justify-center py-16 text-center">
               <CheckCircle2 size={48} className="text-emerald-400" />
-              <h3 className="mt-4 font-racing text-3xl font-extrabold uppercase text-texto">Solicitud recibida</h3>
+              <h3 id="mayorista-enviada" tabIndex={-1} className="mt-4 focus:outline-none font-racing text-3xl font-extrabold uppercase text-texto">Solicitud recibida</h3>
               <p className="mt-2 font-mono text-xs text-suave">N° de solicitud <span className="font-bold text-texto">{sent.numero}</span></p>
               <p className="mt-2 max-w-sm text-sm text-neutral-300">Un ejecutivo de Motos 360 te contactará al {sent.datos.telefono} con la lista de precios mayorista.</p>
               <a
@@ -93,12 +97,14 @@ export const MayoristasPage: React.FC = () => {
               >
                 <WhatsAppIcon size={16} /> Enviar también por WhatsApp
               </a>
-              <button onClick={() => { setSent(null); setIntereses([]); }} className="mt-4 font-mono text-xs uppercase text-marca">Enviar otra solicitud</button>
+              <button type="button" onClick={() => { enfocar('#mayorista-razon'); setSent(null); setIntereses([]); }} className="mt-4 font-mono text-xs uppercase text-marca">Enviar otra solicitud</button>
             </div>
           ) : (
             <form
+              ref={envio.raiz}
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (envio.enviando) return;
                 const f = new FormData(e.currentTarget);
                 const v = (k: string) => String(f.get(k) ?? '').trim();
                 const datos: DatosMayorista = {
@@ -107,46 +113,50 @@ export const MayoristasPage: React.FC = () => {
                 };
                 const sitioWeb = leerTrampa(e.currentTarget);
                 const r = await envio.enviar(() => enviarMayorista({ ...datos, sitioWeb }));
-                if (r) setSent({ numero: r.numero, datos });
+                if (!r) return;
+                // El formulario se reemplaza por el aviso: el foco pasa a su título (no se pierde en <body>)
+                enfocar('#mayorista-enviada');
+                setSent({ numero: r.numero, datos });
               }}
               className="relative grid gap-4 sm:grid-cols-2"
             >
               <CampoTrampa />
               <h3 className="sm:col-span-2 font-racing text-3xl font-extrabold uppercase text-texto">Solicitar lista mayorista</h3>
-              <label className="sm:col-span-2 text-xs text-neutral-400">Razón social<input name="razon" required className={`${input} mt-1`} placeholder="Taller Los Andes SpA" />{err('razonSocial')}</label>
-              <label className="text-xs text-neutral-400">RUT empresa<input name="rut" required className={`${input} mt-1`} placeholder="76.123.456-7" />{err('rut')}</label>
-              <label className="text-xs text-neutral-400">Tipo de negocio
-                <select name="tipo" required className={`${input} mt-1`} defaultValue="">
+              <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Razón social<input id="mayorista-razon" name="razon" required {...envio.campo('razonSocial')} className={`${input} mt-1`} placeholder="Taller Los Andes SpA" /></label>{err('razonSocial')}</div>
+              <div><label className="block text-xs text-neutral-400">RUT empresa<input name="rut" required {...envio.campo('rut')} className={`${input} mt-1`} placeholder="76.123.456-7" /></label>{err('rut')}</div>
+              <div><label className="block text-xs text-neutral-400">Tipo de negocio
+                <select name="tipo" required {...envio.campo('tipoNegocio')} className={`${input} mt-1`} defaultValue="">
                   <option value="" disabled>Selecciona</option>
                   {TIPOS_NEGOCIO.map((t) => <option key={t}>{t}</option>)}
                 </select>
-              </label>
-              <label className="text-xs text-neutral-400">Nombre de contacto<input name="contacto" required className={`${input} mt-1`} placeholder="Nombre y apellido" />{err('contacto')}</label>
-              <label className="text-xs text-neutral-400">Ciudad / región<input name="ciudad" required className={`${input} mt-1`} placeholder="Concepción, Biobío" />{err('ciudad')}</label>
-              <label className="text-xs text-neutral-400">Correo<input name="email" required type="email" className={`${input} mt-1`} placeholder="compras@taller.cl" />{err('email')}</label>
-              <label className="text-xs text-neutral-400">Teléfono / WhatsApp<input name="telefono" type="tel" required className={`${input} mt-1`} placeholder="+56 9 ..." />{err('telefono')}</label>
+              </label>{err('tipoNegocio')}</div>
+              <div><label className="block text-xs text-neutral-400">Nombre de contacto<input name="contacto" required {...envio.campo('contacto')} className={`${input} mt-1`} placeholder="Nombre y apellido" /></label>{err('contacto')}</div>
+              <div><label className="block text-xs text-neutral-400">Ciudad / región<input name="ciudad" required {...envio.campo('ciudad')} className={`${input} mt-1`} placeholder="Concepción, Biobío" /></label>{err('ciudad')}</div>
+              <div><label className="block text-xs text-neutral-400">Correo<input name="email" required type="email" {...envio.campo('email')} className={`${input} mt-1`} placeholder="compras@taller.cl" /></label>{err('email')}</div>
+              <div><label className="block text-xs text-neutral-400">Teléfono / WhatsApp<input name="telefono" type="tel" required {...envio.campo('telefono')} className={`${input} mt-1`} placeholder="+56 9 ..." /></label>{err('telefono')}</div>
               <fieldset className="sm:col-span-2">
                 <legend className="text-xs text-neutral-400 mb-2">¿Qué te interesa comprar?</legend>
                 <div className="flex flex-wrap gap-2">
                   {INTERESES.map((i) => (
-                    <button type="button" key={i} onClick={() => toggle(i)} className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase ${intereses.includes(i) ? 'border-marca bg-marca text-texto' : 'border-white/15 text-neutral-300'}`}>
+                    <button type="button" key={i} aria-pressed={intereses.includes(i)} onClick={() => toggle(i)} className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase ${intereses.includes(i) ? 'border-marca bg-marca text-texto' : 'border-white/15 text-neutral-300'}`}>
                       {i}
                     </button>
                   ))}
                 </div>
               </fieldset>
-              <label className="sm:col-span-2 text-xs text-neutral-400">Volumen mensual estimado
-                <select name="volumen" className={`${input} mt-1`} defaultValue="">
+              <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Volumen mensual estimado
+                <select name="volumen" {...envio.campo('volumen')} className={`${input} mt-1`} defaultValue="">
                   <option value="">Selecciona un rango</option>
                   <option>Menos de $500.000</option>
                   <option>$500.000 a $2.000.000</option>
                   <option>$2.000.000 a $5.000.000</option>
                   <option>Más de $5.000.000</option>
                 </select>
-              </label>
-              <label className="sm:col-span-2 text-xs text-neutral-400">Comentarios<textarea name="comentarios" rows={3} className={`${input} mt-1`} placeholder="Marcas o modelos que atiendes, productos que más rotan..." /></label>
-              {envio.error && <p role="alert" className="sm:col-span-2 rounded-md border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>}
-              <button type="submit" disabled={envio.enviando} className="sm:col-span-2 disabled:opacity-50 inline-flex items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] hover:bg-marca-claro">
+              </label>{err('volumen')}</div>
+              <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Comentarios<textarea name="comentarios" rows={3} {...envio.campo('comentarios')} className={`${input} mt-1`} placeholder="Marcas o modelos que atiendes, productos que más rotan..." /></label>{err('comentarios')}</div>
+              {envio.error && <p role="alert" tabIndex={-1} data-error-general className="sm:col-span-2 rounded-md border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>}
+              {/* aria-disabled y no disabled: un botón deshabilitado suelta el foco y se pierde (WCAG 2.4.3) */}
+              <button type="submit" aria-disabled={envio.enviando} className="sm:col-span-2 aria-disabled:opacity-50 inline-flex items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] hover:bg-marca-oscuro">
                 <Send size={16} /> {envio.enviando ? 'Enviando…' : 'Enviar solicitud'}
               </button>
             </form>

@@ -12,6 +12,7 @@ import { MOTOS as MOTOS_DATA, tienePrecio } from '../../data/catalogo';
 import type { Moto } from '../../data/types';
 import { saludo, whatsappLink } from '../../config/site';
 import { ReservaMoto } from '../components/molecules/ReservaMoto';
+import { useFocoPendiente } from '../hooks/useFocoPendiente';
 
 const TIPO_LABEL: Record<Moto['tipo'], string> = {
   calle: 'Calle', deportiva: 'Deportivas', touring: 'Touring', enduro: 'Enduro', custom: 'Custom', atv: 'ATV',
@@ -64,10 +65,12 @@ export const MotosPage: React.FC = () => {
       </section>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de moto">
             {TIPOS.map((t) => (
               <button
                 key={t.id}
+                type="button"
+                aria-pressed={tipo === t.id}
                 onClick={() => setTipo(t.id)}
                 className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${tipo === t.id ? 'border-marca bg-marca text-texto' : 'border-white/15 text-neutral-300 hover:border-marca/60'}`}
               >
@@ -76,16 +79,17 @@ export const MotosPage: React.FC = () => {
             ))}
           </div>
           <div className="flex gap-3">
-            <select value={marca} onChange={(e) => setMarca(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-texto" aria-label="Filtrar por marca">
+            <select value={marca} onChange={(e) => setMarca(e.target.value)} className="rounded-md border borde-campo bg-superficie px-3 py-2 text-sm text-texto" aria-label="Filtrar por marca">
               <option value="todas">Todas las marcas</option>
               {marcas.map((m) => <option key={m}>{m}</option>)}
             </select>
-            <select value={orden} onChange={(e) => setOrden(e.target.value)} className="rounded-md border border-white/15 bg-superficie px-3 py-2 text-sm text-texto" aria-label="Ordenar">
+            <select value={orden} onChange={(e) => setOrden(e.target.value)} className="rounded-md border borde-campo bg-superficie px-3 py-2 text-sm text-texto" aria-label="Ordenar">
               {ORDEN.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           </div>
         </div>
         <p className="mb-4 font-mono text-[11px] text-suave">{motos.length} modelos disponibles</p>
+        <h2 className="sr-only">Modelos</h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {motos.map((m) => <MotoCard key={m.id} moto={m} />)}
         </div>
@@ -104,6 +108,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
   const moto = MOTOS_DATA.find((m) => m.id === id);
   const [reservando, setReservando] = useState(false);
   const [fotoIdx, setFotoIdx] = useState(0);
+  const enfocar = useFocoPendiente();
 
   if (!moto) {
     return (
@@ -134,15 +139,17 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
         </Link>
         <div className="mt-6 grid gap-10 lg:grid-cols-2">
           <div>
-            <ProductImage src={moto.imagenes[fotoIdx] ?? moto.imagenLg} alt={moto.nombre} ratio="4/3" pad="lg" lazy={false} className="rounded-2xl border border-white/10" />
+            <ProductImage
+              src={moto.imagenes[fotoIdx] ?? moto.imagenLg}
+              alt={moto.imagenes.length > 1 ? `${moto.nombre}, foto ${fotoIdx + 1} de ${moto.imagenes.length}` : moto.nombre}
+              ratio="4/3" pad="lg" lazy={false} className="rounded-2xl border border-white/10" />
             {moto.imagenes.length > 1 && (
-              <div className="mt-3 flex gap-2" role="tablist" aria-label="Fotos de la moto">
+              <div className="mt-3 flex gap-2" role="group" aria-label="Fotos de la moto">
                 {moto.imagenes.map((src, i) => (
                   <button
                     key={src}
                     type="button"
-                    role="tab"
-                    aria-selected={i === fotoIdx}
+                    aria-pressed={i === fotoIdx}
                     aria-label={`Foto ${i + 1}`}
                     onClick={() => setFotoIdx(i)}
                     className={`w-20 overflow-hidden rounded-md border ${i === fotoIdx ? 'border-marca' : 'border-white/10 hover:border-white/30'}`}
@@ -176,11 +183,11 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
               <Button variant="whatsapp" size="lg" className="flex-1" href={whatsappLink(`${saludo()}, quiero cotizar la ${moto.nombre} (${moto.anio})`)} leftIcon={<WhatsAppIcon size={18} />}>
                 Cotizar por WhatsApp
               </Button>
-              <Button variant="secondary" size="lg" className="flex-1" aria-expanded={reservando} aria-controls="reserva" onClick={() => setReservando(true)}>
+              <Button id="boton-reservar" variant="secondary" size="lg" className="flex-1" aria-expanded={reservando} aria-controls="reserva" onClick={() => setReservando(true)}>
                 Reservar
               </Button>
             </div>
-            {reservando && <ReservaMoto key={moto.id} moto={moto} onClose={() => setReservando(false)} />}
+            {reservando && <ReservaMoto key={moto.id} moto={moto} onClose={() => { enfocar('#boton-reservar'); setReservando(false); }} />}
             <div className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[
                 { icon: ShieldCheck, t: 'Garantía de fábrica' },

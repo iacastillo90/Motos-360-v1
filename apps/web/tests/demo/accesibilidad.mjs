@@ -1,6 +1,6 @@
 // Accesibilidad de la tienda (tarea 6.4, docs/AUDITORIA-ACCESIBILIDAD.md): lo que se puede revisar en jsdom.
 // Estado ARIA del menú, foco de los diálogos, enlace "Saltar al contenido", foco al cambiar de página
-// y errores del checkout enlazados a sus campos. Contraste, foco visible y Lighthouse se miden en un navegador real.
+// y errores del checkout, contacto, mayoristas y reserva enlazados a sus campos. Contraste, foco visible y Lighthouse se miden en un navegador real.
 import { go, $$, click, close, sleep, w, esperar, setValor, enviar, recargar, mongoose } from './harness.mjs';
 
 let ok = 0, fail = 0;
@@ -146,6 +146,110 @@ check('filtros en celular: el foco va al buscador', activo()?.id === 'catalogo-b
 tecla('Escape');
 await sleep(100);
 check('filtros en celular: Escape cierra y el foco vuelve a "Filtros y orden"', filtros.getAttribute('aria-expanded') === 'false' && !panelFiltros.hasAttribute('role') && activo() === filtros);
+
+// ---------- Formularios y motos (X6, X10, X12, X14, X21) ----------
+// Errores del servidor enlazados a su campo: aria-invalid, aria-describedby a un mensaje con texto y fuera del <label>
+const erroresEnlazados = (raiz) => {
+  const invalidos = [...raiz.querySelectorAll('[aria-invalid="true"]')];
+  return invalidos.length > 0 && invalidos.every((el) => {
+    const m = document.getElementById(el.getAttribute('aria-describedby'));
+    return !!m && m.textContent.trim().length > 0 && !el.closest('label')?.contains(m);
+  });
+};
+
+await go('/contacto');
+await esperar(() => !!document.getElementById('contacto-nombre'));
+const formC = document.getElementById('contacto-nombre').closest('form');
+check('contacto: "Racing Spirit" ya no usa text-marca/60 (contraste) y es decorativo', !!$$('span').find((e) => e.textContent === 'Racing Spirit' && !e.className.includes('text-marca/60') && e.closest('[aria-hidden="true"]')));
+check('contacto: los campos usan el borde común (borde-campo)', $$('#contacto-nombre, #contacto-email, #contacto-motivo, #contacto-mensaje').every((el) => el.className.includes('borde-campo')));
+formC.noValidate = true;
+setValor(document.getElementById('contacto-email'), 'no-es-correo');
+const enviarC = formC.querySelector('button[type="submit"]');
+enviarC.focus();
+await enviar(formC);
+await esperar(() => !!formC.querySelector('[aria-invalid="true"]'), 5000);
+check('contacto con error: aria-invalid y aria-describedby al mensaje de cada campo', erroresEnlazados(formC));
+check('contacto con error: el foco va al primer campo con error', activo() === formC.querySelector('[aria-invalid="true"]'), activo()?.outerHTML.slice(0, 80));
+check('contacto: el botón de enviar usa aria-disabled en vez de disabled', !enviarC.hasAttribute('disabled') && enviarC.hasAttribute('aria-disabled'));
+setValor(document.getElementById('contacto-nombre'), 'Ana Pérez');
+setValor(document.getElementById('contacto-email'), 'ana@correo.cl');
+setValor(document.getElementById('contacto-motivo'), 'ventas');
+setValor(document.getElementById('contacto-mensaje'), 'Necesito una cotización');
+enviarC.focus();
+await enviar(formC);
+await esperar(() => !!document.getElementById('contacto-enviado'), 5000);
+check('contacto enviado: el foco pasa al título del aviso (no se pierde en <body>)', activo()?.id === 'contacto-enviado', activo()?.outerHTML.slice(0, 80));
+await click($$('main button').find((b) => b.textContent.trim() === 'Escribir otro mensaje'));
+check('contacto: "Escribir otro mensaje" lleva el foco al primer campo', activo()?.id === 'contacto-nombre', activo()?.outerHTML.slice(0, 80));
+
+await go('/mayoristas');
+await esperar(() => !!document.getElementById('mayorista-razon'));
+const formM = document.getElementById('mayorista-razon').closest('form');
+const intereses = $$('main fieldset button');
+check('mayoristas: los intereses informan su estado (aria-pressed="false")', intereses.length > 0 && intereses.every((b) => b.getAttribute('aria-pressed') === 'false'));
+await click(intereses[0]);
+check('mayoristas: al elegir un interés, aria-pressed="true"', intereses[0].getAttribute('aria-pressed') === 'true');
+formM.noValidate = true;
+const enviarM = formM.querySelector('button[type="submit"]');
+enviarM.focus();
+await enviar(formM);
+await esperar(() => !!formM.querySelector('[aria-invalid="true"]'), 5000);
+check('mayoristas con error: aria-invalid y aria-describedby al mensaje de cada campo', erroresEnlazados(formM));
+check('mayoristas con error: el foco va al primer campo con error', activo() === document.getElementById('mayorista-razon'), activo()?.outerHTML.slice(0, 80));
+check('mayoristas: los mensajes de error miden text-xs (no 11 px)', $$('[id^="mayorista-error-"]').length > 0 && $$('[id^="mayorista-error-"]').every((e) => e.className.includes('text-xs')));
+check('mayoristas: el botón de enviar usa aria-disabled en vez de disabled', !enviarM.hasAttribute('disabled') && enviarM.hasAttribute('aria-disabled'));
+for (const [n, v] of [['razon', 'Taller Los Andes SpA'], ['rut', '76.123.456-7'], ['tipo', 'Taller mecánico'], ['contacto', 'Ana Pérez'], ['ciudad', 'Concepción'], ['email', 'compras@taller.cl'], ['telefono', '+56 9 1234 5678']]) setValor(formM.querySelector(`[name="${n}"]`), v);
+enviarM.focus();
+await enviar(formM);
+await esperar(() => !!document.getElementById('mayorista-enviada'), 5000);
+check('mayoristas enviado: el foco pasa al título del aviso', activo()?.id === 'mayorista-enviada', activo()?.outerHTML.slice(0, 80));
+await click($$('main button').find((b) => b.textContent.trim() === 'Enviar otra solicitud'));
+check('mayoristas: "Enviar otra solicitud" lleva el foco al primer campo', activo()?.id === 'mayorista-razon', activo()?.outerHTML.slice(0, 80));
+
+await go('/motos');
+await esperar(() => $$('main [aria-label="Tipo de moto"] button').length > 1);
+const tipos = $$('main [aria-label="Tipo de moto"] button');
+check('motos: los tipos informan su estado (aria-pressed)', tipos[0].getAttribute('aria-pressed') === 'true' && tipos.slice(1).every((b) => b.getAttribute('aria-pressed') === 'false'));
+await click(tipos[1]);
+check('motos: al elegir un tipo cambia aria-pressed', tipos[0].getAttribute('aria-pressed') === 'false' && tipos[1].getAttribute('aria-pressed') === 'true');
+
+// Las motos de la semilla traen una sola foto: se le cargan tres a una para probar la galería
+await mongoose.connection.collection('motos').updateOne({ slug: 'motorrad-r150-azul' }, { $set: { imagenes: ['/img/motos/moto-08-1200.webp', '/img/motos/moto-09-1200.webp', '/img/motos/moto-10-1200.webp'] } });
+await recargar();
+await go('/motos/motorrad-r150-azul');
+await esperar(() => !!document.getElementById('boton-reservar'));
+check('ficha moto: la galería tiene miniaturas', $$('main [aria-label="Fotos de la moto"] button').length === 3);
+const miniaturas = $$('main [aria-label="Fotos de la moto"] button');
+check('ficha moto: las miniaturas son botones con aria-pressed (sin role=tab)', !document.querySelector('main [role="tablist"], main [role="tab"]') && (miniaturas.length === 0 || miniaturas[0].getAttribute('aria-pressed') === 'true'));
+if (miniaturas.length > 1) {
+  await click(miniaturas[1]);
+  check('ficha moto: la foto grande dice cuál es ("foto 2 de N")', !!document.querySelector(`main img[alt$="foto 2 de ${miniaturas.length}"]`) && miniaturas[1].getAttribute('aria-pressed') === 'true');
+}
+const reservar = document.getElementById('boton-reservar');
+reservar.focus();
+await click(reservar);
+await esperar(() => activo()?.id === 'rm-nombre', 1000);
+check('reserva: al abrir, el foco va al primer campo', activo()?.id === 'rm-nombre', activo()?.outerHTML.slice(0, 80));
+let formR = document.querySelector('#reserva form');
+formR.noValidate = true;
+const enviarR = formR.querySelector('button[type="submit"]');
+enviarR.focus();
+await enviar(formR);
+await esperar(() => !!formR.querySelector('[aria-invalid="true"]'), 5000);
+check('reserva con error: aria-invalid y aria-describedby al mensaje de cada campo', erroresEnlazados(formR));
+check('reserva con error: el foco va al primer campo con error', activo()?.id === 'rm-nombre', activo()?.outerHTML.slice(0, 80));
+check('reserva: el botón de enviar usa aria-disabled y su hover no aclara el rojo', !enviarR.hasAttribute('disabled') && enviarR.hasAttribute('aria-disabled') && !enviarR.className.includes('hover:bg-marca-claro'));
+await click(document.querySelector('button[aria-label="Cerrar reserva"]'));
+check('reserva: al cerrar, el foco vuelve a "Reservar"', !document.getElementById('reserva') && activo() === document.getElementById('boton-reservar'), activo()?.outerHTML.slice(0, 80));
+await click(document.getElementById('boton-reservar'));
+formR = document.querySelector('#reserva form');
+formR.noValidate = true;
+setValor(document.getElementById('rm-nombre'), 'Ana Pérez');
+setValor(document.getElementById('rm-tel'), '+56 9 1234 5678');
+formR.querySelector('button[type="submit"]').focus();
+await enviar(formR);
+await esperar(() => /Reserva enviada/.test(document.getElementById('reserva-titulo')?.textContent ?? ''), 5000);
+check('reserva enviada: el foco pasa al título de la confirmación', activo()?.id === 'reserva-titulo', activo()?.outerHTML.slice(0, 80));
 
 console.log(`\n${ok} OK, ${fail} FAIL`);
 await close();
