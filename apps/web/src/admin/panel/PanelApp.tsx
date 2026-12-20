@@ -1,6 +1,6 @@
 /**
  * Panel del dueño (motos360.cl/admin): entra con correo y clave; crea, edita y borra
- * productos y motos (precio, oferta, foto, ficha y stock), ordena las categorías, edita el
+ * productos y motos (precio, oferta, foto, ficha, stock e inventario), ordena las categorías, edita el
  * contenido del sitio, revisa las solicitudes y gestiona los usuarios del panel.
  * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
  * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
@@ -16,6 +16,7 @@ import type { ItemAdmin } from './items';
 import { LoginPanel } from './LoginPanel';
 import { ListaProductos } from './ListaProductos';
 import { EditorProducto } from './EditorProducto';
+import { InventarioProducto } from './Inventario';
 import { Solicitudes } from './Solicitudes';
 import { NuevoItem } from './NuevoItem';
 import { Categorias } from './Categorias';
@@ -177,6 +178,7 @@ export default function PanelApp() {
               index
               element={puede('catalogo.ver') ? <ListaProductos items={items} editable={puede('catalogo.editar')} /> : <Navigate to={puede('pedidos.ver') ? '/admin/pedidos' : '/admin/cuenta'} replace />}
             />
+            {puede('catalogo.ver') && <Route path="inventario/:id" element={<InventarioProducto items={items} onError={alFallar} />} />}
             {puede('catalogo.editar') && (
               <>
                 <Route

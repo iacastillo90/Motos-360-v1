@@ -50,22 +50,34 @@ export const BenefitsStrip: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* 3 · Categorías en bento                                              */
 /* ------------------------------------------------------------------ */
+/** Las variantes chicas (320, 480 y 800 px de ancho) las genera scripts/variantes-imagenes.mjs a partir del original. */
+const srcsetBento = (nombre: string, anchos: number[], original: number) =>
+  [...anchos.map((a) => `/img/bento/${nombre}-${a}.webp ${a}w`), `/img/bento/${nombre}.webp ${original}w`].join(', ');
+
+/** Las tarjetas chicas miden 240 px de alto: la foto queda limitada por el alto y se ve a ≤ 150 px de ancho. */
+const SIZES_BENTO_CHICA = '150px';
+/** La de motos ocupa 2×2 desde md: la foto se ve a ~694 px; debajo, al ancho de la tarjeta menos el padding. */
+const SIZES_BENTO_GRANDE = '(min-width: 768px) 694px, (min-width: 640px) calc(50vw - 80px), calc(100vw - 80px)';
+
 /** Es una función: los contadores salen del catálogo, que llega de la API después de cargar este archivo. */
 const bento = (): {
   title: string;
   sub: string;
   href: string;
   img: string;
+  /** srcset con las variantes y medida del original (para width/height). */
+  srcSet: string;
+  medida: [number, number];
   count: string;
   big?: boolean;
   imgClass: string;
 }[] => [
-  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'h-[78%] px-6 pt-6 pb-4' },
-  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos`, imgClass: 'h-[68%] px-6 pt-2' },
-  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: 'h-[62%] px-6 pt-4' },
-  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: `${contarPorFamilia('lubricantes')} productos`, imgClass: 'h-[68%] px-6 pt-2' },
-  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: 'h-[78%] px-4 -mt-2' },
-  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'h-[56%] px-8 pt-5' },
+  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos-800.webp', srcSet: srcsetBento('bento-motos', [320, 480, 800], 1200), medida: [1200, 600], count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'h-[78%] px-6 pt-6 pb-4' },
+  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos-480.webp', srcSet: srcsetBento('bento-repuestos', [320, 480], 765), medida: [765, 1024], count: `${contarPorFamilia('repuestos')} productos`, imgClass: 'h-[68%] px-6 pt-2' },
+  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor-480.webp', srcSet: srcsetBento('bento-motor', [320, 480, 800], 1200), medida: [1200, 1097], count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: 'h-[62%] px-6 pt-4' },
+  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes-480.webp', srcSet: srcsetBento('bento-lubricantes', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('lubricantes')} productos`, imgClass: 'h-[68%] px-6 pt-2' },
+  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos-480.webp', srcSet: srcsetBento('bento-cascos', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: 'h-[78%] px-4 -mt-2' },
+  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', srcSet: srcsetBento('bento-maletas', [320], 370), medida: [370, 286], count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'h-[56%] px-8 pt-5' },
 ];
 
 export const CategoryBento: React.FC = () => (
@@ -92,8 +104,13 @@ export const CategoryBento: React.FC = () => (
             />
             <img
               src={b.img}
+              srcSet={b.srcSet}
+              sizes={b.big ? SIZES_BENTO_GRANDE : SIZES_BENTO_CHICA}
+              width={b.medida[0]}
+              height={b.medida[1]}
               alt=""
               loading="lazy"
+              decoding="async"
               className={`bento-img pointer-events-none absolute inset-x-0 top-0 mx-auto w-full object-contain transition-[transform,filter] duration-500 group-hover:scale-105 ${b.imgClass}`}
             />
             {/* Degradado solo en la franja del texto: la imagen queda con su color real */}
@@ -119,7 +136,7 @@ export const CategoryBento: React.FC = () => (
 export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
   <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
     <Link to={`/motos/${moto.id}`} tabIndex={-1} aria-hidden="true">
-      <ProductImage src={moto.imagenSm} alt="" ratio="4/3" zoom>
+      <ProductImage src={moto.imagenSm} srcSm={moto.imagenSm} srcLg={moto.imagenLg} alt="" ratio="4/3" zoom>
         <Badge className="absolute left-3 top-3">{moto.tipo}</Badge>
         <Badge variant="dark" className="absolute right-3 top-3">{moto.anio}</Badge>
       </ProductImage>

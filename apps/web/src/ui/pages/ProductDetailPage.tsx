@@ -15,6 +15,9 @@ import { CONTACTO, SITE, whatsappLink } from '../../config/site';
 import { agregarAlCarro, sePuedeComprar } from '../../data/carro';
 import { useProducts } from '../../core/application/useProducts';
 
+/** Ancho de la foto de la ficha sin el padding: media columna desde lg (máx. 486 px) y el ancho de la pantalla menos márgenes debajo. */
+const SIZES_FICHA = '(min-width: 1280px) 486px, (min-width: 1024px) calc(50vw - 154px), (min-width: 640px) calc(100vw - 146px), calc(100vw - 98px)';
+
 /** Ficha única de producto (todo lo que no es moto). Los datos vienen de la API (src/data/catalogo.ts). */
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -68,7 +71,16 @@ export const ProductDetailPage: React.FC = () => {
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           {/* Imagen */}
-          <ProductImage src={producto.imagenLg || producto.imagen} alt={producto.nombre} pad="lg" lazy={false} className="rounded-xl border border-white/10">
+          <ProductImage
+            src={producto.imagenLg || producto.imagen}
+            srcSm={producto.imagenSm}
+            srcLg={producto.imagenLg}
+            sizes={SIZES_FICHA}
+            alt={producto.nombre}
+            pad="lg"
+            prioridad
+            className="rounded-xl border border-white/10"
+          >
             {pct > 0 && <Badge className="absolute left-4 top-4 text-xs">-{pct}%</Badge>}
           </ProductImage>
 

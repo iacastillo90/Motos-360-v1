@@ -130,6 +130,7 @@ export const fichaProductoSchema = z
     subcategoria: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Subcategoría no válida'),
     marca: textoCorto(60, 'Escribe la marca (o Genérico)'),
     stock: z.number({ error: 'El stock debe ser un número' }).int('El stock debe ser un número entero').min(0, 'El stock no puede ser negativo').max(1_000_000),
+    stockMinimo: z.number({ error: 'El stock mínimo debe ser un número' }).int('El stock mínimo debe ser un número entero').min(0, 'El stock mínimo no puede ser negativo').max(1_000_000),
     sku: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional(),
     compatibilidad: z.array(compatibilidadSchema).max(200),
     specs: z.array(specSchema).max(40),

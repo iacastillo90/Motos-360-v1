@@ -139,7 +139,8 @@ export const CatalogPage: React.FC = () => {
             </div>
           ) : (
             <div className="grid gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-4">
-              {mostrar.map((p) => <ProductoCard key={p.id} p={p} />)}
+              {/* Primera fila: en móvil (2 columnas) es el LCP y va con prioridad alta; en escritorio (4) las otras dos tampoco esperan */}
+              {mostrar.map((p, i) => <ProductoCard key={p.id} p={p} prioridad={i < 2} lazy={i >= 4} />)}
             </div>
           )}
 
