@@ -5,7 +5,7 @@
  * ni guarda nada. Lee directo de MongoDB, así que lo que el dueño cambia en el panel se ve al tiro.
  */
 import type { Moto, Producto, Sitio } from '@motos360/shared';
-import { listarFamilias, listarMotos, listarProductos } from '../catalogo/catalogo.service';
+import { buscarProductos, listarFamilias, listarMotos, listarProductos } from '../catalogo/catalogo.service';
 import { obtenerSitio } from '../sitio/sitio.service';
 
 export const MCP_VERSIONES = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] as const;
@@ -26,10 +26,10 @@ export interface Contexto {
   urlApi: string;
 }
 
-const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const soloLectura = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
-function datosSitio(s: Sitio, ctx: Contexto) {
+/** Enlaces y datos de contacto armados desde el contenido del sitio (también los usa el asistente). */
+export function datosSitio(s: Sitio, ctx: Contexto) {
   const web = s.marca.url.replace(/\/$/, '');
   const c = s.contacto;
   return {
@@ -118,14 +118,9 @@ export async function ejecutar(nombre: string, args: Json, ctx: Contexto): Promi
   const s = datosSitio((await obtenerSitio()).contenido, ctx);
   switch (nombre) {
     case 'buscar_productos': {
-      const palabras = normalizar(String(args.texto ?? '')).split(/\s+/).filter(Boolean);
       const familia = typeof args.familia === 'string' ? args.familia : '';
       const limite = Math.min(30, Math.max(1, Math.trunc(Number(args.limite) || 10)));
-      const lista = (await listarProductos()).filter((p) => {
-        if (familia && p.categoria !== familia) return false;
-        const donde = normalizar([p.nombre, p.marca, p.subcategoria, p.descripcion ?? '', p.sku ?? ''].join(' '));
-        return palabras.every((w) => donde.includes(w));
-      });
+      const lista = await buscarProductos({ texto: String(args.texto ?? ''), familia });
       return { total: lista.length, productos: lista.slice(0, limite).map((p) => resumen(p, s.url)) };
     }
     case 'ver_producto': {
