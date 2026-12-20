@@ -95,6 +95,8 @@ export const CatalogPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
+              aria-expanded={sidebarOpen}
+              aria-controls="filtros-catalogo"
               className="lg:hidden inline-flex items-center justify-center gap-2 rounded-md border border-white/20 px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-texto"
             >
               <SlidersHorizontal size={14} /> Filtros y orden
@@ -138,10 +140,14 @@ export const CatalogPage: React.FC = () => {
               <button onClick={reset} className="font-mono text-xs uppercase tracking-wider text-marca hover:text-texto">Restablecer filtros</button>
             </div>
           ) : (
+            <>
+            {/* Las tarjetas son h3: este h2 mantiene el orden de los títulos (WCAG 1.3.1) */}
+            <h2 className="sr-only">Productos</h2>
             <div className="grid gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-4">
               {/* Primera fila: en móvil (2 columnas) es el LCP y va con prioridad alta; en escritorio (4) las otras dos tampoco esperan */}
               {mostrar.map((p, i) => <ProductoCard key={p.id} p={p} prioridad={i < 2} lazy={i >= 4} />)}
             </div>
+            </>
           )}
 
           {items.length > 0 && (

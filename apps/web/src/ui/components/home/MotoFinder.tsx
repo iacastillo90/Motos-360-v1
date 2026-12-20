@@ -15,7 +15,7 @@ const piezas = () => [
 ];
 
 const selectCls =
-  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 lg:py-2 pl-3 pr-9 text-sm font-semibold text-texto focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+  'w-full appearance-none rounded-md border borde-campo bg-black/60 py-2.5 lg:py-2 pl-3 pr-9 text-sm font-semibold text-texto focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
 
 /** Buscador por moto (demo 1 + datos de compatibilidad del demo 2). */
 export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
@@ -68,35 +68,35 @@ export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false })
       <div className={`grid gap-3 lg:gap-2 ${compact ? 'sm:grid-cols-2 lg:grid-cols-4' : ''}`}>
         {field(
           '1. Marca',
-          <select className={selectCls} value={marca} onChange={(e) => { setMarca(e.target.value); setModelo(''); setAnio(''); }} name="marca" toolparamdescription="Marca de la moto" aria-label="Marca de tu moto">
+          <select className={selectCls} value={marca} onChange={(e) => { setMarca(e.target.value); setModelo(''); setAnio(''); }} name="marca" toolparamdescription="Marca de la moto">
             <option value="">Selecciona marca</option>
             {Object.keys(MARCAS_MODELOS).map((m) => <option key={m} value={m}>{m}</option>)}
           </select>,
         )}
         {field(
           '2. Modelo',
-          <select className={selectCls} value={modelo} disabled={!marca} onChange={(e) => { setModelo(e.target.value); setAnio(''); }} name="modelo" toolparamdescription="Modelo de la moto" aria-label="Modelo de tu moto">
+          <select className={selectCls} value={modelo} disabled={!marca} onChange={(e) => { setModelo(e.target.value); setAnio(''); }} name="modelo" toolparamdescription="Modelo de la moto">
             <option value="">{marca ? 'Selecciona modelo' : 'Primero elige la marca'}</option>
             {modelos.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>,
         )}
         {field(
           '3. Año',
-          <select className={selectCls} value={anio} disabled={!modelo} onChange={(e) => setAnio(e.target.value)} name="anio" toolparamdescription="Año de la moto" aria-label="Año de tu moto">
+          <select className={selectCls} value={anio} disabled={!modelo} onChange={(e) => setAnio(e.target.value)} name="anio" toolparamdescription="Año de la moto">
             <option value="">Cualquier año</option>
             {anios.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>,
         )}
         {field(
           '4. ¿Qué pieza buscas?',
-          <select className={selectCls} value={pieza} onChange={(e) => setPieza(e.target.value)} aria-label="Categoría de pieza">
+          <select className={selectCls} value={pieza} onChange={(e) => setPieza(e.target.value)}>
             {PIEZAS.map((p) => <option key={p.href} value={p.href}>{p.label}</option>)}
           </select>,
         )}
       </div>
       <button
         type="submit"
-        className="mt-4 lg:mt-3 w-full inline-flex items-center justify-center gap-2 rounded-md bg-marca hover:bg-marca-claro py-3 lg:py-2.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] transition-colors"
+        className="mt-4 lg:mt-3 w-full inline-flex items-center justify-center gap-2 rounded-md bg-marca hover:bg-marca-oscuro py-3 lg:py-2.5 font-racing text-base font-bold uppercase tracking-wider text-texto shadow-[0_0_20px_color-mix(in_srgb,var(--color-marca)_45%,transparent)] transition-colors"
       >
         <Search size={17} />
         Buscar repuestos compatibles

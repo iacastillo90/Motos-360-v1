@@ -121,6 +121,32 @@ check('checkout con error: aria-describedby apunta al mensaje de cada campo', in
 check('checkout con error: el foco va al primer campo con error', activo() === invalidos[0], activo()?.outerHTML.slice(0, 80));
 check('checkout: el botón de pagar usa aria-disabled en vez de disabled', !pagar.hasAttribute('disabled') && pagar.hasAttribute('aria-disabled'));
 
+// ---------- Inicio y catálogo (X8, X12, X13, X17, X18, X19, X25) ----------
+await go('/');
+await esperar(() => !!document.querySelector('form#buscador'));
+check('buscador por moto: los select toman el nombre de su texto visible (sin aria-label)', $$('form#buscador select').every((sel) => !sel.hasAttribute('aria-label') && sel.closest('label')?.textContent.trim().length > 0));
+check('testimonios: las estrellas son role="img" con su texto', $$('[aria-label="5 de 5 estrellas"]').every((el) => el.getAttribute('role') === 'img'));
+const pausaMarcas = $$('button[aria-label="Pausar carrusel de marcas"]')[0];
+check('marcas: hay un botón para pausar el carrusel (aria-pressed)', pausaMarcas?.getAttribute('aria-pressed') === 'false');
+await click(pausaMarcas);
+check('marcas: al pulsarlo el carrusel queda detenido', pausaMarcas.getAttribute('aria-pressed') === 'true' && !!pausaMarcas.closest('div').parentElement.querySelector('.animate-marcas[data-pausado]'));
+check('botón flotante de WhatsApp: icono negro sobre verde', document.querySelector('a[aria-label="Escríbenos por WhatsApp"]')?.className.includes('text-black'));
+
+await go('/repuestos');
+await esperar(() => $$('article').length > 0);
+const filtros = $$('main button').find((b) => /Filtros y orden/.test(b.textContent));
+check('catálogo: "Filtros y orden" tiene aria-expanded y aria-controls', filtros?.getAttribute('aria-expanded') === 'false' && filtros.getAttribute('aria-controls') === 'filtros-catalogo');
+const h2Productos = document.querySelector('main h2.sr-only');
+check('catálogo: hay un h2 antes de las tarjetas (h3)', !!h2Productos && Boolean(h2Productos.compareDocumentPosition(document.querySelector('article h3')) === w.Node.DOCUMENT_POSITION_FOLLOWING));
+filtros.focus();
+await click(filtros);
+const panelFiltros = document.getElementById('filtros-catalogo');
+check('filtros en celular: se abren como diálogo y aria-expanded="true"', panelFiltros.getAttribute('role') === 'dialog' && filtros.getAttribute('aria-expanded') === 'true');
+check('filtros en celular: el foco va al buscador', activo()?.id === 'catalogo-buscar');
+tecla('Escape');
+await sleep(100);
+check('filtros en celular: Escape cierra y el foco vuelve a "Filtros y orden"', filtros.getAttribute('aria-expanded') === 'false' && !panelFiltros.hasAttribute('role') && activo() === filtros);
+
 console.log(`\n${ok} OK, ${fail} FAIL`);
 await close();
 process.exit(fail ? 1 : 0);

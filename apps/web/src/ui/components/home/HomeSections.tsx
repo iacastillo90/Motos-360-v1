@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Truck, Timer, ShieldCheck, Lock, CreditCard, ArrowRight, Gauge, Weight, Zap,
   Search, MessageCircle, Store, MapPin, Clock, Phone, Building2, PackageCheck, BadgePercent,
-  Headphones, Wrench, Star, ClipboardCheck,
+  Headphones, Wrench, Star, ClipboardCheck, Pause, Play,
 } from 'lucide-react';
 import { SectionHeader } from './shared';
 import { LogoCBF, LogoKN, LogoMaxima, LogoNPC, type BrandLogoProps } from './BrandLogos';
@@ -327,6 +327,8 @@ const MarcaTile: React.FC<{ marca: MarcaVista }> = ({ marca: { nombre, logo } })
 
 const MarcasRow: React.FC = () => {
   const MARCAS: MarcaVista[] = contenido().marcas;
+  // El carrusel no para solo: botón para detenerlo (WCAG 2.2.2). También se detiene con el mouse o el foco
+  const [pausado, setPausado] = useState(false);
   if (!MARCAS.length) return null;
   const vuelta = [...MARCAS, ...MARCAS];
   return (
@@ -336,13 +338,24 @@ const MarcasRow: React.FC = () => {
         <p className="font-racing text-xl font-bold uppercase leading-tight text-texto">
           Marcas que <span className="text-marca">trabajamos</span>
         </p>
+        {/* Con "reducir movimiento" el carrusel no se mueve y el botón sobra */}
+        <button
+          type="button"
+          onClick={() => setPausado(!pausado)}
+          aria-pressed={pausado}
+          aria-label="Pausar carrusel de marcas"
+          title={pausado ? 'Reanudar carrusel' : 'Pausar carrusel'}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 text-suave transition-colors hover:border-white/40 hover:text-texto motion-reduce:hidden"
+        >
+          {pausado ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
+        </button>
       </div>
       <div
         className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
         role="region"
         aria-label="Marcas que trabajamos"
       >
-        <div className="animate-marcas flex w-max gap-4 pr-4 py-2">
+        <div className="animate-marcas flex w-max gap-4 pr-4 py-2" data-pausado={pausado ? '' : undefined}>
           {[...vuelta, ...vuelta].map((m, i) => (
             <div key={i} aria-hidden={i >= MARCAS.length ? true : undefined}>
               <MarcaTile marca={m} />
@@ -373,7 +386,7 @@ export const WhyMotos360: React.FC = () => (
       <div className="grid gap-5 md:grid-cols-3">
         {conIconos(contenido().inicio.pasos, ICONOS_PASOS).map(({ icon: I, title, text }, i) => (
           <div key={title} className="relative rounded-xl border border-white/10 bg-superficie p-6">
-            <span className="absolute right-5 top-4 font-racing text-6xl font-black text-texto/5">0{i + 1}</span>
+            <span aria-hidden="true" className="absolute right-5 top-4 font-racing text-6xl font-black text-texto/5">0{i + 1}</span>
             <span className="flex h-11 w-11 items-center justify-center rounded-md bg-marca text-texto shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_50%,transparent)]"><I size={20} /></span>
             <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-marca">Paso 0{i + 1}</p>
             <h3 className="mt-1 font-racing text-2xl font-bold uppercase text-texto">{title}</h3>
@@ -407,7 +420,7 @@ export const Testimonios: React.FC = () => TESTIMONIOS.length === 0 ? null : (
       <div className="grid gap-5 md:grid-cols-3">
         {TESTIMONIOS.map((t) => (
           <figure key={t.nombre} className="flex flex-col rounded-xl border border-white/10 bg-superficie p-6">
-            <div className="flex gap-0.5 text-marca" aria-label="5 de 5 estrellas">
+            <div className="flex gap-0.5 text-marca" role="img" aria-label="5 de 5 estrellas">
               {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}
             </div>
             <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-neutral-200">“{t.texto}”</blockquote>
@@ -477,7 +490,7 @@ export const FloatingContact: React.FC = () => (
     target="_blank"
     rel="noopener noreferrer"
     aria-label="Escríbenos por WhatsApp"
-    className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-texto shadow-[0_8px_30px_rgba(37,211,102,0.45)] hover:scale-105 transition-transform"
+    className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-black shadow-[0_8px_30px_rgba(37,211,102,0.45)] hover:scale-105 transition-transform"
   >
     <WhatsAppIcon size={28} />
   </a>

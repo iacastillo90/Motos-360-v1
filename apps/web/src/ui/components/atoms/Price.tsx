@@ -24,7 +24,7 @@ export const Price: React.FC<{
   return (
     <div className={className}>
       {label && <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{label}</p>}
-      {antes && antes > value && <p className="text-[11px] text-neutral-500 line-through tabular-nums">{formatCLP(antes)}</p>}
+      {antes && antes > value && <p className="text-[11px] text-suave line-through tabular-nums">{formatCLP(antes)}</p>}
       <p className={`font-racing ${big} font-extrabold leading-none tabular-nums ${antes ? 'text-marca' : 'text-texto'}`}>{formatCLP(value)}</p>
     </div>
   );
