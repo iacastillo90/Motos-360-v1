@@ -104,6 +104,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   app.use(express.json({ limit: '64kb' }));
   app.use(cookieParser());
   app.use(limites.general);
+  app.use(limites.lecturas);
 
   app.get('/', (_req, res) => {
     res.json({ nombre: 'API Motos 360', version: VERSION, docs: '/v1', mcp: '/mcp' });

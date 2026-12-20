@@ -4,6 +4,10 @@
  * Todo cambio de stock pasa por aquí: se cambia el stock con una sola operación atómica en MongoDB
  * ($inc con la condición "stock >= lo que se resta") y se anota el movimiento con el stock de antes
  * y de después. Así dos mermas o dos compras a la vez nunca dejan el stock negativo.
+ *
+ * Cada cambio de stock invalida la caché del catálogo público (cache-publica.ts): así lo cubren las
+ * ventas, devoluciones, vencimientos y anulaciones de pedidos, los movimientos del panel, la ficha
+ * del producto y la sincronización con el sistema del local.
  */
 import {
   MOTIVO_AJUSTE_FICHA,
@@ -15,6 +19,7 @@ import {
   type TipoMovimiento,
 } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
+import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { ProductoModel } from '../catalogo/producto.model';
 import { MovimientoModel, type IMovimiento, type MovimientoDoc } from './movimiento.model';
 
@@ -45,7 +50,9 @@ async function anotar(datos: Omit<IMovimiento, 'en'>) {
     await ProductoModel.updateOne(
       { slug: datos.producto, ...(deshacer < 0 ? { stock: { $gte: -deshacer } } : {}) },
       { $inc: { stock: deshacer } },
-    ).catch(() => {});
+    )
+      .then(() => invalidarCatalogo())
+      .catch(() => {});
     throw err;
   }
 }
@@ -63,6 +70,7 @@ export async function moverStock(c: CambioStock): Promise<MovimientoDoc | null> 
     { returnDocument: 'after', projection: { stock: 1 } },
   ).lean();
   if (!p) return null;
+  invalidarCatalogo();
   return anotar({
     producto: c.producto,
     tipo: c.tipo,
@@ -116,6 +124,7 @@ export async function fijarStock(slug: string, stockNuevo: number, quien: string
     { returnDocument: 'before', projection: { stock: 1 } },
   ).lean();
   if (!antes) return null;
+  invalidarCatalogo();
   return anotar({
     producto: slug,
     tipo: 'ajuste',

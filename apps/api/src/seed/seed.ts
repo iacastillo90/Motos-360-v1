@@ -14,6 +14,7 @@ import { SitioModel } from '../modules/sitio/sitio.model';
 import { FamiliaModel } from '../modules/catalogo/familia.model';
 import { MotoModel } from '../modules/catalogo/moto.model';
 import { ProductoModel } from '../modules/catalogo/producto.model';
+import { invalidarCatalogo } from '../modules/catalogo/cache-publica';
 
 export const PRODUCTOS_SEMILLA = productosJson as Producto[];
 export const MOTOS_SEMILLA = motosJson as Moto[];
@@ -81,6 +82,7 @@ export async function cargarCatalogoInicial() {
   const rs = await SitioModel.updateOne({ _id: 'principal' }, { $setOnInsert: { contenido: SITIO_SEMILLA } }, { upsert: true });
 
   await Promise.all([ProductoModel.syncIndexes(), MotoModel.syncIndexes()]);
+  invalidarCatalogo();
   const cargado = rp.upsertedCount + rm.upsertedCount + rf.upsertedCount + rs.upsertedCount > 0;
   return { cargado, productos: rp.upsertedCount, motos: rm.upsertedCount, familias: rf.upsertedCount, sitio: rs.upsertedCount };
 }

@@ -11,6 +11,7 @@ import type { Logger } from '../../lib/logger';
 import type { ProveedorInventario } from './proveedor';
 import { crearProveedorFalso } from './proveedor-falso';
 import { informarVentaCon, sincronizarCon } from './sincronizacion.service';
+import { invalidarCatalogo } from '../catalogo/cache-publica';
 
 export interface OpcionesInventarioExterno {
   /** null = sin sistema del local (INVENTARIO_PROVEEDOR=ninguno). */
@@ -103,6 +104,8 @@ let activo: InventarioExterno | null = null;
 /** Deja activa la conexión (lo hace crearApp). */
 export function usarInventarioExterno(x: InventarioExterno | null) {
   activo = x;
+  // El stock publicado descuenta el margen de seguridad: si cambia la configuración, cambia el catálogo
+  invalidarCatalogo();
 }
 
 /**

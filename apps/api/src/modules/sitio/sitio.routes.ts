@@ -3,19 +3,18 @@ import { sitioSchema } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
+import { servirDesdeCache } from '../catalogo/cache-publica';
 import { guardarSitio, obtenerSitio } from './sitio.service';
 
 /** GET /v1/sitio — contenido público (contacto, textos, testimonios, buscador, legales...). */
 export function rutasSitioPublico() {
   const r = Router();
-  r.get('/', async (_req, res) => {
-    res.set('Cache-Control', 'no-cache');
-    res.json(await obtenerSitio());
-  });
+  // Desde la caché en memoria: se invalida al guardar en el editor del sitio (guardarSitio)
+  r.get('/', servirDesdeCache('sitio', obtenerSitio));
   return r;
 }
 
-/** GET y PUT /v1/admin/sitio — el panel lo edita completo (permiso sitio.editar). */
+/** GET y PUT /v1/admin/sitio — el panel lo edita completo (permiso sitio.editar). Siempre lee de MongoDB, sin caché. */
 export function rutasSitioAdmin() {
   const r = Router();
   r.get('/', exigirPermiso('sitio.editar'), async (_req, res) => {

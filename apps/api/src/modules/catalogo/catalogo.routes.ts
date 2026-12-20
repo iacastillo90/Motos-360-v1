@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { FAMILIA_IDS } from '@motos360/shared';
+import { servirDesdeCache } from './cache-publica';
 import * as catalogo from './catalogo.service';
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
@@ -19,9 +20,8 @@ export function rutasCatalogo() {
     next();
   });
 
-  r.get('/catalogo', async (_req, res) => {
-    res.json(await catalogo.catalogoPublico());
-  });
+  // La ruta más pedida: desde la caché en memoria (cache-publica.ts), invalidada con cada cambio
+  r.get('/catalogo', servirDesdeCache('catalogo', catalogo.catalogoPublico));
 
   r.get('/familias', async (_req, res) => {
     res.json(await catalogo.listarFamilias());

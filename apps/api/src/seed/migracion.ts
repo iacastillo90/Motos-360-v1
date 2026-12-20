@@ -7,6 +7,7 @@ import { editarItem } from '../modules/admin/items.service';
 import { MotoModel } from '../modules/catalogo/moto.model';
 import { ProductoModel } from '../modules/catalogo/producto.model';
 import { guardarArchivo, rutaFoto } from '../modules/fotos/fotos.service';
+import { invalidarCatalogo } from '../modules/catalogo/cache-publica';
 
 export interface CambiosPhp {
   nombre?: string;
@@ -83,5 +84,7 @@ export async function migrarDesdePhp(datos: ArchivoPhp, obtenerFoto: (nombre: st
       }
     }
   }
+  // editarItem ya invalida la caché del catálogo; la fecha corregida con updateOne también cuenta
+  if (!probar) invalidarCatalogo();
   return r;
 }
