@@ -182,9 +182,11 @@ describe('preguntas frecuentes desde el contenido del sitio', () => {
 
     const d = await decir(c, 'cuanto sale el envio a concepcion');
     expect(d.intencion).toBe('faq:despacho-costo');
-    expect(textos(d)).toContain(formatearPesos(SITIO_SEMILLA.tienda.costoRM));
-    expect(textos(d)).toContain(formatearPesos(SITIO_SEMILLA.comercial.envioGratisMinimo));
-    expect(textos(d)).toContain('por pagar al recibir');
+    // Desde la 3.4 el despacho se cotiza antes de pagar: no hay tarifa fija ni "gratis sobre"
+    expect(textos(d)).toContain('Te lo cotizamos por WhatsApp');
+    expect(textos(d)).toContain(`retiras gratis en el local: ${SITIO_SEMILLA.contacto.direccion}`);
+    expect(textos(d)).not.toContain(formatearPesos(SITIO_SEMILLA.tienda.costoRM));
+    expect(textos(d)).not.toMatch(/gratis sobre/);
 
     expect(textos(await decir(c, 'aceptan tarjeta de credito?'))).toContain(SITIO_SEMILLA.mediosPago.join(', '));
     expect(textos(await decir(c, 'hacen devoluciones?'))).toContain(SITIO_SEMILLA.legales.cambios[0].parrafos[0]);
@@ -194,12 +196,12 @@ describe('preguntas frecuentes desde el contenido del sitio', () => {
     const actual = (await dueno.get('/v1/admin/sitio').expect(200)).body.contenido as Sitio;
     await dueno
       .put('/v1/admin/sitio')
-      .send({ ...actual, contacto: { ...actual.contacto, horarioSabado: 'Sábados 09:00 a 13:00' }, tienda: { ...actual.tienda, costoRM: 4990, regionesPorPagar: false, costoRegiones: 7990 } })
+      .send({ ...actual, contacto: { ...actual.contacto, horarioSabado: 'Sábados 09:00 a 13:00' }, tienda: { ...actual.tienda, ventaEnLinea: true, retiroEnLocal: false } })
       .expect(200);
     expect(textos(await decir(c, 'horario del sabado'))).toContain('Sábados 09:00 a 13:00');
     const d2 = textos(await decir(c, 'cuanto cuesta el despacho'));
-    expect(d2).toContain('$4.990');
-    expect(d2).toContain('A regiones: $7.990');
+    expect(d2).toContain('te cotizamos el envío y pagas recién cuando lo apruebas');
+    expect(d2).not.toContain('retiras gratis');
   });
 
   it('la pregunta frecuente con un producto responde las dos cosas', async () => {

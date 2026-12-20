@@ -104,7 +104,9 @@ export const PREGUNTAS_INICIALES = [
   P({
     id: 'despacho-costo', titulo: '¿Cuánto cuesta el envío?', accion: 'despacho',
     palabras: ['envio', 'envios', 'despacho', 'despachos', 'despachan', 'flete', 'mandan', 'envian', 'delivery', 'costo de envio', 'cuanto cobran por', 'domicilio', 'pasan a dejar'],
-    respuesta: 'El despacho en la Región Metropolitana cuesta {{costoRM}}{{#hayEnvioGratis}} y es gratis sobre {{envioGratis}}{{/hayEnvioGratis}}. A regiones: {{costoRegiones}}. {{despachoTexto}}.',
+    // Desde la 3.4 el despacho no tiene tarifa fija: se cotiza según la dirección antes de pagar
+    respuesta:
+      'Despachamos a todo Chile y el costo depende de tu dirección y de tu pedido. {{#ventaEnLinea}}Al comprar eliges despacho, te cotizamos el envío y pagas recién cuando lo apruebas, sin compromiso.{{/ventaEnLinea}}{{^ventaEnLinea}}Te lo cotizamos por WhatsApp ({{whatsapp}}) antes de pagar.{{/ventaEnLinea}}{{#retiroEnLocal}} Si prefieres, retiras gratis en el local: {{direccion}}.{{/retiroEnLocal}}',
     siguientes: ['despacho-plazo', 'retiro', 'pagos'],
   }),
   P({
