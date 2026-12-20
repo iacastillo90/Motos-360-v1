@@ -86,6 +86,10 @@ const motoSchema = new Schema<IMoto>(
   { timestamps: true, versionKey: false },
 );
 
+// Motos vigentes en su orden y ultimoCambio(), igual que en productos (auditoría R17)
+motoSchema.index({ eliminadoEn: 1, orden: 1 });
+motoSchema.index({ updatedAt: -1 });
+
 export type MotoDoc = HydratedDocument<IMoto>;
 
 export function aMoto(d: IMoto): Moto {

@@ -81,6 +81,9 @@ const solicitudSchema = new Schema<ISolicitud>(
 );
 
 solicitudSchema.index({ creadaEn: -1 });
+// Bandeja del panel filtrada por estado o por tipo, lo más nuevo primero (listar)
+solicitudSchema.index({ estado: 1, creadaEn: -1 });
+solicitudSchema.index({ tipo: 1, creadaEn: -1 });
 // Chats del asistente: listado por etiqueta y borrado automático (solo los chats tienen chat.expiraEn)
 solicitudSchema.index({ tipo: 1, 'chat.etiqueta': 1, creadaEn: -1 });
 solicitudSchema.index({ 'chat.expiraEn': 1 }, { expireAfterSeconds: 0 });

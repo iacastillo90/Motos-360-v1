@@ -5,6 +5,14 @@ const opciones = (windowMs: number, limit: number, error: string, extra: Partial
 
 const ASISTENTE = 'Recibimos muchos mensajes desde tu conexión. Escríbenos por WhatsApp y te atendemos.';
 
+/**
+ * GET públicos que se pueden cachear (catálogo, contenido del sitio y fotos): una página de familia
+ * pide 20-24 fotos y varios clientes pueden compartir IP (CGNAT móvil, oficina), así que tienen su
+ * propio tope, más alto, y no cuentan para el general (auditoría de rendimiento, R16).
+ */
+export const esLecturaPublica = (req: { method: string; path: string }) =>
+  (req.method === 'GET' || req.method === 'HEAD') && /^\/v1\/(catalogo|sitio|fotos\/[^/]+)\/?$/.test(req.path);
+
 /** Se crean por cada app (así las pruebas no comparten contadores). `factor` permite aflojarlos en pruebas. */
 export function crearLimites(factor = 1) {
   return {
@@ -23,8 +31,10 @@ export function crearLimites(factor = 1) {
     asistenteDia: opciones(24 * 60 * 60 * 1000, 200 * factor, ASISTENTE),
     /** Conversaciones nuevas del asistente por IP (solo cuentan los mensajes sin conversación). */
     asistenteNuevas: opciones(60 * 60 * 1000, 10 * factor, ASISTENTE, { skip: (req) => !!req.body?.conversacion }),
-    /** Tope general para toda la API. */
-    general: opciones(60 * 1000, 300 * factor, 'Demasiadas solicitudes. Intenta en un minuto.'),
+    /** Tope general para toda la API (sin las lecturas públicas, que tienen el suyo). */
+    general: opciones(60 * 1000, 300 * factor, 'Demasiadas solicitudes. Intenta en un minuto.', { skip: esLecturaPublica }),
+    /** GET públicos cacheables (esLecturaPublica), por IP. */
+    lecturas: opciones(60 * 1000, 1200 * factor, 'Demasiadas solicitudes. Intenta en un minuto.', { skip: (req) => !esLecturaPublica(req) }),
   };
 }
 export type Limites = ReturnType<typeof crearLimites>;

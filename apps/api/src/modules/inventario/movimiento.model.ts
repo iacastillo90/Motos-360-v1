@@ -38,7 +38,8 @@ const movimientoSchema = new Schema<IMovimiento>(
   { versionKey: false },
 );
 // Historial de un producto (lo más nuevo primero) y movimientos de un pedido
-movimientoSchema.index({ producto: 1, en: -1 });
+// (con _id: el historial ordena por { en: -1, _id: -1 } y así no ordena en memoria)
+movimientoSchema.index({ producto: 1, en: -1, _id: -1 });
 movimientoSchema.index({ pedido: 1 }, { sparse: true });
 
 export type MovimientoDoc = HydratedDocument<IMovimiento>;

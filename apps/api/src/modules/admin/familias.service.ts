@@ -1,6 +1,7 @@
 /** Subcategorías de cada familia (Repuestos, Lubricantes, Accesorios), editables desde el panel. */
 import type { Familia, FamiliaId } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
+import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { aFamilia, FamiliaModel } from '../catalogo/familia.model';
 import { ProductoModel } from '../catalogo/producto.model';
 
@@ -35,5 +36,6 @@ export async function actualizarFamilia(id: FamiliaId, datos: { nombre: string; 
   f.nombre = datos.nombre;
   f.set('subcategorias', datos.subcategorias);
   await f.save();
+  invalidarCatalogo();
   return { ...aFamilia(f.toObject()), conteo: n };
 }

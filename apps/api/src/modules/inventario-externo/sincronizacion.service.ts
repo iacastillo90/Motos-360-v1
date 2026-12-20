@@ -18,6 +18,7 @@ import {
   type SinPareja,
   type SkuSinProducto,
 } from '@motos360/shared';
+import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { ProductoModel } from '../catalogo/producto.model';
 import { fijarStock } from '../inventario/inventario.service';
 import { PedidoModel } from '../pedidos/pedido.model';
@@ -142,7 +143,10 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
           { slug: p.slug, eliminadoEn: null, ...noManual },
           { $set: { precio: fila.precio }, ...(quitarOferta ? { $unset: { precioOferta: 1 } } : {}) },
         );
-        if (r.modifiedCount) Object.assign(cambio, { precioAntes: p.precio, precioDespues: fila.precio });
+        if (r.modifiedCount) {
+          invalidarCatalogo();
+          Object.assign(cambio, { precioAntes: p.precio, precioDespues: fila.precio });
+        }
       }
       const objetivo = Math.max(0, fila.stock - (reservadas.get(p.slug) ?? 0));
       if (objetivo !== p.stock) {

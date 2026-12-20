@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { FAMILIA_IDS } from '@motos360/shared';
+import { crearCachePublica, type CachePublica } from './cache-publica';
 import * as catalogo from './catalogo.service';
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
@@ -12,16 +13,15 @@ const filtroProductos = z.object({
 });
 
 /** Rutas públicas de solo lectura. La tienda revalida en cada visita (ETag), así ve al tiro lo que cambia el dueño. */
-export function rutasCatalogo() {
+export function rutasCatalogo(cache: CachePublica = crearCachePublica()) {
   const r = Router();
   r.use((_req, res, next) => {
     res.set('Cache-Control', 'no-cache');
     next();
   });
 
-  r.get('/catalogo', async (_req, res) => {
-    res.json(await catalogo.catalogoPublico());
-  });
+  // La ruta más pedida: desde la caché en memoria (cache-publica.ts), invalidada con cada cambio
+  r.get('/catalogo', cache.servir('catalogo', catalogo.catalogoPublico));
 
   r.get('/familias', async (_req, res) => {
     res.json(await catalogo.listarFamilias());

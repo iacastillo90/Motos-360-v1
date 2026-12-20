@@ -13,7 +13,7 @@ export const VENDEDOR = { email: 'vendedor@motos360.cl', clave: 'clave-vendedor-
 
 export function app(factorLimites = 100, cartero?: Cartero) {
   const env = leerEnv({ NODE_ENV: 'test', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, TIENDA_URL: 'https://motos360.cl' });
-  return crearApp({ env, log: crearLogger('silent', false), factorLimites, cartero });
+  return crearApp({ env, log: crearLogger('silent', false), factorLimites, cartero, cachePublica: true });
 }
 
 /** Cliente con los encabezados que manda la tienda. */

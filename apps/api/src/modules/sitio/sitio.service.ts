@@ -1,5 +1,6 @@
 import { sitioSchema, type Sitio } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
+import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { SitioModel } from './sitio.model';
 
 export interface SitioRespuesta {
@@ -18,5 +19,6 @@ export async function obtenerSitio(): Promise<SitioRespuesta> {
 export async function guardarSitio(contenido: Sitio, editadoPor?: string): Promise<SitioRespuesta> {
   const limpio = sitioSchema.parse(contenido);
   const d = await SitioModel.findByIdAndUpdate('principal', { $set: { contenido: limpio, editadoPor } }, { upsert: true, returnDocument: 'after' }).lean();
+  invalidarCatalogo();
   return { contenido: d!.contenido, actualizado: d!.updatedAt?.toISOString() ?? null };
 }

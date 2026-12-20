@@ -9,6 +9,7 @@ import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { FamiliaModel } from '../catalogo/familia.model';
 import { MotoModel, type MotoDoc } from '../catalogo/moto.model';
 import { ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
+import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { ajustarDesdeFicha, anotarStockInicial } from '../inventario/inventario.service';
 
 type Familias = Map<string, { nombre: string; subs: Map<string, string> }>;
@@ -166,6 +167,7 @@ export async function editarItem(tipo: TipoItem, slug: string, e: EdicionItem): 
     if (!p) throw noEncontrado('Producto');
     aplicarAProducto(p, e);
     await p.save();
+    invalidarCatalogo();
     return productoAItem(p, await familias());
   }
   if (e.precioOferta != null) throw new ErrorHttp(400, 'Las motos no tienen precio de oferta');
@@ -173,6 +175,7 @@ export async function editarItem(tipo: TipoItem, slug: string, e: EdicionItem): 
   if (!m) throw noEncontrado('Moto');
   aplicarAMoto(m, e);
   await m.save();
+  invalidarCatalogo();
   return motoAItem(m);
 }
 
@@ -207,6 +210,7 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto,
   if (f.specs) p.set('specs', f.specs.length ? f.specs : undefined);
   // El stock no se guarda con save(): pasa por el inventario para quedar registrado como ajuste
   await p.save();
+  invalidarCatalogo();
   if (f.stock !== undefined) {
     const mov = await ajustarDesdeFicha(slug, f.stock, por);
     if (mov) p.stock = mov.stockDespues;
@@ -226,6 +230,7 @@ export async function editarFichaMoto(slug: string, f: EdicionFichaMoto): Promis
     m.markModified('original');
   }
   await m.save();
+  invalidarCatalogo();
   return motoAItem(m);
 }
 
@@ -258,6 +263,7 @@ export async function crearProducto(n: NuevoProducto, por: string): Promise<Item
     demo: false, oculto: false, orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
     original: vitrina,
   });
+  invalidarCatalogo();
   await anotarStockInicial(slug, n.stock, por);
   return productoAItem(p, await familias());
 }
@@ -274,6 +280,7 @@ export async function crearMoto(n: NuevaMoto): Promise<ItemAdmin> {
     demo: false, oculto: false, orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
     original: vitrina,
   });
+  invalidarCatalogo();
   return motoAItem(m);
 }
 
@@ -282,5 +289,6 @@ export async function eliminarItem(tipo: TipoItem, slug: string) {
   const Modelo = (tipo === 'producto' ? ProductoModel : MotoModel) as typeof ProductoModel;
   const r = await Modelo.updateOne({ slug, ...vigentes }, { $set: { eliminadoEn: new Date(), oculto: true } });
   if (!r.matchedCount) throw noEncontrado(tipo === 'producto' ? 'Producto' : 'Moto');
+  invalidarCatalogo();
   return { ok: true as const };
 }
