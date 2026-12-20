@@ -140,6 +140,24 @@ describe('conversaciones: solicitudes de tipo "chat" para ambos roles', () => {
   });
 });
 
+describe('borrar una conversación (supresión, Ley 21.719)', () => {
+  it('solo el dueño la borra de verdad, queda en el registro, y no borra otras solicitudes', async () => {
+    const p = await panel();
+    await guardar(dueno, { ...p, sitio: { ...p.sitio, activo: true } }).expect(200);
+    const r = await decir('cual es el horario');
+    const numero = r.conversacion.id;
+    await vendedor.delete(`/v1/admin/asistente/conversaciones/${numero}`).expect(403);
+    expect(await SolicitudModel.countDocuments({ numero })).toBe(1);
+    await dueno.delete(`/v1/admin/asistente/conversaciones/${numero}`).expect(200);
+    expect(await SolicitudModel.countDocuments({ numero })).toBe(0);
+    expect(await CambioModel.findOne({ accion: 'asistente.conversacion-borrada' }).lean()).toMatchObject({ entidadId: numero });
+    // La conversación borrada ya no responde a su token
+    await tienda.post('/v1/asistente/mensajes').send({ conversacion: { id: numero, token: r.conversacion.token }, accion: { tipo: 'texto', texto: 'hola' } }).expect(404);
+    await dueno.delete(`/v1/admin/asistente/conversaciones/${numero}`).expect(404);
+    await dueno.delete('/v1/admin/asistente/conversaciones/K-2612-0001').expect(400);
+  });
+});
+
 describe('preguntas sin respuesta', () => {
   async function sembrar() {
     const p = await panel();

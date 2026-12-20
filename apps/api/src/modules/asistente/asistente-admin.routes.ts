@@ -8,8 +8,9 @@ import { validarBody } from '../../middlewares/validar';
 import { contexto } from '../agentes/mcp.routes';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
-import { cambiarEstadoSinRespuesta, convertirSinRespuesta, guardarPanel, leerPanel, listarSinRespuesta, probarTexto } from './panel';
+import { borrarConversacion, cambiarEstadoSinRespuesta, convertirSinRespuesta, guardarPanel, leerPanel, listarSinRespuesta, probarTexto } from './panel';
 
+const numeroChat = z.string().regex(/^A-\d{4}-\d{4,6}$/, 'Conversación no válida');
 const idSinRespuesta = z.string().regex(/^[a-f0-9]{24}$/, 'Pregunta no válida');
 const filtroSinRespuesta = z.object({
   estado: z.enum(ESTADOS_SIN_RESPUESTA).default('pendiente'),
@@ -18,7 +19,8 @@ const filtroSinRespuesta = z.object({
 
 /**
  * /v1/admin/asistente — Panel → Asistente (tarea 5.5).
- * - Configurar, convertir preguntas sin respuesta y probar: asistente.configurar (solo el dueño).
+ * - Configurar, convertir preguntas sin respuesta, probar y borrar una conversación: asistente.configurar
+ *   (solo el dueño).
  * - Ver las preguntas sin respuesta y marcarlas resueltas o ignoradas: solicitudes.gestionar (dueño y
  *   vendedor, como en docs/CHATBOT.md 7.4: el vendedor es quien mejor sabe qué preguntan los clientes).
  * Las conversaciones se atienden en /v1/admin/solicitudes?tipo=chat (solicitudes.gestionar).
@@ -58,6 +60,15 @@ export function rutasAsistenteAdmin() {
   /** Qué respondería el asistente a un texto, con la configuración guardada y sin guardar nada (funciona apagado). */
   r.post('/probar', exigirPermiso('asistente.configurar'), validarBody(probarAsistenteSchema), async (req, res) => {
     res.json(await probarTexto((req.body as { texto: string }).texto, contexto(req)));
+  });
+
+  /** Borrado real de una conversación, para una solicitud de supresión de datos (Ley 21.719). */
+  r.delete('/conversaciones/:numero', exigirPermiso('asistente.configurar'), async (req, res) => {
+    const numero = numeroChat.parse(req.params.numero);
+    await borrarConversacion(numero);
+    await registrarCambio(req, { accion: 'asistente.conversacion-borrada', entidad: 'asistente', entidadId: numero });
+    req.log.info({ usuario: req.sesion?.email, numero }, 'Conversación del asistente borrada');
+    res.json({ ok: true });
   });
 
   return r;

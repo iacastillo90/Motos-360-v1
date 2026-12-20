@@ -102,6 +102,7 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object; ok: num
   { metodo: 'PATCH', ruta: '/v1/admin/asistente/sin-respuesta/:id', url: '/v1/admin/asistente/sin-respuesta/000000000000000000000000', body: { estado: 'resuelta' }, ok: 404 },
   { metodo: 'POST', ruta: '/v1/admin/asistente/sin-respuesta/:id/convertir', url: '/v1/admin/asistente/sin-respuesta/000000000000000000000000/convertir', body: { destino: 'sinonimo', termino: 'bateria', palabra: 'pila' }, ok: 404 },
   { metodo: 'POST', ruta: '/v1/admin/asistente/probar', url: '/v1/admin/asistente/probar', body: { texto: 'hola' }, ok: 200 },
+  { metodo: 'DELETE', ruta: '/v1/admin/asistente/conversaciones/:numero', url: '/v1/admin/asistente/conversaciones/A-0000-0000', ok: 404 },
 ];
 
 const clave = (r: { metodo: string; ruta: string }) => `${r.metodo} ${r.ruta}`;

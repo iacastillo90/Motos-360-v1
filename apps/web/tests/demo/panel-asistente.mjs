@@ -82,6 +82,17 @@ await esperar(() => text().includes('1 conversaciones'));
 check('conversaciones: filtra por etiqueta, con puntaje', text().includes(r2.conversacion.id) && !text().includes(r1.conversacion.id) && text().includes('Lista para comprar') && text().includes('Puntaje 35'));
 check('conversaciones: se puede ver el detalle', text().includes('Ver conversación') && text().includes('cuanto cuesta el envio'));
 
+// Borrar una conversación (supresión de datos): pide confirmación
+w.confirm = () => false;
+await click(boton(/Borrar conversación/));
+check('borrar: si no confirma, no borra', text().includes(r2.conversacion.id) && !!(await col('solicitudes').findOne({ numero: r2.conversacion.id })));
+setValor(document.querySelector('#filtro-etiqueta'), 'consulta');
+await esperar(() => text().includes(r1.conversacion.id));
+w.confirm = () => true;
+await click(boton(/Borrar conversación/));
+await esperar(() => !text().includes(r1.conversacion.id));
+check('borrar: confirma y la conversación desaparece de la lista y de la base', !text().includes(r1.conversacion.id) && !(await col('solicitudes').findOne({ numero: r1.conversacion.id })));
+
 // 4. Preguntas sin respuesta: convertir en sinónimo
 await click(pestana(/sin respuesta/));
 await esperar(() => text().includes('"venden pilas de moto"'));
@@ -123,7 +134,7 @@ await go('/admin/asistente');
 await esperar(() => $$('[role="tab"]').length > 0);
 check('vendedor: solo Conversaciones y Preguntas sin respuesta', $$('[role="tab"]').map((b) => b.textContent).join('|') === 'Conversaciones|Preguntas sin respuesta', $$('[role="tab"]').map((b) => b.textContent).join('|'));
 await esperar(() => text().includes('conversaciones'));
-check('vendedor: ve los chats', text().includes(r2.conversacion.id));
+check('vendedor: ve los chats, sin botón para borrarlos', text().includes(r2.conversacion.id) && !boton(/Borrar conversación/));
 await click(pestana(/sin respuesta/));
 await esperar(() => !!document.querySelector('#sin-respuesta-estado'));
 setValor(document.querySelector('#sin-respuesta-estado'), 'resuelta');

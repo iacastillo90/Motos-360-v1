@@ -141,7 +141,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos',
         'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar',
         'GET /v1/admin/asistente', 'PUT /v1/admin/asistente', 'GET /v1/admin/asistente/sin-respuesta', 'PATCH /v1/admin/asistente/sin-respuesta/:id',
-        'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar'],
+        'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar', 'DELETE /v1/admin/asistente/conversaciones/:numero'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));

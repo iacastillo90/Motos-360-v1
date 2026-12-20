@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
 import { ETIQUETAS_CHAT, NOMBRE_ETIQUETA, type EstadoSolicitud, type EtiquetaChat, type Solicitud, type TipoSolicitud } from '@motos360/shared';
 import { whatsappLink } from '@/config/site';
-import { cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
+import { borrarConversacion, cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
+import { usePuede } from './permisos';
 
 const TIPOS: { id: TipoSolicitud | ''; label: string }[] = [
   { id: '', label: 'Todas' },
@@ -41,6 +42,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
   const [estado, setEstado] = useState<EstadoSolicitud | ''>('');
   const [etiqueta, setEtiqueta] = useState<EtiquetaChat | ''>('');
   const verChats = tipo === 'chat';
+  const puedeBorrar = usePuede()('asistente.configurar');
   const [datos, setDatos] = useState<PaginaSolicitudes | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -81,6 +83,18 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
     } catch (e) {
       onError(e);
       setError(e instanceof Error ? e.message : 'No se pudo cambiar el estado.');
+    }
+  };
+
+  /** Supresión de datos (Ley 21.719): borra la conversación de verdad, solo el dueño. */
+  const borrar = async (s: Solicitud) => {
+    if (!window.confirm(`¿Borrar la conversación ${s.numero}? Se borra de verdad, con el nombre y teléfono si los dejó. No se puede deshacer.`)) return;
+    try {
+      await borrarConversacion(s.numero);
+      setDatos((prev) => prev && { ...prev, total: prev.total - 1, solicitudes: prev.solicitudes.filter((x) => x.id !== s.id) });
+    } catch (e) {
+      onError(e);
+      setError(e instanceof Error ? e.message : 'No se pudo borrar la conversación.');
     }
   };
 
@@ -198,6 +212,11 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
             )}
 
             <div className="mt-3 flex flex-wrap gap-2">
+              {s.chat && puedeBorrar && (
+                <button type="button" onClick={() => borrar(s)} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm text-suave hover:border-marca hover:text-marca-claro">
+                  <Trash2 className="h-4 w-4" aria-hidden /> Borrar conversación
+                </button>
+              )}
               {s.email && (
                 <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Motos 360 · ${s.numero}`)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca">
                   <Mail className="h-4 w-4" aria-hidden /> Responder por correo

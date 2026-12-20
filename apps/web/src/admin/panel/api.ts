@@ -233,3 +233,4 @@ export const cambiarSinRespuesta = (id: string, estado: EstadoSinRespuesta) =>
 export const convertirSinRespuesta = (id: string, c: ConversionSinRespuesta) =>
   pedir<{ pregunta: PreguntaSinRespuesta; config: PanelAsistente['config'] }>(`/v1/admin/asistente/sin-respuesta/${id}/convertir`, { method: 'POST', json: c });
 export const probarAsistente = (texto: string) => pedir<PruebaAsistente>('/v1/admin/asistente/probar', { method: 'POST', json: { texto } });
+export const borrarConversacion = (numero: string) => pedir<{ ok: true }>(`/v1/admin/asistente/conversaciones/${encodeURIComponent(numero)}`, { method: 'DELETE' });

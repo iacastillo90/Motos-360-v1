@@ -48,6 +48,7 @@ const ACCIONES: Record<string, string> = {
   'asistente.pregunta': 'sumó una pregunta sin respuesta a una pregunta frecuente del',
   'asistente.pregunta-nueva': 'creó una pregunta frecuente del',
   'asistente.sinonimo': 'sumó un sinónimo al',
+  'asistente.conversacion-borrada': 'borró la conversación del asistente',
 };
 
 const fecha = (iso: string) => new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

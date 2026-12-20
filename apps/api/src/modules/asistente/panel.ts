@@ -114,3 +114,12 @@ export async function probarTexto(texto: string, ctx: Contexto): Promise<PruebaA
   const r = await probar(texto, ctx);
   return { intencion: r.intencion, bloques: r.bloques, botones: r.botones, sinRespuesta: !!r.sinRespuesta };
 }
+
+/**
+ * Borra de verdad una conversación (solicitud de tipo "chat"), para atender una solicitud de supresión
+ * de datos (Ley 21.719, docs/CHATBOT.md 8). Solo chats: los formularios no se borran desde aquí.
+ */
+export async function borrarConversacion(numero: string) {
+  const r = await SolicitudModel.deleteOne({ numero, tipo: 'chat' });
+  if (!r.deletedCount) throw noEncontrado('Conversación');
+}
