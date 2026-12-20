@@ -95,7 +95,7 @@ check('checkout: sin cobro, lleva a la página del pedido que explica la cotizac
 
 // 5. Panel → Pedidos: cotizar el despacho
 const { token, numero } = await mongoose.connection.collection('pedidos').findOne({ _id: pedido._id }, { projection: { token: 1, numero: 1 } });
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => !!document.querySelector('#clave'));
 setValor(document.querySelector('#email'), ADMIN.email);
 setValor(document.querySelector('#clave'), ADMIN.clave);
@@ -142,7 +142,7 @@ await esperar(() => text().includes('No encontramos ese pedido'));
 check('pedido: sin el enlace correcto no se ve', text().includes('No encontramos ese pedido'));
 
 // 6b. Panel: despachar con seguimiento
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
 check('panel: la pestaña Pedidos cuenta 1 por preparar', /Pedidos\s*1/.test(text()));
 await go(`/admin/pedidos/${numero}`);

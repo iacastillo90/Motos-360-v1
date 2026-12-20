@@ -15,7 +15,7 @@ const VENDEDOR = { email: 'vendedor-asistente@motos360.cl', clave: 'clave-vended
 await crearOActualizarAdmin(VENDEDOR.email, VENDEDOR.clave, 'Vendedor', 'vendedor');
 
 async function entrar(cuenta, espera) {
-  await go('/admin');
+  await go('/admin/productos');
   await esperar(() => !!document.querySelector('#clave'));
   setValor(document.querySelector('#email'), cuenta.email);
   setValor(document.querySelector('#clave'), cuenta.clave);

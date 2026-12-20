@@ -1,5 +1,5 @@
 /**
- * Panel del dueño (motos360.cl/admin): entra con correo y clave; crea, edita y borra
+ * Panel del dueño (motos360.cl/admin): entra con correo y clave y llega al resumen de la tienda (4.1); crea, edita y borra
  * productos y motos (precio, oferta, foto, ficha, stock e inventario), ordena las categorías, edita el
  * contenido del sitio, revisa las solicitudes y los chats del asistente, configura el asistente,
  * gestiona los usuarios del panel y ve la sincronización con el sistema de inventario del local.
@@ -19,6 +19,7 @@ import { ListaProductos } from './ListaProductos';
 import { EditorProducto } from './EditorProducto';
 import { InventarioProducto } from './Inventario';
 import { Solicitudes } from './Solicitudes';
+import { Resumen } from './Resumen';
 import { NuevoItem } from './NuevoItem';
 import { Categorias } from './Categorias';
 import { SitioEditor } from './SitioEditor';
@@ -135,11 +136,12 @@ export default function PanelApp() {
     <div className="min-h-screen bg-fondo text-texto font-cuerpo">
       <header className="sticky top-0 z-20 border-b border-linea bg-fondo/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/admin" aria-label="Panel: lista de productos">
+          <Link to="/admin" aria-label="Panel: inicio">
             <Logo className="h-8 w-auto" />
           </Link>
           <nav className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1" aria-label="Secciones del panel">
-            {puede('catalogo.ver') && <NavLink end to="/admin" className={pestana}>Productos</NavLink>}
+            {puede('pedidos.ver') && <NavLink end to="/admin" className={pestana}>Inicio</NavLink>}
+            {puede('catalogo.ver') && <NavLink to="/admin/productos" className={pestana}>Productos</NavLink>}
             {puede('pedidos.ver') && (
               <NavLink to="/admin/pedidos" className={pestana}>
                 Pedidos
@@ -180,10 +182,12 @@ export default function PanelApp() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
         <PermisosContexto.Provider value={permisos}>
           <Routes>
+            {/* Página de entrada: el resumen (4.1) para quien ve pedidos; si no, los productos o su cuenta */}
             <Route
               index
-              element={puede('catalogo.ver') ? <ListaProductos items={items} editable={puede('catalogo.editar')} /> : <Navigate to={puede('pedidos.ver') ? '/admin/pedidos' : '/admin/cuenta'} replace />}
+              element={puede('pedidos.ver') ? <Resumen onError={alFallar} /> : <Navigate to={puede('catalogo.ver') ? '/admin/productos' : '/admin/cuenta'} replace />}
             />
+            {puede('catalogo.ver') && <Route path="productos" element={<ListaProductos items={items} editable={puede('catalogo.editar')} />} />}
             {puede('catalogo.ver') && <Route path="inventario/:id" element={<InventarioProducto items={items} onError={alFallar} />} />}
             {puede('catalogo.editar') && (
               <>

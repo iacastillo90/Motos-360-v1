@@ -21,6 +21,7 @@ import {
   type NuevoPedido,
   type PedidoAdmin,
   type PedidoPublico,
+  type RegistroDevolucion,
   type RegistroDocumento,
 } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
@@ -540,20 +541,38 @@ export function liberarVencidos(ahora = new Date()): Promise<number> {
 
 /* ---------- Panel ---------- */
 
-export async function listarAdmin(f: { estado?: EstadoPedido; q?: string; pagina?: number }) {
+/**
+ * Pedidos pagados y anulados sin la devolución registrada ("Devolución pendiente", ver devolucionPendiente
+ * de @motos360/shared). Usa el índice { 'pago.estado': 1, estado: 1 }.
+ */
+export const FILTRO_DEVOLUCION_PENDIENTE = { estado: 'cancelado' as const, 'pago.estado': 'approved', devolucion: { $exists: false } };
+
+/** Pedidos pagados, no anulados, sin boleta ni factura (ver documentoPendiente de @motos360/shared). */
+export const FILTRO_DOCUMENTO_PENDIENTE = {
+  'pago.estado': 'approved',
+  estado: { $ne: 'cancelado' as const },
+  documentos: { $not: { $elemMatch: { tipo: { $in: ['boleta', 'factura'] } } } },
+};
+
+export async function listarAdmin(f: { estado?: EstadoPedido; q?: string; pagina?: number; devolucion?: 'pendiente'; documento?: 'pendiente' }) {
   await liberarVencidos();
   const filtro: Record<string, unknown> = {};
   if (f.estado) filtro.estado = f.estado;
+  // "Devolución pendiente" y "Documento pendiente" (enlaces del dashboard 4.1) reemplazan el filtro por estado
+  if (f.devolucion === 'pendiente') Object.assign(filtro, FILTRO_DEVOLUCION_PENDIENTE);
+  else if (f.documento === 'pendiente') Object.assign(filtro, FILTRO_DOCUMENTO_PENDIENTE);
   if (f.q) {
     const q = f.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     filtro.$or = [{ numero: new RegExp(q, 'i') }, { 'cliente.nombre': new RegExp(q, 'i') }, { 'cliente.email': new RegExp(q, 'i') }];
   }
   const pagina = Math.max(1, f.pagina ?? 1);
   const POR_PAGINA = 30;
-  const [docs, total, conteo] = await Promise.all([
+  const [docs, total, conteo, devolucionesPendientes, documentosSinEmitir] = await Promise.all([
     PedidoModel.find(filtro).sort({ creadoEn: -1 }).skip((pagina - 1) * POR_PAGINA).limit(POR_PAGINA),
     PedidoModel.countDocuments(filtro),
     PedidoModel.aggregate<{ _id: EstadoPedido; n: number }>([{ $group: { _id: '$estado', n: { $sum: 1 } } }]),
+    PedidoModel.countDocuments(FILTRO_DEVOLUCION_PENDIENTE),
+    PedidoModel.countDocuments(FILTRO_DOCUMENTO_PENDIENTE),
   ]);
   return {
     pedidos: docs.map((d) => aAdmin(d)),
@@ -561,6 +580,8 @@ export async function listarAdmin(f: { estado?: EstadoPedido; q?: string; pagina
     pagina,
     paginas: Math.max(1, Math.ceil(total / POR_PAGINA)),
     porEstado: Object.fromEntries(conteo.map((c) => [c._id, c.n])) as Partial<Record<EstadoPedido, number>>,
+    devolucionesPendientes,
+    documentosPendientes: documentosSinEmitir,
   };
 }
 
@@ -680,11 +701,7 @@ export interface DocumentoPendiente {
 
 /** Pedidos pagados (no anulados) sin boleta ni factura, del pago más antiguo al más nuevo. */
 export async function documentosPendientes(limite = 200): Promise<{ total: number; pedidos: DocumentoPendiente[] }> {
-  const filtro = {
-    'pago.estado': 'approved',
-    estado: { $ne: 'cancelado' as const },
-    documentos: { $not: { $elemMatch: { tipo: { $in: ['boleta', 'factura'] } } } },
-  };
+  const filtro = FILTRO_DOCUMENTO_PENDIENTE;
   const [docs, total] = await Promise.all([PedidoModel.find(filtro).sort({ 'pago.pagadoEn': 1, creadoEn: 1 }).limit(limite), PedidoModel.countDocuments(filtro)]);
   return {
     total,
@@ -697,4 +714,33 @@ export async function documentosPendientes(limite = 200): Promise<{ total: numbe
       ...(d.pago.pagadoEn ? { pagadoEn: d.pago.pagadoEn.toISOString() } : {}),
     })),
   };
+}
+
+/* ---------- Devolución del dinero de un pedido pagado y anulado (20-dic-2026) ---------- */
+
+/**
+ * El dueño registra que devolvió el dinero en Mercado Pago: monto y fecha. Solo para un pedido pagado y
+ * anulado que aún no tiene devolución, y por un monto que no pase del total pagado. Una sola operación
+ * condicional: si dos personas registran a la vez, solo una queda guardada (la otra recibe 409).
+ */
+export async function registrarDevolucion(numero: string, r: RegistroDevolucion, por: string) {
+  const d = await obtenerAdmin(numero);
+  if (d.estado !== 'cancelado' || d.pago.estado !== 'approved') {
+    throw new ErrorHttp(409, 'La devolución se registra solo en un pedido pagado y anulado.', { estado: 'No está pagado y anulado' });
+  }
+  if (d.devolucion) throw new ErrorHttp(409, `Este pedido ya tiene registrada la devolución (${formatearPesos(d.devolucion.monto)} el ${d.devolucion.fecha}).`, { monto: 'Ya registrada' });
+  if (r.monto > d.total) {
+    throw new ErrorHttp(409, `El monto no puede pasar del total pagado (${formatearPesos(d.total)}).`, { monto: `Máximo ${formatearPesos(d.total)}` });
+  }
+  const ahora = new Date();
+  const listo = await PedidoModel.findOneAndUpdate(
+    { _id: d._id, estado: 'cancelado', 'pago.estado': 'approved', devolucion: { $exists: false }, total: { $gte: r.monto } },
+    {
+      $set: { devolucion: { monto: r.monto, fecha: r.fecha, ...(r.nota ? { nota: r.nota } : {}), registradoPor: por, registradoEn: ahora } },
+      $push: { historial: { estado: 'cancelado', en: ahora, por, nota: `Devolución registrada: ${formatearPesos(r.monto)} el ${r.fecha} en Mercado Pago` } },
+    },
+    { returnDocument: 'after' },
+  ).select('+token');
+  if (!listo) throw new ErrorHttp(409, 'Otra persona registró la devolución de este pedido justo antes. Vuelve a abrirlo.', { monto: 'Ya registrada' });
+  return listo;
 }

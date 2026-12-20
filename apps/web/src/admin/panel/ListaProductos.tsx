@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { EyeOff, Plus, Search, TriangleAlert } from 'lucide-react';
 import { stockBajo } from '@motos360/shared';
 import { formatCLP } from '@/config/site';
@@ -18,7 +18,9 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
-  const [soloStockBajo, setSoloStockBajo] = useState(false);
+  // ?stock=bajo: enlace de la tarjeta "Stock bajo" del resumen
+  const { search } = useLocation();
+  const [soloStockBajo, setSoloStockBajo] = useState(() => new URLSearchParams(search).get('stock') === 'bajo');
 
   const lista = useMemo(() => {
     const t = normalizar(q.trim());

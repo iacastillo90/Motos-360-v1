@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
-import { ETIQUETAS_CHAT, NOMBRE_ETIQUETA, type EstadoSolicitud, type EtiquetaChat, type Solicitud, type TipoSolicitud } from '@motos360/shared';
+import { ESTADOS_SOLICITUD, ETIQUETAS_CHAT, NOMBRE_ETIQUETA, TIPOS_SOLICITUD, type EstadoSolicitud, type EtiquetaChat, type Solicitud, type TipoSolicitud } from '@motos360/shared';
 import { whatsappLink } from '@/config/site';
 import { borrarConversacion, cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
 import { usePuede } from './permisos';
@@ -13,6 +14,9 @@ const TIPOS: { id: TipoSolicitud | ''; label: string }[] = [
   { id: 'newsletter', label: 'Newsletter' },
   { id: 'chat', label: 'Chats del asistente' },
 ];
+
+/** Filtros iniciales desde la URL (?tipo=…&estado=…&etiqueta=…), para los enlaces del resumen del panel. */
+const deUrl = <T extends string>(v: string | null, validos: readonly T[]): T | '' => (v && (validos as readonly string[]).includes(v) ? (v as T) : '');
 
 const ESTADOS: { id: EstadoSolicitud; label: string }[] = [
   { id: 'nueva', label: 'Nueva' },
@@ -38,9 +42,14 @@ interface Props {
 
 /** Lo que llega desde los formularios del sitio (contacto, mayoristas, reservas y newsletter) y los chats del asistente. */
 export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
-  const [tipo, setTipo] = useState<TipoSolicitud | ''>(soloChats ? 'chat' : '');
-  const [estado, setEstado] = useState<EstadoSolicitud | ''>('');
-  const [etiqueta, setEtiqueta] = useState<EtiquetaChat | ''>('');
+  const { search } = useLocation();
+  const [tipo, setTipoActual] = useState<TipoSolicitud | ''>(() => (soloChats ? 'chat' : deUrl(new URLSearchParams(search).get('tipo'), TIPOS_SOLICITUD)));
+  const [estado, setEstado] = useState<EstadoSolicitud | ''>(() => deUrl(new URLSearchParams(search).get('estado'), ESTADOS_SOLICITUD));
+  const [etiqueta, setEtiqueta] = useState<EtiquetaChat | ''>(() => (new URLSearchParams(search).get('etiqueta') === 'lista-para-comprar' ? 'lista-para-comprar' : ''));
+  const setTipo = (t: TipoSolicitud | '') => {
+    setTipoActual(t);
+    setEtiqueta('');
+  };
   const verChats = tipo === 'chat';
   const puedeBorrar = usePuede()('asistente.configurar');
   const [datos, setDatos] = useState<PaginaSolicitudes | null>(null);

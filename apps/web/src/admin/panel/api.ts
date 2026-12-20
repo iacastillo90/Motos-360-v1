@@ -3,7 +3,7 @@
  * La sesión va en una cookie HttpOnly que maneja la API; aquí no se guarda ninguna clave.
  */
 import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, PaginaMovimientos, PaginaSincronizaciones, ProductoStockBajo, RegistroSincronizacion, SinPareja } from '@motos360/shared';
-import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
+import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
@@ -120,11 +120,19 @@ export interface PaginaPedidos {
   pagina: number;
   paginas: number;
   porEstado: Partial<Record<EstadoPedido, number>>;
+  /** Pagados y anulados sin la devolución registrada. */
+  devolucionesPendientes?: number;
+  /** Pagados sin boleta ni factura (3.5A). */
+  documentosPendientes?: number;
 }
 
-export function listarPedidos(f: { estado?: EstadoPedido; q?: string; pagina?: number } = {}) {
+/** Filtros especiales de la lista (enlaces del resumen): reemplazan el filtro por estado. */
+export type FiltroPendiente = 'devolucion' | 'documento';
+
+export function listarPedidos(f: { estado?: EstadoPedido; pendiente?: FiltroPendiente; q?: string; pagina?: number } = {}) {
   const q = new URLSearchParams();
-  if (f.estado) q.set('estado', f.estado);
+  if (f.pendiente) q.set(f.pendiente, 'pendiente');
+  else if (f.estado) q.set('estado', f.estado);
   if (f.q) q.set('q', f.q);
   if (f.pagina) q.set('pagina', String(f.pagina));
   return pedir<PaginaPedidos>(`/v1/admin/pedidos${q.size ? `?${q}` : ''}`);
@@ -169,6 +177,35 @@ export interface DocumentoPendiente {
   pagadoEn?: string;
 }
 export const documentosPendientes = () => pedir<{ total: number; pedidos: DocumentoPendiente[] }>('/v1/admin/pedidos/documentos-pendientes');
+
+/** Registra que se devolvió el dinero en Mercado Pago de un pedido pagado y anulado (pedidos.anular). */
+export const registrarDevolucion = (numero: string, r: RegistroDevolucion) =>
+  pedir<PedidoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(numero)}/devolucion`, { method: 'POST', json: r });
+
+/* ---------- Resumen (dashboard 4.1) ---------- */
+
+/** Ventas pagadas de un periodo. `monto` solo llega si el rol puede ver montos. */
+export interface PeriodoVentas {
+  desde: string;
+  pedidos: number;
+  monto?: number;
+}
+
+/** Lo que entrega GET /v1/admin/resumen (mismo contrato que apps/api/src/modules/resumen). */
+export interface ResumenPanel {
+  generadoEn: string;
+  zonaHoraria: string;
+  verMontos: boolean;
+  ventas: { dia: PeriodoVentas; semana: PeriodoVentas; mes: PeriodoVentas };
+  pedidosPorEstado: Record<EstadoPedido, number>;
+  documentosPendientes: number;
+  devolucionesPendientes: { total: number; monto?: number };
+  stockBajo?: { total: number; productos: ProductoStockBajo[] };
+  solicitudesSinResponder?: number;
+  chatsListos?: number;
+}
+
+export const leerResumen = () => pedir<ResumenPanel>('/v1/admin/resumen');
 
 export const mensajePedido = (numero: string) => pedir<MensajePedido>(`/v1/admin/pedidos/${encodeURIComponent(numero)}/mensaje`);
 

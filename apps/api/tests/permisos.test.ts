@@ -70,6 +70,8 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object; ok: num
   { metodo: 'GET', ruta: '/v1/admin/pedidos/documentos-pendientes', url: '/v1/admin/pedidos/documentos-pendientes', ok: 200 },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos', url: '/v1/admin/pedidos/P-0000-0000/documentos', body: { tipo: 'boleta', folio: 1, fecha: '2026-12-20' }, ok: 404 },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos/pdf', url: '/v1/admin/pedidos/P-0000-0000/documentos/pdf', ok: 400 },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/devolucion', url: '/v1/admin/pedidos/P-0000-0000/devolucion', body: { monto: 1000, fecha: '2026-12-20' }, ok: 404 },
+  { metodo: 'GET', ruta: '/v1/admin/resumen', url: '/v1/admin/resumen', ok: 200 },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/cotizacion', url: '/v1/admin/pedidos/P-0000-0000/cotizacion', body: { costo: 1000, forma: 'Starken' }, ok: 404 },
   { metodo: 'GET', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', ok: 200 },
   { metodo: 'POST', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', body: {}, ok: 400 },

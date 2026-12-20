@@ -14,7 +14,7 @@ await esperar(() => text().includes('YTX5L-BS'));
 check('tienda: precio original de la batería', text().includes('$34.000'));
 
 // 2. Login
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => !!document.querySelector('#clave'));
 check('panel: pide correo y clave', !!document.querySelector('#email') && !!document.querySelector('#clave') && text().includes('Panel de productos'));
 setValor(document.querySelector('#email'), ADMIN.email);
@@ -75,7 +75,7 @@ await click(ocultar);
 await enviar(document.querySelector('form'));
 await esperar(() => text().includes('Guardado'));
 check('base: el producto quedó oculto', (await enBase('motor-baterias-01')).oculto === true);
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
 check('lista: muestra la etiqueta Oculto', $$('a[href="/admin/editar/producto/motor-baterias-01"]').some((a) => /Oculto/.test(a.textContent)));
 await recargar();
