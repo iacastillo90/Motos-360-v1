@@ -8,6 +8,9 @@
 // el navegador baja antes de que la página sea interactiva: los <script type="module" src> y los
 // <link rel="modulepreload"> del HTML. Comprime cada archivo con gzip (nivel 6, el de mod_deflate y nginx)
 // y sale con código 1 si alguna ruta pasa del límite. Muestra una fila por grupo de rutas que bajan los mismos archivos.
+//
+// También revisa el widget del asistente (docs/CHATBOT.md 7.5): su chunk (WidgetAsistente-*.js) no puede ir en el
+// JS inicial de ninguna página, y lo que baja al abrirlo debe pesar menos de 30 kB gzip.
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { fileURLToPath } from 'url';
@@ -93,10 +96,38 @@ console.log(linea(titulos));
 console.log(anchos.map((a) => '-'.repeat(a)).join('-|-'));
 filas.forEach((f) => console.log(linea(f)));
 
+// Widget del asistente (docs/CHATBOT.md 7.5): no puede ir en el JS inicial de ninguna página y lo que se
+// descarga al abrirlo (su chunk más los que importa y la página no trae) debe pesar menos de 30 kB gzip.
+const LIMITE_WIDGET_KB = 30;
+const ASSETS = join(DIST, 'assets');
+const widget = existsSync(ASSETS) ? readdirSync(ASSETS).filter((n) => /^WidgetAsistente-[\w-]+\.js$/.test(n)) : [];
+let falloWidget = '';
+if (widget.length !== 1) falloWidget = `se esperaba un chunk WidgetAsistente-*.js en dist/assets y hay ${widget.length}`;
+else {
+  const inicial = new Set(jsInicial(readFileSync(join(DIST, 'index.html'), 'utf8')));
+  const enInicial = [...grupos.values()].filter((g) => g.js.some((s) => s.endsWith(`/${widget[0]}`))).flatMap((g) => g.rutas);
+  const bajados = new Set();
+  const visitar = (n) => {
+    const src = `/assets/${n}`;
+    if (bajados.has(src) || inicial.has(src) || !existsSync(join(ASSETS, n))) return;
+    bajados.add(src);
+    for (const [, dep] of readFileSync(join(ASSETS, n), 'utf8').matchAll(/(?:from|import)\s*["']\.\/([\w.-]+\.js)["']/g)) visitar(dep);
+  };
+  visitar(widget[0]);
+  const gz = [...bajados].reduce((t, s) => t + medir(s).gzip, 0);
+  console.log(`\nWidget del asistente al abrirlo: ${[...bajados].map((s) => s.split('/').pop()).join(', ')} = ${kB(gz)} kB gzip (≤ ${LIMITE_WIDGET_KB})`);
+  if (enInicial.length) falloWidget = `el widget va en el JS inicial de ${enInicial.join(', ')}`;
+  else if (gz >= LIMITE_WIDGET_KB * 1000) falloWidget = `el widget pesa ${kB(gz)} kB gzip (límite ${LIMITE_WIDGET_KB})`;
+}
+if (falloWidget) {
+  console.error(`\ntamano-js: ${falloWidget}`);
+  process.exitCode = 1;
+}
+
 if (pasadas.length) {
   console.error(`\ntamano-js: ${pasadas.length} ruta(s) pasan de ${LIMITE_KB} kB gzip de JS inicial:`);
   pasadas.slice(0, 20).forEach((p) => console.error(`  ${p.ruta}: ${kB(p.gzip)} kB gzip`));
   if (pasadas.length > 20) console.error(`  ... y ${pasadas.length - 20} más`);
   process.exit(1);
 }
-console.log(`\nTodas las rutas quedan en ≤ ${LIMITE_KB} kB gzip de JS inicial.`);
+if (!falloWidget) console.log(`\nTodas las rutas quedan en ≤ ${LIMITE_KB} kB gzip de JS inicial.`);
