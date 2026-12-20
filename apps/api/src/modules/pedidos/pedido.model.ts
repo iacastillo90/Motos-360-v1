@@ -35,7 +35,11 @@ export interface IPedido {
   seguimiento?: { empresa: string; codigo: string; url?: string };
   /** true cuando el stock reservado ya se devolvió (pedido anulado o vencido). */
   stockDevuelto: boolean;
-  /** Si sigue sin pagar a esta hora, se anula y el stock vuelve. */
+  /**
+   * Vencimiento de la reserva de stock: si a esta hora el pedido sigue en el mismo estado, se anula y
+   * el stock vuelve. Se fija al entrar a un estado que reserva (tabla RESERVA_POR_ESTADO de
+   * @motos360/shared, hoy solo pendiente-pago) y se borra al pasar a uno que no reserva.
+   */
   venceEn?: Date;
   historial: { estado: EstadoPedido; en: Date; por: string; nota?: string }[];
   nota?: string;
@@ -99,6 +103,9 @@ const pedidoSchema = new Schema<IPedido>(
 );
 
 pedidoSchema.index({ creadoEn: -1 });
+// Barrido de reservas vencidas y tope de pedidos pendientes por IP (tarea 3.2)
+pedidoSchema.index({ estado: 1, venceEn: 1 });
+pedidoSchema.index({ ipHash: 1, estado: 1 });
 
 export type PedidoDoc = HydratedDocument<IPedido>;
 export const PedidoModel = model<IPedido>('Pedido', pedidoSchema, 'pedidos');
