@@ -39,7 +39,7 @@ export function fijarSitio(s: Sitio) {
 }
 
 export async function cargarSitio() {
-  const r = await pedir<{ contenido: Sitio; actualizado: string | null }>('/v1/sitio', { timeoutMs: 12000 });
+  const r = await pedir<{ contenido: Sitio; actualizado: string | null }>('/v1/sitio', { publico: true, timeoutMs: 12000 });
   fijarSitio(r.contenido);
   return r.contenido;
 }

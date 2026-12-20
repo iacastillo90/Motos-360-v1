@@ -48,7 +48,7 @@ export function fijarCatalogo(c: CatalogoPublico, avisar = false) {
 
 /** Descarga el catálogo desde la API. Falla con ErrorApi si la API no responde. */
 export async function cargarCatalogo(avisar = false) {
-  const c = await pedir<CatalogoPublico>('/v1/catalogo', { timeoutMs: 12000 });
+  const c = await pedir<CatalogoPublico>('/v1/catalogo', { publico: true, timeoutMs: 12000 });
   fijarCatalogo(c, avisar);
   return c;
 }

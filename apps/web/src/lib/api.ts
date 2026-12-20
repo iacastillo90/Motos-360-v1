@@ -17,17 +17,28 @@ export class ErrorApi extends Error {
 /** Rutas de fotos subidas al panel (/v1/fotos/...) → dirección completa en la API. Las demás quedan igual. */
 export const urlImagen = (src: string) => (src?.startsWith('/v1/') ? `${API_URL}${src}` : src);
 
-export async function pedir<T>(ruta: string, init: RequestInit & { json?: unknown; timeoutMs?: number } = {}): Promise<T> {
-  const { json, timeoutMs = 15000, headers, ...resto } = init;
+type Opciones = RequestInit & {
+  json?: unknown;
+  timeoutMs?: number;
+  /**
+   * GET público (catálogo, contenido del sitio): sin cookies ni X-Motos360, así el navegador lo manda
+   * como "petición simple" sin preflight OPTIONS. La API no exige el encabezado en GET (middlewares/origen.ts)
+   * y esas rutas no leen la sesión. Usa la conexión del <link rel="preconnect" crossorigin> de las páginas dibujadas.
+   */
+  publico?: boolean;
+};
+
+export async function pedir<T>(ruta: string, init: Opciones = {}): Promise<T> {
+  const { json, timeoutMs = 15000, headers, publico = false, ...resto } = init;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   let r: Response;
   try {
     r = await fetch(`${API_URL}${ruta}`, {
       ...resto,
-      credentials: 'include',
+      credentials: publico ? 'omit' : 'include',
       signal: init.signal ?? ctrl.signal,
-      headers: { 'X-Motos360': '1', ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      headers: { ...(publico ? {} : { 'X-Motos360': '1' }), ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: json !== undefined ? JSON.stringify(json) : resto.body,
     });
   } catch {

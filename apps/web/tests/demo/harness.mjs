@@ -49,7 +49,7 @@ let apiCaida = false;
 export const caerApi = (v = true) => { apiCaida = v; };
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
-  llamadas.push({ u, metodo: init.method ?? 'GET', headers: { ...(init.headers ?? {}) } });
+  llamadas.push({ u, metodo: init.method ?? 'GET', headers: { ...(init.headers ?? {}) }, credentials: init.credentials });
   if (apiCaida && u.startsWith(API_URL)) throw new TypeError('fetch failed');
   const headers = new Headers(init.headers ?? {});
   if (u.startsWith(API_URL)) {
