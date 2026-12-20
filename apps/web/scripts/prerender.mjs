@@ -21,7 +21,7 @@ import { JSDOM } from 'jsdom';
 import { createServer, loadEnv } from 'vite';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
@@ -34,6 +34,12 @@ if (!existsSync(join(DIST, 'index.html'))) {
   console.error('prerender: falta dist/index.html. Corre primero vite build.');
   process.exit(1);
 }
+
+// Manifiesto de Vite (build.manifest en vite.config.ts): dice qué chunk carga cada página.
+// Se lee aquí y se borra de dist/ para que no se publique (no hace falta en el servidor).
+const RUTA_MANIFIESTO = join(DIST, '.vite/manifest.json');
+const manifiesto = existsSync(RUTA_MANIFIESTO) ? JSON.parse(readFileSync(RUTA_MANIFIESTO, 'utf8')) : null;
+rmSync(join(DIST, '.vite'), { recursive: true, force: true });
 
 // ---------- API ----------
 // La dirección pública (la que queda en el sitio) y la que se usa para leer durante el build
@@ -362,6 +368,66 @@ const pieMarkdown = [
   `- Más páginas: ${WEB}/llms.txt`,
 ].join('\n');
 
+// ---------- Precargas del <head> ----------
+// Página (módulo de src/ui/pages, ver Router.tsx) que carga cada tipo de ruta. El inicio va en el chunk principal.
+const PAGINA_DE = {
+  motos: 'MotosPages', moto: 'MotosPages', familia: 'CatalogPage', producto: 'ProductDetailPage',
+  nosotros: 'AboutUsPage', contacto: 'ContactPage',
+  '/mayoristas': 'MayoristasPage', '/404': 'MayoristasPage',
+  '/terminos': 'LegalPages', '/privacidad': 'LegalPages', '/cambios-y-devoluciones': 'LegalPages',
+};
+if (!manifiesto) throw new Error('prerender: falta dist/.vite/manifest.json (build.manifest en vite.config.ts)');
+const entrada = manifiesto['index.html'];
+/** Archivos que ya baja el HTML (el script principal y sus imports estáticos). */
+const yaCargados = new Set();
+const marcar = (clave) => {
+  const c = manifiesto[clave];
+  if (!c || yaCargados.has(c.file)) return;
+  yaCargados.add(c.file);
+  (c.imports || []).forEach(marcar);
+};
+marcar('index.html');
+
+/**
+ * <link rel="modulepreload"> del chunk de la página y de los chunks que importa (que no estén ya en el
+ * principal): así se piden junto con el JS principal y no después de él (R14 de docs/AUDITORIA-RENDIMIENTO.md).
+ */
+function precargarChunk(pagina) {
+  const clave = `src/ui/pages/${pagina}.tsx`;
+  if (!manifiesto[clave]) throw new Error(`prerender: ${clave} no está en el manifiesto de Vite (¿cambió Router.tsx?)`);
+  const archivos = [];
+  const visitar = (k) => {
+    const c = manifiesto[k];
+    if (!c || yaCargados.has(c.file) || archivos.includes(c.file)) return;
+    archivos.push(c.file);
+    (c.imports || []).forEach(visitar);
+  };
+  visitar(clave);
+  return archivos.map((f) => `<link rel="modulepreload" crossorigin href="/${f}" />`);
+}
+
+// Conexión con la API abierta desde el <head> (DNS, TCP y TLS) mientras baja el JS, que luego pide
+// /v1/sitio y /v1/catalogo sin cookies ni encabezados propios (pedir(..., { publico: true })): sin preflight.
+// No se precargan esos dos GET con <link rel="preload" as="fetch">: compiten con el póster y Lighthouse
+// móvil midió el LCP del inicio y del catálogo ~80 ms peor (docs/AUDITORIA-RENDIMIENTO.md, R12).
+const precargaApi = [`<link rel="preconnect" href="${esc(API_PUBLICA)}" crossorigin />`];
+
+/**
+ * Póster del hero (LCP del inicio): se precarga en el <head> la variante AVIF que elegirá el <picture>
+ * según el ancho (celular: 828 px, computador: 1280 px). Las rutas salen del HTML dibujado (HeroSection.tsx).
+ */
+function precargarPoster(cuerpo) {
+  const picture = /<picture>([\s\S]*?)<\/picture>/.exec(cuerpo)?.[1] ?? '';
+  const avif = [...picture.matchAll(/<source\b([^>]*)>/g)]
+    .map(([, a]) => ({ media: /media="([^"]*)"/.exec(a)?.[1], tipo: /type="([^"]*)"/.exec(a)?.[1], src: /srcset="([^"]*)"/.exec(a)?.[1] }))
+    .filter((x) => x.tipo === 'image/avif' && x.src);
+  const celular = avif.find((x) => x.media);
+  const computador = avif.find((x) => !x.media);
+  if (!celular || !computador) return null;
+  const link = (src, media) => `<link rel="preload" as="image" type="image/avif" href="${src}" media="${media}" fetchpriority="high" />`;
+  return [link(celular.src, celular.media), link(computador.src, `not all and ${celular.media}`)];
+}
+
 // ---------- Plantilla ----------
 const plantilla = readFileSync(join(DIST, 'index.html'), 'utf8');
 writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', '<head>\n    <meta name="robots" content="noindex, nofollow" />'));
@@ -372,9 +438,11 @@ writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', '<head>\n    <
  */
 const aligerar = (html) => html.replace(/(<svg\b[^>]*>)[\s\S]*?<\/svg>/g, '$1</svg>');
 
-function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld, md }) {
+function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld, md, precargas = [] }) {
   const cuerpo = aligerar(completo);
   const cabeza = [
+    ...precargas,
+    ...precargaApi,
     `<link rel="canonical" href="${esc(abs(ruta))}" />`,
     `<meta property="og:url" content="${esc(abs(ruta))}" />`,
     `<meta name="robots" content="${esc(robots)}" />`,
@@ -407,7 +475,16 @@ for (const r of rutas) {
   if (/noindex/.test(robots)) problemas.push(`${r.ruta}: quedó como noindex`);
   const main = raiz.querySelector('main');
   const markdown = `${aMarkdown(main)}\n\n${pieMarkdown}\n`;
-  const html = armarHtml({ ruta: r.ruta, titulo, descripcion, robots, contenido: raiz.innerHTML, ld: grafo(r, titulo, descripcion), md: mdDe(r.ruta) });
+  let precargas = [];
+  if (r.ruta === '/') {
+    precargas = precargarPoster(raiz.innerHTML) ?? [];
+    if (!precargas.length) problemas.push('/: no se encontró el <picture> del hero con fuentes AVIF para precargar el póster');
+  } else {
+    const pagina = PAGINA_DE[r.tipo] ?? PAGINA_DE[r.ruta];
+    if (!pagina) throw new Error(`prerender: falta la página de ${r.ruta} (tipo ${r.tipo}) en PAGINA_DE`);
+    precargas = precargarChunk(pagina);
+  }
+  const html = armarHtml({ ruta: r.ruta, titulo, descripcion, robots, contenido: raiz.innerHTML, ld: grafo(r, titulo, descripcion), md: mdDe(r.ruta), precargas });
   const md = `<!-- ${titulo} · ${abs(r.ruta)} -->\n> ${descripcion}\n\n${markdown}`;
   if (r.ruta === '/') {
     escribir(join(DIST, 'index.html'), html);
@@ -423,7 +500,7 @@ for (const r of rutas) {
 await dibujar('/esta-ruta-no-existe');
 const html404 = armarHtml({
   ruta: '/404', titulo: document.title, descripcion: meta('description'), robots: 'noindex, nofollow',
-  contenido: raiz.innerHTML, ld: null, md: null,
+  contenido: raiz.innerHTML, ld: null, md: null, precargas: precargarChunk(PAGINA_DE['/404']),
 }).replace(/\s*<link rel="canonical"[^>]*>/, '').replace(/\s*<meta property="og:url"[^>]*>/, '');
 escribir(join(DIST, '404.html'), html404);
 
