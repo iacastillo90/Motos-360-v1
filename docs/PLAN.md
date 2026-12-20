@@ -146,7 +146,7 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 | # | Tarea | Rama | Aceptación |
 |---|---|---|---|
 | 4.1 | Dashboard: ventas del día, semana y mes; pedidos por estado (incluidos los `por-cotizar`); productos con poco stock; solicitudes sin responder; documentos tributarios pendientes (3.5A); chats "listos para comprar" (Fase 5) | `feat/panel-dashboard` | Cifras que cuadran con los pedidos de prueba |
-| 4.2 | Inventario con movimientos: entrada, merma, ajuste y venta, con motivo, usuario y fecha; alerta de stock mínimo | `feat/panel-inventario` | Historial por producto; el stock nunca queda negativo. **Estado:** 🟨 PR #36 |
+| 4.2 | Inventario con movimientos: entrada, merma, ajuste y venta, con motivo, usuario y fecha; alerta de stock mínimo | `feat/panel-inventario` | Historial por producto; el stock nunca queda negativo. **Estado:** ✅ PR #36 |
 | 4.3 | Usuarios del panel: varios usuarios, roles (dueño y vendedor), cambio de clave, recuperación de clave por correo y registro de quién cambió qué. Permisos en una sola lista por rol (`packages/shared/src/permisos.ts`); anular pedidos y movimientos de inventario solo para el dueño | `feat/panel-usuarios` | Un vendedor no puede editar precios ni contenido del sitio. **Estado:** ✅ PR #32 |
 | 4.4 | Clientes y mayoristas: lista que se arma con los pedidos y las solicitudes, y exportación a Excel | `feat/panel-clientes` | Exporta sin datos de otros módulos |
 | 4.5 | Ventas en el local (POS) y campañas: **solo si el dueño las pide** para esta versión | — | Decisión registrada |
@@ -174,8 +174,8 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 |---|---|---|---|
 | 6.1 | Seguridad de la API: `npm audit` sin altas ni críticas; revisión de CORS, CSRF, cookies (`Secure`, `SameSite`), rotación de la sesión, validación real del tipo de archivo en las fotos y tope de píxeles menor a 10000 × 10000 (RAM de `sharp`), token `?t=` fuera de los logs, límites detrás del proxy (`TRUST_PROXY`) y que ningún error filtre datos internos | `fix/seguridad-api` | Informe con hallazgos y su corrección. Hallazgos ya entregados en `docs/AUDITORIA-SEGURIDAD.md` (19-dic-2026); se corrigen en PRs separados |
 | 6.2 | Seguridad de la tienda: Content-Security-Policy y cabeceras en `.htaccess` y nginx | `fix/seguridad-web` | securityheaders.com en A |
-| 6.3 | Rendimiento: dividir el bundle de 576 kB (rutas y librerías pesadas aparte), imágenes con `srcset`, `loading="lazy"` y precarga de la imagen del hero, y caché en la API (`/v1/catalogo`) | `perf/web` | Lighthouse móvil ≥ 90 en rendimiento para inicio, catálogo y ficha; bundle inicial < 250 kB (**por decidir:** medirlo en gzip, ≤ 130 kB; sin comprimir es inalcanzable con React 19). **Estado:** auditoría ✅ #34 (`docs/AUDITORIA-RENDIMIENTO.md`); T1 hero 🟨 #37, T2 imágenes 🟨 #38, T3 fuentes 🟨 #39; faltan T4 caché, T5 arranque, T6 zod fuera de la tienda, T7 índices, T8 hidratación |
-| 6.4 | Accesibilidad WCAG 2.1 AA: contraste, foco visible, navegación con teclado, etiquetas de formularios, textos alternativos | `fix/accesibilidad` | Lighthouse ≥ 95 en accesibilidad y revisión con teclado. **Estado:** auditoría ✅ #35 (`docs/AUDITORIA-ACCESIBILIDAD.md`); rojo de marca #d41a23 aprobado por el dueño; correcciones en la ola 3 |
+| 6.3 | Rendimiento: dividir el bundle de 576 kB (rutas y librerías pesadas aparte), imágenes con `srcset`, `loading="lazy"` y precarga de la imagen del hero, y caché en la API (`/v1/catalogo`) | `perf/web` | Lighthouse móvil ≥ 90 en rendimiento para inicio, catálogo y ficha; bundle inicial < 250 kB (**por decidir:** medirlo en gzip, ≤ 130 kB; sin comprimir es inalcanzable con React 19). **Estado:** auditoría ✅ #34 (`docs/AUDITORIA-RENDIMIENTO.md`); T1 hero ✅ #37, T2 imágenes ✅ #38, T3 fuentes ✅ #39; faltan T4 caché, T5 arranque, T6 zod fuera de la tienda, T7 índices, T8 hidratación |
+| 6.4 | Accesibilidad WCAG 2.1 AA: contraste, foco visible, navegación con teclado, etiquetas de formularios, textos alternativos | `fix/accesibilidad` | Lighthouse ≥ 95 en accesibilidad y revisión con teclado. **Estado:** auditoría ✅ #35 (`docs/AUDITORIA-ACCESIBILIDAD.md`); rojo de marca #d41a23 aprobado por el dueño (🟨 PR #40); resto de correcciones en la ola 3 |
 | 6.5 | Pruebas de punta a punta con Playwright contra Docker: compra completa con pago simulado, formularios, panel (crear, editar y ocultar) y chat | `test/e2e` | Corren en el CI |
 | 6.6 | Observabilidad: errores de la API y de la tienda en Sentry (o similar), logs con un id por solicitud, manejo de `unhandledRejection` y `uncaughtException`, y alerta si `/salud` falla | `chore/observabilidad` | Un error de prueba llega a la herramienta y avisa |
 
@@ -257,7 +257,8 @@ Lo activa el dueño del repo en GitHub → Settings → Rules → Rulesets → N
 
 ### 19 y 20-dic-2026 (segunda sesión)
 - **Hecho:** 1.8 pago simulado seguro por defecto (#30); comentario de solo desarrollo en docker-compose (#31); 4.3 usuarios y roles (#32); 5.1 diseño del chatbot (#33, reescrito sin IA el 20-dic); auditorías de rendimiento (#34) y accesibilidad (#35).
-- **En curso:** 4.2 inventario (#36); 6.3 T1 hero (#37), T2 imágenes (#38), T3 fuentes (#39).
+- **Hecho también:** 4.2 inventario (#36); 6.3 T1 hero sin motion (#37), T2 imágenes (#38), T3 fuentes y CSS (#39).
+- **En curso:** rojo de marca (#40).
 - **Bloqueos y decisiones:** borrado de ramas esperando que el ruleset de protección quede activo; 2.5 y 3.5B esperan el nombre del sistema del local y su API; courier y detalles de despacho; criterio del bundle de la 6.3.
 - **Plan ajustado (20-dic-2026):** 2.5 sincronización con el sistema del local (precio y stock siguen en nuestra base; gana el sistema salvo productos "manual"); 2.2 de menor prioridad; 3.4 checkout mixto con despacho cotizado; 3.5 en dos etapas; 3.7 cuentas solo para mayoristas; Fase 5 sin IA; nueva Fase 8B Mayoristas en línea.
 
