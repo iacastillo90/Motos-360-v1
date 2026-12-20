@@ -104,6 +104,8 @@ for (const f of ['hero-poster-828.avif', 'hero-poster-828.webp', 'hero-poster-82
 }
 const jsInicial = [...inicio.matchAll(/<(?:script type="module"[^>]*src|link rel="modulepreload"[^>]*href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
 check('inicio: la librería motion no va en el JS inicial', jsInicial.length > 0 && jsInicial.every((f) => !/framerAppearId|MotionConfig/.test(leer(f))), jsInicial.join(', '));
+check('inicio: el aviso de cookies no viene dibujado en el HTML (solo su contenedor vacío y el script que lo muestra si falta elegir)', /<div id="aviso-cookies"><\/div>\s*<script id="aviso-cookies-temprano">/.test(inicio) && !/<section[^>]*aria-label="Aviso de cookies"/.test(inicio.replace(/<script\b[\s\S]*?<\/script>/g, '')));
+check('inicio: el aviso de cookies no va en el JS inicial (se baja aparte)', jsInicial.every((f) => !leer(f).includes('Aviso de cookies')));
 check('inicio: JSON-LD del negocio con el contacto de la API', inicio.includes('"LocalBusiness"') && inicio.includes('ventas@motos360.cl'));
 const bateria = leer('_paginas/producto/motor-baterias-02.html');
 check('producto: muestra el precio que dejó el dueño', bateria.includes('$45.990') && bateria.includes('"price":45990'), bateria.length ? '' : 'no existe');
