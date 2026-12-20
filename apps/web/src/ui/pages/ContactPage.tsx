@@ -5,7 +5,7 @@ import { PageLayout } from '../components/templates/PageLayout';
 import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
-import { motion } from 'motion/react';
+import '../components/animaciones.css';
 import { Instagram, Mail, MapPin } from 'lucide-react';
 import { CampoTrampa, enviarContacto, leerTrampa, useEnvio } from '../../lib/solicitudes';
 
@@ -131,11 +131,7 @@ export const ContactPage: React.FC = () => {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-gradient-to-b from-marca/10 to-transparent pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
+          <div>
             <Badge variant="outline" className="mb-4">CENTRO DE OPERACIONES</Badge>
             <h1 className="text-4xl sm:text-6xl font-extrabold uppercase font-racing tracking-tight text-texto mb-6">
               CONTACTA CON <span className="text-marca">MOTOS 360</span>
@@ -143,7 +139,7 @@ export const ContactPage: React.FC = () => {
             <p className="text-sm sm:text-base text-suave max-w-2xl mx-auto font-mono uppercase tracking-wider">
               Soporte técnico oficial, gestión de pedidos y consultas de compatibilidad para pilotos y talleres.
             </p>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -151,17 +147,13 @@ export const ContactPage: React.FC = () => {
       <section className="pb-12 pt-2 bg-fondo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
-            {canales().map((c, i) => (
-              <motion.a
+            {canales().map((c) => (
+              <a
                 key={c.titulo}
                 href={c.href}
                 target={c.externo ? '_blank' : undefined}
                 rel={c.externo ? 'noopener noreferrer' : undefined}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className={`group relative flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie p-6 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1.5 ${c.borde}`}
+                className={`anim-al-ver group relative flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie p-6 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1.5 ${c.borde}`}
               >
                 {/* Luz de color en la esquina y línea superior */}
                 <span className={`pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full blur-3xl opacity-40 transition-opacity duration-300 group-hover:opacity-80 ${c.luz}`} />
@@ -183,7 +175,7 @@ export const ContactPage: React.FC = () => {
                   {c.accion}
                   <Icon name="arrowRight" size={15} className="transition-transform duration-300 group-hover:translate-x-1" />
                 </span>
-              </motion.a>
+              </a>
             ))}
           </div>
         </div>
@@ -195,11 +187,9 @@ export const ContactPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
 
             {/* Form Side */}
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="bg-superficie border border-marca/30 p-6 sm:p-10 rounded-sm shadow-2xl relative"
+            <div
+              className="anim-al-ver bg-superficie border border-marca/30 p-6 sm:p-10 rounded-sm shadow-2xl relative"
+              style={{ '--anim-x': '-30px', '--anim-y': '0px' } as React.CSSProperties}
             >
               {/* Decorative accent */}
               <div className="absolute top-0 left-0 w-20 h-1 bg-marca" />
@@ -306,14 +296,12 @@ export const ContactPage: React.FC = () => {
                 </Button>
               </form>
               )}
-            </motion.div>
+            </div>
 
             {/* Map Side */}
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="flex flex-col"
+            <div
+              className="anim-al-ver flex flex-col"
+              style={{ '--anim-x': '30px', '--anim-y': '0px' } as React.CSSProperties}
             >
               <div className="mb-8">
                 <h2 className="text-3xl font-extrabold uppercase font-racing text-texto mb-2">
@@ -355,23 +343,12 @@ export const ContactPage: React.FC = () => {
 
               {/* Animated Moto Decorations (Placeholder for visuals) */}
               <div className="mt-8 flex justify-end">
-                <motion.div
-                  animate={{
-                    x: [0, -20, 0],
-                    rotate: [0, 1, 0]
-                  }}
-                  transition={{
-                    duration: 4,
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                  className="relative"
-                >
+                <div className="anim-flota relative">
                   <Icon name="zap" size={48} className="text-marca/20 absolute -right-2 -top-2" />
                   <span className="text-[10px] font-mono text-marca/60 uppercase tracking-[0.3em]">Racing Spirit</span>
-                </motion.div>
+                </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
