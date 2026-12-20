@@ -125,6 +125,8 @@ const contacto = revisarPagina('contacto');
 check('contacto: botón para llamar al teléfono del panel', contacto.tel.includes(`tel:${PRUEBA.telefono}`) && text().includes(`Llamar al ${PRUEBA.telefonoTexto}`));
 check('contacto: la tarjeta de WhatsApp lista los números del panel', PRUEBA.whatsapps.every((x) => text().includes(x.texto)));
 check('contacto: el correo es el del panel', enlaces('mailto:').includes(`mailto:${PRUEBA.email}`));
+// El mapa de Google se carga solo al pulsar "Ver mapa" (decisión del dueño): luego sale del panel
+await click($$('button').find((b) => b.textContent.startsWith('Ver mapa')));
 check('contacto: el mapa sale del panel', document.querySelector('iframe[title^="Ubicación"]')?.getAttribute('src') === original.contacto.mapsEmbed);
 await go('/carro');
 revisarPagina('carro sin venta en línea');

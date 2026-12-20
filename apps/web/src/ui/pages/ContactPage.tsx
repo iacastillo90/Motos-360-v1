@@ -9,6 +9,7 @@ import '../components/animaciones.css';
 import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { CampoTrampa, enviarContacto, leerTrampa, useEnvio } from '../../lib/solicitudes';
 import { useFocoPendiente } from '../hooks/useFocoPendiente';
+import { MapaDiferido } from '../components/molecules/MapaDiferido';
 
 const MOTIVOS: Record<string, string> = {
   tecnico: 'Consulta técnica',
@@ -337,17 +338,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div className="flex-1 min-h-[400px] w-full rounded-sm overflow-hidden border border-white/10 relative grayscale-[0.8] hover:grayscale-0 transition-all duration-700 shadow-2xl">
-                <iframe
-                  title="Ubicación Motos 360"
-                  src={SITE.mapsEmbed}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="absolute inset-0"
-                />
+                <MapaDiferido titulo={`Ubicación ${SITE.nombre || 'Motos 360'}`} className="absolute inset-0" abajo />
 
                 {/* Custom Overlay for Map Info (Inspired by original) */}
                 <div className="absolute top-4 left-4 right-4 sm:right-auto sm:w-64 bg-superficie border border-marca/40 p-4 shadow-2xl pointer-events-none">
