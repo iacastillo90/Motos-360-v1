@@ -1,91 +1,50 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
-interface UseNeonFlickerOptions {
-  enabled?: boolean;
-  baseIntervalMs?: number;
-  randomFactor?: number;
-}
-
-export interface NeonFlickerState {
-  isFlickering: boolean;
-  isLit: boolean;
-  intensity: number; // 0.0 to 1.0
+export interface NeonFlicker {
+  /** Ref para cada elemento con luz neón (se pueden registrar varios). */
+  neonRef: (el: HTMLElement | null) => (() => void) | void;
+  /** Ráfaga corta de encendido, por ejemplo al hacer clic en un botón. */
   triggerBurst: () => void;
-  togglePower: () => void;
 }
+
+// Ráfaga de encendido: 0,3 → 1 → 0,4 → 1 → 0,85 → 1 en 450 ms
+const RAFAGA: Keyframe[] = [
+  { opacity: 0.3, offset: 0 },
+  { opacity: 1, offset: 0.13 },
+  { opacity: 0.4, offset: 0.31 },
+  { opacity: 1, offset: 0.49 },
+  { opacity: 0.85, offset: 0.71 },
+  { opacity: 1, offset: 1 },
+];
+
+const reducirMovimiento = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Custom Hook: useNeonFlicker
- * Controls realistic electric neon tube flickering behaviors, voltage transients,
- * and user-triggered spark bursts.
+ * Luz neón del hero sin estado de React.
+ *
+ * El parpadeo periódico es CSS: la clase `anim-neon` de `ui/components/animaciones.css`, que se
+ * pone en los mismos elementos. Este hook solo agrega la ráfaga al hacer clic, con la Web
+ * Animations API (`element.animate`), así que nunca vuelve a dibujar el componente.
+ * Con "reducir movimiento" la ráfaga no corre.
  */
-export function useNeonFlicker(options: UseNeonFlickerOptions = {}): NeonFlickerState {
-  const {
-    enabled = true,
-    baseIntervalMs = 4500,
-  } = options;
+export function useNeonFlicker(): NeonFlicker {
+  const elementos = useRef(new Set<HTMLElement>());
 
-  const [isLit, setIsLit] = useState(true);
-  const [isFlickering, setIsFlickering] = useState(false);
-  const [intensity, setIntensity] = useState(1);
-
-  // Trigger quick electrical ignition burst
-  const triggerBurst = useCallback(() => {
-    if (!enabled) return;
-    setIsFlickering(true);
-    
-    // Quick burst cycle
-    setIntensity(0.3);
-    setTimeout(() => setIntensity(1), 60);
-    setTimeout(() => setIntensity(0.4), 140);
-    setTimeout(() => setIntensity(1), 220);
-    setTimeout(() => setIntensity(0.85), 320);
-    setTimeout(() => {
-      setIntensity(1);
-      setIsFlickering(false);
-    }, 450);
-  }, [enabled]);
-
-  // Periodic subtle voltage micro-dip simulating real shop garage neon
-  useEffect(() => {
-    if (!enabled || !isLit) return;
-
-    let timer: NodeJS.Timeout;
-
-    const scheduleFlicker = () => {
-      const delay = baseIntervalMs + (Math.random() * 3000 - 1500);
-      timer = setTimeout(() => {
-        setIsFlickering(true);
-        setIntensity(0.65);
-
-        setTimeout(() => {
-          setIntensity(0.9);
-          setTimeout(() => {
-            setIntensity(1);
-            setIsFlickering(false);
-            scheduleFlicker();
-          }, 80);
-        }, 50);
-      }, delay);
+  const neonRef = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    elementos.current.add(el);
+    return () => {
+      elementos.current.delete(el);
     };
+  }, []);
 
-    scheduleFlicker();
-
-    return () => clearTimeout(timer);
-  }, [enabled, isLit, baseIntervalMs]);
-
-  const togglePower = useCallback(() => {
-    setIsLit((prev) => !prev);
-    if (!isLit) {
-      triggerBurst();
+  const triggerBurst = useCallback(() => {
+    if (reducirMovimiento()) return;
+    for (const el of elementos.current) {
+      if (typeof el.animate === 'function') el.animate(RAFAGA, { duration: 450, easing: 'linear' });
     }
-  }, [isLit, triggerBurst]);
+  }, []);
 
-  return {
-    isFlickering,
-    isLit,
-    intensity: isLit ? intensity : 0,
-    triggerBurst,
-    togglePower,
-  };
+  return { neonRef, triggerBurst };
 }
