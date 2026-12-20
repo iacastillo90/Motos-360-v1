@@ -17,6 +17,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon-180.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0B0B0E" />
+    <!-- Fuente de los títulos que pinta el primer pantallazo (las demás se importan en src/main.tsx y llegan con
+         font-display: swap). `vite build` cambia esta ruta por la del archivo con hash que usa el CSS; con `vite dev`
+         no se encuentra y el navegador solo avisa en la consola. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2" />
     <meta name="motos360:api" content="__API_URL__" />
     <!-- WebMCP: herramientas de solo lectura para agentes que trabajan dentro del navegador.
          Se registran apenas carga la página (sin esperar a la app) en navigator.modelContext y en
