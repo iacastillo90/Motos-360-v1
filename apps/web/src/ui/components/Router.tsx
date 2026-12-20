@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from '
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
 import { ADMIN } from '../../config/site';
+import { BurbujaAsistente } from './asistente/BurbujaAsistente';
 
 // El resto de las páginas se descarga al entrar a ellas, para que la home cargue más rápido
 const pagina = <K extends string>(cargar: () => Promise<Record<K, React.ComponentType>>, nombre: K) =>
@@ -129,6 +130,8 @@ export const AppRouter: React.FC = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
+        {/* Fuera de las rutas: la conversación sigue abierta al pasar de una página a otra */}
+        <BurbujaAsistente />
       </StoreProvider>
     </BrowserRouter>
   );

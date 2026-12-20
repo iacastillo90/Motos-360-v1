@@ -7,6 +7,7 @@ import { MAX_LINEAS_PEDIDO, topeUnidadesPorLinea } from '@motos360/shared';
 import { PRODUCTOS, precioFinal } from './catalogo';
 import { contenido, sitioCargado } from './sitio';
 import type { Producto } from './types';
+import { avisarAsistente } from '../lib/asistente';
 
 const CLAVE = 'motos360:carro';
 const EVENTO = 'motos360:carro';
@@ -58,6 +59,8 @@ function guardar(nuevos: ItemCarro[]) {
 }
 
 export function agregarAlCarro(productoId: string, cantidad = 1) {
+  // Si el cliente está conversando con el asistente, suma a la intención de compra (si no, no manda nada)
+  avisarAsistente('agregar_carro', productoId);
   const tope = topeDe(productoId);
   const actual = items.find((i) => i.productoId === productoId);
   if (actual) guardar(items.map((i) => (i === actual ? { ...i, cantidad: Math.min(tope, i.cantidad + cantidad) } : i)));
