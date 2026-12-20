@@ -7,7 +7,6 @@ import {
   NOMBRE_ESTADO_PEDIDO,
   SIGUIENTES_ESTADOS,
   costoDespacho,
-  formatearPesos,
   type CambioPedido,
   type EstadoPedido,
   type NuevoPedido,
@@ -360,87 +359,4 @@ export async function cambiarPedido(numero: string, c: CambioPedido, por: string
   await d.save();
   if (c.estado === 'cancelado' && anterior !== 'cancelado') await devolverStockDe(d._id, por, 'Pedido anulado en el panel');
   return { pedido: d, anterior };
-}
-
-/* ---------- Textos de los correos ---------- */
-
-const lineasTexto = (d: PedidoDoc) => [
-  ...d.lineas.map((l) => `- ${l.cantidad} × ${l.nombre}: ${formatearPesos(l.precioUnitario * l.cantidad)}`),
-  `Subtotal: ${formatearPesos(d.subtotal)}`,
-  `Despacho: ${d.despacho.tipo === 'retiro' ? 'retiro en el local' : d.despachoPorPagar ? 'por pagar al recibir' : d.costoDespacho ? formatearPesos(d.costoDespacho) : 'gratis'}`,
-  `Total: ${formatearPesos(d.total)}`,
-];
-
-const entregaTexto = (d: PedidoDoc) =>
-  d.despacho.tipo === 'retiro' ? 'Retiro en el local' : `${d.despacho.direccion}, ${d.despacho.comuna}${d.despacho.region ? `, ${d.despacho.region}` : ''}`;
-
-export function correoCreado(d: PedidoDoc, enlace: string, tienda: string) {
-  return {
-    asunto: `Tu pedido ${d.numero} en ${tienda}: falta el pago`,
-    texto: [
-      `Hola ${d.cliente.nombre.split(' ')[0]},`,
-      '',
-      `Recibimos tu pedido ${d.numero}. Guardamos los productos mientras pagas${d.venceEn ? `, hasta las ${d.venceEn.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Santiago' })}` : ''}.`,
-      '',
-      ...lineasTexto(d),
-      '',
-      `Para pagar o ver el estado de tu pedido: ${enlace}`,
-      '',
-      `Si ya pagaste, no tienes que hacer nada: te escribimos cuando se confirme.`,
-    ].join('\n'),
-  };
-}
-
-export function correoPagadoCliente(d: PedidoDoc, enlace: string, tienda: string) {
-  return {
-    asunto: `Pago recibido: pedido ${d.numero}`,
-    texto: [
-      `Hola ${d.cliente.nombre.split(' ')[0]},`,
-      '',
-      `Recibimos el pago de tu pedido ${d.numero}. Ahora lo preparamos.`,
-      '',
-      ...lineasTexto(d),
-      `Entrega: ${entregaTexto(d)}`,
-      '',
-      `Puedes ver el estado aquí: ${enlace}`,
-      '',
-      tienda,
-    ].join('\n'),
-  };
-}
-
-export function correoPagadoDueno(d: PedidoDoc) {
-  return {
-    asunto: `Pedido pagado ${d.numero}: ${formatearPesos(d.total)}`,
-    texto: [
-      `${d.cliente.nombre} · ${d.cliente.email} · ${d.cliente.telefono}${d.cliente.rut ? ` · RUT ${d.cliente.rut}` : ''}`,
-      `Entrega: ${entregaTexto(d)}${d.despacho.notas ? ` (${d.despacho.notas})` : ''}`,
-      '',
-      ...lineasTexto(d),
-      '',
-      `Pago Mercado Pago: ${d.pago.idPago ?? ''}`,
-      ...(d.nota ? ['', `Ojo: ${d.nota}`] : []),
-      '',
-      'Revísalo en el panel → Pedidos.',
-    ].join('\n'),
-  };
-}
-
-export function correoCambioEstado(d: PedidoDoc, enlace: string) {
-  const s = d.seguimiento;
-  const cuerpo: Record<string, string[]> = {
-    preparando: ['Estamos preparando tu pedido.'],
-    despachado: [
-      d.despacho.tipo === 'retiro' ? 'Tu pedido está listo para retirar en el local.' : 'Tu pedido va en camino.',
-      ...(s?.codigo ? [`${s.empresa} · código de seguimiento ${s.codigo}${s.url ? ` (${s.url})` : ''}`] : []),
-    ],
-    entregado: ['Tu pedido figura como entregado. ¡Gracias por tu compra!'],
-    cancelado: ['Tu pedido fue anulado. Si ya habías pagado, te contactamos para la devolución.'],
-  };
-  const lineas = cuerpo[d.estado];
-  if (!lineas) return null;
-  return {
-    asunto: `Pedido ${d.numero}: ${NOMBRE_ESTADO_PEDIDO[d.estado].toLowerCase()}`,
-    texto: [`Hola ${d.cliente.nombre.split(' ')[0]},`, '', ...lineas, '', `Estado del pedido: ${enlace}`].join('\n'),
-  };
 }
