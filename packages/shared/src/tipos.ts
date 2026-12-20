@@ -2,6 +2,7 @@
  * Modelo de datos de Motos 360, el mismo para la tienda y para la API.
  * La API guarda estos objetos en MongoDB y los entrega tal cual a la tienda.
  */
+import type { ResumenChat } from './asistente';
 
 /** Familias de producto que se venden en el catálogo (las motos van aparte). */
 export const FAMILIA_IDS = ['repuestos', 'lubricantes', 'accesorios'] as const;
@@ -158,8 +159,8 @@ export interface FotoSubida {
   chica: string;
 }
 
-/** Solicitudes que llegan desde los formularios del sitio. */
-export const TIPOS_SOLICITUD = ['contacto', 'mayorista', 'reserva-moto', 'newsletter'] as const;
+/** Solicitudes que llegan desde los formularios del sitio y las conversaciones del asistente ("chat"). */
+export const TIPOS_SOLICITUD = ['contacto', 'mayorista', 'reserva-moto', 'newsletter', 'chat'] as const;
 export type TipoSolicitud = (typeof TIPOS_SOLICITUD)[number];
 
 export const ESTADOS_SOLICITUD = ['nueva', 'en-proceso', 'cerrada'] as const;
@@ -179,6 +180,8 @@ export interface Solicitud {
   datos: Record<string, string>;
   creadaEn: string;
   nota?: string;
+  /** Solo las de tipo "chat": puntaje, etiqueta y conversación. */
+  chat?: ResumenChat;
 }
 
 /** Respuesta común de error de la API. */

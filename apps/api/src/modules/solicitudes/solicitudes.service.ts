@@ -4,7 +4,7 @@ import { noEncontrado } from '../../lib/errores';
 import { MotoModel } from '../catalogo/moto.model';
 import { ContadorModel, SolicitudModel, type SolicitudDoc } from './solicitud.model';
 
-const PREFIJO: Record<TipoSolicitud, string> = { contacto: 'K', mayorista: 'C', 'reserva-moto': 'R', newsletter: 'N' };
+const PREFIJO: Record<TipoSolicitud, string> = { contacto: 'K', mayorista: 'C', 'reserva-moto': 'R', newsletter: 'N', chat: 'A' };
 
 export async function siguienteNumero(tipo: TipoSolicitud, ahora = new Date()) {
   const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;
@@ -101,7 +101,7 @@ export async function cambiarEstado(id: string, c: { estado: EstadoSolicitud; no
   return aSolicitud(d);
 }
 
-const NOMBRE_TIPO: Record<TipoSolicitud, string> = { contacto: 'Contacto', mayorista: 'Lista mayorista', 'reserva-moto': 'Reserva de moto', newsletter: 'Newsletter' };
+const NOMBRE_TIPO: Record<TipoSolicitud, string> = { contacto: 'Contacto', mayorista: 'Lista mayorista', 'reserva-moto': 'Reserva de moto', newsletter: 'Newsletter', chat: 'Chat del asistente' };
 
 /** Cuerpo del correo que recibe el dueño. */
 export function textoAviso(s: Solicitud) {
