@@ -400,12 +400,22 @@ No hace falta un permiso nuevo: ver y atender usa `solicitudes.gestionar` (dueñ
 
 ### 7.5 Widget
 
-- **Carga diferida:** en el bundle inicial va solo la burbuja (botón con ícono SVG en línea, < 2 kB). El resto se carga con `import()` al tocarla. Sin dependencias nuevas: React y Tailwind que ya están. Las tarjetas son un componente propio y liviano, no `ProductoCard` (que arrastra más código).
-- **Presupuesto:** menos de 30 kB en total (burbuja + chunk del widget, medido con gzip en el build). Se agrega una verificación de tamaño en la 5.4.
-- **Accesible:** diálogo con `role="dialog"` y título, foco al abrir y regreso al botón al cerrar, `Escape` cierra, respuestas en `aria-live="polite"`, botones reales con área táctil de 44 px, contraste AA, respeta `prefers-reduced-motion`. Revisado con teclado y lector de pantalla (criterios de `docs/AUDITORIA-ACCESIBILIDAD.md`).
-- **Historial** en `sessionStorage`: se pierde al cerrar la pestaña.
-- **Texto plano:** nada de HTML desde la API; los enlaces se arman solo hacia el dominio de la tienda y `wa.me`.
-- **No tapa** el botón de WhatsApp flotante ni el carro en celular (375 px).
+Construido en la 5.4 (rama `feat/asistente-widget`). Archivos: `apps/web/src/ui/components/asistente/BurbujaAsistente.tsx` (botón), `WidgetAsistente.tsx` (diálogo) y `apps/web/src/lib/asistente.ts` (sesión y eventos).
+
+- **Cuándo aparece:** solo si `sitio.asistente.activo` es `true` (`GET /v1/sitio`), nunca en `/admin` y recién después de que la página arranca: el HTML dibujado en el build no trae el botón, así apagar o prender el asistente en el panel no deja un botón muerto en las páginas ya publicadas. Va montado fuera de las rutas, así la conversación sigue abierta al pasar de una página a otra.
+- **Carga diferida:** en el JS inicial va solo el botón (ícono SVG en línea) y `lib/asistente.ts`; el diálogo se descarga con `import()` al pulsarlo. Sin dependencias nuevas. Las tarjetas son un componente propio, no `ProductoCard`.
+- **Presupuesto:** el chunk que baja al abrirlo pesa **4,7 kB gzip** (límite 30 kB). El botón y los eventos suman ~1,2 kB gzip al JS inicial de cada página. `npm run tamano-js -w @motos360/web` falla si el chunk del widget entra al JS inicial de alguna página o si pasa de 30 kB.
+- **Arranque sin llamadas:** al abrir muestra el aviso de privacidad (con enlace a `/privacidad`), el saludo (`sitio.asistente.saludo`) y los cinco botones de inicio, sin llamar a la API. La conversación (solicitud `chat`) se crea con el primer botón o texto. Los textos de esos cinco botones son los valores por defecto de la configuración del motor (no son públicos); si el dueño los cambia en el panel, el menú de inicio sigue con los textos por defecto hasta la primera respuesta.
+- **Respuestas:** texto, tarjetas de producto (foto, nombre, marca, precio con oferta tachada, stock: "Stock: N", "Últimas N unidades" o "Agotado", enlace a la ficha y "Cotizar por WhatsApp" si la venta en línea está apagada), tarjetas de motos, enlaces, botones de seguimiento y la oferta de seguir por WhatsApp. Solo la última respuesta deja sus botones activos.
+- **WhatsApp y contacto:** el enlace de WhatsApp lo arma la API con el número de derivación y el mensaje; va con `data-wa-directo` para no pasar por el selector de números. El formulario de nombre y teléfono lleva la casilla de consentimiento sin marcar (sin ella no se envía), el aviso con enlace a la política y el campo trampa `sitioWeb`.
+- **Peticiones:** `POST /v1/asistente/mensajes`, `/eventos` y `/contacto` van **sin cookies** (`credentials: 'omit'`, no leen la sesión del panel) y con `X-Motos360: 1`, que la API exige en todo POST (`middlewares/origen.ts`). Si la conversación venció (404), se empieza una nueva con el mismo mensaje.
+- **Eventos de la tienda:** ver una ficha (`ProductDetailPage`) y agregar al carro (`agregarAlCarro`) llaman a `/eventos` **solo si hay una conversación en `sessionStorage`** de esa pestaña. Si el evento cruza el umbral, la oferta queda en el historial y el botón muestra un punto de aviso.
+- **Accesible:** `role="dialog"` con `aria-modal`, título y descripción (el aviso), foco al campo de texto al abrir, Tab atrapado, `Escape` cierra y el foco vuelve al botón (`useDialogo`); historial en `role="log"` con `aria-live="polite"`; al elegir un botón, el foco pasa a la respuesta nueva; botones y campos de 44 px; errores del formulario enlazados con `aria-describedby` y el foco va al primer campo con error.
+- **Historial** en `sessionStorage` (`motos360:asistente`, últimas 40 líneas): se pierde al cerrar la pestaña.
+- **Texto plano:** nada de HTML desde la API; los enlaces solo se arman hacia la tienda (se abren con el router y cierran el diálogo), `wa.me` y el mapa del local. Cualquier otro destino se muestra como texto.
+- **Ubicación:** el botón va sobre el de WhatsApp flotante (no lo tapa); en celular el diálogo ocupa el ancho de la pantalla desde abajo.
+- **Pruebas:** `apps/web/tests/demo/asistente.mjs` (apagado no aparece, encendido abre con teclado, sin llamadas al abrir, tarjetas con precio y stock de la API real, consentimiento, Escape, eventos solo con conversación).
+- **Pendiente de revisar en un navegador real:** lector de pantalla (NVDA/VoiceOver), contraste y vista en 375 px.
 
 ---
 
