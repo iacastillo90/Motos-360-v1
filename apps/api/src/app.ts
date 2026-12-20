@@ -25,6 +25,7 @@ import { crearInventarioExterno, inventarioDesdeEnv, usarInventarioExterno, type
 import { rutasInventarioExterno } from './modules/inventario-externo/inventario-externo.routes';
 import { exigirSesion } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
+import { crearCachePublica } from './modules/catalogo/cache-publica';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
 import { rutasVistaPreviaCorreos } from './modules/correos/vista-previa.routes';
 import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
@@ -45,6 +46,12 @@ export interface OpcionesApp {
   pasarela?: Pasarela;
   /** Sistema de inventario del local (las pruebas pasan uno con el proveedor falso). Por defecto, según INVENTARIO_PROVEEDOR. */
   inventarioExterno?: InventarioExterno;
+  /**
+   * Caché en memoria de GET /v1/catalogo y /v1/sitio (modules/catalogo/cache-publica.ts). Por defecto
+   * encendida, salvo con NODE_ENV=test: las pruebas de la tienda cambian MongoDB directo y esperan
+   * verlo al tiro. Las pruebas de la API la encienden (tests/ayuda.ts).
+   */
+  cachePublica?: boolean;
   /** `staging` = ambiente de pruebas: no indexar (ver middlewares/staging.ts). Por defecto, AMBIENTE del entorno. */
   ambiente?: string;
 }
@@ -68,10 +75,11 @@ export function rutasDelPanel(
   ];
 }
 
-export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, inventarioExterno = inventarioDesdeEnv(env), ambiente = process.env.AMBIENTE }: OpcionesApp) {
+export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, inventarioExterno = inventarioDesdeEnv(env), ambiente = process.env.AMBIENTE, cachePublica = env.NODE_ENV !== 'test' }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
   const pagos = crearPagos(env, cartero, log, pasarela);
+  const cache = crearCachePublica({ activa: cachePublica });
   // El catálogo público y los pedidos leen de aquí el margen de seguridad y a quién avisar las ventas
   usarInventarioExterno(inventarioExterno);
   // Un pedido que vence (barrido o consulta) se avisa al cliente como cualquier anulación
@@ -142,8 +150,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));
-  v1.use(rutasCatalogo());
-  v1.use('/sitio', rutasSitioPublico());
+  v1.use(rutasCatalogo(cache));
+  v1.use('/sitio', rutasSitioPublico(cache));
   v1.use('/fotos', rutasFotosPublicas());
   v1.use('/solicitudes', rutasSolicitudes(limites, cartero, env.AVISO_SOLICITUDES_A));
   v1.use('/asistente', rutasAsistente(limites, cartero, env.AVISO_SOLICITUDES_A));

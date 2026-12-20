@@ -25,6 +25,7 @@ const comprimirBr = promisify(brotliCompress);
 const comprimirGzip = promisify(gzip);
 
 interface Entrada {
+  generacion: number;
   json: Buffer;
   br: Buffer;
   gzip: Buffer;
@@ -32,22 +33,22 @@ interface Entrada {
   vence: number;
 }
 
-/** Sube con cada invalidación: una lectura que empezó antes no guarda su resultado (podría ser viejo). */
+/**
+ * Sube con cada invalidación. Es global (una por proceso) aunque cada app tenga su propia caché:
+ * una entrada solo vale si se armó en la generación actual, y una lectura que empezó antes de
+ * invalidar no guarda su resultado (podría ser viejo).
+ */
 let generacion = 0;
-const entradas = new Map<string, Entrada>();
-const enCurso = new Map<string, Promise<Entrada>>();
 
 /**
- * Olvida todo lo guardado. Llamarla DESPUÉS de que la escritura en MongoDB terminó: así ninguna
- * lectura posterior puede ver el dato anterior.
+ * Olvida todo lo guardado, en todas las cachés del proceso. Llamarla DESPUÉS de que la escritura en
+ * MongoDB terminó: así ninguna lectura posterior puede ver el dato anterior.
  */
 export function invalidarCatalogo() {
   generacion++;
-  entradas.clear();
-  enCurso.clear();
 }
 
-async function armar(datos: unknown): Promise<Entrada> {
+async function armar(datos: unknown, gen: number): Promise<Entrada> {
   const json = Buffer.from(JSON.stringify(datos));
   // Brotli 5: ~1 ms para los ~90 kB del catálogo y casi el mismo tamaño que 9 (que tarda ~9 ms).
   // Importa porque la sincronización o una venta invalidan seguido y cada fallo vuelve a comprimir.
@@ -56,53 +57,72 @@ async function armar(datos: unknown): Promise<Entrada> {
     comprimirGzip(json, { level: 6 }),
   ]);
   const etag = `"${createHash('sha1').update(json).digest('base64url')}"`;
-  return { json, br, gzip: gz, etag, vence: Date.now() + TTL_CACHE_MS };
+  return { generacion: gen, json, br, gzip: gz, etag, vence: 0 };
 }
 
-/** Devuelve la entrada vigente o la arma; varias peticiones a la vez comparten la misma consulta. */
-async function obtener(clave: string, cargar: () => Promise<unknown>): Promise<{ e: Entrada; acierto: boolean }> {
-  const e = entradas.get(clave);
-  if (e && e.vence > Date.now()) return { e, acierto: true };
-  let p = enCurso.get(clave);
-  if (!p) {
+export interface OpcionesCache {
+  /** Apagada: cada petición consulta MongoDB (igual con ETag, 304 y compresión). */
+  activa?: boolean;
+  ttlMs?: number;
+}
+
+export type CachePublica = ReturnType<typeof crearCachePublica>;
+
+/** Una caché por app (crearApp la crea); todas obedecen a invalidarCatalogo(). */
+export function crearCachePublica({ activa = true, ttlMs = TTL_CACHE_MS }: OpcionesCache = {}) {
+  const entradas = new Map<string, Entrada>();
+  const enCurso = new Map<string, Promise<Entrada>>();
+
+  /** Devuelve la entrada vigente o la arma; varias peticiones a la vez comparten la misma consulta. */
+  async function obtener(clave: string, cargar: () => Promise<unknown>): Promise<{ e: Entrada; acierto: boolean }> {
     const gen = generacion;
-    const nueva = cargar().then(armar);
-    p = nueva;
-    enCurso.set(clave, nueva);
-    nueva.then(
-      (lista) => {
-        if (gen === generacion) entradas.set(clave, lista);
-      },
-      () => {},
-    ).finally(() => {
-      if (enCurso.get(clave) === nueva) enCurso.delete(clave);
-    });
+    if (!activa) return { e: await armar(await cargar(), gen), acierto: false };
+    const e = entradas.get(clave);
+    if (e && e.generacion === gen && e.vence > Date.now()) return { e, acierto: true };
+    // Una carga que empezó antes de la última invalidación no sirve: se arma otra
+    const clavePorGen = `${clave}#${gen}`;
+    let p = enCurso.get(clavePorGen);
+    if (!p) {
+      const nueva = cargar().then((d) => armar(d, gen));
+      p = nueva;
+      enCurso.set(clavePorGen, nueva);
+      nueva
+        .then(
+          (lista) => {
+            if (lista.generacion === generacion) entradas.set(clave, { ...lista, vence: Date.now() + ttlMs });
+          },
+          () => {},
+        )
+        .finally(() => enCurso.delete(clavePorGen));
+    }
+    return { e: await p, acierto: false };
   }
-  return { e: await p, acierto: false };
-}
 
-/**
- * Ruta GET pública servida desde la caché. `Cache-Control: no-cache` hace que el navegador revalide
- * en cada visita (responde 304 sin consultar la base), así lo que cambia el dueño se ve al tiro.
- */
-export function servirDesdeCache(clave: string, cargar: () => Promise<unknown>): RequestHandler {
-  return async (req, res) => {
-    const { e, acierto } = await obtener(clave, cargar);
-    res.set({ 'Cache-Control': 'no-cache', ETag: e.etag, Vary: 'Accept-Encoding', 'X-Cache': acierto ? 'HIT' : 'MISS' });
-    res.type('application/json');
-    if (req.fresh) {
-      res.status(304).end();
-      return;
-    }
-    // Brotli si el cliente lo acepta (es más chico), si no gzip. Sin Accept-Encoding va sin comprimir.
-    const acepta = (c: string) => !!req.headers['accept-encoding'] && req.acceptsEncodings(c) === c;
-    const codificacion = acepta('br') ? 'br' : acepta('gzip') ? 'gzip' : 'identity';
-    if (codificacion === 'br' || codificacion === 'gzip') {
-      // Ya va comprimido: el middleware compression no lo vuelve a comprimir si hay Content-Encoding
-      res.set('Content-Encoding', codificacion);
-      res.send(codificacion === 'br' ? e.br : e.gzip);
-      return;
-    }
-    res.send(e.json);
-  };
+  /**
+   * Ruta GET pública servida desde la caché. `Cache-Control: no-cache` hace que el navegador
+   * revalide en cada visita (responde 304 sin consultar la base), así lo que cambia el dueño se ve al tiro.
+   */
+  function servir(clave: string, cargar: () => Promise<unknown>): RequestHandler {
+    return async (req, res) => {
+      const { e, acierto } = await obtener(clave, cargar);
+      res.set({ 'Cache-Control': 'no-cache', ETag: e.etag, Vary: 'Accept-Encoding', 'X-Cache': !activa ? 'BYPASS' : acierto ? 'HIT' : 'MISS' });
+      res.type('application/json');
+      if (req.fresh) {
+        res.status(304).end();
+        return;
+      }
+      // Brotli si el cliente lo acepta (es más chico), si no gzip. Sin Accept-Encoding va sin comprimir.
+      const acepta = (c: string) => !!req.headers['accept-encoding'] && req.acceptsEncodings(c) === c;
+      const codificacion = acepta('br') ? 'br' : acepta('gzip') ? 'gzip' : 'identity';
+      if (codificacion === 'br' || codificacion === 'gzip') {
+        // Ya va comprimido: el middleware compression no lo vuelve a comprimir si hay Content-Encoding
+        res.set('Content-Encoding', codificacion);
+        res.send(codificacion === 'br' ? e.br : e.gzip);
+        return;
+      }
+      res.send(e.json);
+    };
+  }
+
+  return { servir, activa };
 }

@@ -19,7 +19,7 @@ import { crearApp } from '../src/app';
 import { leerEnv } from '../src/config/env';
 import { crearLogger } from '../src/lib/logger';
 import { esLecturaPublica } from '../src/middlewares/limites';
-import { invalidarCatalogo, servirDesdeCache, TTL_CACHE_MS } from '../src/modules/catalogo/cache-publica';
+import { crearCachePublica, invalidarCatalogo, TTL_CACHE_MS } from '../src/modules/catalogo/cache-publica';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
 import { crearInventarioExterno } from '../src/modules/inventario-externo/inventario-externo';
 import { crearProveedorFalso } from '../src/modules/inventario-externo/proveedor-falso';
@@ -32,7 +32,7 @@ import { ORIGEN, conRol } from './ayuda';
 const envBase = { NODE_ENV: 'test', PAGO_SIMULADO: 'true', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, TIENDA_URL: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' };
 const proveedor = crearProveedorFalso();
 // Una sola app para todo el archivo, con el proveedor falso del sistema del local (margen 0)
-const app = crearApp({ env: leerEnv(envBase), log: crearLogger('silent', false), factorLimites: 100, inventarioExterno: crearInventarioExterno({ proveedor, minutos: 0, margen: 0 }) });
+const app = crearApp({ env: leerEnv(envBase), log: crearLogger('silent', false), factorLimites: 100, inventarioExterno: crearInventarioExterno({ proveedor, minutos: 0, margen: 0 }), cachePublica: true });
 
 type Agente = Awaited<ReturnType<typeof conRol>>;
 let dueno: Agente;
@@ -170,7 +170,7 @@ describe('respuestas desde la caché', () => {
     let version = 1;
     let soltar!: () => void;
     const mini = express();
-    mini.get('/x', servirDesdeCache('prueba-carrera', async () => {
+    mini.get('/x', crearCachePublica().servir('prueba-carrera', async () => {
       const v = version;
       if (v === 1) await new Promise<void>((r) => (soltar = r));
       return { v };
@@ -184,6 +184,20 @@ describe('respuestas desde la caché', () => {
     const siguiente = await supertest(mini).get('/x').expect(200);
     expect(siguiente.body).toEqual({ v: 2 });
     expect(siguiente.headers['x-cache']).toBe('MISS');
+  });
+
+  it('con NODE_ENV=test y sin pedirla, la caché está apagada (las pruebas de la tienda cambian MongoDB directo)', async () => {
+    const sinCache = crearApp({ env: leerEnv(envBase), log: crearLogger('silent', false), factorLimites: 100 });
+    const slug = 'motor-baterias-04';
+    const leer = () => supertest(sinCache).get('/v1/catalogo').set('Origin', ORIGEN).expect(200);
+    const a = await leer();
+    expect(a.headers['x-cache']).toBe('BYPASS');
+    await ProductoModel.updateOne({ slug }, { $set: { precio: 66_660 } });
+    const b = await leer();
+    expect(b.body.productos.find((p: Producto) => p.id === slug).precio).toBe(66_660);
+    // Igual responde 304 con el ETag
+    await supertest(sinCache).get('/v1/catalogo').set('Origin', ORIGEN).set('If-None-Match', b.headers.etag).expect(304);
+    invalidarCatalogo();
   });
 
   it('las lecturas públicas tienen su propio tope y no gastan el general', () => {

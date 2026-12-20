@@ -3,14 +3,14 @@ import { sitioSchema } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
-import { servirDesdeCache } from '../catalogo/cache-publica';
+import { crearCachePublica, type CachePublica } from '../catalogo/cache-publica';
 import { guardarSitio, obtenerSitio } from './sitio.service';
 
 /** GET /v1/sitio — contenido público (contacto, textos, testimonios, buscador, legales...). */
-export function rutasSitioPublico() {
+export function rutasSitioPublico(cache: CachePublica = crearCachePublica()) {
   const r = Router();
   // Desde la caché en memoria: se invalida al guardar en el editor del sitio (guardarSitio)
-  r.get('/', servirDesdeCache('sitio', obtenerSitio));
+  r.get('/', cache.servir('sitio', obtenerSitio));
   return r;
 }
 

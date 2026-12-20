@@ -106,7 +106,7 @@ describe('panel', () => {
   it('documentos pendientes en el orden del pago', async () => {
     const filtro = {
       'pago.estado': 'approved',
-      estado: { $ne: 'cancelado' },
+      estado: { $ne: 'cancelado' as const },
       documentos: { $not: { $elemMatch: { tipo: { $in: ['boleta', 'factura'] } } } },
     };
     const plan = leerPlan(await PedidoModel.find(filtro).sort({ 'pago.pagadoEn': 1, creadoEn: 1 }).limit(200).explain('queryPlanner'));
