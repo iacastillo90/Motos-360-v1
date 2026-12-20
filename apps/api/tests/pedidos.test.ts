@@ -50,6 +50,8 @@ const env = () =>
     MP_WEBHOOK_SECRET: SECRETO,
     MP_API_URL: MP_URL(),
     AVISO_SOLICITUDES_A: 'dueno@motos360.cl',
+    // Estas pruebas dejan muchos pedidos sin pagar desde la misma IP; el tope de 2 se prueba en vencer-reservas.test.ts
+    PEDIDOS_PENDIENTES_MAX: '1000',
   });
 let app: ReturnType<typeof crearApp>;
 const tienda = () => supertest(app);
@@ -287,7 +289,7 @@ describe('pedidos con Mercado Pago', () => {
 describe('pago simulado en desarrollo', () => {
   it('sin MP_ACCESS_TOKEN y fuera de producción, el pago se aprueba en una página de prueba', async () => {
     const dev = crearApp({
-      env: leerEnv({ NODE_ENV: 'development', PAGO_SIMULADO: 'true', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' }),
+      env: leerEnv({ NODE_ENV: 'development', PAGO_SIMULADO: 'true', PEDIDOS_PENDIENTES_MAX: '1000', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' }),
       log: crearLogger('silent', false),
       factorLimites: 100,
     });
