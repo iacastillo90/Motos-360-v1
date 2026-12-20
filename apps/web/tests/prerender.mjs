@@ -1,6 +1,8 @@
 // Prueba del build para buscadores y agentes: levanta la API real con un MongoDB de prueba, cambia un
 // precio y oculta un producto como lo haría el dueño, compila la tienda (vite build + prerender) y
 // revisa las páginas dibujadas, el sitemap, llms.txt, la ficha MCP y el .htaccess.
+// Antes compila una vez como staging (VITE_AMBIENTE=staging, tarea 8.1) y revisa que todo quede con noindex;
+// el build final es el de producción, que no debe traer nada de eso.
 //
 // Necesita MongoDB corriendo (docker compose up -d mongo). Deja el resultado en apps/web/dist.
 import { spawn } from 'child_process';
@@ -41,21 +43,52 @@ await new Promise((r) => server.once('listening', r));
 const local = `http://127.0.0.1:${server.address().port}`;
 
 // --- Build (en otro proceso: la API de este sigue respondiendo) ---
-const build = await new Promise((resolve) => {
-  const p = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], {
-    cwd: ROOT,
-    env: { ...process.env, VITE_API_URL: PUBLICA, PRERENDER_API_URL: local, PRERENDER_REQUERIDO: '1' },
-  });
+const compilar = (extra = {}) => new Promise((resolve) => {
+  const env = { ...process.env, VITE_API_URL: PUBLICA, PRERENDER_API_URL: local, PRERENDER_REQUERIDO: '1', VITE_AMBIENTE: '', ...extra };
+  const p = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], { cwd: ROOT, env });
   let salida = '';
   p.stdout.on('data', (d) => { salida += d; });
   p.stderr.on('data', (d) => { salida += d; });
   p.on('close', (code) => resolve({ code, salida }));
 });
-
-check('build: termina bien', build.code === 0, build.salida.split('\n').slice(-15).join('\n'));
 const leer = (r) => (existsSync(join(DIST, r)) ? readFileSync(join(DIST, r), 'utf8') : '');
-const lineaPrerender = build.salida.split('\n').find((l) => l.startsWith('prerender:')) ?? '';
-console.log('     ', lineaPrerender);
+const lineaDe = (b) => b.salida.split('\n').filter((l) => l.startsWith('prerender:')).pop() ?? '';
+/** Todas las páginas HTML que se publican (inicio, 404, spa y _paginas/). */
+const paginasHtml = () => {
+  const lista = ['index.html', '404.html', 'spa.html'];
+  const recorrer = (dir) => {
+    for (const e of readdirSync(join(DIST, dir), { withFileTypes: true })) {
+      const r = `${dir}/${e.name}`;
+      if (e.isDirectory()) recorrer(r);
+      else if (r.endsWith('.html')) lista.push(r);
+    }
+  };
+  recorrer('_paginas');
+  return lista;
+};
+const robotsDe = (html) => [...html.matchAll(/<meta name="robots" content="([^"]*)"/g)].map((m) => m[1]);
+
+// --- Staging (8.1): noindex en todas las páginas, robots.txt que bloquea todo y sin sitemap ---
+const buildStaging = await compilar({ VITE_AMBIENTE: 'staging' });
+check('staging: el build termina bien', buildStaging.code === 0, buildStaging.salida.split('\n').slice(-15).join('\n'));
+console.log('     ', lineaDe(buildStaging));
+{
+  const htmls = paginasHtml();
+  const sinNoindex = htmls.filter((f) => { const r = robotsDe(leer(f)); return r.length !== 1 || r[0] !== 'noindex, nofollow'; });
+  check(`staging: las ${htmls.length} páginas dibujadas traen una sola <meta name="robots" content="noindex, nofollow">`, htmls.length > visibles && !sinNoindex.length, sinNoindex.slice(0, 5).join(', '));
+  check('staging: el producto también tiene noindex', robotsDe(leer('_paginas/producto/motor-baterias-02.html'))[0] === 'noindex, nofollow');
+  const robots = leer('robots.txt');
+  check('staging: robots.txt bloquea todo y no declara sitemap', /^User-agent: \*$/m.test(robots) && /^Disallow: \/$/m.test(robots) && !/^Allow:/m.test(robots) && !/Sitemap:/i.test(robots), robots);
+  check('staging: no se publica sitemap.xml ni se enlaza', !existsSync(join(DIST, 'sitemap.xml')) && !leer('index.html').includes('rel="sitemap"') && !leer('llms.txt').includes('sitemap.xml'));
+  const ht = leer('.htaccess');
+  check('staging: el .htaccess manda X-Robots-Tag: noindex en todo', ht.includes('Header always set X-Robots-Tag "noindex, nofollow"') && !ht.includes('</sitemap.xml>'));
+  check('staging: llms.txt avisa que es un ambiente de pruebas', leer('llms.txt').includes('Ambiente de pruebas'));
+}
+
+// --- Producción ---
+const build = await compilar();
+check('build: termina bien', build.code === 0, build.salida.split('\n').slice(-15).join('\n'));
+console.log('     ', lineaDe(build));
 
 // --- Páginas ---
 const inicio = leer('index.html');
@@ -95,6 +128,14 @@ check('.htaccess: redirige el MCP anterior y las subcategorías antiguas', ht.in
 check('.htaccess: /about, /contact, /terms y /privacy redirigen 301 a las páginas en español', ['^(about|about-us)/?$ /nosotros', '^contact/?$ /contacto', '^(terms|terms-of-service|legal)/?$ /terminos', '^(privacy|privacy-policy)/?$ /privacidad'].every((r) => ht.includes(`RewriteRule ${r} [R=301,L]`)));
 check('WebMCP temprano: index.html trae el registro y la API pública', inicio.includes(`<meta name="motos360:api" content="${PUBLICA}"`) && inicio.includes('document.modelContext') && inicio.includes('navigator.modelContext'));
 check('robots.txt: declara el sitemap y bloquea el panel', /Sitemap: https:\/\/motos360\.cl\/sitemap\.xml/.test(leer('robots.txt')) && leer('robots.txt').includes('Disallow: /admin'));
+// Sin VITE_AMBIENTE no queda nada del modo staging (8.1)
+{
+  const publicas = paginasHtml().filter((f) => f.startsWith('_paginas/') || f === 'index.html');
+  const conNoindex = publicas.filter((f) => robotsDe(leer(f)).some((r) => /noindex/.test(r)));
+  check('producción: ninguna página pública con noindex', publicas.length > visibles && !conNoindex.length, conNoindex.slice(0, 5).join(', '));
+  check('producción: las páginas piden index, follow', robotsDe(inicio)[0] === 'index, follow' && robotsDe(bateria)[0] === 'index, follow');
+  check('producción: robots.txt no bloquea todo y el .htaccess no manda X-Robots-Tag', !/^Disallow: \/$/m.test(leer('robots.txt')) && !ht.includes('X-Robots-Tag') && existsSync(join(DIST, 'sitemap.xml')) && !llms.includes('Ambiente de pruebas'));
+}
 check('el sitio compilado apunta a la API pública', readFileSync(join(DIST, 'assets', readdirSync(join(DIST, 'assets')).find((f) => /^index-.*\.js$/.test(f))), 'utf8').includes(PUBLICA));
 
 server.close();

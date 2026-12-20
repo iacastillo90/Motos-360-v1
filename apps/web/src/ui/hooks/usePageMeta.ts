@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { CONTACTO, SITE } from '../../config/site';
 
+/** Ambiente de pruebas (VITE_AMBIENTE=staging al compilar): ninguna página se indexa. Ver docs/STAGING.md. */
+const STAGING = import.meta.env.VITE_AMBIENTE?.trim().toLowerCase() === 'staging';
+
 /** Título y descripción por defecto. Es una función: el nombre y la dirección llegan de la API al abrir el sitio. */
 export const metaDefault = () => ({
   title: `${SITE.nombreCompleto} — Motos, repuestos y accesorios`,
@@ -43,6 +46,6 @@ export function usePageMeta({ title, description, noindex = false }: PageMeta) {
     setMeta('name', 'description', desc);
     setMeta('property', 'og:title', fullTitle);
     setMeta('property', 'og:description', desc);
-    setMeta('name', 'robots', noindex ? 'noindex, nofollow' : 'index, follow');
+    setMeta('name', 'robots', noindex || STAGING ? 'noindex, nofollow' : 'index, follow');
   }, [title, description, noindex]);
 }

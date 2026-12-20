@@ -8,6 +8,8 @@ Esta guía deja en producción la versión MERN de la rama `integracion`:
 | API | `api.motos360.cl` (Hostinger, app Node.js) | Express (`apps/api`) |
 | Base de datos y fotos del panel | MongoDB Atlas, región São Paulo | Colecciones `productos`, `motos`, `familias`, `sitio`, `solicitudes`, `usuarios` y las fotos (`fotos.files`) |
 
+Para un ambiente de pruebas (`staging.motos360.cl` y `api-staging.motos360.cl`, con su propia base, Mercado Pago de prueba y `noindex`), ver [STAGING.md](STAGING.md).
+
 El orden importa: **primero la base y la API, después se migra lo que el dueño ya guardó en el panel PHP, y al final se cambia la tienda.** Mientras no se cambie la tienda, motos360.cl sigue funcionando como hoy.
 
 ---

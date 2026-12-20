@@ -15,6 +15,10 @@
 #   HOSTINGER_PORT=65002 ./scripts/deploy-hostinger.sh
 #   PRERENDER_API_URL=http://localhost:4000 ...   # leer los datos de una API local durante el build
 #
+# Staging (staging.motos360.cl, docs/STAGING.md): se compila aparte con ./scripts/build-staging.sh y se sube con
+#   HOSTINGER_PATH=<carpeta del sitio de staging> ./scripts/deploy-hostinger.sh --sin-build
+# El script no deja subir un build de staging (noindex) a producción ni uno de producción a staging.
+#
 # No guarda contraseñas: usa tu clave SSH (recomendado) o te pide la contraseña al conectar.
 set -euo pipefail
 
@@ -29,7 +33,7 @@ for arg in "$@"; do
     --prueba)    PRUEBA=1 ;;
     --limpiar)   LIMPIAR=1 ;;
     --sin-build) BUILD=0 ;;
-    -h|--help)   sed -n 2,20p "$0"; exit 0 ;;
+    -h|--help)   sed -n 2,22p "$0"; exit 0 ;;
     *) echo "Opción desconocida: $arg" >&2; exit 1 ;;
   esac
 done
@@ -39,14 +43,18 @@ cd "$(dirname "$0")/.."
 command -v rsync >/dev/null || { echo "Falta rsync. En macOS viene instalado; en Windows usa WSL o Git Bash con rsync." >&2; exit 1; }
 
 DIST=apps/web/dist
+# ¿El destino es el sitio de staging? (su carpeta lleva "staging" en la ruta)
+case "$DESTINO" in *staging*) DESTINO_STAGING=1 ;; *) DESTINO_STAGING=0 ;; esac
 
 if [ "$BUILD" = 1 ]; then
+  [ "$DESTINO_STAGING" = 0 ] || { echo "Para staging compila con ./scripts/build-staging.sh y sube con --sin-build (docs/STAGING.md)." >&2; exit 1; }
   [ -n "${VITE_API_URL:-}" ] || { echo "Falta VITE_API_URL (por ejemplo VITE_API_URL=https://api.motos360.cl)." >&2; exit 1; }
   case "$VITE_API_URL" in https://*) ;; *) echo "VITE_API_URL debe empezar con https:// en producción." >&2; exit 1 ;; esac
   echo "▶ Revisando tipos (npm run lint)…"
   npm run lint -w @motos360/web
   echo "▶ Compilando la tienda contra ${VITE_API_URL} (dibuja las páginas con los datos de la API)…"
-  VITE_API_URL="$VITE_API_URL" PRERENDER_REQUERIDO=1 npm run build -w @motos360/web
+  # VITE_AMBIENTE vacía: aunque el .env diga staging, producción nunca sale con noindex
+  VITE_API_URL="$VITE_API_URL" VITE_AMBIENTE= PRERENDER_REQUERIDO=1 npm run build -w @motos360/web
 fi
 
 [ -f "$DIST/index.html" ] || { echo "No existe $DIST/index.html. Compila la tienda primero." >&2; exit 1; }
@@ -54,6 +62,15 @@ fi
 # El .htaccess sirve las páginas dibujadas en el build: sin ellas el sitio no funcionaría en Hostinger
 [ -f "$DIST/spa.html" ] && [ -d "$DIST/_paginas" ] && ! grep -q '# @' "$DIST/.htaccess" \
   || { echo "Faltan las páginas dibujadas (dist/_paginas). Compila con la API encendida: PRERENDER_REQUERIDO=1 npm run build -w @motos360/web" >&2; exit 1; }
+
+# Un build de staging lleva noindex en todo (X-Robots-Tag en el .htaccess): nunca a producción, y al revés
+if grep -q 'X-Robots-Tag' "$DIST/.htaccess"; then DIST_STAGING=1; else DIST_STAGING=0; fi
+if [ "$DIST_STAGING" = 1 ] && [ "$DESTINO_STAGING" = 0 ]; then
+  echo "$DIST es un build de STAGING (noindex) y el destino es producción ($DESTINO). Compila de nuevo sin VITE_AMBIENTE." >&2; exit 1
+fi
+if [ "$DIST_STAGING" = 0 ] && [ "$DESTINO_STAGING" = 1 ]; then
+  echo "$DIST es un build de producción y el destino es staging ($DESTINO). Compila con ./scripts/build-staging.sh." >&2; exit 1
+fi
 
 OPCIONES=(-avz --human-readable --exclude='.DS_Store' --exclude='*.map' --exclude='.env*')
 [ "$PRUEBA" = 1 ]  && OPCIONES+=(--dry-run)
@@ -65,4 +82,5 @@ echo "▶ Subiendo $DIST/ → ${USUARIO}@${HOST}:${DESTINO} (puerto ${PUERTO})"
 
 rsync "${OPCIONES[@]}" -e "ssh -p ${PUERTO}" "$DIST/" "${USUARIO}@${HOST}:${DESTINO}/"
 
-echo "✔ Listo. Revisa https://motos360.cl (si no ves cambios, recarga con Ctrl+Shift+R)."
+if [ "$DESTINO_STAGING" = 1 ]; then SITIO=https://staging.motos360.cl; else SITIO=https://motos360.cl; fi
+echo "✔ Listo. Revisa ${SITIO} (si no ves cambios, recarga con Ctrl+Shift+R)."
