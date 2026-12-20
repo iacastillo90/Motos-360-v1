@@ -54,7 +54,7 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
 
   return (
     <form onSubmit={crear} className="space-y-6">
-      <Link to="/admin" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto">
+      <Link to="/admin/productos" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
       </Link>
       <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">
