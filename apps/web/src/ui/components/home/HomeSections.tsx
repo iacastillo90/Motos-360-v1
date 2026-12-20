@@ -17,7 +17,7 @@ import { MOTOS as MOTOS_DATA } from '../../../data/catalogo';
 import type { Moto } from '../../../data/types';
 import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
 import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';
-import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { CONTACTO, SITE, saludo, telLink, whatsappLink } from '../../../config/site';
 import { contenido, txt } from '../../../data/sitio';
 import { urlImagen } from '../../../lib/api';
 
@@ -160,7 +160,7 @@ export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
         size="sm"
         fullWidth
         className="mt-3"
-        href={whatsappLink(`Hola Motos 360, quiero cotizar la ${moto.nombre}`)}
+        href={whatsappLink(`${saludo()}, quiero cotizar la ${moto.nombre}`)}
         leftIcon={<WhatsAppIcon size={14} />}
       >
         Cotizar por WhatsApp
@@ -269,7 +269,7 @@ export const WholesaleSection: React.FC = () => (
         </p>
         <div className="mt-7 flex flex-col sm:flex-row gap-3">
           <Button size="lg" to="/mayoristas" rightIcon={<ArrowRight size={17} />}>Solicitar lista mayorista</Button>
-          <Button size="lg" variant="secondary" href={whatsappLink('Hola Motos 360, quiero información de venta por mayor')} leftIcon={<WhatsAppIcon size={17} className="text-[#25D366]" />}>
+          <Button size="lg" variant="secondary" href={whatsappLink(`${saludo()}, quiero información de venta por mayor`)} leftIcon={<WhatsAppIcon size={17} className="text-[#25D366]" />}>
             Hablar con un ejecutivo
           </Button>
         </div>
@@ -457,10 +457,10 @@ export const VisitUs: React.FC = () => (
         <p className="mt-4 text-sm text-neutral-300 leading-relaxed">
           Envíanos una foto del código del repuesto viejo o de la patente de tu moto. Nuestro equipo busca la pieza idéntica en inventario en menos de 5 minutos.
         </p>
-        <Button variant="whatsapp" size="lg" className="mt-6" href={whatsappLink('Hola Motos 360, les envío la foto de mi repuesto para cotizar')} leftIcon={<WhatsAppIcon size={18} />}>
+        <Button variant="whatsapp" size="lg" className="mt-6" href={whatsappLink(`${saludo()}, les envío la foto de mi repuesto para cotizar`)} leftIcon={<WhatsAppIcon size={18} />}>
           Consultar por WhatsApp ahora
         </Button>
-        <a href={`tel:${CONTACTO.telefono}`} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-black/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto hover:border-marca">
+        <a href={telLink()} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-black/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto hover:border-marca">
           <Phone size={16} className="text-marca" /> Llamar al local
         </a>
       </div>
