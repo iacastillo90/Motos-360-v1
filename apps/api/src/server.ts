@@ -4,8 +4,8 @@ import { conectarMongo, desconectarMongo } from './db/conexion';
 import { crearLogger } from './lib/logger';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
 import { inventarioDesdeEnv } from './modules/inventario-externo/inventario-externo';
-import { liberarVencidos } from './modules/pedidos/pedidos.service';
 import { revisarPagosAlArrancar } from './modules/pedidos/revisar-pagos';
+import { programarVencimientos } from './modules/pedidos/vencimientos';
 import { cargarCatalogoInicial } from './seed/seed';
 
 const env = leerEnv();
@@ -30,12 +30,8 @@ async function iniciar() {
 
   await revisarPagosAlArrancar(env, log);
 
-  // Cada 5 minutos se anulan los pedidos que vencieron sin pago y su stock vuelve a la venta
-  setInterval(() => {
-    liberarVencidos()
-      .then((n) => n && log.info({ n }, 'Pedidos vencidos sin pago anulados'))
-      .catch((err) => log.error({ err }, 'No se pudieron revisar los pedidos vencidos'));
-  }, 5 * 60_000).unref();
+  // Cada PEDIDOS_VENCER_MINUTOS (5 por defecto) se anulan los pedidos cuya reserva venció y su stock vuelve a la venta
+  const detenerVencimientos = programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS);
   // Sincronización con el sistema de inventario del local cada INVENTARIO_SYNC_MINUTOS (apagada por defecto)
   const detenerSincronizacion = inventarioExterno.programar(log);
   const server = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
@@ -43,6 +39,7 @@ async function iniciar() {
   const cerrar = (senal: string) => {
     log.info(`${senal}: cerrando`);
     detenerSincronizacion();
+    detenerVencimientos();
     server.close(async () => {
       await desconectarMongo();
       process.exit(0);

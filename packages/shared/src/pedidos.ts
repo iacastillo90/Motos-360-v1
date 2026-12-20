@@ -115,7 +115,7 @@ export interface PedidoPublico {
   seguimiento?: SeguimientoDespacho;
   /** Enlace para pagar mientras el pedido espera el pago. */
   urlPago?: string;
-  /** Si no se paga antes de esta hora, el pedido se anula y el stock vuelve. */
+  /** Mientras el pedido guarda stock (ver RESERVA_POR_ESTADO): si sigue en el mismo estado a esta hora, se anula y el stock vuelve. */
   venceEn?: string;
 }
 

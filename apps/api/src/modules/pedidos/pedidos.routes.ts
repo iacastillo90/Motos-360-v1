@@ -14,7 +14,7 @@
  */
 import express, { Router, type Request } from 'express';
 import { z } from 'zod';
-import { cambioPedidoSchema, ESTADOS_PEDIDO, nuevoPedidoSchema, type NuevoPedido } from '@motos360/shared';
+import { cambioPedidoSchema, ESTADOS_PEDIDO, MAX_PEDIDOS_PENDIENTES, nuevoPedidoSchema, type NuevoPedido } from '@motos360/shared';
 import type { Env } from '../../config/env';
 import type { Cartero } from '../../lib/correo';
 import { ErrorHttp } from '../../lib/errores';
@@ -72,15 +72,16 @@ export function crearPagos(env: Env, cartero: Cartero, log: Logger, pasarela?: P
 /** Si un bot llenó el campo trampa, se responde como si todo saliera bien, sin crear nada. */
 const esBot = (req: Request) => typeof req.body?.sitioWeb === 'string' && req.body.sitioWeb.length > 0;
 
-export function rutasPedidos(pagos: Pagos, limites: Limites) {
+/** `maxPendientes`: pedidos sin pagar que puede tener a la vez una IP o un correo (PEDIDOS_PENDIENTES_MAX). */
+export function rutasPedidos(pagos: Pagos, limites: Limites, maxPendientes = MAX_PEDIDOS_PENDIENTES) {
   const r = Router();
 
-  r.post('/', limites.formularios, validarBody(nuevoPedidoSchema), async (req, res) => {
+  r.post('/', limites.pedidos, validarBody(nuevoPedidoSchema), async (req, res) => {
     if (esBot(req)) {
       res.status(201).json({ numero: 'P-0000-0000', token: 'x'.repeat(32), urlPago: null, total: 0 });
       return;
     }
-    const { pedido, token } = await pedidos.crearPedido(req.body as NuevoPedido, { pasarela: pagos.pasarela, tiendaUrl: pagos.tienda(), ip: req.ip });
+    const { pedido, token } = await pedidos.crearPedido(req.body as NuevoPedido, { pasarela: pagos.pasarela, tiendaUrl: pagos.tienda(), ip: req.ip, maxPendientes });
     req.log.info({ numero: pedido.numero, total: pedido.total }, 'Pedido creado');
     pagos.avisar.creado(pedido);
     res.status(201).json({ numero: pedido.numero, token, urlPago: pedido.pago.urlPago, total: pedido.total });
