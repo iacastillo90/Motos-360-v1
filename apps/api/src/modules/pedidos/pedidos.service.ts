@@ -4,7 +4,9 @@
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
+  ESTADOS_QUE_EXIGEN_DOCUMENTO,
   NOMBRE_ESTADO_PEDIDO,
+  NOMBRE_TIPO_DOCUMENTO,
   documentoPendiente,
   RESERVA_POR_ESTADO,
   SIGUIENTES_ESTADOS,
@@ -18,6 +20,7 @@ import {
   type NuevoPedido,
   type PedidoAdmin,
   type PedidoPublico,
+  type RegistroDocumento,
 } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
@@ -27,8 +30,9 @@ import { hayMargen, informarVenta, margenDe, stockPublicado } from '../inventari
 import { obtenerSitio } from '../sitio/sitio.service';
 import { ContadorModel } from '../solicitudes/solicitud.model';
 import { hashIp } from '../solicitudes/solicitudes.service';
+import { existePdf } from './documentos-pdf';
 import type { EstadoPago, Pasarela } from './pasarela';
-import { PedidoModel, type PedidoDoc } from './pedido.model';
+import { PedidoModel, type IDocumento, type PedidoDoc } from './pedido.model';
 
 export async function siguienteNumeroPedido(ahora = new Date()) {
   const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;
@@ -565,23 +569,128 @@ export async function obtenerAdmin(numero: string) {
 export async function cambiarPedido(numero: string, c: CambioPedido, por: string) {
   const d = await obtenerAdmin(numero);
   const anterior = d.estado;
+  let notaCredito: IDocumento | undefined;
   if (c.estado && c.estado !== d.estado) {
     if (!SIGUIENTES_ESTADOS[d.estado].includes(c.estado)) {
       throw new ErrorHttp(409, `Un pedido "${NOMBRE_ESTADO_PEDIDO[d.estado]}" no puede pasar a "${NOMBRE_ESTADO_PEDIDO[c.estado]}".`, { estado: 'Cambio no permitido' });
     }
+    // 3.5A: no sale (ni se entrega) sin su boleta o factura registrada
+    const falta = documentoPendiente(d);
+    if (falta && ESTADOS_QUE_EXIGEN_DOCUMENTO.includes(c.estado)) {
+      const destino = c.estado === 'despachado' ? (d.despacho.tipo === 'retiro' ? 'listo para retirar' : 'despachado') : 'entregado';
+      throw new ErrorHttp(409, `Falta la ${NOMBRE_TIPO_DOCUMENTO[falta].toLowerCase()} de este pedido: regístrala (tipo, folio y fecha) antes de marcarlo como ${destino}.`, {
+        documento: `Falta la ${NOMBRE_TIPO_DOCUMENTO[falta].toLowerCase()}`,
+      });
+    }
     if (c.estado === 'despachado' && d.despacho.tipo !== 'retiro' && !(c.seguimiento ?? d.seguimiento)?.codigo) {
       throw new ErrorHttp(400, 'Para marcarlo como despachado escribe la empresa y el código de seguimiento.', { 'seguimiento.codigo': 'Falta el código de seguimiento' });
     }
+    if (c.estado === 'cancelado') notaCredito = await revisarAnulacion(d, c, por);
   }
+  if (c.notaCredito && !notaCredito) throw new ErrorHttp(409, 'La nota de crédito se registra al anular un pedido pagado.', { notaCredito: 'No corresponde' });
   if (c.seguimiento) d.seguimiento = c.seguimiento;
   if (c.nota !== undefined) d.nota = c.nota || undefined;
+  if (notaCredito) d.documentos.push(notaCredito);
   if (c.estado && c.estado !== anterior) {
     d.estado = c.estado;
-    d.historial.push({ estado: c.estado, en: new Date(), por });
+    d.historial.push({ estado: c.estado, en: new Date(), por, ...(notaCredito ? { nota: `Nota de crédito ${notaCredito.folio}` } : {}) });
     // La reserva se recalcula al cambiar de estado: vence con el plazo del estado nuevo, o deja de vencer
     d.venceEn = await venceEnPara(c.estado);
   }
   await d.save();
   if (c.estado === 'cancelado' && anterior !== 'cancelado') await devolverStockDe(d._id, por, 'Pedido anulado en el panel');
   return { pedido: d, anterior };
+}
+
+/* ---------- Documento tributario manual (3.5A) ---------- */
+
+/** Boletas y facturas del pedido que ninguna nota de crédito anula. */
+function documentosVigentes(d: Pick<PedidoDoc, 'documentos'>) {
+  const anulados = new Set(d.documentos.filter((x) => x.tipo === 'nota-credito' && x.referencia).map((x) => `${x.referencia!.tipo}:${x.referencia!.folio}`));
+  return d.documentos.filter((x) => x.tipo !== 'nota-credito' && !anulados.has(`${x.tipo}:${x.folio}`));
+}
+
+const nombreDoc = (x: { tipo: IDocumento['tipo']; folio: number }) => `${NOMBRE_TIPO_DOCUMENTO[x.tipo].toLowerCase()} ${x.folio}`;
+
+/** Revisa un documento nuevo contra los del pedido y lo deja listo para guardar. */
+async function documentoNuevo(d: PedidoDoc, r: RegistroDocumento, por: string): Promise<IDocumento> {
+  if (d.documentos.some((x) => x.tipo === r.tipo && x.folio === r.folio)) {
+    throw new ErrorHttp(409, `La ${nombreDoc(r)} ya está registrada en este pedido.`, { folio: 'Folio repetido' });
+  }
+  if (r.tipo === 'nota-credito') {
+    const ref = r.referencia!;
+    if (!documentosVigentes(d).some((x) => x.tipo === ref.tipo && x.folio === ref.folio)) {
+      throw new ErrorHttp(409, `La ${nombreDoc(ref)} no está registrada en este pedido (o ya tiene nota de crédito).`, { 'referencia.folio': 'No está en el pedido' });
+    }
+  } else {
+    if (d.pago.estado !== 'approved') throw new ErrorHttp(409, 'La boleta o factura se registra cuando el pedido está pagado.', { tipo: 'El pedido no está pagado' });
+    const vigente = documentosVigentes(d)[0];
+    if (vigente) throw new ErrorHttp(409, `Este pedido ya tiene su ${nombreDoc(vigente)}. Si hay un error, regístrale una nota de crédito.`, { tipo: 'Ya tiene documento' });
+  }
+  if (r.pdf && !(await existePdf(r.pdf, d.numero))) throw new ErrorHttp(400, 'El PDF no se encontró: súbelo de nuevo.', { pdf: 'PDF no encontrado' });
+  return { ...r, registradoPor: por, registradoEn: new Date() };
+}
+
+/**
+ * Anular un pedido pagado (3.5A): si tiene una boleta o factura vigente, exige la nota de crédito que la
+ * anula; si nunca se registró el documento, pide registrarlo primero (el pago ya ocurrió).
+ */
+async function revisarAnulacion(d: PedidoDoc, c: CambioPedido, por: string): Promise<IDocumento | undefined> {
+  if (d.pago.estado !== 'approved') return undefined;
+  const vigentes = documentosVigentes(d);
+  if (!vigentes.length) {
+    if (d.documentos.some((x) => x.tipo === 'nota-credito')) return undefined;
+    throw new ErrorHttp(409, `Este pedido está pagado y no tiene ${d.factura ? 'factura' : 'boleta'} registrada: regístrala y luego anúlalo con su nota de crédito.`, {
+      documento: 'Falta el documento del pago',
+    });
+  }
+  if (!c.notaCredito) {
+    throw new ErrorHttp(409, `Para anular un pedido pagado registra la nota de crédito que anula la ${nombreDoc(vigentes[0])}.`, { notaCredito: 'Falta la nota de crédito' });
+  }
+  return documentoNuevo(d, c.notaCredito, por);
+}
+
+/** Registra la boleta, la factura o una nota de crédito emitida en el sistema del local. */
+export async function registrarDocumento(numero: string, r: RegistroDocumento, por: string) {
+  const d = await obtenerAdmin(numero);
+  const doc = await documentoNuevo(d, r, por);
+  // Una sola operación: si otra persona registró el mismo documento a la vez, no se duplica
+  const listo = await PedidoModel.findOneAndUpdate(
+    { _id: d._id, documentos: { $not: { $elemMatch: { tipo: r.tipo, folio: r.folio } } } },
+    { $push: { documentos: doc } },
+    { returnDocument: 'after' },
+  ).select('+token');
+  if (!listo) throw new ErrorHttp(409, `La ${nombreDoc(r)} ya está registrada en este pedido.`, { folio: 'Folio repetido' });
+  return listo;
+}
+
+/** Pedido pagado al que le falta su boleta o factura (para el panel y el dashboard 4.1). */
+export interface DocumentoPendiente {
+  numero: string;
+  estado: EstadoPedido;
+  documento: 'boleta' | 'factura';
+  cliente: string;
+  total: number;
+  pagadoEn?: string;
+}
+
+/** Pedidos pagados (no anulados) sin boleta ni factura, del pago más antiguo al más nuevo. */
+export async function documentosPendientes(limite = 200): Promise<{ total: number; pedidos: DocumentoPendiente[] }> {
+  const filtro = {
+    'pago.estado': 'approved',
+    estado: { $ne: 'cancelado' as const },
+    documentos: { $not: { $elemMatch: { tipo: { $in: ['boleta', 'factura'] } } } },
+  };
+  const [docs, total] = await Promise.all([PedidoModel.find(filtro).sort({ 'pago.pagadoEn': 1, creadoEn: 1 }).limit(limite), PedidoModel.countDocuments(filtro)]);
+  return {
+    total,
+    pedidos: docs.map((d) => ({
+      numero: d.numero,
+      estado: d.estado,
+      documento: documentoPendiente(d) ?? 'boleta',
+      cliente: d.cliente.nombre,
+      total: d.total,
+      ...(d.pago.pagadoEn ? { pagadoEn: d.pago.pagadoEn.toISOString() } : {}),
+    })),
+  };
 }

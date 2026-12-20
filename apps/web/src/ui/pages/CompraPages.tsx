@@ -9,6 +9,7 @@ import {
   MAX_UNIDADES_POR_PRODUCTO,
   NOMBRE_ESTADO_PEDIDO,
   REGIONES_CHILE,
+  datosFacturaSchema,
   type PedidoPublico,
   type FormaEntrega,
 } from '@motos360/shared';
@@ -160,6 +161,8 @@ export const CheckoutPage: React.FC = () => {
   const enDestino = tipo === 'despacho' && s.tienda.envioPorPagarEnDestino && porPagar;
   // Despacho sin "por pagar": el pedido se envía para cotizar, sin cobro
   const cotiza = tipo === 'despacho' && !enDestino;
+  // "Necesito factura" (3.5A): sin marcarlo, el pedido lleva boleta
+  const [pideFactura, setPideFactura] = useState(false);
   const total = subtotal;
   // Mensaje de error de un campo, enlazado al control con envio.campo(c) (aria-invalid + aria-describedby)
   const err = (c: string) => envio.campos[c] && <span id={envio.idError(c)} className="mt-1 block text-xs text-marca-claro">{envio.campos[c]}</span>;
@@ -188,8 +191,20 @@ export const CheckoutPage: React.FC = () => {
             if (envio.enviando) return;
             const f = new FormData(e.currentTarget);
             const v = (k: string) => String(f.get(k) ?? '').trim();
-            const r = await envio.enviar(() =>
-              crearPedido({
+            const trampa = leerTrampa(e.currentTarget);
+            const r = await envio.enviar(async () => {
+              // Los datos de factura se revisan antes de enviar con el mismo esquema que usa la API
+              let factura: ReturnType<typeof datosFacturaSchema.parse> | undefined;
+              if (pideFactura) {
+                const datos = datosFacturaSchema.safeParse({ rut: v('fac-rut'), razonSocial: v('fac-razon'), giro: v('fac-giro'), direccion: v('fac-direccion'), comuna: v('fac-comuna'), region: v('fac-region') || undefined });
+                if (!datos.success) {
+                  const campos: Record<string, string> = {};
+                  for (const i of datos.error.issues) campos[`factura.${i.path.join('.')}`] ??= i.message;
+                  throw new ErrorApi('Revisa los datos de la factura.', 400, campos);
+                }
+                factura = datos.data;
+              }
+              return crearPedido({
                 items: lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
                 cliente: { nombre: v('nombre'), email: v('email'), telefono: v('telefono'), ...(v('rut') ? { rut: v('rut') } : {}) },
                 despacho:
@@ -203,10 +218,11 @@ export const CheckoutPage: React.FC = () => {
                         ...(v('notas') ? { notas: v('notas') } : {}),
                         ...(enDestino ? { porPagarEnDestino: true } : {}),
                       },
+                ...(factura ? { factura } : {}),
                 aceptaTerminos: f.get('terminos') === 'on',
-                sitioWeb: leerTrampa(e.currentTarget),
-              } as Parameters<typeof crearPedido>[0]),
-            );
+                sitioWeb: trampa,
+              } as Parameters<typeof crearPedido>[0]);
+            });
             if (!r) return;
             vaciarCarro();
             if (r.urlPago) window.location.assign(r.urlPago);
@@ -221,6 +237,32 @@ export const CheckoutPage: React.FC = () => {
               <div><label className="block text-xs text-neutral-400">Correo<input name="email" type="email" required autoComplete="email" {...envio.campo('cliente.email')} className={`${input} mt-1`} /></label>{err('cliente.email')}</div>
               <div><label className="block text-xs text-neutral-400">Teléfono<input name="telefono" type="tel" required autoComplete="tel" placeholder="+56 9 ..." {...envio.campo('cliente.telefono')} className={`${input} mt-1`} /></label>{err('cliente.telefono')}</div>
               <div><label className="block text-xs text-neutral-400">RUT (opcional, para la boleta)<input name="rut" placeholder="12.345.678-5" {...envio.campo('cliente.rut')} className={`${input} mt-1`} /></label>{err('cliente.rut')}</div>
+            </fieldset>
+
+            <fieldset className="rounded-xl border border-white/10 bg-superficie p-5">
+              <legend className="px-1 font-racing text-xl font-bold uppercase text-texto">Documento</legend>
+              <label className="flex items-start gap-2 text-sm text-neutral-300">
+                <input type="checkbox" name="pideFactura" checked={pideFactura} onChange={(e) => setPideFactura(e.target.checked)} className="mt-0.5 accent-[var(--color-marca)]" />
+                <span>Necesito factura <span className="text-suave">(si no, te enviamos boleta)</span></span>
+              </label>
+              {pideFactura && (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div><label className="block text-xs text-neutral-400">RUT de la empresa<input name="fac-rut" required placeholder="76.123.456-0" autoComplete="off" {...envio.campo('factura.rut')} className={`${input} mt-1`} /></label>{err('factura.rut')}</div>
+                  <div><label className="block text-xs text-neutral-400">Razón social<input name="fac-razon" required autoComplete="organization" maxLength={120} {...envio.campo('factura.razonSocial')} className={`${input} mt-1`} /></label>{err('factura.razonSocial')}</div>
+                  <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Giro<input name="fac-giro" required maxLength={80} placeholder="Venta de repuestos" {...envio.campo('factura.giro')} className={`${input} mt-1`} /></label>{err('factura.giro')}</div>
+                  <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Dirección de la empresa<input name="fac-direccion" required maxLength={120} {...envio.campo('factura.direccion')} className={`${input} mt-1`} /></label>{err('factura.direccion')}</div>
+                  <div><label className="block text-xs text-neutral-400">Comuna<input name="fac-comuna" required maxLength={60} {...envio.campo('factura.comuna')} className={`${input} mt-1`} /></label>{err('factura.comuna')}</div>
+                  <div>
+                    <label className="block text-xs text-neutral-400">Región
+                      <select name="fac-region" required defaultValue="" {...envio.campo('factura.region')} className={`${input} mt-1`}>
+                        <option value="" disabled>Elige la región</option>
+                        {REGIONES_CHILE.map((r) => <option key={r}>{r}</option>)}
+                      </select>
+                    </label>
+                    {err('factura.region')}
+                  </div>
+                </div>
+              )}
             </fieldset>
 
             <fieldset className="rounded-xl border border-white/10 bg-superficie p-5">
@@ -406,6 +448,7 @@ export const PedidoPage: React.FC = () => {
           </p>
           {pedido.cotizacion?.nota && <p className="text-xs text-suave">{pedido.cotizacion.nota}</p>}
           <p className="flex justify-between font-racing text-xl font-bold uppercase text-texto">{pedido.estado === 'por-cotizar' ? 'Productos' : 'Total'} <span className="font-mono">{formatCLP(pedido.total)}</span></p>
+          {pedido.pideFactura && <p className="mt-4 text-xs text-suave">Documento: factura a nombre de tu empresa.</p>}
           <p className="mt-4 text-xs text-suave">Entrega: {d.tipo === 'retiro' ? `retiro en ${contenido().contacto.direccion} (${txt('{{horario}}')})` : `${d.direccion}, ${d.comuna}${d.region ? `, ${d.region}` : ''}`}</p>
         </div>
         <p className="mt-6 text-sm text-suave">¿Dudas con tu pedido? <a href={whatsappLink(`Hola, tengo una consulta por mi pedido ${pedido.numero}`)} className="underline">Escríbenos por WhatsApp</a>.</p>

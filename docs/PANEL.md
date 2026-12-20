@@ -37,6 +37,36 @@ Se edita solo `PERMISOS_POR_ROL` en `packages/shared/src/permisos.ts`. Las rutas
 2. Agrégala a la tabla `TABLA` de `apps/api/tests/permisos.test.ts`. La prueba falla si hay una ruta montada sin permiso o que no está en la tabla.
 3. Si es un router nuevo, móntalo en `rutasDelPanel` de `apps/api/src/app.ts` (todo lo de ahí queda detrás de la sesión).
 
+## Pedidos: despacho cotizado y documento tributario
+
+**Checkout mixto (3.4).** El retiro en el local se paga de inmediato con Mercado Pago. El despacho llega como
+**Por cotizar** (filtro propio en Panel → Pedidos y suma en el contador de la pestaña): el stock queda
+guardado `horasParaCotizar` horas (Sitio → Venta en línea, 24 por defecto, máximo 72). Quien tiene
+`pedidos.cotizar` abre el pedido, escribe el costo del envío (0 = gratis), la forma de envío y una nota
+opcional para el cliente, y guarda: el pedido pasa a **Esperando el pago** con `horasParaPagar`, se crea el
+cobro por el total y el cliente recibe "Tu cotización de despacho está lista" con el enlace para pagar. El
+bloque "Enlace de pago para el cliente" deja copiar el enlace privado y el texto del correo, o mandarlos por
+WhatsApp. Si nadie cotiza a tiempo, o el cliente no paga, el pedido se anula solo y el stock vuelve (3.2).
+"Envío por pagar en destino" (Sitio → Venta en línea, apagado por defecto) deja al cliente pagar ahora solo
+los productos y el envío al recibir.
+
+**Documento tributario manual (3.5A).** Un pedido pagado muestra **Documento pendiente** (boleta, o
+factura si el cliente marcó "Necesito factura"; sus datos se ven en el pedido). Se emite en el sistema del
+local y se registra en el bloque "Documento tributario" (`pedidos.gestionar`): tipo, folio, fecha y,
+opcional, el PDF (solo PDF, hasta 5 MB; se guarda en MongoDB y solo se abre con sesión del panel). Sin
+documento, el pedido no se puede marcar despachado, listo para retirar ni entregado (409). Para anular un
+pedido pagado (`pedidos.anular`) hay que registrar la nota de crédito que anula su boleta o factura; si el
+pago llegó y aún no hay documento, primero se registra el documento.
+
+API:
+- `POST /v1/admin/pedidos/:numero/cotizacion` (`pedidos.cotizar`): `{ "costo": 4990, "forma": "Starken a domicilio", "nota": "…" }`.
+- `GET /v1/admin/pedidos/:numero/mensaje` (`pedidos.ver`): `{ enlace, correo, asunto, texto }` del correo vigente.
+- `POST /v1/admin/pedidos/:numero/documentos` (`pedidos.gestionar`): `{ "tipo": "boleta" | "factura" | "nota-credito", "folio": 123, "fecha": "2026-12-20", "pdf"?: "/v1/documentos/<id>.pdf", "referencia"?: { "tipo": "boleta", "folio": 123 } }`.
+- `POST /v1/admin/pedidos/:numero/documentos/pdf` (`pedidos.gestionar`): multipart con el campo `pdf`. Responde `{ pdf }`.
+- `GET /v1/documentos/:nombre` (sesión + `pedidos.ver`): el PDF.
+- `PATCH /v1/admin/pedidos/:numero` con `{ "estado": "cancelado", "notaCredito": { … } }` para anular un pagado.
+- `GET /v1/admin/pedidos/documentos-pendientes` (`pedidos.ver`): `{ total, pedidos: [{ numero, estado, documento, cliente, total, pagadoEn }] }` (para el dashboard 4.1).
+
 ## Inventario
 
 Cada producto tiene su **historial de inventario** (Panel → Productos → el producto → Inventario; el vendedor lo abre tocando el producto en la lista). Cada movimiento guarda el tipo, la cantidad con signo, el stock antes y después, el motivo, quién lo hizo (correo, `cliente` o `sistema`), la fecha y, si viene de un pedido, su número.

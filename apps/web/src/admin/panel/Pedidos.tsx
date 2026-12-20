@@ -9,11 +9,24 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Mail, MessageCircle, Phone, Search } from 'lucide-react';
-import { NOMBRE_ESTADO_PEDIDO, SIGUIENTES_ESTADOS, cotizacionSchema, type EstadoPedido, type PedidoAdmin } from '@motos360/shared';
+import { ArrowLeft, Copy, FileText, Mail, MessageCircle, Phone, Search } from 'lucide-react';
+import {
+  NOMBRE_ESTADO_PEDIDO,
+  NOMBRE_TIPO_DOCUMENTO,
+  SIGUIENTES_ESTADOS,
+  cotizacionSchema,
+  formatearRut,
+  registroDocumentoSchema,
+  type DocumentoTributario,
+  type EstadoPedido,
+  type PedidoAdmin,
+  type RegistroDocumento,
+  type TipoDocumentoTributario,
+} from '@motos360/shared';
 import { formatCLP, whatsappLink } from '@/config/site';
-import { cambiarPedido, cotizarPedido, listarPedidos, mensajePedido, obtenerPedido, type MensajePedido, type PaginaPedidos } from './api';
-import { Bloque, Campo, Mensajes, PrecioInput, Seleccion, Texto } from './campos';
+import { urlImagen } from '@/lib/api';
+import { MAX_PDF_MB, cambiarPedido, cotizarPedido, listarPedidos, mensajePedido, obtenerPedido, registrarDocumento, subirPdfDocumento, type MensajePedido, type PaginaPedidos } from './api';
+import { Bloque, Campo, Mensajes, Numero, PrecioInput, Seleccion, Texto, claseInput } from './campos';
 import { usePuede } from './permisos';
 
 const FILTROS: { id: EstadoPedido | ''; label: string }[] = [
@@ -168,6 +181,128 @@ function MensajeCliente({ p }: { p: PedidoAdmin }) {
   );
 }
 
+/* ---------- Documento tributario (3.5A) ---------- */
+
+const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+
+/** Boletas y facturas que ninguna nota de crédito anula. */
+const vigentes = (docs: DocumentoTributario[]) => {
+  const anulados = new Set(docs.filter((d) => d.tipo === 'nota-credito' && d.referencia).map((d) => `${d.referencia!.tipo}:${d.referencia!.folio}`));
+  return docs.filter((d) => d.tipo !== 'nota-credito' && !anulados.has(`${d.tipo}:${d.folio}`)) as (DocumentoTributario & { tipo: 'boleta' | 'factura' })[];
+};
+
+/** Errores de zod por campo ("referencia.folio" → mensaje). */
+const erroresDe = (issues: { path: PropertyKey[]; message: string }[]) => {
+  const e: Record<string, string> = {};
+  for (const i of issues) e[i.path.map(String).join('.')] ??= i.message;
+  return e;
+};
+
+function DocumentoTributarioBloque({ p, puedeRegistrar, onListo, onError }: { p: PedidoAdmin; puedeRegistrar: boolean; onListo: (x: PedidoAdmin) => void; onError: (e: unknown) => void }) {
+  const docs = p.documentos ?? [];
+  const activos = vigentes(docs);
+  const pagado = p.pago.estado === 'approved';
+  const tipos: TipoDocumentoTributario[] = [...(pagado && !activos.length ? (['boleta', 'factura'] as const) : []), ...(activos.length ? (['nota-credito'] as const) : [])];
+  const [tipo, setTipo] = useState<TipoDocumentoTributario>(p.documentoPendiente ?? tipos[0] ?? 'boleta');
+  const [folio, setFolio] = useState<number | undefined>();
+  const [fecha, setFecha] = useState(hoyISO());
+  const [ref, setRef] = useState(activos[0] ? `${activos[0].tipo}:${activos[0].folio}` : '');
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const [campos, setCampos] = useState<Record<string, string>>({});
+  const tipoActual = tipos.includes(tipo) ? tipo : tipos[0];
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (guardando || !tipoActual) return;
+    const [rt, rf] = ref.split(':');
+    const datos = { tipo: tipoActual, folio: folio ?? NaN, fecha, ...(tipoActual === 'nota-credito' && rt ? { referencia: { tipo: rt, folio: Number(rf) } } : {}) };
+    const r = registroDocumentoSchema.safeParse(datos);
+    if (!r.success) {
+      setCampos(erroresDe(r.error.issues));
+      setError('Revisa los datos del documento.');
+      return;
+    }
+    if (archivo && (archivo.type !== 'application/pdf' || archivo.size > MAX_PDF_MB * 1024 * 1024)) {
+      setCampos({ pdf: `Sube un PDF de hasta ${MAX_PDF_MB} MB` });
+      setError('Revisa el archivo.');
+      return;
+    }
+    setCampos({});
+    setError('');
+    setGuardando(true);
+    try {
+      const pdf = archivo ? (await subirPdfDocumento(p.numero, archivo)).pdf : undefined;
+      onListo(await registrarDocumento(p.numero, { ...r.data, ...(pdf ? { pdf } : {}) } as RegistroDocumento));
+      setFolio(undefined);
+      setArchivo(null);
+    } catch (err) {
+      onError(err);
+      setError(err instanceof Error ? err.message : 'No se pudo registrar el documento.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  if (!pagado && !docs.length && !p.factura) return null;
+  return (
+    <Bloque titulo="Documento tributario" descripcion="Se emite en el sistema del local y aquí se registra el tipo, el folio y, si quieres, el PDF.">
+      {p.documentoPendiente && (
+        <p className="rounded-lg border border-amber-500/60 bg-amber-500/10 p-3 text-sm text-amber-200">
+          <strong>Documento pendiente: {NOMBRE_TIPO_DOCUMENTO[p.documentoPendiente].toLowerCase()}.</strong> Sin ella el pedido no se puede despachar ni entregar.
+        </p>
+      )}
+      {p.factura && (
+        <div className="text-sm">
+          <p className="font-bold">El cliente pidió factura</p>
+          <p className="text-suave">{p.factura.razonSocial} · RUT {formatearRut(p.factura.rut) ?? p.factura.rut}</p>
+          <p className="text-suave">Giro: {p.factura.giro}</p>
+          <p className="text-suave">{p.factura.direccion}, {p.factura.comuna}, {p.factura.region}</p>
+        </div>
+      )}
+      {docs.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {docs.map((x) => (
+            <li key={`${x.tipo}-${x.folio}`} className="flex flex-wrap items-center gap-x-2">
+              <span className="font-bold">{NOMBRE_TIPO_DOCUMENTO[x.tipo]} {x.folio}</span>
+              <span className="text-suave">· {x.fecha}{x.referencia ? ` · anula ${NOMBRE_TIPO_DOCUMENTO[x.referencia.tipo].toLowerCase()} ${x.referencia.folio}` : ''} · {x.registradoPor}</span>
+              {x.pdf && <a href={urlImagen(x.pdf)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline"><FileText className="h-4 w-4" aria-hidden /> PDF<span className="sr-only"> (se abre en otra pestaña)</span></a>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {puedeRegistrar && tipoActual && (
+        <form onSubmit={enviar} noValidate className="space-y-4 border-t border-linea pt-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Campo id="doc-tipo" etiqueta="Tipo" error={campos.tipo}>
+              <Seleccion id="doc-tipo" valor={tipoActual} onCambio={(v) => setTipo(v as TipoDocumentoTributario)} opciones={tipos.map((t) => ({ valor: t, etiqueta: NOMBRE_TIPO_DOCUMENTO[t] }))} />
+            </Campo>
+            <Campo id="doc-folio" etiqueta="Folio" error={campos.folio}>
+              <Numero id="doc-folio" valor={folio} onCambio={setFolio} min={0} />
+            </Campo>
+            <Campo id="doc-fecha" etiqueta="Fecha de emisión" error={campos.fecha}>
+              <input id="doc-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={`${claseInput} font-mono`} />
+            </Campo>
+          </div>
+          {tipoActual === 'nota-credito' && (
+            <Campo id="doc-ref" etiqueta="Documento que anula" error={campos.referencia ?? campos['referencia.folio']}>
+              <Seleccion id="doc-ref" valor={ref} onCambio={setRef} opciones={activos.map((x) => ({ valor: `${x.tipo}:${x.folio}`, etiqueta: `${NOMBRE_TIPO_DOCUMENTO[x.tipo]} ${x.folio}` }))} />
+            </Campo>
+          )}
+          <Campo id="doc-pdf" etiqueta={`PDF (opcional, hasta ${MAX_PDF_MB} MB)`} error={campos.pdf}>
+            <input id="doc-pdf" type="file" accept="application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="block w-full text-sm text-suave file:mr-3 file:rounded-lg file:border file:border-linea file:bg-fondo file:px-3 file:py-2 file:text-texto" />
+          </Campo>
+          <Mensajes error={error} />
+          <button type="submit" aria-disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
+            {guardando ? 'Guardando…' : `Registrar ${NOMBRE_TIPO_DOCUMENTO[tipoActual].toLowerCase()}`}
+          </button>
+        </form>
+      )}
+    </Bloque>
+  );
+}
+
 function Estado({ e }: { e: EstadoPedido }) {
   return <span className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${TONO[e]}`}>{NOMBRE_ESTADO_PEDIDO[e]}</span>;
 }
@@ -224,7 +359,10 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
               <div className="min-w-0 flex-1">
                 <p className="font-mono text-sm font-bold text-texto">{p.numero} <span className="font-normal text-suave">· {fecha(p.creadoEn)}</span></p>
                 <p className="truncate text-sm text-suave">{p.cliente.nombre} · {p.lineas.reduce((s, l) => s + l.cantidad, 0)} unidades · {p.despacho.tipo === 'retiro' ? 'Retiro' : p.despacho.comuna}</p>
-                <div className="mt-1"><Estado e={p.estado} /></div>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <Estado e={p.estado} />
+                  {p.documentoPendiente && <span className="inline-flex rounded-full border border-amber-500/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">{NOMBRE_TIPO_DOCUMENTO[p.documentoPendiente]} pendiente</span>}
+                </div>
               </div>
               <p className="shrink-0 font-mono text-sm font-bold">{formatCLP(p.total)}</p>
             </Link>
@@ -254,6 +392,10 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [avisoCotizacion, setAvisoCotizacion] = useState('');
+  // Nota de crédito al anular un pedido pagado (3.5A)
+  const [ncFolio, setNcFolio] = useState<number | undefined>();
+  const [ncFecha, setNcFecha] = useState(hoyISO());
+  const [ncRef, setNcRef] = useState('');
 
   const mostrar = (x: PedidoAdmin) => {
     setP(x);
@@ -274,6 +416,9 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
   if (!p) return <Mensajes error={error} aviso={error ? undefined : 'Cargando…'} />;
 
   const siguientes = SIGUIENTES_ESTADOS[p.estado].filter((s) => s !== 'cancelado' || puedeAnular);
+  const activos = vigentes(p.documentos ?? []);
+  const pideNotaCredito = estado === 'cancelado' && p.pago.estado === 'approved' && activos.length > 0;
+  const refNc = ncRef || (activos[0] ? `${activos[0].tipo}:${activos[0].folio}` : '');
   const pideSeguimiento = (estado === 'despachado' || p.estado === 'despachado') && p.despacho.tipo !== 'retiro';
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -285,8 +430,10 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
       const r = await cambiarPedido(p.numero, {
         ...(estado ? { estado } : {}),
         ...(pideSeguimiento && empresa && codigo ? { seguimiento: { empresa, codigo, ...(url ? { url } : {}) } } : {}),
+        ...(pideNotaCredito ? { notaCredito: { tipo: 'nota-credito' as const, folio: ncFolio ?? 0, fecha: ncFecha, referencia: { tipo: refNc.split(':')[0] as 'boleta' | 'factura', folio: Number(refNc.split(':')[1]) } } } : {}),
         nota,
       });
+      setNcFolio(undefined);
       mostrar(r);
       setAviso(estado ? `Guardado. Le avisamos a ${r.cliente.email}.` : 'Guardado.');
     } catch (err) {
@@ -343,6 +490,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
       )}
       {p.estado === 'por-cotizar' && !puede('pedidos.cotizar') && <Mensajes aviso="Este pedido espera la cotización del despacho. Pídesela a quien tenga permiso para cotizar." />}
       {avisoCotizacion && <Mensajes aviso={avisoCotizacion} />}
+      <DocumentoTributarioBloque key={`${p.numero}-${(p.documentos ?? []).length}`} p={p} puedeRegistrar={puede('pedidos.gestionar')} onError={onError} onListo={(x) => mostrar(x)} />
       {p.estado !== 'cancelado' && <MensajeCliente p={p} />}
 
       <form onSubmit={guardar} className="space-y-5">
@@ -355,6 +503,19 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
             <p className="text-sm text-suave">
               {SIGUIENTES_ESTADOS[p.estado].length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
             </p>
+          )}
+          {p.documentoPendiente && siguientes.some((x) => x === 'despachado' || x === 'entregado') && (
+            <p className="text-sm text-amber-200">Para despacharlo o entregarlo, registra primero la {NOMBRE_TIPO_DOCUMENTO[p.documentoPendiente].toLowerCase()} en "Documento tributario".</p>
+          )}
+          {pideNotaCredito && (
+            <div className="grid gap-4 rounded-xl border border-marca/40 p-3 sm:grid-cols-3">
+              <p className="text-sm sm:col-span-3">El pedido está pagado: registra la nota de crédito emitida en el sistema del local.</p>
+              <Campo id="nc-folio" etiqueta="Folio de la nota de crédito"><Numero id="nc-folio" valor={ncFolio} onCambio={setNcFolio} min={0} /></Campo>
+              <Campo id="nc-fecha" etiqueta="Fecha de emisión"><input id="nc-fecha" type="date" value={ncFecha} onChange={(e) => setNcFecha(e.target.value)} className={`${claseInput} font-mono`} /></Campo>
+              <Campo id="nc-ref" etiqueta="Documento que anula">
+                <Seleccion id="nc-ref" valor={refNc} onCambio={setNcRef} opciones={activos.map((x) => ({ valor: `${x.tipo}:${x.folio}`, etiqueta: `${NOMBRE_TIPO_DOCUMENTO[x.tipo]} ${x.folio}` }))} />
+              </Campo>
+            </div>
           )}
           {pideSeguimiento && (
             <div className="grid gap-4 sm:grid-cols-3">

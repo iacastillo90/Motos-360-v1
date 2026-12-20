@@ -235,6 +235,10 @@ describe('pedidos con Mercado Pago', () => {
     const uno = await c.get(`/v1/admin/pedidos/${body.numero}`).expect(200);
     expect(uno.body.cliente).toMatchObject({ telefono: '+56 9 1234 5678', rut: '12.345.678-5' });
 
+    // Sin boleta registrada no sale (3.5A)
+    expect(uno.body.documentoPendiente).toBe('boleta');
+    await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'despachado', seguimiento: { empresa: 'Starken', codigo: 'ABC123' } }).expect(409);
+    await c.post(`/v1/admin/pedidos/${body.numero}/documentos`).send({ tipo: 'boleta', folio: 1001, fecha: '2026-12-20' }).expect(201);
     // Sin código de seguimiento no se puede marcar despachado
     await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'despachado' }).expect(400);
     await correosListos();
@@ -257,7 +261,14 @@ describe('pedidos con Mercado Pago', () => {
     const antes = await stock('motor-baterias-02');
     const { body } = await crear(pedidoBase({ items: [{ productoId: 'motor-baterias-02', cantidad: 1 }] })).expect(201);
     await pagar(body.numero, body.total);
-    await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'cancelado' }).expect(200);
+    await c.post(`/v1/admin/pedidos/${body.numero}/documentos`).send({ tipo: 'boleta', folio: 2001, fecha: '2026-12-20' }).expect(201);
+    // Pagado y con boleta: anular exige la nota de crédito (3.5A)
+    await c.patch(`/v1/admin/pedidos/${body.numero}`).send({ estado: 'cancelado' }).expect(409);
+    expect(await stock('motor-baterias-02')).toBe(antes - 1);
+    await c
+      .patch(`/v1/admin/pedidos/${body.numero}`)
+      .send({ estado: 'cancelado', notaCredito: { tipo: 'nota-credito', folio: 31, fecha: '2026-12-20', referencia: { tipo: 'boleta', folio: 2001 } } })
+      .expect(200);
     expect(await stock('motor-baterias-02')).toBe(antes);
   });
 
