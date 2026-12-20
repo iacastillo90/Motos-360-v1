@@ -8,6 +8,7 @@ import { urlImagen } from '@/lib/api';
 import { eliminarItem, guardarFicha, guardarItem, MAX_FOTO_MB, restaurarItem, subirFoto } from './api';
 import { Bloque } from './campos';
 import { FichaMotoForm, FichaProductoForm } from './Ficha';
+import { Inventario } from './Inventario';
 import { buscarItem, type ItemAdmin } from './items';
 
 const soloDigitos = (s: string) => s.replace(/\D/g, '').slice(0, 9);
@@ -146,7 +147,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     setGuardando(true);
     try {
       let nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
-      if (fichaCambio && ficha) nuevo = await guardarFicha(item.tipo, item.id, ficha);
+      if (fichaCambio && ficha) nuevo = await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha));
       onGuardado(nuevo);
       setAviso('Guardado. El cambio ya se ve en el sitio.');
     } catch (err) {
@@ -197,128 +198,144 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   const fotoVista = urlImagen(foto?.grande ?? original.imagen);
 
   return (
-    <form onSubmit={guardar} className="pb-28 sm:pb-0">
-      <Link to="/admin" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
-      </Link>
-      <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
-      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
-      <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
-        Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-      </a>
+    <div className="pb-28 sm:pb-0">
+      <form onSubmit={guardar}>
+        <Link to="/admin" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
+        </Link>
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
+        <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
+        <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
+          Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+        </a>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr]">
-        {/* Foto */}
-        <section className="rounded-2xl border border-linea bg-superficie p-4">
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Foto principal</h2>
-          <div className="mt-3 aspect-square overflow-hidden rounded-xl bg-white">
-            <img src={fotoVista} alt={`Foto de ${item.nombre}`} className="h-full w-full object-contain" />
-          </div>
-          <input
-            ref={inputFoto}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            id="foto"
-            onChange={(e) => elegirFoto(e.target.files?.[0])}
-          />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <label
-              htmlFor="foto"
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca ${subiendo ? 'pointer-events-none opacity-60' : ''}`}
-            >
-              <ImageUp className="h-4 w-4" aria-hidden /> {subiendo ? 'Subiendo…' : 'Cambiar foto'}
-            </label>
-            {foto && (
-              <button type="button" onClick={() => setFoto(undefined)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-suave hover:text-texto">
-                <Undo2 className="h-4 w-4" aria-hidden /> Usar la original
-              </button>
-            )}
-          </div>
-          <p className="mt-2 text-xs text-suave">JPG, PNG o WEBP. Ideal: cuadrada y con fondo claro.</p>
-        </section>
-
-        {/* Datos */}
-        <section className="space-y-5 rounded-2xl border border-linea bg-superficie p-4 sm:p-6">
-          <Campo id="nombre" etiqueta="Nombre" ayuda={nombre.trim() !== original.nombre ? `Original: ${original.nombre}` : 'La dirección de la página y el SKU no cambian'}>
+        <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr]">
+          {/* Foto */}
+          <section className="rounded-2xl border border-linea bg-superficie p-4">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Foto principal</h2>
+            <div className="mt-3 aspect-square overflow-hidden rounded-xl bg-white">
+              <img src={fotoVista} alt={`Foto de ${item.nombre}`} className="h-full w-full object-contain" />
+            </div>
             <input
-              id="nombre"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              maxLength={MAX_NOMBRE}
-              autoComplete="off"
-              className="w-full rounded-xl border border-linea bg-fondo p-3 text-base text-texto outline-none focus:border-marca"
+              ref={inputFoto}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              id="foto"
+              onChange={(e) => elegirFoto(e.target.files?.[0])}
             />
-          </Campo>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo id="precio" etiqueta="Precio (CLP)" ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(original.precio)}`}>
-              <PrecioInput id="precio" valor={precio} onCambio={setPrecio} />
-            </Campo>
-            {esProducto && (
-              <Campo id="oferta" etiqueta="Precio de oferta (opcional)" ayuda="Déjalo vacío si no hay oferta" error={errorOferta}>
-                <PrecioInput id="oferta" valor={oferta} onCambio={setOferta} />
-              </Campo>
-            )}
-          </div>
-
-          <Campo id="descripcion" etiqueta="Descripción" ayuda={`${descripcion.length} / ${MAX_DESCRIPCION}`}>
-            <textarea
-              id="descripcion"
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
-              rows={6}
-              maxLength={MAX_DESCRIPCION}
-              className="w-full rounded-xl border border-linea bg-fondo p-3 text-base leading-relaxed text-texto outline-none focus:border-marca"
-            />
-          </Campo>
-
-          <label className="flex items-start gap-3 rounded-xl border border-linea bg-fondo p-3">
-            <input type="checkbox" checked={oculto} onChange={(e) => setOculto(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--color-marca)]" />
-            <span>
-              <span className="block text-sm font-semibold">Ocultar del sitio</span>
-              <span className="block text-xs text-suave">Por ejemplo, si se agotó. Puedes volver a mostrarlo cuando quieras.</span>
-            </span>
-          </label>
-
-          <div role="status" aria-live="polite">
-            {error && <p className="rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
-            {aviso && !error && (
-              <p className="flex items-center gap-2 rounded-lg border border-exito/50 bg-exito/10 p-3 text-sm text-exito">
-                <Check className="h-4 w-4" aria-hidden /> {aviso}
-              </p>
-            )}
-          </div>
-
-          <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-linea bg-fondo/95 p-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0">
-            <button
-              type="submit"
-              disabled={guardando || subiendo}
-              className="flex-1 rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50 sm:flex-none sm:px-8"
-            >
-              {guardando ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-            {item.editado && (
-              <button
-                type="button"
-                onClick={restaurar}
-                disabled={guardando}
-                className="inline-flex items-center gap-2 rounded-xl border border-linea px-4 text-sm text-suave hover:text-texto disabled:opacity-50"
+            <div className="mt-3 flex flex-wrap gap-2">
+              <label
+                htmlFor="foto"
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca ${subiendo ? 'pointer-events-none opacity-60' : ''}`}
               >
-                <RotateCcw className="h-4 w-4" aria-hidden /> Restaurar original
-              </button>
-            )}
-          </div>
-        </section>
-      </div>
+                <ImageUp className="h-4 w-4" aria-hidden /> {subiendo ? 'Subiendo…' : 'Cambiar foto'}
+              </label>
+              {foto && (
+                <button type="button" onClick={() => setFoto(undefined)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-suave hover:text-texto">
+                  <Undo2 className="h-4 w-4" aria-hidden /> Usar la original
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-suave">JPG, PNG o WEBP. Ideal: cuadrada y con fondo claro.</p>
+          </section>
 
-      {ficha && (
+          {/* Datos */}
+          <section className="space-y-5 rounded-2xl border border-linea bg-superficie p-4 sm:p-6">
+            <Campo id="nombre" etiqueta="Nombre" ayuda={nombre.trim() !== original.nombre ? `Original: ${original.nombre}` : 'La dirección de la página y el SKU no cambian'}>
+              <input
+                id="nombre"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                maxLength={MAX_NOMBRE}
+                autoComplete="off"
+                className="w-full rounded-xl border border-linea bg-fondo p-3 text-base text-texto outline-none focus:border-marca"
+              />
+            </Campo>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo id="precio" etiqueta="Precio (CLP)" ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(original.precio)}`}>
+                <PrecioInput id="precio" valor={precio} onCambio={setPrecio} />
+              </Campo>
+              {esProducto && (
+                <Campo id="oferta" etiqueta="Precio de oferta (opcional)" ayuda="Déjalo vacío si no hay oferta" error={errorOferta}>
+                  <PrecioInput id="oferta" valor={oferta} onCambio={setOferta} />
+                </Campo>
+              )}
+            </div>
+
+            <Campo id="descripcion" etiqueta="Descripción" ayuda={`${descripcion.length} / ${MAX_DESCRIPCION}`}>
+              <textarea
+                id="descripcion"
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+                rows={6}
+                maxLength={MAX_DESCRIPCION}
+                className="w-full rounded-xl border border-linea bg-fondo p-3 text-base leading-relaxed text-texto outline-none focus:border-marca"
+              />
+            </Campo>
+
+            <label className="flex items-start gap-3 rounded-xl border border-linea bg-fondo p-3">
+              <input type="checkbox" checked={oculto} onChange={(e) => setOculto(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--color-marca)]" />
+              <span>
+                <span className="block text-sm font-semibold">Ocultar del sitio</span>
+                <span className="block text-xs text-suave">Por ejemplo, si se agotó. Puedes volver a mostrarlo cuando quieras.</span>
+              </span>
+            </label>
+
+            <div role="status" aria-live="polite">
+              {error && <p className="rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
+              {aviso && !error && (
+                <p className="flex items-center gap-2 rounded-lg border border-exito/50 bg-exito/10 p-3 text-sm text-exito">
+                  <Check className="h-4 w-4" aria-hidden /> {aviso}
+                </p>
+              )}
+            </div>
+
+            <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-linea bg-fondo/95 p-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0">
+              <button
+                type="submit"
+                disabled={guardando || subiendo}
+                className="flex-1 rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50 sm:flex-none sm:px-8"
+              >
+                {guardando ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+              {item.editado && (
+                <button
+                  type="button"
+                  onClick={restaurar}
+                  disabled={guardando}
+                  className="inline-flex items-center gap-2 rounded-xl border border-linea px-4 text-sm text-suave hover:text-texto disabled:opacity-50"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden /> Restaurar original
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+
+        {ficha && (
+          <div className="mt-6">
+            <Bloque titulo={esProducto ? 'Ficha del producto' : 'Ficha técnica'} descripcion={esProducto ? 'Familia, marca, stock, SKU, motos compatibles y especificaciones. "Restaurar original" no cambia estos datos.' : 'Datos técnicos y galería de fotos. "Restaurar original" no cambia estos datos.'}>
+              {esProducto
+                ? <FichaProductoForm ficha={ficha as FichaProducto} onCambio={setFicha} />
+                : <FichaMotoForm ficha={ficha as FichaMoto} onCambio={setFicha} onSubirFoto={subirAGaleria} />}
+            </Bloque>
+          </div>
+        )}
+      </form>
+
+      {esProducto && (
         <div className="mt-6">
-          <Bloque titulo={esProducto ? 'Ficha del producto' : 'Ficha técnica'} descripcion={esProducto ? 'Familia, marca, stock, SKU, motos compatibles y especificaciones. "Restaurar original" no cambia estos datos.' : 'Datos técnicos y galería de fotos. "Restaurar original" no cambia estos datos.'}>
-            {esProducto
-              ? <FichaProductoForm ficha={ficha as FichaProducto} onCambio={setFicha} />
-              : <FichaMotoForm ficha={ficha as FichaMoto} onCambio={setFicha} onSubirFoto={subirAGaleria} />}
-          </Bloque>
+          <Inventario
+            item={item}
+            onError={onError}
+            onItem={(nuevo) => {
+              onGuardado(nuevo);
+              // El stock que muestra la ficha pasa a ser el nuevo (si no, guardar la ficha lo pisaría)
+              setFicha((f) => (f && 'stock' in f ? { ...f, stock: (nuevo.ficha as FichaProducto).stock } : f));
+            }}
+          />
         </div>
       )}
 
@@ -327,8 +344,18 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
           <Trash2 className="h-4 w-4" aria-hidden /> Borrar {esProducto ? 'producto' : 'moto'}
         </button>
       </div>
-    </form>
+    </div>
   );
+}
+
+/**
+ * La ficha va sin el stock si nadie lo cambió en el formulario: así guardar la ficha no pisa una
+ * venta o un movimiento hecho mientras estaba abierta (ni anota un ajuste que nadie hizo).
+ */
+function sinStockIgual(ficha: FichaProducto | FichaMoto, antes: ItemAdmin['ficha']) {
+  if (!('stock' in ficha) || !('stock' in antes) || ficha.stock !== antes.stock) return ficha;
+  const { stock: _, ...resto } = ficha;
+  return resto;
 }
 
 function Campo({ id, etiqueta, ayuda, error, children }: { id: string; etiqueta: string; ayuda?: string; error?: string; children: React.ReactNode }) {

@@ -16,6 +16,7 @@ import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
 import { crearPagos, rutasAvisosPago, rutasPedidos, rutasPedidosAdmin } from './modules/pedidos/pedidos.routes';
 import { rutasAuditoria } from './modules/auditoria/auditoria.routes';
+import { rutasInventario } from './modules/inventario/inventario.routes';
 import { exigirSesion } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
@@ -47,6 +48,7 @@ export function rutasDelPanel(pagos: ReturnType<typeof crearPagos>): [string, ex
     ['/pedidos', rutasPedidosAdmin(pagos)],
     ['/usuarios', rutasUsuarios()],
     ['/auditoria', rutasAuditoria()],
+    ['/inventario', rutasInventario()],
     ['', rutasAdmin()],
   ];
 }
@@ -107,7 +109,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
         'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
         'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero',
-        'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria'],
+        'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria',
+        'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));

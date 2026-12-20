@@ -9,6 +9,7 @@ import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { FamiliaModel } from '../catalogo/familia.model';
 import { MotoModel, type MotoDoc } from '../catalogo/moto.model';
 import { ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
+import { ajustarDesdeFicha, anotarStockInicial } from '../inventario/inventario.service';
 
 type Familias = Map<string, { nombre: string; subs: Map<string, string> }>;
 
@@ -42,6 +43,7 @@ function productoAItem(p: ProductoDoc, fam: Familias): ItemAdmin {
       subcategoria: p.subcategoria,
       marca: p.marca ?? 'Genérico',
       stock: p.stock ?? 0,
+      stockMinimo: p.stockMinimo ?? 0,
       ...(p.sku ? { sku: p.sku } : {}),
       compatibilidad: (p.compatibilidad ?? []).map((c) => ({
         marca: c.marca, modelo: c.modelo, ...(c.anioDesde != null ? { anioDesde: c.anioDesde } : {}), ...(c.anioHasta != null ? { anioHasta: c.anioHasta } : {}),
@@ -184,7 +186,11 @@ async function exigirSubcategoria(familia: FamiliaId, sub: string) {
   }
 }
 
-export async function editarFichaProducto(slug: string, f: EdicionFichaProducto): Promise<ItemAdmin> {
+/**
+ * Ficha del producto. Si cambia el stock, se guarda con el servicio de inventario y queda como
+ * ajuste ("Editado en la ficha del producto") a nombre de `por`.
+ */
+export async function editarFichaProducto(slug: string, f: EdicionFichaProducto, por: string): Promise<ItemAdmin> {
   const p = await ProductoModel.findOne({ slug, ...vigentes });
   if (!p) throw noEncontrado('Producto');
   const categoria = f.categoria ?? p.categoria;
@@ -193,11 +199,16 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto)
   p.categoria = categoria;
   p.subcategoria = subcategoria;
   if (f.marca !== undefined) p.marca = f.marca;
-  if (f.stock !== undefined) p.stock = f.stock;
+  if (f.stockMinimo !== undefined) p.stockMinimo = f.stockMinimo;
   if (f.sku !== undefined) p.sku = f.sku || undefined;
   if (f.compatibilidad) p.set('compatibilidad', f.compatibilidad);
   if (f.specs) p.set('specs', f.specs.length ? f.specs : undefined);
+  // El stock no se guarda con save(): pasa por el inventario para quedar registrado como ajuste
   await p.save();
+  if (f.stock !== undefined) {
+    const mov = await ajustarDesdeFicha(slug, f.stock, por);
+    if (mov) p.stock = mov.stockDespues;
+  }
   return productoAItem(p, await familias());
 }
 
@@ -228,7 +239,8 @@ async function slugLibre(nombre: string, Modelo: typeof ProductoModel | typeof M
 
 const SIN_FOTO = '/img/placeholder.webp';
 
-export async function crearProducto(n: NuevoProducto): Promise<ItemAdmin> {
+/** Producto nuevo. Si trae stock, queda como primera entrada del inventario a nombre de `por`. */
+export async function crearProducto(n: NuevoProducto, por: string): Promise<ItemAdmin> {
   await exigirSubcategoria(n.categoria, n.subcategoria);
   const slug = await slugLibre(n.nombre, ProductoModel);
   const ultimo = await ProductoModel.findOne({ categoria: n.categoria }).sort({ orden: -1 }).select('orden').lean();
@@ -244,6 +256,7 @@ export async function crearProducto(n: NuevoProducto): Promise<ItemAdmin> {
     demo: false, oculto: false, orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
     original: vitrina,
   });
+  await anotarStockInicial(slug, n.stock, por);
   return productoAItem(p, await familias());
 }
 
