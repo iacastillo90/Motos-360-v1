@@ -4,6 +4,7 @@
  * Los precios y el stock nunca se toman del navegador: la API los lee del catálogo al crear el pedido.
  */
 import { z } from 'zod';
+import { rutValido } from './rut';
 import { limpiarTexto } from './validacion';
 
 export const TIPOS_DESPACHO = ['retiro', 'rm', 'regiones'] as const;
@@ -39,21 +40,6 @@ export const REGIONES_CHILE = [
 ] as const;
 
 const texto = (min: number, max: number, msg: string) => z.string().transform(limpiarTexto).pipe(z.string().min(min, msg).max(max));
-
-/** RUT chileno con dígito verificador (12.345.678-5). */
-export function rutValido(rut: string) {
-  const limpio = rut.replace(/[.\s-]/g, '').toUpperCase();
-  if (!/^\d{7,8}[\dK]$/.test(limpio)) return false;
-  const cuerpo = limpio.slice(0, -1);
-  let suma = 0;
-  let mult = 2;
-  for (let i = cuerpo.length - 1; i >= 0; i--) {
-    suma += Number(cuerpo[i]) * mult;
-    mult = mult === 7 ? 2 : mult + 1;
-  }
-  const dv = 11 - (suma % 11);
-  return limpio.at(-1) === (dv === 11 ? '0' : dv === 10 ? 'K' : String(dv));
-}
 
 export const MAX_UNIDADES_POR_PRODUCTO = 20;
 export const MAX_LINEAS_PEDIDO = 30;

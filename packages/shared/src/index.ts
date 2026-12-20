@@ -5,3 +5,6 @@ export * from './pedidos';
 export * from './permisos';
 export * from './inventario';
 export * from './inventario-externo';
+export * from './rut';
+export * from './factura';
+export * from './mayoristas';
