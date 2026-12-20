@@ -3,7 +3,7 @@
  * Precios y stock siempre salen del catálogo vigente, y la API los vuelve a revisar al pagar.
  */
 import { useSyncExternalStore } from 'react';
-import { MAX_LINEAS_PEDIDO, MAX_UNIDADES_POR_PRODUCTO } from '@motos360/shared';
+import { MAX_LINEAS_PEDIDO, topeUnidadesPorLinea } from '@motos360/shared';
 import { PRODUCTOS, precioFinal } from './catalogo';
 import { contenido, sitioCargado } from './sitio';
 import type { Producto } from './types';
@@ -19,9 +19,14 @@ export interface LineaCarro extends ItemCarro {
   producto: Producto;
   precio: number;
   subtotal: number;
+  /** Máximo de unidades de este producto en un pedido (topeUnidadesPorLinea: según el stock, como la API). */
+  tope: number;
   /** El stock bajó de lo que hay en el carro. */
   faltaStock: boolean;
 }
+
+/** Unidades de un producto que se pueden llevar en un pedido: las mismas que acepta la API (A2, tarea 3.2). */
+export const topeDe = (productoId: string) => topeUnidadesPorLinea(PRODUCTOS.find((x) => x.id === productoId)?.stock ?? 0);
 
 /** true si el dueño tiene activa la venta en línea (Panel → Sitio → Tienda). */
 export const ventaEnLinea = () => sitioCargado() && contenido().tienda.ventaEnLinea;
@@ -53,15 +58,14 @@ function guardar(nuevos: ItemCarro[]) {
 }
 
 export function agregarAlCarro(productoId: string, cantidad = 1) {
-  const p = PRODUCTOS.find((x) => x.id === productoId);
-  const tope = Math.min(MAX_UNIDADES_POR_PRODUCTO, p?.stock ?? 0);
+  const tope = topeDe(productoId);
   const actual = items.find((i) => i.productoId === productoId);
   if (actual) guardar(items.map((i) => (i === actual ? { ...i, cantidad: Math.min(tope, i.cantidad + cantidad) } : i)));
   else if (items.length < MAX_LINEAS_PEDIDO) guardar([...items, { productoId, cantidad: Math.min(tope, cantidad) }]);
 }
 
 export const cambiarCantidad = (productoId: string, cantidad: number) =>
-  guardar(items.map((i) => (i.productoId === productoId ? { ...i, cantidad: Math.max(0, Math.min(MAX_UNIDADES_POR_PRODUCTO, Math.trunc(cantidad))) } : i)));
+  guardar(items.map((i) => (i.productoId === productoId ? { ...i, cantidad: Math.max(0, Math.min(topeDe(productoId), Math.trunc(cantidad))) } : i)));
 export const quitarDelCarro = (productoId: string) => guardar(items.filter((i) => i.productoId !== productoId));
 export const vaciarCarro = () => guardar([]);
 
@@ -72,7 +76,8 @@ export function lineasCarro(lista = items): LineaCarro[] {
     if (!producto) return [];
     const precio = precioFinal(producto);
     if (!(precio > 0)) return [];
-    return [{ ...i, producto, precio, subtotal: precio * i.cantidad, faltaStock: i.cantidad > producto.stock }];
+    const tope = topeUnidadesPorLinea(producto.stock);
+    return [{ ...i, producto, precio, subtotal: precio * i.cantidad, tope, faltaStock: i.cantidad > tope }];
   });
 }
 

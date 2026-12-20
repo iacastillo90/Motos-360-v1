@@ -9,3 +9,6 @@ export * from './inventario-externo';
 export * from './rut';
 export * from './factura';
 export * from './mayoristas';
+export * from './compatibilidad';
+export * from './asistente-sitio';
+export * from './asistente';

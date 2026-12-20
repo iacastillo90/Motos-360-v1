@@ -18,9 +18,9 @@ que los puntos, si vienen, estén bien puestos (`12.345.678-5`), y ya no acepta 
 
 ## Qué falta
 
-- **3.5A:** agregar `factura?: datosFacturaSchema` a `nuevoPedidoSchema` y al modelo del pedido;
-  guardar los `DocumentoTributario` en el pedido; ruta de subida del PDF (`/v1/documentos/<id>.pdf`);
-  campos en el checkout y en el panel.
+- ~~**3.5A:**~~ hecho: `factura?: datosFacturaSchema` en `nuevoPedidoSchema` y en el modelo del pedido,
+  `documentos` (boleta, factura y nota de crédito) en el pedido, subida del PDF (`/v1/documentos/<id>.pdf`),
+  "Necesito factura" en el checkout y registro en el panel (ver `docs/PANEL.md`).
 - **8B.1:** colección de mayoristas con índice único por RUT normalizado y por correo; aprobar una
   solicitud crea el mayorista. La solicitud pública (`mayoristaSchema` en `validacion.ts`) hoy solo revisa
   el formato del RUT, no su dígito verificador: conviene que use `rutSchema`.

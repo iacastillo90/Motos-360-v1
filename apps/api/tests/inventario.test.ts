@@ -37,7 +37,7 @@ function appCon(pasarela?: Pasarela) {
 const pedido = (items: NuevoPedido['items']): NuevoPedido => ({
   items,
   cliente: { nombre: 'María González', email: 'maria@correo.cl', telefono: '+56 9 1234 5678', rut: '12.345.678-5' },
-  despacho: { tipo: 'rm', direccion: 'Av. Siempre Viva 742', comuna: 'Ñuñoa' },
+  despacho: { tipo: 'retiro' },
   aceptaTerminos: true,
 });
 const comprar = (a: ReturnType<typeof appCon>, items: NuevoPedido['items']) =>

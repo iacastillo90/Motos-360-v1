@@ -12,7 +12,7 @@ import { SectionHeader } from '../components/home/shared';
 import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
 import { CONTACTO, SITE, saludo, whatsappLink } from '../../config/site';
-import { agregarAlCarro, sePuedeComprar } from '../../data/carro';
+import { agregarAlCarro, sePuedeComprar, topeDe } from '../../data/carro';
 import { useProducts } from '../../core/application/useProducts';
 
 /** Ancho de la foto de la ficha sin el padding: media columna desde lg (máx. 486 px) y el ancho de la pantalla menos márgenes debajo. */
@@ -171,23 +171,29 @@ function AgregarAlCarro({ id, nombre, stock, visible }: { id: string; nombre: st
   const [cantidad, setCantidad] = React.useState(1);
   const { showToast } = useProducts();
   if (!visible) return null;
-  const tope = Math.min(20, stock);
+  // El mismo tope por línea que acepta la API (según el stock, máximo 20)
+  const tope = Math.max(1, topeDe(id));
   return (
-    <div className="mt-6 flex gap-3">
-      <label className="sr-only" htmlFor="cantidad">Cantidad</label>
-      <select id="cantidad" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} className="h-12 rounded-md border border-white/15 bg-black/50 px-3 font-mono text-texto">
-        {Array.from({ length: tope }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-      </select>
-      <Button
-        size="lg"
-        className="h-12 flex-1"
-        onClick={() => {
-          agregarAlCarro(id, cantidad);
-          showToast(`${cantidad} × ${nombre} quedó en tu carro.`, 'Agregado');
-        }}
-      >
-        Agregar al carro
-      </Button>
-    </div>
+    <>
+      <div className="mt-6 flex gap-3">
+        <label className="sr-only" htmlFor="cantidad">Cantidad</label>
+        <select id="cantidad" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} className="h-12 rounded-md border border-white/15 bg-black/50 px-3 font-mono text-texto">
+          {Array.from({ length: tope }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <Button
+          size="lg"
+          className="h-12 flex-1"
+          onClick={() => {
+            agregarAlCarro(id, cantidad);
+            showToast(`${cantidad} × ${nombre} quedó en tu carro.`, 'Agregado');
+          }}
+        >
+          Agregar al carro
+        </Button>
+      </div>
+      <p className="mt-2 text-xs text-suave">
+        {tope < stock ? `Máximo ${tope} por pedido. ` : ''}Retiro en el local: pagas al confirmar. Despacho: lo cotizamos y te enviamos el total antes de cobrarte.
+      </p>
+    </>
   );
 }

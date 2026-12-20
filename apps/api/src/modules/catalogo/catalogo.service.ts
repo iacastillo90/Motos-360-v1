@@ -34,6 +34,31 @@ export async function listarProductos(f: FiltroProductos = {}): Promise<Producto
   return docs.map(aPublico);
 }
 
+/** Minúsculas y sin tildes: así compara el buscador de texto (MCP y asistente). */
+export const normalizarBusqueda = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Texto donde se busca un producto: nombre, marca, subcategoría, descripción y SKU. */
+export const textoBuscable = (p: Producto) => normalizarBusqueda([p.nombre, p.marca, p.subcategoria, p.descripcion ?? '', p.sku ?? ''].join(' '));
+
+export interface Busqueda {
+  texto?: string;
+  familia?: string;
+}
+
+/**
+ * Búsqueda por texto del catálogo publicado: todas las palabras (sin tildes ni mayúsculas) tienen que
+ * estar en el nombre, la marca, la subcategoría, la descripción o el SKU. La usan el servidor MCP
+ * (buscar_productos) y el asistente de la tienda; `texto` puede venir con su caché ya calculada.
+ */
+export function filtrarPorTexto(productos: Producto[], b: Busqueda, texto: (p: Producto) => string = textoBuscable): Producto[] {
+  const palabras = normalizarBusqueda(b.texto ?? '').split(/\s+/).filter(Boolean);
+  return productos.filter((p) => (!b.familia || p.categoria === b.familia) && palabras.every((w) => texto(p).includes(w)));
+}
+
+export async function buscarProductos(b: Busqueda): Promise<Producto[]> {
+  return filtrarPorTexto(await listarProductos(), b);
+}
+
 export async function obtenerProducto(slug: string): Promise<Producto> {
   const d = await ProductoModel.findOne({ slug, ...visibles }).lean();
   if (!d) throw noEncontrado('Producto');

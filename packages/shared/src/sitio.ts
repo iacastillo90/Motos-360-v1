@@ -7,7 +7,8 @@
  */
 import { z } from 'zod';
 import { limpiarParrafos, limpiarTexto } from './validacion';
-import { MAX_HORAS_RESERVA } from './reservas';
+import { MAX_HORAS_COTIZAR, MAX_HORAS_RESERVA } from './reservas';
+import { asistenteSitioSchema } from './asistente-sitio';
 
 const t = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
 const tOpc = (max: number) => z.string().transform(limpiarTexto).pipe(z.string().max(max));
@@ -85,16 +86,29 @@ export const sitioSchema = z
         /** false = la tienda solo cotiza por WhatsApp (sin carro). */
         ventaEnLinea: z.boolean(),
         retiroEnLocal: z.boolean(),
-        /** Despacho en la Región Metropolitana, en pesos (gratis sobre comercial.envioGratisMinimo). */
+        /** Tarifa fija de despacho en la RM de antes de la 3.4 (hoy el despacho se cotiza). Se conserva para los pedidos antiguos. */
         costoRM: z.number().int().min(0).max(1_000_000),
-        /** Despacho a regiones, en pesos. Si regionesPorPagar, se paga al recibir. */
+        /** Tarifa fija de despacho a regiones de antes de la 3.4. Se conserva para los pedidos antiguos. */
         costoRegiones: z.number().int().min(0).max(1_000_000),
         regionesPorPagar: z.boolean(),
         /** Horas que se guarda el stock mientras el cliente paga (máximo 24: hallazgo A2 de la auditoría). */
         horasParaPagar: z.number().int().min(1).max(MAX_HORAS_RESERVA, `Máximo ${MAX_HORAS_RESERVA} horas`),
+        /** Horas que se guarda el stock de un despacho por cotizar mientras la tienda lo cotiza (3.4, máximo 72). */
+        horasParaCotizar: z.number().int().min(1).max(MAX_HORAS_COTIZAR, `Máximo ${MAX_HORAS_COTIZAR} horas`).default(24),
+        /** "Envío por pagar en destino": el cliente puede pagar ahora solo los productos y el envío al recibir (3.4). Apagado por defecto. */
+        envioPorPagarEnDestino: z.boolean().default(false),
       })
       .strict()
-      .default({ ventaEnLinea: false, retiroEnLocal: true, costoRM: 3990, costoRegiones: 0, regionesPorPagar: true, horasParaPagar: 2 }),
+      .default({
+        ventaEnLinea: false,
+        retiroEnLocal: true,
+        costoRM: 3990,
+        costoRegiones: 0,
+        regionesPorPagar: true,
+        horasParaPagar: 2,
+        horasParaCotizar: 24,
+        envioPorPagarEnDestino: false,
+      }),
     /** Marcas, modelos y años del buscador por moto. */
     buscador: z
       .array(
@@ -117,6 +131,8 @@ export const sitioSchema = z
         cambios: z.array(z.object({ titulo: t(80), parrafos: z.array(parrafo(1500)).min(1).max(10) }).strict()).min(1).max(30),
       })
       .strict(),
+    /** Asistente de la tienda (opcional: sin esta sección rigen los valores por defecto, ver asistenteDelSitio). */
+    asistente: asistenteSitioSchema.optional(),
   })
   .strict();
 

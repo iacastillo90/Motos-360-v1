@@ -4,10 +4,10 @@
  * - Datos de factura: lo que pide el checkout con la opción "Necesito factura" y lo que tiene cada
  *   cliente mayorista (8B.4: los pedidos de mayorista siempre llevan factura).
  * - Documento tributario: lo que registra el vendedor después de emitir la boleta, la factura o la
- *   nota de crédito en el sistema del local (etapa manual 3.5A). Todavía no está conectado al pedido.
+ *   nota de crédito en el sistema del local (etapa manual 3.5A). Se guarda en el pedido (`documentos`).
  */
 import { z } from 'zod';
-import { REGIONES_CHILE } from './pedidos';
+import { REGIONES_CHILE } from './regiones';
 import { rutSchema } from './rut';
 import { limpiarTexto } from './validacion';
 

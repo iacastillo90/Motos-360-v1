@@ -242,10 +242,12 @@ describe('avisos de pedidos', () => {
       ['preparando', {}, /en preparación$/],
       ['despachado', { seguimiento: { empresa: 'Starken', codigo: 'ABC123', url: 'https://www.starken.cl/seguimiento?codigo=ABC123' } }, /va en camino$/],
       ['entregado', {}, /entregado$/],
-      ['cancelado', {}, /anulado$/],
+      // Pagado y con boleta: se anula con su nota de crédito (3.5A)
+      ['cancelado', { notaCredito: { tipo: 'nota-credito', folio: 9, fecha: '2026-12-20', referencia: { tipo: 'boleta', folio: 700 } } }, /anulado$/],
     ];
     for (const [estado, extra, asunto] of casos) {
-      const { d, enlace } = await crearPedidoEn('pagado');
+      // Con su boleta registrada: sin ella no se despacha ni se entrega (3.5A)
+      const { d, enlace } = await crearPedidoEn('pagado', { documentos: [{ tipo: 'boleta', folio: 700, fecha: '2026-12-20', registradoPor: 'dueno@motos360.cl', registradoEn: new Date() }] });
       await esperar();
       correos.length = 0;
       await c.patch(`/v1/admin/pedidos/${d.numero}`).send({ estado, ...extra }).expect(200);
