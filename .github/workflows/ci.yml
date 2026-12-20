@@ -1,5 +1,6 @@
 # CI: en cada PR a integracion o main (y en cada push a integracion) instala, revisa tipos,
-# compila y corre las pruebas de la API y de la tienda contra un MongoDB de prueba.
+# compila (con las páginas dibujadas), controla el tamaño del JS inicial y corre las pruebas de la API
+# y de la tienda contra un MongoDB de prueba.
 # Falla si falla cualquier paso.
 name: CI
 
@@ -49,8 +50,35 @@ jobs:
       - name: Lint (tipos)
         run: npm run lint
 
+      # El prerender (apps/web/scripts/prerender.mjs) dibuja las páginas con los datos de la API:
+      # se levanta una API local con el catálogo de ejemplo en una base aparte de la de pruebas.
+      - name: API local para el prerender
+        working-directory: apps/api
+        env:
+          NODE_ENV: development
+          PORT: '4000'
+          MONGODB_URI: mongodb://localhost:27017/motos360_ci_prerender
+          JWT_SECRET: solo-para-el-prerender-de-ci-no-es-un-secreto-real
+          SEED_ON_START: 'true'
+          LOG_LEVEL: warn
+        run: |
+          nohup npx tsx src/server.ts > "$RUNNER_TEMP/api-prerender.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:4000/salud > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api-prerender.log"
+          exit 1
+
       - name: Build
         run: npm run build
+        env:
+          VITE_API_URL: http://localhost:4000
+          PRERENDER_REQUERIDO: '1'
+
+      # Meta de la 6.3: ≤ 150 kB gzip de JS inicial en cada ruta pública (tabla por ruta en el log)
+      - name: Tamaño del JS inicial
+        run: npm run tamano-js -w @motos360/web
 
       - name: Pruebas
         run: npm test

@@ -29,6 +29,11 @@ export interface CambioStock {
   pedido?: string;
   /** Condiciones extra sobre el producto (por ejemplo, que esté visible en la tienda para venderlo). */
   filtro?: Record<string, unknown>;
+  /**
+   * Al restar: unidades que deben quedar sin vender después del movimiento (el margen de seguridad
+   * de la sincronización con el sistema del local, tarea 2.5). Por defecto 0.
+   */
+  reservar?: number;
 }
 
 /** Anota el movimiento; si no se puede anotar, deshace el cambio de stock para no dejarlo sin registro. */
@@ -51,7 +56,7 @@ async function anotar(datos: Omit<IMovimiento, 'en'>) {
  */
 export async function moverStock(c: CambioStock): Promise<MovimientoDoc | null> {
   if (!Number.isInteger(c.cantidad) || c.cantidad === 0) throw new Error(`Cantidad de stock no válida: ${c.cantidad}`);
-  const condicion = c.cantidad < 0 ? { stock: { $gte: -c.cantidad } } : {};
+  const condicion = c.cantidad < 0 ? { stock: { $gte: -c.cantidad + Math.max(0, c.reservar ?? 0) } } : {};
   const p = await ProductoModel.findOneAndUpdate(
     { slug: c.producto, ...c.filtro, ...condicion },
     { $inc: { stock: c.cantidad } },
@@ -97,9 +102,16 @@ export async function registrarMovimiento(slug: string, m: MovimientoManual, qui
  * Se lee el stock anterior en la misma operación, así el movimiento cuadra aunque haya ventas a la vez.
  * Devuelve null si el stock no cambió.
  */
-export async function ajustarDesdeFicha(slug: string, stockNuevo: number, quien: string) {
+export const ajustarDesdeFicha = (slug: string, stockNuevo: number, quien: string) => fijarStock(slug, stockNuevo, quien, MOTIVO_AJUSTE_FICHA);
+
+/**
+ * Deja el stock de un producto en un número exacto y lo anota como ajuste (ficha del panel o
+ * sincronización con el sistema del local). `filtro` agrega condiciones (por ejemplo, que no sea manual).
+ * Devuelve null si el stock no cambió o el producto no cumple el filtro.
+ */
+export async function fijarStock(slug: string, stockNuevo: number, quien: string, motivo: string, filtro: Record<string, unknown> = {}) {
   const antes = await ProductoModel.findOneAndUpdate(
-    { slug, ...vigente, stock: { $ne: stockNuevo } },
+    { ...filtro, slug, ...vigente, stock: { $ne: stockNuevo } },
     { $set: { stock: stockNuevo } },
     { returnDocument: 'before', projection: { stock: 1 } },
   ).lean();
@@ -110,7 +122,7 @@ export async function ajustarDesdeFicha(slug: string, stockNuevo: number, quien:
     cantidad: stockNuevo - antes.stock,
     stockAntes: antes.stock,
     stockDespues: stockNuevo,
-    motivo: MOTIVO_AJUSTE_FICHA,
+    motivo,
     quien,
   });
 }

@@ -17,6 +17,8 @@ import type { Pasarela } from './modules/pedidos/pasarela';
 import { crearPagos, rutasAvisosPago, rutasPedidos, rutasPedidosAdmin } from './modules/pedidos/pedidos.routes';
 import { rutasAuditoria } from './modules/auditoria/auditoria.routes';
 import { rutasInventario } from './modules/inventario/inventario.routes';
+import { crearInventarioExterno, inventarioDesdeEnv, usarInventarioExterno, type InventarioExterno } from './modules/inventario-externo/inventario-externo';
+import { rutasInventarioExterno } from './modules/inventario-externo/inventario-externo.routes';
 import { exigirSesion } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
@@ -36,27 +38,35 @@ export interface OpcionesApp {
   cartero?: Cartero;
   /** Cobro de pedidos (las pruebas pasan una pasarela falsa). Por defecto, Mercado Pago o la simulada en desarrollo. */
   pasarela?: Pasarela;
+  /** Sistema de inventario del local (las pruebas pasan uno con el proveedor falso). Por defecto, según INVENTARIO_PROVEEDOR. */
+  inventarioExterno?: InventarioExterno;
 }
 
 /**
  * Routers del panel con su prefijo bajo /v1/admin. Las pruebas recorren esta misma lista para
  * comprobar que cada ruta pide un permiso.
  */
-export function rutasDelPanel(pagos: ReturnType<typeof crearPagos>): [string, express.Router][] {
+export function rutasDelPanel(
+  pagos: ReturnType<typeof crearPagos>,
+  inventarioExterno: InventarioExterno = crearInventarioExterno({ proveedor: null }),
+): [string, express.Router][] {
   return [
     ['/sitio', rutasSitioAdmin()],
     ['/pedidos', rutasPedidosAdmin(pagos)],
     ['/usuarios', rutasUsuarios()],
     ['/auditoria', rutasAuditoria()],
+    ['/inventario-externo', rutasInventarioExterno(inventarioExterno)],
     ['/inventario', rutasInventario()],
     ['', rutasAdmin()],
   ];
 }
 
-export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela }: OpcionesApp) {
+export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, inventarioExterno = inventarioDesdeEnv(env) }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
   const pagos = crearPagos(env, cartero, log, pasarela);
+  // El catálogo público y los pedidos leen de aquí el margen de seguridad y a quién avisar las ventas
+  usarInventarioExterno(inventarioExterno);
 
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
@@ -110,7 +120,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
         'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero',
         'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria',
-        'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos'],
+        'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos',
+        'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));
@@ -122,7 +133,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/auth', rutasAuth(env, limites, cartero));
   // Panel: todo exige sesión, y cada ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
   v1.use('/admin', exigirSesion(env.JWT_SECRET));
-  for (const [prefijo, rutas] of rutasDelPanel(pagos)) v1.use(`/admin${prefijo}`, rutas);
+  for (const [prefijo, rutas] of rutasDelPanel(pagos, inventarioExterno)) v1.use(`/admin${prefijo}`, rutas);
   app.use('/v1', v1);
 
   app.use(rutaNoEncontrada);

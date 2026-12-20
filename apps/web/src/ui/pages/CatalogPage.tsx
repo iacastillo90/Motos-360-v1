@@ -10,7 +10,7 @@ import { SUBCATEGORIA_ALIAS, esFamilia, getFamilia, getSubcategoria } from '../.
 import {
   esCompatible, motoTexto, parseMotoParam, precioFinal, productosPorFamilia, tieneDatosCompatibilidad,
 } from '../../data/catalogo';
-import { whatsappLink } from '../../config/site';
+import { saludo, whatsappLink } from '../../config/site';
 
 const POR_PAGINA = 24;
 
@@ -119,7 +119,7 @@ export const CatalogPage: React.FC = () => {
                   <button onClick={quitarMoto} className="mt-1 font-mono text-[11px] uppercase text-neutral-400 hover:text-texto">Ver todo sin filtro ✕</button>
                 </div>
                 <a
-                  href={whatsappLink(`Hola Motos 360, busco ${queBusca} para mi moto ${motoTexto(moto)}. ¿Qué tienen compatible?`)}
+                  href={whatsappLink(`${saludo()}, busco ${queBusca} para mi moto ${motoTexto(moto)}. ¿Qué tienen compatible?`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-3 sm:mt-0 inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing text-sm font-bold uppercase tracking-wider text-black hover:brightness-110"

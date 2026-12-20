@@ -56,6 +56,11 @@ export default defineConfig(() => {
     // El .env vive en la raíz del monorepo (lo comparten la tienda y la API).
     envDir: ENV_DIR,
     plugins: [react(), tailwindcss(), quitarChunksSinUso(), apiEnHtml(ENV_DIR)],
+    build: {
+      // dist/.vite/manifest.json: scripts/prerender.mjs lo usa para precargar el chunk de cada página
+      // (<link rel="modulepreload">) y luego lo borra para que no se publique.
+      manifest: true,
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { Moto } from '../../../data/types';
-import { whatsappLink } from '../../../config/site';
+import { saludo, whatsappLink } from '../../../config/site';
 import { CampoTrampa, enviarReserva, leerTrampa, useEnvio } from '../../../lib/solicitudes';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 
@@ -35,7 +35,7 @@ export const ReservaMoto: React.FC<{ moto: Moto; onClose: () => void }> = ({ mot
   };
 
   const mensaje = hecha
-    ? `Hola Motos 360, quiero reservar la ${moto.nombre} (${moto.anio}). Reserva ${hecha.numero}. Soy ${nombre.trim()}, teléfono ${telefono.trim()}` +
+    ? `${saludo()}, quiero reservar la ${moto.nombre} (${moto.anio}). Reserva ${hecha.numero}. Soy ${nombre.trim()}, teléfono ${telefono.trim()}` +
       (hecha.fecha ? `. Puedo ir el ${hecha.fecha}` : '') +
       (comentario.trim() ? `. ${comentario.trim()}` : '') + '.'
     : '';

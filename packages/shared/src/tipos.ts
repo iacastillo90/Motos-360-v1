@@ -127,6 +127,11 @@ export interface FichaProducto {
   /** Alerta de stock bajo cuando el stock llega a este número (0 = sin alerta). */
   stockMinimo: number;
   sku?: string;
+  /**
+   * true = "manual": la sincronización con el sistema de inventario del local (tarea 2.5) no toca
+   * su precio ni su stock; se manejan solo desde el panel.
+   */
+  manual: boolean;
   compatibilidad: Compatibilidad[];
   specs: { nombre: string; valor: string }[];
 }

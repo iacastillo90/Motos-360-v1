@@ -2,7 +2,7 @@
  * Cliente de la API para el panel /admin (rutas /v1/auth y /v1/admin).
  * La sesión va en una cookie HttpOnly que maneja la API; aquí no se guarda ninguna clave.
  */
-import type { MovimientoInventario, MovimientoManual, PaginaMovimientos, ProductoStockBajo } from '@motos360/shared';
+import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, PaginaMovimientos, PaginaSincronizaciones, ProductoStockBajo, RegistroSincronizacion, SinPareja } from '@motos360/shared';
 import type { CambioPedido, CambioRegistrado, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
@@ -162,3 +162,15 @@ export const registrarMovimiento = (id: string, m: MovimientoManual) =>
   pedir<{ movimiento: MovimientoInventario; item: ItemAdmin }>(`/v1/admin/inventario/${id}/movimientos`, { method: 'POST', json: m }).then(refrescarTienda);
 
 export const listarStockBajo = () => pedir<ProductoStockBajo[]>('/v1/admin/inventario/stock-bajo');
+
+/* ---------- Sistema de inventario del local (tarea 2.5) ---------- */
+
+export const estadoInventarioExterno = () => pedir<EstadoInventarioExterno>('/v1/admin/inventario-externo/estado');
+
+export const listarSincronizaciones = (pagina = 1) =>
+  pedir<PaginaSincronizaciones>(`/v1/admin/inventario-externo/sincronizaciones${pagina > 1 ? `?pagina=${pagina}` : ''}`);
+
+export const listarSinPareja = () => pedir<SinPareja>('/v1/admin/inventario-externo/sin-pareja');
+
+export const sincronizarAhora = () =>
+  pedir<RegistroSincronizacion>('/v1/admin/inventario-externo/sincronizar', { method: 'POST', json: {}, timeoutMs: 120000 }).then(refrescarTienda);

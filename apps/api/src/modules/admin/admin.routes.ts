@@ -50,7 +50,7 @@ export function rutasAdmin() {
   r.patch('/items/producto/:slug/ficha', exigirPermiso('catalogo.editar'), validarBody(fichaProductoSchema), async (req, res) => {
     const item = await items.editarFichaProducto(slug.parse(req.params.slug), req.body, req.sesion!.email);
     const ficha = 'stock' in item.ficha ? item.ficha : undefined;
-    await registrarCambio(req, { accion: 'item.ficha', entidad: 'producto', entidadId: item.id, detalle: { stock: ficha?.stock, stockMinimo: ficha?.stockMinimo } });
+    await registrarCambio(req, { accion: 'item.ficha', entidad: 'producto', entidadId: item.id, detalle: { stock: ficha?.stock, stockMinimo: ficha?.stockMinimo, manual: ficha?.manual } });
     res.json(item);
   });
   r.patch('/items/moto/:slug/ficha', exigirPermiso('catalogo.editar'), validarBody(fichaMotoSchema), async (req, res) => {

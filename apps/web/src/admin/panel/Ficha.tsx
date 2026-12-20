@@ -36,10 +36,20 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
         <Campo id="stock-minimo" etiqueta="Stock mínimo (alerta)" ayuda="Avisa cuando el stock llega a este número. 0 = sin alerta.">
           <Numero id="stock-minimo" valor={ficha.stockMinimo} onCambio={(v) => set('stockMinimo', v ?? 0)} max={1000000} />
         </Campo>
-        <Campo id="sku" etiqueta="SKU o código (opcional)">
+        <Campo id="sku" etiqueta="SKU o código (opcional)" ayuda="El mismo código del sistema de inventario del local: así se actualizan solos el precio y el stock.">
           <Texto id="sku" valor={ficha.sku ?? ''} onCambio={(v) => set('sku', v)} max={60} />
         </Campo>
       </div>
+
+      <label className="flex items-start gap-3 rounded-xl border border-linea bg-fondo p-3">
+        <input type="checkbox" checked={!!ficha.manual} onChange={(e) => set('manual', e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-marca)]" />
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold">Manual: no sincronizar con el sistema del local</span>
+          <span className="block text-xs text-suave">
+            El precio y el stock de este producto se manejan solo desde el panel. Sin esta marca, el sistema de inventario del local manda en el precio y el stock.
+          </span>
+        </span>
+      </label>
 
       <Campo etiqueta="Motos compatibles" ayuda="Deja los años vacíos si sirve para todos los años del modelo.">
         <ListaEditable<Compatibilidad>

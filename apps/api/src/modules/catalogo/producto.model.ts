@@ -29,6 +29,8 @@ export interface IProducto {
   imagenSm: string;
   imagenLg: string;
   sku?: string;
+  /** "Manual": la sincronización con el sistema del local (tarea 2.5) no toca su precio ni su stock. */
+  manual: boolean;
   descripcion: string;
   specs?: { nombre: string; valor: string }[];
   demo: boolean;
@@ -77,7 +79,9 @@ const productoSchema = new Schema<IProducto>(
     imagen: { type: String, required: true },
     imagenSm: { type: String, required: true },
     imagenLg: { type: String, required: true },
-    sku: String,
+    sku: { type: String, index: { sparse: true } },
+    /** Manual: la sincronización con el sistema de inventario del local no lo toca. */
+    manual: { type: Boolean, default: false },
     descripcion: { type: String, default: '' },
     specs: { type: [{ _id: false, nombre: String, valor: String }], default: undefined },
     demo: { type: Boolean, default: true },
