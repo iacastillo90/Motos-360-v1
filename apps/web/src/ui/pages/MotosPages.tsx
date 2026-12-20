@@ -10,7 +10,7 @@ import { Price } from '../components/atoms/Price';
 import { ProductImage } from '../components/atoms/ProductImage';
 import { MOTOS as MOTOS_DATA, tienePrecio } from '../../data/catalogo';
 import type { Moto } from '../../data/types';
-import { whatsappLink } from '../../config/site';
+import { saludo, whatsappLink } from '../../config/site';
 import { ReservaMoto } from '../components/molecules/ReservaMoto';
 
 const TIPO_LABEL: Record<Moto['tipo'], string> = {
@@ -173,7 +173,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
               ))}
             </div>
             <div className="mt-6 flex flex-col sm:flex-row gap-3">
-              <Button variant="whatsapp" size="lg" className="flex-1" href={whatsappLink(`Hola Motos 360, quiero cotizar la ${moto.nombre} (${moto.anio})`)} leftIcon={<WhatsAppIcon size={18} />}>
+              <Button variant="whatsapp" size="lg" className="flex-1" href={whatsappLink(`${saludo()}, quiero cotizar la ${moto.nombre} (${moto.anio})`)} leftIcon={<WhatsAppIcon size={18} />}>
                 Cotizar por WhatsApp
               </Button>
               <Button variant="secondary" size="lg" className="flex-1" aria-expanded={reservando} aria-controls="reserva" onClick={() => setReservando(true)}>

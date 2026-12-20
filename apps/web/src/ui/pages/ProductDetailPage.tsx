@@ -11,7 +11,7 @@ import { ProductImage } from '../components/atoms/ProductImage';
 import { SectionHeader } from '../components/home/shared';
 import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
-import { CONTACTO, SITE, whatsappLink } from '../../config/site';
+import { CONTACTO, SITE, saludo, whatsappLink } from '../../config/site';
 import { agregarAlCarro, sePuedeComprar } from '../../data/carro';
 import { useProducts } from '../../core/application/useProducts';
 
@@ -34,7 +34,7 @@ export const ProductDetailPage: React.FC = () => {
           <h1 className="mt-3 font-racing text-4xl font-extrabold uppercase text-texto">Este producto ya no está en el catálogo</h1>
           <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
             <Link to="/repuestos" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:bg-marca-claro">Ver repuestos</Link>
-            <a href={whatsappLink('Hola Motos 360, busco un producto que no encontré en el catálogo')} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:border-[#25D366]">Consultar por WhatsApp</a>
+            <a href={whatsappLink(`${saludo()}, busco un producto que no encontré en el catálogo`)} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:border-[#25D366]">Consultar por WhatsApp</a>
           </div>
         </section>
       </PageLayout>
@@ -119,7 +119,7 @@ export const ProductDetailPage: React.FC = () => {
               size="lg"
               variant={sePuedeComprar(producto) ? 'secondary' : 'primary'}
               className={`${sePuedeComprar(producto) ? 'mt-3' : 'mt-6'} h-12 w-full`}
-              href={whatsappLink(`Hola Motos 360, quiero cotizar "${producto.nombre}" (${sku})`)}
+              href={whatsappLink(`${saludo()}, quiero cotizar "${producto.nombre}" (${sku})`)}
               leftIcon={<WhatsAppIcon size={18} />}
             >
               Cotizar por WhatsApp
@@ -128,7 +128,7 @@ export const ProductDetailPage: React.FC = () => {
               variant="secondary"
               size="lg"
               className="mt-3 h-12"
-              href={whatsappLink(`Hola Motos 360, ¿el producto "${producto.nombre}" (${sku}) le sirve a mi moto? Mi moto es: `)}
+              href={whatsappLink(`${saludo()}, ¿el producto "${producto.nombre}" (${sku}) le sirve a mi moto? Mi moto es: `)}
               leftIcon={<WhatsAppIcon size={18} className="text-[#25D366]" />}
             >
               ¿Le sirve a mi moto? Pregúntanos

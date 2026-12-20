@@ -7,7 +7,7 @@ import { Button } from '../atoms/Button';
 import { Badge } from '../atoms/Badge';
 import { Price } from '../atoms/Price';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
-import { whatsappLink } from '../../../config/site';
+import { saludo, whatsappLink } from '../../../config/site';
 import { ProductImage } from '../atoms/ProductImage';
 import { agregarAlCarro, sePuedeComprar } from '../../../data/carro';
 import { useProducts } from '../../../core/application/useProducts';
@@ -65,7 +65,7 @@ export const ProductoCard: React.FC<{ p: Producto; prioridad?: boolean; lazy?: b
           fullWidth
           variant={comprable ? 'secondary' : 'primary'}
           className={comprable ? 'mt-2' : 'mt-3'}
-          href={whatsappLink(`Hola Motos 360, quiero cotizar "${p.nombre}"`)}
+          href={whatsappLink(`${saludo()}, quiero cotizar "${p.nombre}"`)}
           aria-label={`Cotizar por WhatsApp: ${p.nombre}`}
           leftIcon={<WhatsAppIcon size={15} />}
         >
