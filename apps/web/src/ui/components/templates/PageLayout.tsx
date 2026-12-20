@@ -5,6 +5,7 @@ import { TopBars } from '../home/TopBars';
 import { FloatingContact } from '../home/HomeSections';
 import { Toast } from '../molecules/Toast';
 import { WhatsAppSelector } from '../molecules/WhatsAppSelector';
+import { Cookies } from '../molecules/Cookies';
 import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
 
 export interface PageLayoutProps extends PageMeta {
@@ -39,6 +40,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, className = ''
       <FloatingContact />
       <WhatsAppSelector />
       <Toast />
+      <Cookies />
     </div>
   );
 };

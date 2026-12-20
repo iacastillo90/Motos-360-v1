@@ -89,6 +89,39 @@
     </script>
   </head>
   <body class="bg-[#0f0f0f] text-white antialiased selection:bg-[#f05212] selection:text-white">
+    <!-- Aviso de cookies (tarea 7.2). Se dibuja aquí, antes que la app, para que aparezca junto con la página: si
+         esperara a la app, en celular sería lo último en pintarse y Lighthouse lo tomaría como el LCP. No se muestra si
+         ya hay una elección vigente ni en el panel (/admin). Sin JavaScript no aparece (no hay analítica que pedir).
+         Al cargar la app, src/ui/components/molecules/AvisoCookies.tsx lo reemplaza por el suyo, con el mismo texto
+         y estilo (lo revisa tests/demo/cookies.mjs). La clave y la versión son las de src/lib/consentimiento.ts. -->
+    <div id="aviso-cookies"></div>
+    <script id="aviso-cookies-temprano">
+      (function () {
+        try {
+          var CLAVE = 'motos360:consentimiento', VERSION = 1, v = null;
+          try { v = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) {}
+          if ((v && v.v === VERSION && typeof v.fecha === 'string' && typeof v.analitica === 'boolean') || /^\/admin(\/|$)/.test(location.pathname)) return;
+          var raiz = document.getElementById('aviso-cookies');
+          var boton = 'class="flex-1 sm:flex-none sm:w-32 min-h-11 rounded-md border border-white/40 bg-white/5 px-5 py-2 text-sm font-semibold text-texto hover:border-white hover:bg-white/15"';
+          raiz.insertAdjacentHTML('afterbegin',
+            '<section data-temprano tabindex="-1" aria-label="Aviso de cookies" class="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-superficie/95 px-4 py-3 text-texto shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur sm:px-6 sm:py-4">' +
+            '<div class="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">' +
+            '<p class="min-w-0 flex-1 text-[13px] leading-snug text-neutral-200 sm:text-sm">Usamos cookies necesarias para que la tienda funcione. Si aceptas, también usaremos cookies de analítica para saber cómo se usa el sitio y mejorarlo. Puedes cambiar tu elección en el pie de página. ' +
+            '<a href="/privacidad" class="font-semibold text-texto underline underline-offset-2 hover:text-marca-claro">Política de privacidad</a></p>' +
+            '<div class="flex shrink-0 gap-3"><button type="button" data-analitica="0" ' + boton + '>Rechazar</button><button type="button" data-analitica="1" ' + boton + '>Aceptar</button></div>' +
+            '</div></section>');
+          var aviso = raiz.firstChild;
+          // Si se elige antes de que cargue la app: se guarda igual que en consentimiento.ts y se avisa a la app
+          aviso.addEventListener('click', function (e) {
+            var b = e.target.closest && e.target.closest('button[data-analitica]');
+            if (!b) return;
+            try { localStorage.setItem(CLAVE, JSON.stringify({ v: VERSION, fecha: new Date().toISOString(), analitica: b.getAttribute('data-analitica') === '1' })); } catch (e2) {}
+            if (aviso.parentNode) aviso.parentNode.removeChild(aviso);
+            try { window.dispatchEvent(new StorageEvent('storage', { key: CLAVE })); } catch (e3) {}
+          });
+        } catch (e) { /* el aviso de la app aparece igual al cargar */ }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

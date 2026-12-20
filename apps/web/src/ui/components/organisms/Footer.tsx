@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { reabrirAviso } from '../../../lib/consentimiento';
 import { MapPin, Phone, Mail, Clock, Instagram, Lock, Send, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../atoms/Logo';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
@@ -135,6 +136,7 @@ export const Footer: React.FC = () => {
             <Link to="/terminos" rel="terms-of-service" className="hover:text-marca-claro">Términos y condiciones</Link>
             <Link to="/privacidad" rel="privacy-policy" className="hover:text-marca-claro">Privacidad</Link>
             <Link to="/cambios-y-devoluciones" className="hover:text-marca-claro">Cambios y devoluciones</Link>
+            <button type="button" onClick={reabrirAviso} className="min-h-6 hover:text-marca-claro">Preferencias de cookies</button>
           </nav>
           <p className="font-mono uppercase tracking-widest">{SITE.lema}</p>
         </div>
