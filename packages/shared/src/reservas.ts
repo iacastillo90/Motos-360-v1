@@ -8,20 +8,28 @@
  * La tabla RESERVA_POR_ESTADO dice qué estados reservan y de qué plazo de la tienda (contenido del
  * sitio, sección `tienda`) sale su duración. La API fija `venceEn` cada vez que el pedido entra a un
  * estado y lo borra si el estado nuevo no reserva. Para que un estado nuevo reserve stock y venza
- * con su propio plazo basta una línea en la tabla. Por ejemplo, en la tarea 3.4:
+ * con su propio plazo basta una línea en la tabla (y su plazo en PlazoTienda y MAX_HORAS_POR_PLAZO).
  *
- *   'por-cotizar': { plazo: 'horasParaCotizar', motivo: 'Venció sin cotizar' },
- *
- * (con `horasParaCotizar` agregado a la sección `tienda` del sitio y a PlazoTienda).
+ * Hoy reservan `pendiente-pago` (horasParaPagar, máximo 24) y, desde la 3.4, `por-cotizar`
+ * (horasParaCotizar, máximo 72): un despacho por cotizar guarda el stock mientras la tienda cotiza.
  */
 import { MAX_UNIDADES_POR_PRODUCTO, type EstadoPedido } from './pedidos';
 import type { Sitio } from './sitio';
 
-/** Ningún plazo de reserva puede pasar de 24 horas (hallazgo A2 de la auditoría: acaparamiento de stock). */
+/** El plazo para pagar no puede pasar de 24 horas (hallazgo A2 de la auditoría: acaparamiento de stock). */
 export const MAX_HORAS_RESERVA = 24;
 
+/** El plazo para cotizar un despacho no puede pasar de 72 horas (3.4). */
+export const MAX_HORAS_COTIZAR = 72;
+
 /** Plazos de la sección `tienda` del sitio, en horas, que puede usar una reserva. */
-export type PlazoTienda = 'horasParaPagar';
+export type PlazoTienda = 'horasParaPagar' | 'horasParaCotizar';
+
+/** Tope de cada plazo, en horas (un contenido guardado con un valor mayor no alarga la reserva). */
+export const MAX_HORAS_POR_PLAZO: Record<PlazoTienda, number> = {
+  horasParaPagar: MAX_HORAS_RESERVA,
+  horasParaCotizar: MAX_HORAS_COTIZAR,
+};
 
 export interface ReglaReserva {
   /** De qué campo de la tienda sale el plazo, en horas. */
@@ -32,23 +40,27 @@ export interface ReglaReserva {
 
 /** Estados que guardan stock y de dónde sale su plazo. Un estado que no está aquí no vence. */
 export const RESERVA_POR_ESTADO: Partial<Record<EstadoPedido, ReglaReserva>> = {
+  'por-cotizar': { plazo: 'horasParaCotizar', motivo: 'Venció sin cotizar' },
   'pendiente-pago': { plazo: 'horasParaPagar', motivo: 'Venció sin pago' },
 };
 
 /** Estados que hoy reservan stock (se lee la tabla cada vez, no se guarda una copia). */
 export const estadosConReserva = () => Object.keys(RESERVA_POR_ESTADO) as EstadoPedido[];
 
-/** Horas de reserva de un estado según la configuración de la tienda (entre 1 y 24), o null si no reserva. */
-export function horasDeReserva(estado: EstadoPedido, tienda: Pick<Sitio['tienda'], PlazoTienda>): number | null {
+/** Plazos de la tienda que lee una reserva (los que faltan valen 1 hora). */
+export type PlazosTienda = Partial<Pick<Sitio['tienda'], PlazoTienda>>;
+
+/** Horas de reserva de un estado según la configuración de la tienda (entre 1 y el tope de su plazo), o null si no reserva. */
+export function horasDeReserva(estado: EstadoPedido, tienda: PlazosTienda): number | null {
   const regla = RESERVA_POR_ESTADO[estado];
   if (!regla) return null;
   const horas = Number(tienda[regla.plazo]);
-  // Un contenido guardado antes del tope de 24 horas (o dañado) no alarga la reserva
-  return Math.min(MAX_HORAS_RESERVA, Math.max(1, Number.isFinite(horas) ? horas : 1));
+  // Un contenido guardado antes del tope (o dañado) no alarga la reserva
+  return Math.min(MAX_HORAS_POR_PLAZO[regla.plazo], Math.max(1, Number.isFinite(horas) ? horas : 1));
 }
 
 /** Hora en que vence la reserva de un pedido que entra a `estado` en `desde`, o undefined si ese estado no reserva. */
-export function vencimientoReserva(estado: EstadoPedido, tienda: Pick<Sitio['tienda'], PlazoTienda>, desde = new Date()): Date | undefined {
+export function vencimientoReserva(estado: EstadoPedido, tienda: PlazosTienda, desde = new Date()): Date | undefined {
   const horas = horasDeReserva(estado, tienda);
   return horas === null ? undefined : new Date(desde.getTime() + horas * 3600_000);
 }

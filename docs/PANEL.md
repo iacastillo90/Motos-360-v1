@@ -12,8 +12,9 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `catalogo.editar` | Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías | ✅ | — |
 | `sitio.editar` | Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales) | ✅ | — |
 | `pedidos.ver` | Ver los pedidos | ✅ | ✅ |
-| `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado y anotar pedidos | ✅ | ✅ |
-| `pedidos.anular` | Anular pedidos (devuelve el stock; el pago se devuelve en Mercado Pago) | ✅ | — |
+| `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura | ✅ | ✅ |
+| `pedidos.cotizar` | Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago | ✅ | ✅ |
+| `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago) | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios | ✅ | ✅ |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
