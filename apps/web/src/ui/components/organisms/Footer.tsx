@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, Instagram, Lock, Send, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../atoms/Logo';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
+import { NuevaPestana } from '../atoms/NuevaPestana';
 import { CONTACTO, SITE, telLink, whatsappLink } from '../../../config/site';
 import { contenido } from '../../../data/sitio';
 import { CampoTrampa, leerTrampa, suscribirNewsletter, useEnvio } from '../../../lib/solicitudes';
@@ -33,6 +34,11 @@ export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
   const [ok, setOk] = useState(false);
   const envio = useEnvio();
+  // Al suscribirse el formulario se reemplaza por el aviso: el foco pasa al aviso para no perderse
+  const aviso = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (ok) aviso.current?.focus();
+  }, [ok]);
 
   return (
     <footer className="bg-fondo border-t border-white/10 text-neutral-300 pt-14 pb-24 md:pb-10">
@@ -46,7 +52,7 @@ export const Footer: React.FC = () => {
               Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor desde el corazón del barrio Lira.
             </p>
             <div className="flex gap-2">
-              <a href={CONTACTO.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 hover:border-marca hover:text-texto">
+              <a href={CONTACTO.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram (abre en otra pestaña)" className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 hover:border-marca hover:text-texto">
                 <Instagram size={16} />
               </a>
               <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 hover:border-[#25D366] hover:text-texto">
@@ -57,11 +63,11 @@ export const Footer: React.FC = () => {
 
           {COLS.map((c) => (
             <div key={c.title}>
-              <h4 className="font-racing text-lg font-bold uppercase tracking-wide text-texto mb-4">{c.title}</h4>
+              <h2 className="font-racing text-lg font-bold uppercase tracking-wide text-texto mb-4">{c.title}</h2>
               <ul className="space-y-2.5">
                 {c.links.map((l) => (
                   <li key={l.href}>
-                    <Link to={l.href} className="text-sm text-suave hover:text-marca transition-colors">{l.label}</Link>
+                    <Link to={l.href} className="text-sm text-suave hover:text-marca-claro transition-colors">{l.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -69,7 +75,7 @@ export const Footer: React.FC = () => {
           ))}
 
           <div>
-            <h4 className="font-racing text-lg font-bold uppercase tracking-wide text-texto mb-4">Contacto oficial</h4>
+            <h2 className="font-racing text-lg font-bold uppercase tracking-wide text-texto mb-4">Contacto oficial</h2>
             <ul className="space-y-2.5 text-sm text-suave">
               <li className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.direccion}</li>
               <li className="flex gap-2">
@@ -78,33 +84,34 @@ export const Footer: React.FC = () => {
                   {CONTACTO.whatsapps.map((w, i) => (
                     <React.Fragment key={w.numero}>
                       {i > 0 && ' / '}
-                      <a href={telLink(`+${w.numero}`)} className="hover:text-marca">{w.texto}</a>
+                      <a href={telLink(`+${w.numero}`)} className="hover:text-marca-claro">{w.texto}</a>
                     </React.Fragment>
                   ))}
                   {' · '}
-                  <a href={telLink()} className="hover:text-marca">{CONTACTO.telefonoTexto}</a>
+                  <a href={telLink()} className="hover:text-marca-claro">{CONTACTO.telefonoTexto}</a>
                 </span>
               </li>
-              <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" /><a href={`mailto:${CONTACTO.email}`} className="hover:text-marca">{CONTACTO.email}</a></li>
+              <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" /><a href={`mailto:${CONTACTO.email}`} className="hover:text-marca-claro">{CONTACTO.email}</a></li>
               <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-marca" /><span>{CONTACTO.horarioSemana}<br />{CONTACTO.horarioSabado}</span></li>
             </ul>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (!email) return;
+                if (!email || envio.enviando) return;
                 const sitioWeb = leerTrampa(e.currentTarget);
                 if (await envio.enviar(() => suscribirNewsletter(email, sitioWeb))) setOk(true);
               }}
               className="relative mt-5"
             >
               <CampoTrampa />
-              <p className="font-mono text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Ofertas y llegadas de contenedor</p>
+              <label htmlFor="newsletter-email" className="block font-mono text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Ofertas y llegadas de contenedor</label>
               {ok ? (
-                <p className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} /> ¡Listo! Te avisaremos.</p>
+                <p ref={aviso} tabIndex={-1} role="status" className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} aria-hidden /> ¡Listo! Te avisaremos.</p>
               ) : (
                 <div className="flex">
-                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border border-white/15 bg-black/50 px-3 py-2 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
-                  <button type="submit" disabled={envio.enviando} aria-label="Suscribirme" className="rounded-r-md bg-marca px-3 text-texto hover:bg-marca-claro disabled:opacity-50"><Send size={16} /></button>
+                  <input id="newsletter-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border borde-campo bg-black/50 px-3 py-2 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
+                  {/* aria-disabled en vez de disabled: el botón no suelta el foco mientras se envía */}
+                  <button type="submit" aria-disabled={envio.enviando} aria-label="Suscribirme" className="rounded-r-md bg-marca px-3 text-texto hover:bg-marca-oscuro aria-disabled:opacity-50"><Send size={16} /></button>
                 </div>
               )}
               {envio.error && !ok && <p role="alert" className="mt-2 text-xs text-marca-claro">{envio.error}</p>}
@@ -122,12 +129,12 @@ export const Footer: React.FC = () => {
           <span className="flex items-center gap-1.5 font-mono text-[11px] text-suave"><Lock size={13} className="text-emerald-400" /> Conexión SSL encriptada</span>
         </div>
 
-        <div className="flex flex-col gap-2 pt-6 text-[11px] text-neutral-500 sm:flex-row sm:justify-between">
+        <div className="flex flex-col gap-2 pt-6 text-[11px] text-suave sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} {SITE.nombreCompleto}. Todos los derechos reservados.</p>
           <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Políticas">
-            <Link to="/terminos" rel="terms-of-service" className="hover:text-marca">Términos y condiciones</Link>
-            <Link to="/privacidad" rel="privacy-policy" className="hover:text-marca">Privacidad</Link>
-            <Link to="/cambios-y-devoluciones" className="hover:text-marca">Cambios y devoluciones</Link>
+            <Link to="/terminos" rel="terms-of-service" className="hover:text-marca-claro">Términos y condiciones</Link>
+            <Link to="/privacidad" rel="privacy-policy" className="hover:text-marca-claro">Privacidad</Link>
+            <Link to="/cambios-y-devoluciones" className="hover:text-marca-claro">Cambios y devoluciones</Link>
           </nav>
           <p className="font-mono uppercase tracking-widest">{SITE.lema}</p>
         </div>

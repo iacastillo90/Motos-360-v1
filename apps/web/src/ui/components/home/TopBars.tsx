@@ -4,6 +4,7 @@ import { Truck, MapPin, CreditCard, Building2, Clock } from 'lucide-react';
 import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
 import { txt } from '../../../data/sitio';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
+import { NuevaPestana } from '../atoms/NuevaPestana';
 
 /** Barra de anuncio + barra de información. El anuncio y los datos se editan en el panel → Sitio. */
 export const TopBars: React.FC = () => (
@@ -30,6 +31,7 @@ export const TopBars: React.FC = () => (
           <a href={SITE.mapsLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-texto transition-colors">
             <MapPin size={13} className="text-marca" />
             Local: <span className="text-texto">{CONTACTO.direccion}</span>
+            <NuevaPestana />
           </a>
           <span className="hidden lg:flex items-center gap-1.5">
             <Clock size={13} className="text-marca" />

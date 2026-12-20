@@ -33,7 +33,7 @@ export const ProductDetailPage: React.FC = () => {
           <p className="font-mono text-xs uppercase tracking-widest text-marca">Producto no encontrado</p>
           <h1 className="mt-3 font-racing text-4xl font-extrabold uppercase text-texto">Este producto ya no está en el catálogo</h1>
           <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-            <Link to="/repuestos" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:bg-marca-claro">Ver repuestos</Link>
+            <Link to="/repuestos" className="rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:bg-marca-oscuro">Ver repuestos</Link>
             <a href={whatsappLink(`${saludo()}, busco un producto que no encontré en el catálogo`)} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/20 px-6 py-3 font-racing font-bold uppercase tracking-wider text-texto hover:border-[#25D366]">Consultar por WhatsApp</a>
           </div>
         </section>

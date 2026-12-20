@@ -5,6 +5,7 @@ import { Icon } from '../atoms/Icon';
 import { Logo } from '../atoms/Logo';
 import { FAMILIAS } from '../../../data/categorias';
 import { useCarro, ventaEnLinea } from '../../../data/carro';
+import { useDialogo } from '../../hooks/useDialogo';
 
 /** Ícono del carro con la cantidad de unidades (solo si la venta en línea está activa). */
 function BotonCarro() {
@@ -55,17 +56,25 @@ export const Navbar: React.FC = () => {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const NAV_ITEMS = useMemo(navItems, []);
 
-  // Menú móvil: bloquea el scroll de fondo y se cierra con Escape
+  // Menú móvil: bloquea el scroll de fondo
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileMenuOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+    return () => { document.body.style.overflow = prev; };
   }, [mobileMenuOpen]);
 
   const closeMobileMenu = () => { setMobileMenuOpen(false); setOpenDropdown(null); };
+  // Foco al botón "Cerrar menú", Tab sin salir del menú, Escape cierra y el foco vuelve a la hamburguesa
+  const menuMovil = useDialogo(mobileMenuOpen, closeMobileMenu);
+
+  /** Abre un submenú de escritorio con la flecha abajo y lleva el foco a su primer enlace. */
+  const abrirConFlecha = (e: React.KeyboardEvent, label: string, id: string) => {
+    if (e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    setOpenDropdown(label);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`#${id} a`)?.focus());
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-fondo/85 backdrop-blur-md transition-all">
@@ -85,6 +94,7 @@ export const Navbar: React.FC = () => {
             {NAV_ITEMS.map((item, idx) => {
               const hasChildren = !!item.children;
               const isActive = openDropdown === item.label;
+              const submenuId = `submenu-${idx}`;
 
               return (
                 <div
@@ -92,23 +102,37 @@ export const Navbar: React.FC = () => {
                   className="relative"
                   onMouseEnter={() => hasChildren && setOpenDropdown(item.label)}
                   onMouseLeave={() => hasChildren && setOpenDropdown(null)}
+                  // Escape cierra el submenú y devuelve el foco a su botón; al salir del grupo con Tab se cierra
+                  onKeyDown={(e) => {
+                    if (!hasChildren || e.key !== 'Escape' || !isActive) return;
+                    setOpenDropdown(null);
+                    e.currentTarget.querySelector('button')?.focus();
+                  }}
+                  onBlur={(e) => {
+                    if (isActive && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpenDropdown(null);
+                  }}
                 >
                   {hasChildren && item.children && (
                     <>
                       <button
+                        type="button"
                         onClick={() => setOpenDropdown(isActive ? null : item.label)}
+                        onKeyDown={(e) => abrirConFlecha(e, item.label, submenuId)}
+                        aria-expanded={isActive}
+                        aria-controls={submenuId}
                         className="px-2 py-1.5 flex items-center gap-1 text-neutral-300 hover:text-texto transition-colors whitespace-nowrap"
                       >
                         <span className="font-semibold uppercase font-racing text-[13px] sm:text-[15px] tracking-normal">{item.label}</span>
                         <Icon name={isActive ? 'chevronUp' : 'chevronDown'} size={10} />
                       </button>
 
-                      {/* Dropdown Menu - Vertical layout */}
+                      {/* Submenú. Cerrado va invisible (visibility: hidden) para que sus enlaces no reciban el foco */}
                       <div
+                        id={submenuId}
                         className={`
                           absolute left-0 top-full pt-2 bg-transparent 
                           min-w-[150px] sm:min-w-[180px] z-50 transition-all duration-200
-                          ${isActive ? 'opacity-100 visible translate-y-0' : 'opacity-0 visible -translate-y-2 pointer-events-none'}
+                          ${isActive ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-2 pointer-events-none'}
                         `}
                       >
                         <div className="bg-superficie border border-white/10 rounded-sm shadow-xl py-2">
@@ -148,7 +172,7 @@ export const Navbar: React.FC = () => {
             {/* Mobile Hamburger toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-1.5 sm:p-2 text-neutral-300 hover:text-texto rounded focus:outline-none"
+              className="lg:hidden p-1.5 sm:p-2 text-neutral-300 hover:text-texto rounded"
               aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={mobileMenuOpen}
               aria-controls="menu-movil"
@@ -162,7 +186,7 @@ export const Navbar: React.FC = () => {
       {/* Menú móvil: se monta en <body> con un portal, porque el backdrop-blur del
           header convierte a position:fixed en relativo al header y lo recortaba */}
       {mobileMenuOpen && createPortal(
-        <div className="lg:hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Menú principal">
+        <div ref={menuMovil} className="lg:hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Menú principal">
           {/* Fondo: cierra al tocar fuera */}
           <div className="absolute inset-0" onClick={closeMobileMenu} />
 
@@ -175,23 +199,27 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
             <div className="p-4 sm:p-5 space-y-1">
-              {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.map((item, idx) => {
                 const hasChildren = item.children && item.children.length > 0;
                 const isOpen = openDropdown === item.label;
+                const submenuId = `submenu-movil-${idx}`;
 
                 return (
                   <div key={item.label} className="border-b border-white/10 last:border-b-0">
                     {hasChildren ? (
                       <>
                         <button
+                          type="button"
                           onClick={() => setOpenDropdown(isOpen ? null : item.label)}
+                          aria-expanded={isOpen}
+                          aria-controls={submenuId}
                           className="flex items-center justify-between w-full px-3 py-2 text-sm font-semibold uppercase font-racing text-neutral-200 hover:text-marca-claro"
                         >
                           <span className="text-xs sm:text-sm">{item.label}</span>
                           <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} size={14} />
                         </button>
                         {isOpen && (
-                          <div className="ml-3 mt-2 space-y-1 pb-2">
+                          <div id={submenuId} className="ml-3 mt-2 space-y-1 pb-2">
                             {item.children!.map((child) => (
                               <Link
                                 key={child.label}

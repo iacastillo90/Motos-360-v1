@@ -5,6 +5,7 @@ import { FAMILIAS, type Familia } from '../../../data/categorias';
 import { contarPorFamilia } from '../../../data/catalogo';
 import { Icon } from '../atoms/Icon';
 import { Button } from '../atoms/Button';
+import { useDialogo } from '../../hooks/useDialogo';
 
 export type OrdenCatalogo = 'destacados' | 'precio-asc' | 'precio-desc' | 'nombre';
 
@@ -24,6 +25,9 @@ interface CatalogSidebarProps {
 export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
   familia, subcategoria, searchQuery, onSearchChange, orden, onOrdenChange, onReset, isOpen, onClose,
 }) => {
+  // En celular el panel se abre encima de la página: se porta como diálogo (foco al buscador, Tab dentro,
+  // Escape cierra y el foco vuelve a "Filtros y orden"). En computador es una columna fija y isOpen no cambia.
+  const panel = useDialogo<HTMLElement>(isOpen, onClose, '#catalogo-buscar');
   const linkCls = (activo: boolean) =>
     `flex items-center justify-between w-full px-3 py-2 text-xs font-mono uppercase tracking-wider rounded-xs border transition-colors ${
       activo ? 'bg-marca border-marca text-texto' : 'bg-tarjeta border-white/10 text-neutral-300 hover:border-marca/60 hover:text-texto'
@@ -33,6 +37,10 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
     <>
       {isOpen && <div className="lg:hidden fixed inset-0 z-40 bg-black/70" onClick={onClose} aria-hidden="true" />}
       <aside
+        ref={panel}
+        id="filtros-catalogo"
+        role={isOpen ? 'dialog' : undefined}
+        aria-modal={isOpen ? true : undefined}
         aria-label="Filtros del catálogo"
         className={`${isOpen ? 'fixed inset-y-0 left-0 z-50 w-[85%] max-w-xs overflow-y-auto' : 'hidden'} lg:static lg:block lg:w-72 lg:shrink-0 bg-superficie border-r border-white/10`}
       >
@@ -48,7 +56,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Nombre o marca"
-                className="w-full bg-tarjeta border border-white/15 focus:border-marca pl-8 pr-3 py-2 text-xs text-texto rounded-xs focus:outline-none font-mono placeholder:text-suave"
+                className="w-full bg-tarjeta border borde-campo focus:border-marca pl-8 pr-3 py-2 text-xs text-texto rounded-xs focus:outline-none font-mono placeholder:text-suave"
               />
             </div>
           </div>
@@ -63,7 +71,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               {FAMILIAS.map((f) => (
                 <Link key={f.id} to={f.href} className={linkCls(f.id === familia.id)} onClick={onClose} aria-current={f.id === familia.id && !subcategoria ? 'page' : undefined}>
                   <span>{f.nombre}</span>
-                  <span className="opacity-70">{contarPorFamilia(f.id)}</span>
+                  <span>{contarPorFamilia(f.id)}</span>
                 </Link>
               ))}
             </div>
@@ -87,7 +95,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                     className={`flex justify-between px-2 py-1.5 text-xs font-mono rounded-xs ${subcategoria === s.slug ? 'text-marca-claro bg-marca/10' : 'text-neutral-300 hover:text-texto'}`}
                   >
                     <span>{s.nombre}</span>
-                    <span className="opacity-60">{contarPorFamilia(familia.id, [s.slug])}</span>
+                    <span>{contarPorFamilia(familia.id, [s.slug])}</span>
                   </Link>
                 </li>
               ))}
@@ -101,7 +109,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               id="catalogo-orden"
               value={orden}
               onChange={(e) => onOrdenChange(e.target.value as OrdenCatalogo)}
-              className="w-full bg-tarjeta border border-white/15 px-3 py-2 text-xs text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
+              className="w-full bg-tarjeta border borde-campo px-3 py-2 text-xs text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
             >
               <option value="destacados">Destacados</option>
               <option value="precio-asc">Menor precio</option>
