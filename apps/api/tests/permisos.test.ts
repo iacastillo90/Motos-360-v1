@@ -75,6 +75,9 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object }[] = [
   { metodo: 'POST', ruta: '/v1/admin/fotos', url: '/v1/admin/fotos' },
   { metodo: 'GET', ruta: '/v1/admin/solicitudes', url: '/v1/admin/solicitudes' },
   { metodo: 'PATCH', ruta: '/v1/admin/solicitudes/:id', url: '/v1/admin/solicitudes/000000000000000000000000', body: { estado: 'cerrada' } },
+  { metodo: 'GET', ruta: '/v1/admin/inventario/stock-bajo', url: '/v1/admin/inventario/stock-bajo' },
+  { metodo: 'GET', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/motor-baterias-02/movimientos' },
+  { metodo: 'POST', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/no-existe/movimientos', body: { tipo: 'entrada', cantidad: 1, motivo: 'Prueba de permisos' } },
 ];
 
 const clave = (r: { metodo: string; ruta: string }) => `${r.metodo} ${r.ruta}`;
@@ -202,6 +205,28 @@ describe('pedidos: el vendedor prepara, despacha y entrega; solo el dueño anula
     expect((await PedidoModel.findOne({ numero }).lean())!.estado).toBe('cancelado');
     expect((await ProductoModel.findOne({ slug: 'motor-baterias-02' }).lean())!.stock).toBe(antes + 1);
   });
+});
+
+describe('inventario (tarea 4.2): el vendedor consulta, solo el dueño registra movimientos', () => {
+  const ESPERADO: { metodo: 'GET' | 'POST'; url: string; body?: object; dueno: number; vendedor: number }[] = [
+    { metodo: 'GET', url: '/v1/admin/inventario/stock-bajo', dueno: 200, vendedor: 200 },
+    { metodo: 'GET', url: '/v1/admin/inventario/motor-baterias-05/movimientos', dueno: 200, vendedor: 200 },
+    { metodo: 'POST', url: '/v1/admin/inventario/motor-baterias-05/movimientos', body: { tipo: 'entrada', cantidad: 2, motivo: 'Llegó del proveedor' }, dueno: 201, vendedor: 403 },
+    { metodo: 'POST', url: '/v1/admin/inventario/motor-baterias-05/movimientos', body: { tipo: 'merma', cantidad: 1, motivo: 'Llegó rota' }, dueno: 201, vendedor: 403 },
+    { metodo: 'POST', url: '/v1/admin/inventario/motor-baterias-05/movimientos', body: { tipo: 'ajuste', cantidad: -1, motivo: 'Conteo de fin de mes' }, dueno: 201, vendedor: 403 },
+  ];
+  for (const e of ESPERADO) {
+    it(`${e.metodo} ${e.url} ${e.body ? (e.body as { tipo: string }).tipo : ''}: dueño ${e.dueno}, vendedor ${e.vendedor}`, async () => {
+      const pedirCon = (c: Agente) => (e.metodo === 'GET' ? c.get(e.url) : c.post(e.url).send(e.body!));
+      const antes = (await ProductoModel.findOne({ slug: 'motor-baterias-05' }).lean())!.stock;
+      const v = await pedirCon(vendedor);
+      expect(v.status, JSON.stringify(v.body)).toBe(e.vendedor);
+      // El 403 del vendedor no mueve el stock
+      expect((await ProductoModel.findOne({ slug: 'motor-baterias-05' }).lean())!.stock).toBe(antes);
+      const d = await pedirCon(dueno);
+      expect(d.status, JSON.stringify(d.body)).toBe(e.dueno);
+    });
+  }
 });
 
 describe('el rol se lee de la base en cada solicitud', () => {

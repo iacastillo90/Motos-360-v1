@@ -17,6 +17,7 @@ import {
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
 import { ProductoModel } from '../catalogo/producto.model';
+import { asignarPedido, moverStock } from '../inventario/inventario.service';
 import { obtenerSitio } from '../sitio/sitio.service';
 import { ContadorModel } from '../solicitudes/solicitud.model';
 import { hashIp } from '../solicitudes/solicitudes.service';
@@ -74,28 +75,42 @@ export function aAdmin(d: PedidoDoc): PedidoAdmin {
 
 /* ---------- Stock ---------- */
 
-/** Descuenta el stock de cada línea; si alguna no alcanza, devuelve lo ya descontado y avisa cuál. */
-async function reservarStock(lineas: { productoId: string; cantidad: number; nombre: string }[]) {
+/** Quién mueve el stock y por qué (queda en el historial de inventario de cada producto). */
+interface Origen {
+  quien: string;
+  motivo: string;
+  pedido?: string;
+}
+
+/**
+ * Descuenta el stock de cada línea (queda como venta); si alguna no alcanza, devuelve lo ya
+ * descontado y avisa cuál. Devuelve los movimientos, para anotarles el pedido si aún no tiene número.
+ */
+async function reservarStock(lineas: { productoId: string; cantidad: number; nombre: string }[], origen: Origen) {
   const hechas: typeof lineas = [];
+  const movimientos: unknown[] = [];
   for (const l of lineas) {
-    const r = await ProductoModel.updateOne({ slug: l.productoId, ...visibles, stock: { $gte: l.cantidad } }, { $inc: { stock: -l.cantidad } });
-    if (r.modifiedCount !== 1) {
-      await devolverStock(hechas);
+    const m = await moverStock({ producto: l.productoId, cantidad: -l.cantidad, tipo: 'venta', ...origen, filtro: visibles });
+    if (!m) {
+      await devolverStock(hechas, { ...origen, motivo: 'Reserva incompleta: faltó stock de otro producto del pedido' });
       const p = await ProductoModel.findOne({ slug: l.productoId }).select('stock').lean();
       throw new ErrorHttp(409, `No queda stock suficiente de "${l.nombre}" (quedan ${Math.max(0, p?.stock ?? 0)}).`, { [`items.${l.productoId}`]: `Quedan ${Math.max(0, p?.stock ?? 0)}` });
     }
     hechas.push(l);
+    movimientos.push(m._id);
   }
+  return movimientos;
 }
 
-async function devolverStock(lineas: { productoId: string; cantidad: number }[]) {
-  for (const l of lineas) await ProductoModel.updateOne({ slug: l.productoId }, { $inc: { stock: l.cantidad } });
+/** Devuelve el stock de cada línea (queda como devolución). */
+async function devolverStock(lineas: { productoId: string; cantidad: number }[], origen: Origen) {
+  for (const l of lineas) await moverStock({ producto: l.productoId, cantidad: l.cantidad, tipo: 'devolucion', ...origen });
 }
 
 /** Devuelve el stock de un pedido una sola vez (aunque dos procesos lo intenten a la vez). */
-async function devolverStockDe(id: unknown) {
+async function devolverStockDe(id: unknown, quien: string, motivo: string) {
   const d = await PedidoModel.findOneAndUpdate({ _id: id, stockDevuelto: false }, { $set: { stockDevuelto: true } }, { returnDocument: 'after' });
-  if (d) await devolverStock(d.lineas);
+  if (d) await devolverStock(d.lineas, { quien, motivo, pedido: d.numero });
   return !!d;
 }
 
@@ -133,8 +148,9 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   const envio = costoDespacho(n.despacho.tipo, subtotal, sitio.tienda, sitio.comercial.envioGratisMinimo);
   const total = subtotal + envio.costo;
 
-  await reservarStock(lineas);
+  const reservas = await reservarStock(lineas, { quien: 'cliente', motivo: 'Compra en línea' });
   const numero = await siguienteNumeroPedido();
+  await asignarPedido(reservas, numero);
   const token = randomBytes(24).toString('base64url');
   const venceEn = new Date(Date.now() + sitio.tienda.horasParaPagar * 3600_000);
   const despacho = n.despacho.tipo === 'retiro' ? { tipo: 'retiro' as const, notas: n.despacho.notas } : n.despacho;
@@ -157,7 +173,7 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
       ipHash: hashIp(ctx.ip),
     });
   } catch (e) {
-    await devolverStock(lineas);
+    await devolverStock(lineas, { quien: 'sistema', motivo: 'No se pudo guardar el pedido', pedido: numero });
     throw e;
   }
 
@@ -231,7 +247,7 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
     if (d.estado === 'cancelado' && d.stockDevuelto) {
       // Pagó después de que el pedido venció: se intenta volver a guardar el stock
       try {
-        await reservarStock(d.lineas);
+        await reservarStock(d.lineas, { quien: 'sistema', motivo: 'Pago recibido después de vencer', pedido: d.numero });
         await PedidoModel.updateOne({ _id: d._id }, { $set: { stockDevuelto: false } });
       } catch {
         await PedidoModel.updateOne({ _id: d._id }, { $set: { nota: 'Pago recibido después de vencer y ya no queda stock de algún producto: revisar con el cliente.' } });
@@ -264,7 +280,7 @@ async function anular(d: PedidoDoc, por: string, nota?: string) {
     { _id: d._id, estado: { $nin: ['cancelado', 'entregado', 'despachado'] } },
     { $set: { estado: 'cancelado' }, $unset: { venceEn: 1 }, $push: { historial: { estado: 'cancelado', en: new Date(), por, nota } } },
   );
-  await devolverStockDe(d._id);
+  await devolverStockDe(d._id, por, nota ?? 'Pedido anulado');
 }
 
 async function vencerSiCorresponde(d: PedidoDoc) {
@@ -333,7 +349,7 @@ export async function cambiarPedido(numero: string, c: CambioPedido, por: string
     d.historial.push({ estado: c.estado, en: new Date(), por });
   }
   await d.save();
-  if (c.estado === 'cancelado' && anterior !== 'cancelado') await devolverStockDe(d._id);
+  if (c.estado === 'cancelado' && anterior !== 'cancelado') await devolverStockDe(d._id, por, 'Pedido anulado en el panel');
   return { pedido: d, anterior };
 }
 

@@ -23,6 +23,8 @@ export interface IProducto {
   marca: string;
   compatibilidad: Compatibilidad[];
   stock: number;
+  /** Alerta de stock bajo cuando el stock llega a este número (0 = sin alerta). */
+  stockMinimo: number;
   imagen: string;
   imagenSm: string;
   imagenLg: string;
@@ -71,6 +73,7 @@ const productoSchema = new Schema<IProducto>(
       default: [],
     },
     stock: { type: Number, default: 0, min: 0 },
+    stockMinimo: { type: Number, default: 0, min: 0 },
     imagen: { type: String, required: true },
     imagenSm: { type: String, required: true },
     imagenLg: { type: String, required: true },
