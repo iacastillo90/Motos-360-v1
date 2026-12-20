@@ -61,6 +61,8 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object }[] = [
   { metodo: 'GET', ruta: '/v1/admin/pedidos/documentos-pendientes', url: '/v1/admin/pedidos/documentos-pendientes' },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos', url: '/v1/admin/pedidos/P-0000-0000/documentos', body: { tipo: 'boleta', folio: 1, fecha: '2026-12-20' } },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos/pdf', url: '/v1/admin/pedidos/P-0000-0000/documentos/pdf' },
+  { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/devolucion', url: '/v1/admin/pedidos/P-0000-0000/devolucion', body: { monto: 1000, fecha: '2026-12-20' } },
+  { metodo: 'GET', ruta: '/v1/admin/resumen', url: '/v1/admin/resumen' },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/cotizacion', url: '/v1/admin/pedidos/P-0000-0000/cotizacion', body: { costo: 1000, forma: 'Starken' } },
   { metodo: 'GET', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios' },
   { metodo: 'POST', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', body: {} },
