@@ -34,16 +34,49 @@
   --color-whatsapp: #25D366;
   --color-exito: #22C55E;
 
-  --font-titulo: 'Barlow Condensed', 'Archivo', sans-serif;
-  --font-cuerpo: 'Plus Jakarta Sans', 'Manrope', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-racing: 'Barlow Condensed', sans-serif;
+  --font-titulo: 'Barlow Condensed', 'Barlow Condensed respaldo', 'Archivo', sans-serif;
+  --font-cuerpo: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', 'Manrope', sans-serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono respaldo', ui-monospace, monospace;
+  --font-racing: 'Barlow Condensed', 'Barlow Condensed respaldo', sans-serif;
 
   --radius-card: 20px;
   --radius-pill: 999px;
   --radius-input: 12px;
 
   --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+
+/* ================================================================
+   FUENTES DE RESPALDO: mientras llegan las fuentes (font-display: swap) el
+   texto se dibuja con Arial o Courier ajustadas al ancho y alto de la fuente
+   real, para que al cambiar no se muevan las líneas (CLS). Las fuentes se
+   importan en main.tsx. Medido en Chromium con textos del sitio: Barlow
+   700-800 en mayúsculas (todos los títulos van en mayúsculas) ocupa el 70 %
+   del ancho de Arial, Jakarta 400 el 104,5 % y JetBrains Mono lo mismo que
+   Courier New.
+   ================================================================ */
+@font-face {
+  font-family: 'Barlow Condensed respaldo';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 70%;
+  ascent-override: 142.9%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans respaldo';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 104.5%;
+  ascent-override: 99.5%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'JetBrains Mono respaldo';
+  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono');
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
 }
 
 @keyframes marquee-scroll {
@@ -64,21 +97,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  :root {
-    --color-primary: var(--color-marca);
-    --color-primary-accent: var(--color-marca-claro);
-    --color-dark-bg: var(--color-fondo);
-    --color-dark-surface: var(--color-superficie);
-    --color-dark-card: var(--color-tarjeta);
-    --color-text-main: var(--color-texto);
-    --color-text-muted: var(--color-suave);
-    --neon-glow: 0 0 20px color-mix(in srgb, var(--color-marca) 60%, transparent);
-  }
-
   body {
     background-color: var(--color-fondo);
     color: var(--color-texto);
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   :focus-visible {
@@ -92,7 +114,7 @@
   }
 
   h1, h2, h3, .font-racing {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-racing);
     letter-spacing: 0.02em;
   }
 }

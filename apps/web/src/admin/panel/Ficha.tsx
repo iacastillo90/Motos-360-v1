@@ -30,8 +30,11 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
         <Campo id="marca" etiqueta="Marca" ayuda='"Genérico" si no tiene marca visible'>
           <Texto id="marca" valor={ficha.marca} onCambio={(v) => set('marca', v)} max={60} />
         </Campo>
-        <Campo id="stock" etiqueta="Stock (unidades)">
+        <Campo id="stock" etiqueta="Stock (unidades)" ayuda="Si lo cambias aquí, queda en el inventario como ajuste. Para entradas y mermas usa Inventario, más abajo.">
           <Numero id="stock" valor={ficha.stock} onCambio={(v) => set('stock', v ?? 0)} max={1000000} />
+        </Campo>
+        <Campo id="stock-minimo" etiqueta="Stock mínimo (alerta)" ayuda="Avisa cuando el stock llega a este número. 0 = sin alerta.">
+          <Numero id="stock-minimo" valor={ficha.stockMinimo} onCambio={(v) => set('stockMinimo', v ?? 0)} max={1000000} />
         </Campo>
         <Campo id="sku" etiqueta="SKU o código (opcional)">
           <Texto id="sku" valor={ficha.sku ?? ''} onCambio={(v) => set('sku', v)} max={60} />
