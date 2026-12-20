@@ -1,4 +1,4 @@
-import React, { useEffect, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { EVENTO_CATALOGO } from '../../data/catalogo';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
@@ -36,12 +36,27 @@ function CatalogRedirect() {
   return <Navigate to={`/${familia}${subcategory ? `/${subcategory}` : ''}${search}`} replace />;
 }
 
+/**
+ * Al cambiar de página dentro de la SPA: vuelve arriba, lleva el foco al contenido (<main id="contenido">)
+ * para que el siguiente Tab no parta de la barra superior, y anuncia el título nuevo (WCAG 2.4.3 y 4.1.3).
+ * En la primera carga no mueve el foco.
+ */
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const primera = useRef(true);
+  const [anuncio, setAnuncio] = useState('');
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (primera.current) {
+      primera.current = false;
+      return;
+    }
+    document.getElementById('contenido')?.focus({ preventScroll: true });
+    // La página pone su título en su propio efecto, que corre después de este
+    const t = setTimeout(() => setAnuncio(document.title), 100);
+    return () => clearTimeout(t);
   }, [pathname]);
-  return null;
+  return <p className="sr-only" aria-live="polite">{anuncio}</p>;
 }
 
 /** Cuando el catálogo se vuelve a descargar (por ejemplo, al guardar en el panel), la tienda se redibuja. */

@@ -3,7 +3,7 @@
  * (contacto, condiciones, cifras, textos, testimonios, marcas, buscador por moto y páginas legales).
  */
 import { useEffect, useState } from 'react';
-import { VARIABLES_TEXTO, type SeccionLegal, type Sitio, type TarjetaTexto } from '@motos360/shared';
+import { MAX_HORAS_RESERVA, VARIABLES_TEXTO, type SeccionLegal, type Sitio, type TarjetaTexto } from '@motos360/shared';
 import { urlImagen } from '@/lib/api';
 import { guardarSitio, leerSitio } from './api';
 import { Bloque, Campo, ListaEditable, Mensajes, Numero, PrecioInput, Texto, claseInput } from './campos';
@@ -294,8 +294,8 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             <Campo id="t-rm" etiqueta="Despacho en la RM">
               <PrecioInput id="t-rm" valor={String(s.tienda.costoRM || '')} onCambio={(v) => set('tienda', { ...s.tienda, costoRM: Number(v || 0) })} />
             </Campo>
-            <Campo id="t-horas" etiqueta="Horas para pagar (se guarda el stock)">
-              <Numero id="t-horas" valor={s.tienda.horasParaPagar} onCambio={(v) => set('tienda', { ...s.tienda, horasParaPagar: Math.max(1, v ?? 1) })} min={1} max={72} />
+            <Campo id="t-horas" etiqueta={`Horas para pagar (se guarda el stock, máximo ${MAX_HORAS_RESERVA})`}>
+              <Numero id="t-horas" valor={s.tienda.horasParaPagar} onCambio={(v) => set('tienda', { ...s.tienda, horasParaPagar: Math.min(MAX_HORAS_RESERVA, Math.max(1, v ?? 1)) })} min={1} max={MAX_HORAS_RESERVA} />
             </Campo>
           </div>
           <label className="flex items-center gap-2 text-sm">

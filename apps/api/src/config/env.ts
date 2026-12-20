@@ -4,6 +4,7 @@
  * Ver .env.example en la raíz del repo.
  */
 import { z } from 'zod';
+import { MAX_PEDIDOS_PENDIENTES } from '@motos360/shared';
 
 const booleano = z
   .enum(['true', 'false', '1', '0', ''])
@@ -88,6 +89,10 @@ const esquema = z
      * productos sincronizados, si el sistema del local no recibe las ventas de la tienda. 0 = sin margen.
      */
     INVENTARIO_MARGEN_STOCK: z.coerce.number().int('INVENTARIO_MARGEN_STOCK debe ser un número entero').min(0).max(1000).default(0),
+    /** Cada cuántos minutos se anulan los pedidos cuya reserva de stock venció (tarea 3.2). */
+    PEDIDOS_VENCER_MINUTOS: z.coerce.number().int('PEDIDOS_VENCER_MINUTOS debe ser un número entero').min(1).max(60).default(5),
+    /** Pedidos con stock reservado (sin pagar) que puede tener a la vez una misma IP o un mismo correo (hallazgo A2). */
+    PEDIDOS_PENDIENTES_MAX: z.coerce.number().int('PEDIDOS_PENDIENTES_MAX debe ser un número entero').min(1).max(1000).default(MAX_PEDIDOS_PENDIENTES),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .superRefine((e, ctx) => {

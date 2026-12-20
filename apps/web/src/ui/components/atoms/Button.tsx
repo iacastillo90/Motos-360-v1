@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { NuevaPestana } from './NuevaPestana';
 
 /**
  * Botón único del sitio.
@@ -36,7 +37,7 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-marca text-texto hover:bg-marca-claro shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]',
+  primary: 'bg-marca text-texto hover:bg-marca-oscuro shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]',
   secondary: 'border border-white/20 bg-black/40 text-texto hover:border-marca',
   ghost: 'text-neutral-300 hover:text-texto hover:bg-white/5',
   whatsapp: 'bg-[#25D366] text-black hover:brightness-110',
@@ -61,7 +62,9 @@ export const Button: React.FC<ButtonProps> = (props) => {
   }
   if ('href' in rest && rest.href !== undefined) {
     const a = rest as AsAnchor;
-    return <a target="_blank" rel="noopener noreferrer" className={cls} {...a}>{content}</a>;
+    // Avisa la pestaña nueva (WCAG 3.2.5). Los enlaces a WhatsApp abren antes el selector de número, que la avisa
+    const nueva = (a.target ?? '_blank') === '_blank' && !a.href.startsWith('https://wa.me/');
+    return <a target="_blank" rel="noopener noreferrer" className={cls} {...a}>{content}{nueva && <NuevaPestana />}</a>;
   }
   const b = rest as AsButton;
   return <button type="button" className={cls} {...b}>{content}</button>;

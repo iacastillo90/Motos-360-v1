@@ -12,6 +12,8 @@ export function crearLimites(factor = 1) {
     recuperar: opciones(60 * 60 * 1000, 5 * factor, 'Pediste demasiados enlaces. Intenta en una hora.'),
     /** Formularios públicos (contacto, mayoristas, reservas, newsletter) por IP. */
     formularios: opciones(60 * 60 * 1000, 20 * factor, 'Recibimos muchas solicitudes desde tu conexión. Intenta en un rato o escríbenos por WhatsApp.'),
+    /** Pedidos nuevos de la tienda por IP (cada uno reserva stock: hallazgo A2). */
+    pedidos: opciones(60 * 60 * 1000, 6 * factor, 'Hiciste varios pedidos seguidos desde tu conexión. Intenta en un rato o escríbenos por WhatsApp.'),
     /** Servidor MCP para agentes, por IP. */
     mcp: opciones(60 * 1000, 60 * factor, 'Demasiadas consultas al servidor MCP. Intenta en un minuto.'),
     /** Tope general para toda la API. */

@@ -16,6 +16,7 @@ import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
 import { crearPagos, rutasAvisosPago, rutasPedidos, rutasPedidosAdmin } from './modules/pedidos/pedidos.routes';
+import { avisarAlVencer } from './modules/pedidos/pedidos.service';
 import { rutasAuditoria } from './modules/auditoria/auditoria.routes';
 import { rutasInventario } from './modules/inventario/inventario.routes';
 import { crearInventarioExterno, inventarioDesdeEnv, usarInventarioExterno, type InventarioExterno } from './modules/inventario-externo/inventario-externo';
@@ -23,6 +24,7 @@ import { rutasInventarioExterno } from './modules/inventario-externo/inventario-
 import { exigirSesion } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
+import { rutasVistaPreviaCorreos } from './modules/correos/vista-previa.routes';
 import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
 import { rutasSitioAdmin, rutasSitioPublico } from './modules/sitio/sitio.routes';
 import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes';
@@ -70,6 +72,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   const pagos = crearPagos(env, cartero, log, pasarela);
   // El catálogo público y los pedidos leen de aquí el margen de seguridad y a quién avisar las ventas
   usarInventarioExterno(inventarioExterno);
+  // Un pedido que vence (barrido o consulta) se avisa al cliente como cualquier anulación
+  avisarAlVencer((d) => pagos.avisar.cambio(d));
 
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
@@ -112,6 +116,9 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   // Avisos de pago de Mercado Pago (y el pago simulado en desarrollo): no vienen de la tienda
   app.use('/v1/pagos', rutasAvisosPago(pagos, log));
 
+  // Vista previa de los correos: solo en desarrollo, nunca en producción ni en pruebas
+  if (env.NODE_ENV === 'development') app.use('/v1/dev/correos', rutasVistaPreviaCorreos());
+
   const v1 = express.Router();
   v1.get('/', (_req, res) => {
     res.json({
@@ -134,7 +141,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/sitio', rutasSitioPublico());
   v1.use('/fotos', rutasFotosPublicas());
   v1.use('/solicitudes', rutasSolicitudes(limites, cartero, env.AVISO_SOLICITUDES_A));
-  v1.use('/pedidos', rutasPedidos(pagos, limites));
+  v1.use('/pedidos', rutasPedidos(pagos, limites, env.PEDIDOS_PENDIENTES_MAX));
   v1.use('/auth', rutasAuth(env, limites, cartero));
   // Panel: todo exige sesión, y cada ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
   v1.use('/admin', exigirSesion(env.JWT_SECRET));

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { CONTACTO, mensajeConsulta, whatsappLink } from '../../../config/site';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
+import { NuevaPestana } from '../atoms/NuevaPestana';
+import { useDialogo } from '../../hooks/useDialogo';
 import '../animaciones.css';
 
 // Lo que dura la animación de salida (anim-wa-* en animaciones.css)
@@ -58,14 +60,8 @@ export const WhatsAppSelector: React.FC = () => {
     return () => document.removeEventListener('click', alHacerClic, true);
   }, []);
 
-  useEffect(() => {
-    if (mensaje === null) return;
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cerrar();
-    };
-    document.addEventListener('keydown', alTeclear);
-    return () => document.removeEventListener('keydown', alTeclear);
-  }, [mensaje, cerrar]);
+  // Foco al primer número, Tab sin salir de la ventana, Escape cierra y el foco vuelve al enlace de origen
+  const dialogo = useDialogo(mensaje !== null && !cerrando, cerrar, 'a[data-wa-directo]');
 
   if (mensaje === null) return null;
 
@@ -76,6 +72,7 @@ export const WhatsAppSelector: React.FC = () => {
       onClick={cerrar}
     >
       <div
+        ref={dialogo}
         role="dialog"
         aria-modal="true"
         aria-labelledby="wa-selector-titulo"
@@ -116,6 +113,7 @@ export const WhatsAppSelector: React.FC = () => {
             >
               <WhatsAppIcon size={22} />
               <span>{wa.texto}</span>
+              <NuevaPestana />
             </a>
           ))}
         </div>

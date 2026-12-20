@@ -44,7 +44,7 @@ export function Arranque({ children }: { children: ReactNode }) {
           <p className="font-titulo text-2xl font-extrabold uppercase">No pudimos cargar la tienda</p>
           <p className="mt-2 text-sm text-suave">Puede ser tu conexión o una pausa del servidor. Intenta de nuevo en unos segundos.</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <button onClick={cargar} className="rounded-lg bg-marca px-5 py-3 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro">
+            <button onClick={cargar} className="rounded-lg bg-marca px-5 py-3 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-oscuro">
               Reintentar
             </button>
             <a href={whatsappLink()} className="rounded-lg border border-white/20 px-5 py-3 font-mono text-xs uppercase tracking-wider text-neutral-300 hover:text-texto">

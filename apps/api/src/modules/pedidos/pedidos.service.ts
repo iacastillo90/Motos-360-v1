@@ -5,9 +5,12 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   NOMBRE_ESTADO_PEDIDO,
+  RESERVA_POR_ESTADO,
   SIGUIENTES_ESTADOS,
   costoDespacho,
-  formatearPesos,
+  estadosConReserva,
+  topeUnidadesPorLinea,
+  vencimientoReserva,
   type CambioPedido,
   type EstadoPedido,
   type NuevoPedido,
@@ -18,7 +21,7 @@ import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
 import { ProductoModel } from '../catalogo/producto.model';
 import { asignarPedido, moverStock } from '../inventario/inventario.service';
-import { hayMargen, informarVenta, margenDe } from '../inventario-externo/inventario-externo';
+import { hayMargen, informarVenta, margenDe, stockPublicado } from '../inventario-externo/inventario-externo';
 import { obtenerSitio } from '../sitio/sitio.service';
 import { ContadorModel } from '../solicitudes/solicitud.model';
 import { hashIp } from '../solicitudes/solicitudes.service';
@@ -57,7 +60,7 @@ function aPublico(d: PedidoDoc): PedidoPublico {
     pago: { metodo: 'mercadopago', estado: d.pago.estado, ...(d.pago.pagadoEn ? { pagadoEn: d.pago.pagadoEn.toISOString() } : {}) },
     ...(d.seguimiento?.codigo ? { seguimiento: { empresa: d.seguimiento.empresa, codigo: d.seguimiento.codigo, ...(d.seguimiento.url ? { url: d.seguimiento.url } : {}) } } : {}),
     ...(d.estado === 'pendiente-pago' && d.pago.urlPago ? { urlPago: d.pago.urlPago } : {}),
-    ...(d.estado === 'pendiente-pago' && d.venceEn ? { venceEn: d.venceEn.toISOString() } : {}),
+    ...(RESERVA_POR_ESTADO[d.estado] && d.venceEn ? { venceEn: d.venceEn.toISOString() } : {}),
   };
 }
 
@@ -127,6 +130,29 @@ export interface Contexto {
   pasarela: Pasarela;
   tiendaUrl: string;
   ip?: string;
+  /** Pedidos con stock reservado que puede tener a la vez una IP o un correo (PEDIDOS_PENDIENTES_MAX). */
+  maxPendientes: number;
+}
+
+/**
+ * Contra el acaparamiento de stock (hallazgo A2): una misma IP o un mismo correo no puede tener más
+ * de `max` pedidos con la reserva vigente. Los vencidos no cuentan aunque el barrido no haya pasado.
+ */
+async function revisarPendientes(email: string, ipHash: string, max: number, ahora = new Date()) {
+  const vigentes = { estado: { $in: estadosConReserva() }, venceEn: { $gt: ahora } };
+  const [porCorreo, porIp] = await Promise.all([
+    PedidoModel.countDocuments({ ...vigentes, 'cliente.email': email }),
+    PedidoModel.countDocuments({ ...vigentes, ipHash }),
+  ]);
+  const plural = max === 1 ? 'un pedido' : `${max} pedidos`;
+  if (porCorreo >= max) {
+    throw new ErrorHttp(429, `Ya tienes ${plural} esperando el pago con este correo. Págalos o espera a que venzan para hacer otro, o escríbenos por WhatsApp.`, {
+      'cliente.email': 'Tienes pedidos sin pagar',
+    });
+  }
+  if (porIp >= max) {
+    throw new ErrorHttp(429, `Desde tu conexión ya hay ${plural} esperando el pago. Págalos o espera a que venzan para hacer otro, o escríbenos por WhatsApp.`);
+  }
 }
 
 export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
@@ -135,6 +161,9 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   // Sin pasarela no se reserva stock ni se crea nada
   if (ctx.pasarela.nombre === 'ninguna') throw new ErrorHttp(503, 'El pago en línea todavía no está configurado. Escríbenos por WhatsApp para completar tu compra.');
   if (n.despacho.tipo === 'retiro' && !sitio.tienda.retiroEnLocal) throw new ErrorHttp(400, 'El retiro en el local no está disponible.', { 'despacho.tipo': 'Elige un despacho' });
+
+  const ipHash = hashIp(ctx.ip);
+  await revisarPendientes(n.cliente.email, ipHash, ctx.maxPendientes);
 
   // Una línea por producto (si viene repetido se suma)
   const cantidades = new Map<string, number>();
@@ -148,6 +177,14 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
     const precio = p.precioOferta && p.precioOferta > 0 && p.precioOferta < p.precio ? p.precioOferta : p.precio;
     if (!(precio > 0)) throw new ErrorHttp(409, `"${p.nombre}" se cotiza por WhatsApp y no se puede comprar en línea.`, { [`items.${slug}`]: 'Precio a consultar' });
     if (cantidad > 20) throw new ErrorHttp(400, 'Máximo 20 unidades por producto.');
+    // Tope por línea según el stock a la venta (si no alcanza el stock, lo avisa la reserva con cuántos quedan)
+    const disponible = stockPublicado(p);
+    const tope = topeUnidadesPorLinea(disponible);
+    if (cantidad <= disponible && cantidad > tope) {
+      throw new ErrorHttp(409, `Puedes llevar hasta ${tope} unidades de "${p.nombre}" por pedido. Si necesitas más, escríbenos por WhatsApp.`, {
+        [`items.${slug}`]: `Máximo ${tope} por pedido`,
+      });
+    }
     return { productoId: slug, nombre: p.nombre, sku: p.sku, imagen: p.imagenSm || p.imagen, precioUnitario: precio, cantidad };
   });
 
@@ -159,7 +196,8 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   const numero = await siguienteNumeroPedido();
   await asignarPedido(reservas, numero);
   const token = randomBytes(24).toString('base64url');
-  const venceEn = new Date(Date.now() + sitio.tienda.horasParaPagar * 3600_000);
+  // El pedido nace esperando el pago: su reserva vence según la tabla de reservas (horasParaPagar)
+  const venceEn = vencimientoReserva('pendiente-pago', sitio.tienda);
   const despacho = n.despacho.tipo === 'retiro' ? { tipo: 'retiro' as const, notas: n.despacho.notas } : n.despacho;
 
   let doc: PedidoDoc;
@@ -177,7 +215,7 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
       pago: { metodo: 'mercadopago', estado: 'pendiente' },
       venceEn,
       historial: [{ estado: 'pendiente-pago', en: new Date(), por: 'cliente' }],
-      ipHash: hashIp(ctx.ip),
+      ipHash,
     });
   } catch (e) {
     await devolverStock(lineas, { quien: 'sistema', motivo: 'No se pudo guardar el pedido', pedido: numero });
@@ -191,7 +229,7 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
       costoDespacho: envio.costo,
       cliente: n.cliente,
       urlVuelta: urlPedido(ctx.tiendaUrl, numero, token),
-      venceEn,
+      venceEn: venceEn!,
     });
     doc.pago.preferenciaId = cobro.referencia;
     doc.pago.urlPago = cobro.urlPago;
@@ -239,19 +277,21 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
   const montoOk = p.moneda === 'CLP' && Math.round(p.monto) === d.total;
 
   if (p.estado === 'approved' && montoOk) {
-    // Solo un aviso pasa el pedido a pagado (los repetidos no hacen nada)
+    // Solo un aviso pasa el pedido a pagado (los repetidos no hacen nada). Es una sola operación
+    // condicional: si el barrido de vencidos anuló el pedido un instante antes, aquí se ve como
+    // cancelado con el stock devuelto (`antes`), y se trata como pago tardío.
     const desde: EstadoPedido[] = ['pendiente-pago', 'cancelado'];
-    const marcado = await PedidoModel.findOneAndUpdate(
+    const antes = await PedidoModel.findOneAndUpdate(
       { _id: d._id, estado: { $in: desde }, 'pago.estado': { $ne: 'approved' } },
       {
         $set: { estado: 'pagado', 'pago.estado': 'approved', 'pago.idPago': p.idPago, 'pago.detalle': p.detalle, 'pago.pagadoEn': p.pagadoEn ?? new Date() },
-        $unset: { venceEn: 1 },
+        ...(await camposVencimiento('pagado')),
         $push: { historial: { estado: 'pagado', en: new Date(), por: 'mercadopago', nota: `Pago ${p.idPago}` } },
       },
-      { returnDocument: 'after' },
+      { returnDocument: 'before' },
     );
-    if (!marcado) return { pedido: d, recienPagado: false };
-    if (d.estado === 'cancelado' && d.stockDevuelto) {
+    if (!antes) return { pedido: d, recienPagado: false };
+    if (antes.estado === 'cancelado' && antes.stockDevuelto) {
       // Pagó después de que el pedido venció: se intenta volver a guardar el stock
       try {
         await reservarStock(d.lineas, { quien: 'sistema', motivo: 'Pago recibido después de vencer', pedido: d.numero });
@@ -292,19 +332,96 @@ async function anular(d: PedidoDoc, por: string, nota?: string) {
   await devolverStockDe(d._id, por, nota ?? 'Pedido anulado');
 }
 
-async function vencerSiCorresponde(d: PedidoDoc) {
-  if (d.estado === 'pendiente-pago' && d.venceEn && d.venceEn.getTime() < Date.now()) {
-    await anular(d, 'sistema', 'Venció sin pago');
-    const n = await PedidoModel.findById(d._id);
-    if (n) Object.assign(d, n.toObject());
-  }
+/**
+ * Cambio de `venceEn` para un pedido que entra a `estado` ahora: si el estado reserva stock (tabla
+ * RESERVA_POR_ESTADO de @motos360/shared), vence según su plazo; si no, deja de vencer.
+ * Todo cambio de estado de un pedido debe usarlo (o `venceEnPara`).
+ */
+export async function camposVencimiento(estado: EstadoPedido, desde = new Date()) {
+  const venceEn = await venceEnPara(estado, desde);
+  return venceEn ? { $set: { venceEn } } : { $unset: { venceEn: 1 as const } };
 }
 
-/** Anula los pedidos que vencieron sin pago y devuelve su stock. Devuelve cuántos anuló. */
-export async function liberarVencidos() {
-  const vencidos = await PedidoModel.find({ estado: 'pendiente-pago', venceEn: { $lt: new Date() } }).limit(200);
-  for (const d of vencidos) await anular(d, 'sistema', 'Venció sin pago');
-  return vencidos.length;
+/** Hora en que vence la reserva de un pedido que entra a `estado` en `desde` (undefined si el estado no reserva). */
+export async function venceEnPara(estado: EstadoPedido, desde = new Date()) {
+  if (!RESERVA_POR_ESTADO[estado]) return undefined;
+  const { contenido } = await obtenerSitio();
+  return vencimientoReserva(estado, contenido.tienda, desde);
+}
+
+/** A quién avisar cuando un pedido vence (lo fija la app con el aviso de cambio de estado al cliente). */
+let alVencer: ((d: PedidoDoc) => void) | null = null;
+export function avisarAlVencer(fn: ((d: PedidoDoc) => void) | null) {
+  alVencer = fn;
+}
+
+/**
+ * Anula un pedido si sigue en `estado`, ese estado reserva stock y su reserva venció a la hora
+ * `ahora`. Es una sola operación condicional: si un pago (o el panel) cambió el estado antes, no
+ * hace nada; si dos barridos lo intentan a la vez, solo uno lo anula y devuelve el stock.
+ * Devuelve el pedido anulado o null.
+ */
+async function vencer(id: unknown, estado: EstadoPedido, ahora: Date): Promise<PedidoDoc | null> {
+  const regla = RESERVA_POR_ESTADO[estado];
+  if (!regla) return null;
+  const antes = await PedidoModel.findOneAndUpdate(
+    { _id: id, estado, venceEn: { $lte: ahora } },
+    {
+      // stockDevuelto se marca en la misma operación: un pago que llegue después lo ve y vuelve a reservar
+      $set: { estado: 'cancelado', stockDevuelto: true },
+      $unset: { venceEn: 1 },
+      $push: { historial: { estado: 'cancelado', en: new Date(), por: 'sistema', nota: regla.motivo } },
+    },
+    { returnDocument: 'before' },
+  );
+  if (!antes) return null;
+  if (!antes.stockDevuelto) await devolverStock(antes.lineas, { quien: 'sistema', motivo: regla.motivo, pedido: antes.numero });
+  const d = await PedidoModel.findById(antes._id);
+  if (d) {
+    try {
+      alVencer?.(d);
+    } catch {
+      // Un aviso que falla no deshace el vencimiento
+    }
+  }
+  return d;
+}
+
+/** Al consultar un pedido: si su reserva ya venció, se anula antes de responder. */
+async function vencerSiCorresponde(d: PedidoDoc, ahora = new Date()) {
+  if (!RESERVA_POR_ESTADO[d.estado] || !d.venceEn || d.venceEn.getTime() > ahora.getTime()) return;
+  await vencer(d._id, d.estado, ahora);
+  const n = await PedidoModel.findById(d._id);
+  if (n) Object.assign(d, n.toObject());
+}
+
+const LOTE_VENCIDOS = 200;
+let barridoEnCurso: Promise<number> | null = null;
+
+/**
+ * Barrido: anula los pedidos cuya reserva venció (en cualquier estado de la tabla de reservas) y
+ * devuelve su stock. Devuelve cuántos anuló. Nunca corre dos veces a la vez: si ya hay uno en curso,
+ * devuelve ese mismo.
+ */
+export function liberarVencidos(ahora = new Date()): Promise<number> {
+  if (barridoEnCurso) return barridoEnCurso;
+  barridoEnCurso = (async () => {
+    let anulados = 0;
+    // Por lotes, para no cargar miles de pedidos en memoria (como mucho 10 lotes por pasada)
+    for (let lote = 0; lote < 10; lote++) {
+      const vencidos = await PedidoModel.find({ estado: { $in: estadosConReserva() }, venceEn: { $lte: ahora } })
+        .select('_id estado')
+        .sort({ venceEn: 1 })
+        .limit(LOTE_VENCIDOS)
+        .lean();
+      for (const v of vencidos) if (await vencer(v._id, v.estado, ahora)) anulados++;
+      if (vencidos.length < LOTE_VENCIDOS) break;
+    }
+    return anulados;
+  })().finally(() => {
+    barridoEnCurso = null;
+  });
+  return barridoEnCurso;
 }
 
 /* ---------- Panel ---------- */
@@ -356,91 +473,10 @@ export async function cambiarPedido(numero: string, c: CambioPedido, por: string
   if (c.estado && c.estado !== anterior) {
     d.estado = c.estado;
     d.historial.push({ estado: c.estado, en: new Date(), por });
+    // La reserva se recalcula al cambiar de estado: vence con el plazo del estado nuevo, o deja de vencer
+    d.venceEn = await venceEnPara(c.estado);
   }
   await d.save();
   if (c.estado === 'cancelado' && anterior !== 'cancelado') await devolverStockDe(d._id, por, 'Pedido anulado en el panel');
   return { pedido: d, anterior };
-}
-
-/* ---------- Textos de los correos ---------- */
-
-const lineasTexto = (d: PedidoDoc) => [
-  ...d.lineas.map((l) => `- ${l.cantidad} × ${l.nombre}: ${formatearPesos(l.precioUnitario * l.cantidad)}`),
-  `Subtotal: ${formatearPesos(d.subtotal)}`,
-  `Despacho: ${d.despacho.tipo === 'retiro' ? 'retiro en el local' : d.despachoPorPagar ? 'por pagar al recibir' : d.costoDespacho ? formatearPesos(d.costoDespacho) : 'gratis'}`,
-  `Total: ${formatearPesos(d.total)}`,
-];
-
-const entregaTexto = (d: PedidoDoc) =>
-  d.despacho.tipo === 'retiro' ? 'Retiro en el local' : `${d.despacho.direccion}, ${d.despacho.comuna}${d.despacho.region ? `, ${d.despacho.region}` : ''}`;
-
-export function correoCreado(d: PedidoDoc, enlace: string, tienda: string) {
-  return {
-    asunto: `Tu pedido ${d.numero} en ${tienda}: falta el pago`,
-    texto: [
-      `Hola ${d.cliente.nombre.split(' ')[0]},`,
-      '',
-      `Recibimos tu pedido ${d.numero}. Guardamos los productos mientras pagas${d.venceEn ? `, hasta las ${d.venceEn.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Santiago' })}` : ''}.`,
-      '',
-      ...lineasTexto(d),
-      '',
-      `Para pagar o ver el estado de tu pedido: ${enlace}`,
-      '',
-      `Si ya pagaste, no tienes que hacer nada: te escribimos cuando se confirme.`,
-    ].join('\n'),
-  };
-}
-
-export function correoPagadoCliente(d: PedidoDoc, enlace: string, tienda: string) {
-  return {
-    asunto: `Pago recibido: pedido ${d.numero}`,
-    texto: [
-      `Hola ${d.cliente.nombre.split(' ')[0]},`,
-      '',
-      `Recibimos el pago de tu pedido ${d.numero}. Ahora lo preparamos.`,
-      '',
-      ...lineasTexto(d),
-      `Entrega: ${entregaTexto(d)}`,
-      '',
-      `Puedes ver el estado aquí: ${enlace}`,
-      '',
-      tienda,
-    ].join('\n'),
-  };
-}
-
-export function correoPagadoDueno(d: PedidoDoc) {
-  return {
-    asunto: `Pedido pagado ${d.numero}: ${formatearPesos(d.total)}`,
-    texto: [
-      `${d.cliente.nombre} · ${d.cliente.email} · ${d.cliente.telefono}${d.cliente.rut ? ` · RUT ${d.cliente.rut}` : ''}`,
-      `Entrega: ${entregaTexto(d)}${d.despacho.notas ? ` (${d.despacho.notas})` : ''}`,
-      '',
-      ...lineasTexto(d),
-      '',
-      `Pago Mercado Pago: ${d.pago.idPago ?? ''}`,
-      ...(d.nota ? ['', `Ojo: ${d.nota}`] : []),
-      '',
-      'Revísalo en el panel → Pedidos.',
-    ].join('\n'),
-  };
-}
-
-export function correoCambioEstado(d: PedidoDoc, enlace: string) {
-  const s = d.seguimiento;
-  const cuerpo: Record<string, string[]> = {
-    preparando: ['Estamos preparando tu pedido.'],
-    despachado: [
-      d.despacho.tipo === 'retiro' ? 'Tu pedido está listo para retirar en el local.' : 'Tu pedido va en camino.',
-      ...(s?.codigo ? [`${s.empresa} · código de seguimiento ${s.codigo}${s.url ? ` (${s.url})` : ''}`] : []),
-    ],
-    entregado: ['Tu pedido figura como entregado. ¡Gracias por tu compra!'],
-    cancelado: ['Tu pedido fue anulado. Si ya habías pagado, te contactamos para la devolución.'],
-  };
-  const lineas = cuerpo[d.estado];
-  if (!lineas) return null;
-  return {
-    asunto: `Pedido ${d.numero}: ${NOMBRE_ESTADO_PEDIDO[d.estado].toLowerCase()}`,
-    texto: [`Hola ${d.cliente.nombre.split(' ')[0]},`, '', ...lineas, '', `Estado del pedido: ${enlace}`].join('\n'),
-  };
 }

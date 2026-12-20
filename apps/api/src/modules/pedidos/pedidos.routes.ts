@@ -14,7 +14,7 @@
  */
 import express, { Router, type Request } from 'express';
 import { z } from 'zod';
-import { cambioPedidoSchema, ESTADOS_PEDIDO, nuevoPedidoSchema, type NuevoPedido } from '@motos360/shared';
+import { cambioPedidoSchema, ESTADOS_PEDIDO, MAX_PEDIDOS_PENDIENTES, nuevoPedidoSchema, type NuevoPedido } from '@motos360/shared';
 import type { Env } from '../../config/env';
 import type { Cartero } from '../../lib/correo';
 import { ErrorHttp } from '../../lib/errores';
@@ -23,10 +23,9 @@ import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso, exigirPermisoSi } from '../auth/auth.middleware';
-import { obtenerSitio } from '../sitio/sitio.service';
+import { crearAvisosPedido, type AvisosPedido } from '../correos/avisos-pedidos';
 import { crearMercadoPago, crearSimulada, crearSinPasarela, elegirPasarela, type Pasarela } from './pasarela';
 import * as pedidos from './pedidos.service';
-import type { PedidoDoc } from './pedido.model';
 
 const NUMERO = z.string().regex(/^P-\d{4}-\d{4,6}$/, 'Pedido no válido');
 const TOKEN = z.string().regex(/^[A-Za-z0-9_-]{20,64}$/);
@@ -36,12 +35,8 @@ export interface Pagos {
   simulada?: ReturnType<typeof crearSimulada>;
   /** Dirección de la tienda para los enlaces de los correos. */
   tienda: () => string;
-  /** Avisos: correos al cliente y al dueño. */
-  avisar: {
-    creado(d: PedidoDoc): void;
-    pagado(d: PedidoDoc): void;
-    cambio(d: PedidoDoc): void;
-  };
+  /** Avisos: correos al cliente y al dueño (plantillas en src/modules/correos). */
+  avisar: AvisosPedido;
 }
 
 /** Arma la pasarela (Mercado Pago o la simulada de desarrollo) y los avisos por correo. */
@@ -66,41 +61,27 @@ export function crearPagos(env: Env, cartero: Cartero, log: Logger, pasarela?: P
     }
   }
 
-  const enviar = (para: string[], c: { asunto: string; texto: string } | null, responderA?: string) => {
-    if (c && cartero.activo && para.length) void cartero.enviar({ para, ...c, responderA });
-  };
-  const enlace = (d: PedidoDoc) => pedidos.urlPedido(tienda(), d.numero, d.token);
-  const nombreTienda = async () => (await obtenerSitio().catch(() => null))?.contenido.marca.nombreCompleto ?? 'Motos 360';
-  const contactoTienda = async () => (await obtenerSitio().catch(() => null))?.contenido.contacto.email;
-
   return {
     pasarela,
     simulada,
     tienda,
-    avisar: {
-      creado: (d) => void nombreTienda().then(async (n) => enviar([d.cliente.email], pedidos.correoCreado(d, enlace(d), n), await contactoTienda())),
-      pagado: (d) =>
-        void nombreTienda().then(async (n) => {
-          enviar([d.cliente.email], pedidos.correoPagadoCliente(d, enlace(d), n), await contactoTienda());
-          enviar(env.AVISO_SOLICITUDES_A, pedidos.correoPagadoDueno(d), d.cliente.email);
-        }),
-      cambio: (d) => void contactoTienda().then((c) => enviar([d.cliente.email], pedidos.correoCambioEstado(d, enlace(d)), c)),
-    },
+    avisar: crearAvisosPedido({ cartero, tienda, avisarA: env.AVISO_SOLICITUDES_A, log }),
   };
 }
 
 /** Si un bot llenó el campo trampa, se responde como si todo saliera bien, sin crear nada. */
 const esBot = (req: Request) => typeof req.body?.sitioWeb === 'string' && req.body.sitioWeb.length > 0;
 
-export function rutasPedidos(pagos: Pagos, limites: Limites) {
+/** `maxPendientes`: pedidos sin pagar que puede tener a la vez una IP o un correo (PEDIDOS_PENDIENTES_MAX). */
+export function rutasPedidos(pagos: Pagos, limites: Limites, maxPendientes = MAX_PEDIDOS_PENDIENTES) {
   const r = Router();
 
-  r.post('/', limites.formularios, validarBody(nuevoPedidoSchema), async (req, res) => {
+  r.post('/', limites.pedidos, validarBody(nuevoPedidoSchema), async (req, res) => {
     if (esBot(req)) {
       res.status(201).json({ numero: 'P-0000-0000', token: 'x'.repeat(32), urlPago: null, total: 0 });
       return;
     }
-    const { pedido, token } = await pedidos.crearPedido(req.body as NuevoPedido, { pasarela: pagos.pasarela, tiendaUrl: pagos.tienda(), ip: req.ip });
+    const { pedido, token } = await pedidos.crearPedido(req.body as NuevoPedido, { pasarela: pagos.pasarela, tiendaUrl: pagos.tienda(), ip: req.ip, maxPendientes });
     req.log.info({ numero: pedido.numero, total: pedido.total }, 'Pedido creado');
     pagos.avisar.creado(pedido);
     res.status(201).json({ numero: pedido.numero, token, urlPago: pedido.pago.urlPago, total: pedido.total });

@@ -90,11 +90,35 @@
   animation: marquee-scroll 22s linear infinite;
   will-change: transform;
 }
-.animate-marcas:hover { animation-play-state: paused; }
+.animate-marcas:hover,
+.animate-marcas:focus-within { animation-play-state: paused; }
+/* Pausado con el botón del carrusel (WCAG 2.2.2) */
+.animate-marcas[data-pausado] { animation-play-state: paused; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .animate-fade-in { animation: fade-in .25s ease-out both; }
 
+/* Reducir movimiento (WCAG 2.3.3): sin carruseles, parpadeos ni desplazamiento suave.
+   Las animaciones del hero y de WhatsApp se apagan en ui/components/animaciones.css. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-marcas,
+  .animate-neon-flicker,
+  .animate-pulse-glow,
+  .animate-fade-in {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Borde de los campos de formulario (WCAG 1.4.11, contraste no textual ≥ 3:1). white/15 daba ~1,6:1 contra
+   el fondo; white/40 da ~3,8:1 sobre fondo y ~3,6:1 sobre superficie. Con foco manda focus:border-marca. */
+@utility borde-campo {
+  border-color: color-mix(in srgb, #fff 40%, transparent);
+}
 
 @layer base {
   body {
