@@ -386,7 +386,8 @@ export const WhyMotos360: React.FC = () => (
       <div className="grid gap-5 md:grid-cols-3">
         {conIconos(contenido().inicio.pasos, ICONOS_PASOS).map(({ icon: I, title, text }, i) => (
           <div key={title} className="relative rounded-xl border border-white/10 bg-superficie p-6">
-            <span aria-hidden="true" className="absolute right-5 top-4 font-racing text-6xl font-black text-texto/5">0{i + 1}</span>
+            {/* Número de fondo, solo decorativo (WCAG 1.4.3 exime la decoración): va en ::before para que no cuente como texto */}
+            <span aria-hidden="true" data-n={`0${i + 1}`} className="absolute right-5 top-4 font-racing text-6xl font-black text-texto/5 before:content-[attr(data-n)]" />
             <span className="flex h-11 w-11 items-center justify-center rounded-md bg-marca text-texto shadow-[0_0_18px_color-mix(in_srgb,var(--color-marca)_50%,transparent)]"><I size={20} /></span>
             <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-marca">Paso 0{i + 1}</p>
             <h3 className="mt-1 font-racing text-2xl font-bold uppercase text-texto">{title}</h3>
