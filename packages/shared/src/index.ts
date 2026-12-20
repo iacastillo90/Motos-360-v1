@@ -12,3 +12,4 @@ export * from './mayoristas';
 export * from './compatibilidad';
 export * from './asistente-sitio';
 export * from './asistente';
+export * from './mapas';

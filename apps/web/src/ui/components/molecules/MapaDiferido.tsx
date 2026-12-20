@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
+import { esEmbedGoogleMaps } from '@motos360/shared';
 import { CONTACTO, SITE } from '../../../config/site';
 import { NuevaPestana } from '../atoms/NuevaPestana';
 
@@ -21,21 +22,24 @@ export function MapaDiferido({ titulo, className = '', claseMapa = '', abajo = f
   const [visible, setVisible] = useState(false);
   const mapa = useRef<HTMLIFrameElement>(null);
   const direccion = [CONTACTO.direccion, CONTACTO.region].filter(Boolean).join(', ');
+  // Solo embeds de Google Maps (la API ya los filtra; esto es la segunda barrera)
+  const embed = SITE.mapsEmbed && esEmbedGoogleMaps(SITE.mapsEmbed) ? SITE.mapsEmbed : '';
 
   useEffect(() => {
     if (visible) mapa.current?.focus();
   }, [visible]);
 
-  if (visible && SITE.mapsEmbed)
+  if (visible && embed)
     return (
       <iframe
         ref={mapa}
         title={titulo}
-        src={SITE.mapsEmbed}
+        src={embed}
         className={`h-full w-full ${claseMapa} ${className}`}
         style={{ border: 0 }}
         allowFullScreen
         referrerPolicy="no-referrer-when-downgrade"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       />
     );
 
@@ -51,7 +55,7 @@ export function MapaDiferido({ titulo, className = '', claseMapa = '', abajo = f
     >
       <MapPin size={28} className="text-marca" aria-hidden="true" />
       {direccion && <p className="max-w-xs text-sm text-texto">{direccion}</p>}
-      {SITE.mapsEmbed && (
+      {embed && (
         <button
           type="button"
           onClick={() => setVisible(true)}

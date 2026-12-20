@@ -1,4 +1,4 @@
-import { sitioSchema, type Sitio } from '@motos360/shared';
+import { esEmbedGoogleMaps, sitioSchema, type Sitio } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { SitioModel } from './sitio.model';
@@ -11,6 +11,10 @@ export interface SitioRespuesta {
 export async function obtenerSitio(): Promise<SitioRespuesta> {
   const d = await SitioModel.findById('principal').lean();
   if (!d) throw new ErrorHttp(503, 'El contenido del sitio todavía no está cargado (corre npm run seed)');
+  // Un mapa guardado antes de la regla de solo Google Maps (o metido directo en la base) no se sirve:
+  // la tienda lo recibiría dentro de un iframe
+  const contacto = (d.contenido as { contacto?: { mapsEmbed?: unknown } } | undefined)?.contacto;
+  if (contacto && typeof contacto.mapsEmbed === 'string' && contacto.mapsEmbed !== '' && !esEmbedGoogleMaps(contacto.mapsEmbed)) contacto.mapsEmbed = '';
   // Un contenido guardado antes de que existiera una sección nueva la recibe con sus valores por defecto
   const r = sitioSchema.safeParse(d.contenido);
   return { contenido: r.success ? r.data : d.contenido, actualizado: d.updatedAt?.toISOString() ?? null };

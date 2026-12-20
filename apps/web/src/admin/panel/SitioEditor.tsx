@@ -173,7 +173,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             <Campo id="s-ig" etiqueta="Instagram (dirección)"><Texto id="s-ig" valor={c.instagram} onCambio={(v) => setC('instagram', v)} max={400} /></Campo>
             <Campo id="s-igt" etiqueta="Instagram (como se muestra)"><Texto id="s-igt" valor={c.instagramTexto} onCambio={(v) => setC('instagramTexto', v)} max={40} /></Campo>
             <Campo id="s-map" etiqueta="Enlace a Google Maps"><Texto id="s-map" valor={c.mapsLink} onCambio={(v) => setC('mapsLink', v)} max={400} /></Campo>
-            <Campo id="s-mape" etiqueta="Mapa incrustado (dirección embed)"><Texto id="s-mape" valor={c.mapsEmbed} onCambio={(v) => setC('mapsEmbed', v)} max={400} /></Campo>
+            <Campo id="s-mape" etiqueta="Mapa incrustado (Google Maps → Compartir → Insertar un mapa)"><Texto id="s-mape" valor={c.mapsEmbed} onCambio={(v) => setC('mapsEmbed', v)} max={400} /></Campo>
           </div>
         </Bloque>
       </div>
