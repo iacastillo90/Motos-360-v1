@@ -13,3 +13,5 @@ export * from './compatibilidad';
 export * from './asistente-sitio';
 export * from './asistente';
 export * from './mapas';
+export * from './limites-pedido';
+export * from './variables-sitio';

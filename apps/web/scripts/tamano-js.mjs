@@ -11,6 +11,9 @@
 //
 // También revisa el widget del asistente (docs/CHATBOT.md 7.5): su chunk (WidgetAsistente-*.js) no puede ir en el
 // JS inicial de ninguna página, y lo que baja al abrirlo debe pesar menos de 30 kB gzip.
+//
+// Y que zod no vaya en el JS inicial (eran ~29 kB gzip): la tienda importa de @motos360/shared solo módulos sin
+// zod (limites-pedido.ts, variables-sitio.ts, mapas.ts...). Los esquemas se cargan con la página que valida.
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { fileURLToPath } from 'url';
@@ -119,6 +122,12 @@ else {
   if (enInicial.length) falloWidget = `el widget va en el JS inicial de ${enInicial.join(', ')}`;
   else if (gz >= LIMITE_WIDGET_KB * 1000) falloWidget = `el widget pesa ${kB(gz)} kB gzip (límite ${LIMITE_WIDGET_KB})`;
 }
+// zod fuera del JS inicial: su clase ZodError aparece en cualquier chunk que traiga zod
+const conZod = [...grupos.values()].filter((g) => g.js.some((s) => readFileSync(join(DIST, s.replace(/^\//, '').split(/[?#]/)[0]), 'utf8').includes('ZodError')));
+if (conZod.length) {
+  console.error(`\ntamano-js: zod va en el JS inicial de ${conZod.flatMap((g) => g.rutas).slice(0, 5).join(', ')}${conZod.length > 1 ? '…' : ''}: importa de @motos360/shared solo lo que no usa zod (ver limites-pedido.ts).`);
+  process.exitCode = 1;
+}
 if (falloWidget) {
   console.error(`\ntamano-js: ${falloWidget}`);
   process.exitCode = 1;
@@ -130,4 +139,4 @@ if (pasadas.length) {
   if (pasadas.length > 20) console.error(`  ... y ${pasadas.length - 20} más`);
   process.exit(1);
 }
-if (!falloWidget) console.log(`\nTodas las rutas quedan en ≤ ${LIMITE_KB} kB gzip de JS inicial.`);
+if (!falloWidget && !conZod.length) console.log(`\nTodas las rutas quedan en ≤ ${LIMITE_KB} kB gzip de JS inicial.`);

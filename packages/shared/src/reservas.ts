@@ -13,7 +13,8 @@
  * Hoy reservan `pendiente-pago` (horasParaPagar, máximo 24) y, desde la 3.4, `por-cotizar`
  * (horasParaCotizar, máximo 72): un despacho por cotizar guarda el stock mientras la tienda cotiza.
  */
-import { MAX_UNIDADES_POR_PRODUCTO, type EstadoPedido } from './pedidos';
+import { MAX_UNIDADES_POR_PRODUCTO } from './limites-pedido';
+import type { EstadoPedido } from './pedidos';
 import type { Sitio } from './sitio';
 
 /** El plazo para pagar no puede pasar de 24 horas (hallazgo A2 de la auditoría: acaparamiento de stock). */
