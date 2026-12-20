@@ -82,6 +82,7 @@
 | 6 | Calidad: seguridad, rendimiento, accesibilidad y pruebas | Bloqueante | 3, 4, 5 |
 | 7 | Legal, analítica y presencia | Bloqueante | 3 |
 | 8 | Infraestructura y salida a producción | Bloqueante | 6, 7 |
+| 8B | Mayoristas en línea | Importante | 8 |
 | 9 | Después del lanzamiento | Mejora | 8 |
 
 Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
@@ -101,7 +102,7 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 | 1.5 | Protección de ramas en GitHub para `main` y `chore/deploy-hostinger` (PR obligatorio, CI en verde). Lo activa el dueño del repo; el orquestador entrega los pasos | — | Confirmado por el equipo | 🟨 pasos en el Anexo B, falta que el dueño del repo los active |
 | 1.6 | Subir `mongoose` a 9 (≥ 9.11.5) para cerrar las 2 vulnerabilidades críticas del driver `mongodb`; revisar los cambios mayores (tipos, `strictQuery`, callbacks) | `fix/mongoose-9` | `npm audit` sin críticas; lint, pruebas y build en verde | ✅ PR #28 (mongoose 9.13.6; el CI ahora falla con críticas) |
 | 1.7 | `MP_WEBHOOK_SECRET` obligatorio cuando `NODE_ENV=production` y la venta en línea está activa: la API no arranca sin él | `fix/webhook-secreto` | Prueba que rechaza un aviso sin firma en producción | ✅ PR #27 |
-| 1.8 | Pago simulado seguro por defecto (hallazgo A1 de `docs/AUDITORIA-SEGURIDAD.md`): solo con `PAGO_SIMULADO=true` explícito y `NODE_ENV` `development` o `test`, nunca con `production`; sin `NODE_ENV` la API funciona como `production`; venta en línea encendida sin `MP_ACCESS_TOKEN` → `POST /v1/pedidos` responde 503 y el arranque deja un error en el log; `/simulado` exige `?t=`; la API registra qué pasarela quedó activa. docker-compose usa `NODE_ENV=development` + `PAGO_SIMULADO=true` | `fix/pago-simulado` | `apps/api/tests/pago-simulado.test.ts` cubre cada caso | 🟨 PR abierto |
+| 1.8 | Pago simulado seguro por defecto (hallazgo A1 de `docs/AUDITORIA-SEGURIDAD.md`): solo con `PAGO_SIMULADO=true` explícito y `NODE_ENV` `development` o `test`, nunca con `production`; sin `NODE_ENV` la API funciona como `production`; venta en línea encendida sin `MP_ACCESS_TOKEN` → `POST /v1/pedidos` responde 503 y el arranque deja un error en el log; `/simulado` exige `?t=`; la API registra qué pasarela quedó activa. docker-compose usa `NODE_ENV=development` + `PAGO_SIMULADO=true` | `fix/pago-simulado` | `apps/api/tests/pago-simulado.test.ts` cubre cada caso | ✅ PR #30 |
 
 ## Fase 2. Datos reales y carga masiva
 
@@ -110,11 +111,12 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 | # | Tarea | Rama | Aceptación |
 |---|---|---|---|
 | 2.1 | Recolectar con el dueño todo lo de `docs/DATOS-POR-CONFIRMAR.md`: contacto, condiciones, motos, precios, stock, testimonios, foto del local, video | — | Documento completo; sin marcas `CONFIRMAR` en el código |
-| 2.2 | Importar y exportar el catálogo en Excel o CSV desde el panel: precio, oferta, stock, SKU y visibilidad por SKU, con vista previa de cambios y reporte de errores antes de aplicar | `feat/panel-importar-excel` | Prueba con un archivo de 160 filas que incluya filas con errores; nada se aplica sin confirmar |
+| 2.2 | Importar y exportar el catálogo en Excel o CSV desde el panel: precio, oferta, stock, SKU y visibilidad por SKU, con vista previa de cambios y reporte de errores antes de aplicar. **Prioridad menor (20-dic-2026):** queda para la carga inicial y como respaldo si la sincronización 2.5 no está disponible | `feat/panel-importar-excel` | Prueba con un archivo de 160 filas que incluya filas con errores; nada se aplica sin confirmar |
 | 2.3 | Compatibilidad repuesto-moto: el modelo (marca, modelo, años) y el filtro `?moto=` de la tienda ya existen. Falta sumar cilindrada, edición masiva en el panel y en la importación, filtro en la API (`/v1/catalogo?moto=`) y cargar los datos | `feat/compatibilidad-motos` | El buscador del inicio devuelve solo repuestos compatibles; pruebas de API y tienda |
 | 2.4 | Cargar los datos reales en la base de staging (Fase 8.1) y revisarlos con el dueño | — | Visto bueno del dueño |
+| 2.5 | **Sincronización con el sistema de inventario del local.** Conector aislado en `apps/api/src/modules/inventario-externo`, con una interfaz común para cualquier proveedor. Sincroniza cada N minutos (configurable), empareja por SKU y actualiza precio y stock en **nuestra** MongoDB (la tienda siempre lee de nuestra base y el CRUD del panel se mantiene). **Regla de conflicto (aprobada el 20-dic-2026):** gana el sistema del local, salvo los productos marcados como "manual" en el panel, que la sincronización no toca. El panel muestra los productos sin pareja (de un lado y del otro) y un registro de cada sincronización (inicio, fin, cambios, errores). Si el sistema no responde, la tienda sigue con los últimos datos y el panel avisa. Venta en línea: si la API del sistema lo permite, se le informa cada venta (y cada devolución); si no, se aplica un margen de seguridad de stock configurable (se muestra `stock − margen`). Los cambios de stock que trae la sincronización quedan como movimientos de inventario (4.2) de tipo ajuste, con quién = "sincronización". **Bloqueada** hasta saber qué sistema es y si tiene API. Mientras tanto: la interfaz del conector, el marcador "manual" por producto y un proveedor falso para las pruebas, sin integración real | `feat/inventario-externo` | Con el proveedor falso: emparejamiento por SKU, productos sin pareja, "manual" respetado, caída del proveedor sin efectos en la tienda, registro de cada sincronización y margen de seguridad |
 
-**Decisiones del dueño:** fuente de verdad de precios y stock (¿un Excel interno o un sistema de bodega?) y cada cuánto se actualizan.
+**Decisiones del dueño:** resuelta en dirección (20-dic-2026): la fuente de verdad de precio, stock y SKU es el sistema de inventario del local; el panel manda en fotos, descripciones, familia, compatibilidad y visibilidad, y precio y stock se siguen guardando en nuestra base con su CRUD. **Pendiente:** el nombre del sistema, si tiene API y cómo se accede.
 
 ## Fase 3. Compra en línea completa, despacho y boleta
 
@@ -125,12 +127,17 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 | 3.1 | Mercado Pago de punta a punta con credenciales TEST: pago aprobado, rechazado y pendiente, webhook repetido (idempotencia), vuelta del cliente sin webhook y pago tardío después de que venció la reserva | `test/mercadopago-e2e` | Matriz de casos documentada y probada; ningún pedido queda pagado y con el stock liberado |
 | 3.2 | Vencimiento automático de las reservas de stock (`horasParaPagar`): tarea programada o barrido al consultar, que anula y devuelve el stock. Además, contra el acaparamiento de stock (hallazgo A2): límite propio para crear pedidos, máximo 2 pendientes por IP o correo, tope por línea según el stock y `horasParaPagar` ≤ 24 | `feat/vencer-reservas` | Prueba que adelanta el reloj |
 | 3.3 | Correos transaccionales con plantilla de marca: pedido recibido, pago confirmado, despachado con seguimiento, entregado y anulado. Versión en texto plano | `feat/correos-pedidos` | Vista previa en desarrollo; prueba con un cartero falso |
-| 3.4 | Despacho: tarifas por región o por courier (Starken, Chilexpress, Blue Express, según decida el dueño), peso o volumen si aplica, y número de seguimiento con enlace | `feat/despacho` | El checkout calcula el costo según las reglas aprobadas |
-| 3.5 | Boleta electrónica: integrar un proveedor autorizado por el SII (por ejemplo Bsale, OpenFactura o LibreDTE, a decidir). Se emite al confirmar el pago, se envía al cliente y queda en el pedido. Factura para mayoristas con RUT | `feat/boleta-electronica` | Boleta emitida en el ambiente de certificación del proveedor |
-| 3.6 | Interruptor para volver a "solo cotizar por WhatsApp" desde el panel (`tienda.ventaEnLinea`) verificado en todo el sitio | `test/interruptor-venta` | Prueba de tienda con el interruptor apagado |
-| 3.7 | Decidir sobre cuentas de cliente. Hoy el seguimiento es por enlace privado; opcionalmente, "Mis pedidos" con acceso por enlace mágico al correo | `feat/cuentas-cliente` (si se aprueba) | Decisión registrada aquí |
+| 3.4 | **Checkout mixto (20-dic-2026).** *Retiro en el local:* pago inmediato con Mercado Pago, como hoy. *Despacho:* el pedido se crea en el estado nuevo `por-cotizar`, sin pago, con la dirección del cliente y el stock reservado por un plazo configurable en el panel. En el panel, quien tenga el permiso nuevo `pedidos.cotizar` (dueño y vendedor) ingresa el costo, la forma de envío y una nota; al guardar, el pedido pasa a `pendiente-pago` ("esperando pago") y el cliente recibe un correo con el total y el mismo enlace privado de hoy para pagar con Mercado Pago. Si no paga a tiempo, vence y libera el stock (3.2). Opción configurable "envío por pagar en destino" (productos ahora, envío al recibir), apagada por defecto. La ficha, el carro y el checkout dicen claramente que el despacho se cotiza y que el cliente recibe el total antes de pagar. El enlace de pago y el texto del correo se pueden copiar desde el panel para mandarlos por WhatsApp. Número de seguimiento con enlace al despachar. Estados nuevos en `packages/shared`, pruebas de pedidos y matriz de la 3.1 actualizadas | `feat/despacho-cotizado` | Pruebas: retiro con pago inmediato; despacho por cotizar → cotizado → pagado; vencimiento sin cotizar y sin pagar libera el stock; vendedor sin `pedidos.cotizar` recibe 403; envío por pagar en destino apagado por defecto |
+| 3.5A | **Documento tributario manual (no bloquea el lanzamiento).** Al quedar pagado, el pedido muestra "Documento pendiente" (boleta, o factura si el cliente la pidió). El vendedor emite el documento en el sistema del local y registra tipo, folio y, opcionalmente, el PDF. El pedido no puede pasar a despachado ni entregado sin documento. Al anular un pedido pagado, el panel exige registrar la nota de crédito. Listado de "documentos pendientes" en el dashboard (4.1). En el checkout, opción "Necesito factura" con RUT (validado con su dígito verificador), razón social, giro y dirección, validados en `packages/shared` | `feat/documentos-manual` | Pruebas: no se despacha sin documento; anular un pagado exige nota de crédito; RUT inválido rechazado en la API y en el checkout |
+| 3.5B | **Documento tributario automático.** Conector de documentos con la misma interfaz por proveedor que la 2.5 (idealmente el mismo módulo si el sistema del local es el mismo): emite boleta o factura al confirmarse el pago y nota de crédito al anular, y la deja en el pedido. **Bloqueada** hasta saber qué sistema es y si tiene API | `feat/documentos-auto` | Documento emitido en el ambiente de certificación del proveedor |
+| 3.6 | Interruptor para volver a "solo cotizar por WhatsApp" desde el panel (`tienda.ventaEnLinea`) verificado en todo el sitio. Además, todos los botones de cotizar y contacto llevan a los números de WhatsApp y teléfono configurados en el panel (sin números escritos en el código) | `test/interruptor-venta` | Prueba de tienda con el interruptor apagado y prueba que recorre los enlaces de WhatsApp y teléfono |
+| 3.7 | Cuentas de cliente: **decidido (20-dic-2026)**. Clientes normales sin cuenta (compra como invitado con enlace privado, como hoy). Mayoristas con cuenta, en la fase 8B. Los modelos de mayorista y de factura se dejan diseñados en `packages/shared` antes del checkout de esta fase, para no rehacerlo | `feat/modelos-mayoristas` (solo modelos) | Modelos en `packages/shared` con pruebas de validación; el checkout los usa sin construir la fase 8B |
 
-**Decisiones del dueño:** proveedor de boleta, courier y tarifas, si se agrega Webpay (Transbank) además de Mercado Pago, y política de retiro en el local.
+**Decisiones del dueño (20-dic-2026):**
+- Despacho: resuelta en dirección (el local cotiza cada envío antes de cobrarlo). Pendiente: courier, productos que no se despachan y plazo de respuesta de una cotización.
+- Boleta: resuelta en dirección (etapa manual 3.5A para lanzar; 3.5B automática después). Pendiente: nombre del sistema del local, si tiene API y contacto del contador.
+- Venta en línea: **se mantiene apagada** (solo el pago web) hasta cerrar 3.1, 3.4 y 3.5A. La venta por WhatsApp y teléfono es el canal actual.
+- Webpay: solo Mercado Pago al lanzar (recomendación vigente).
 
 ## Fase 4. Panel del dueño para operar el negocio
 
@@ -138,24 +145,28 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 
 | # | Tarea | Rama | Aceptación |
 |---|---|---|---|
-| 4.1 | Dashboard: ventas del día, semana y mes; pedidos por estado; productos con poco stock; solicitudes sin responder | `feat/panel-dashboard` | Cifras que cuadran con los pedidos de prueba |
-| 4.2 | Inventario con movimientos: entrada, merma, ajuste y venta, con motivo, usuario y fecha; alerta de stock mínimo | `feat/panel-inventario` | Historial por producto; el stock nunca queda negativo |
-| 4.3 | Usuarios del panel: varios usuarios, roles (dueño y vendedor), cambio de clave, recuperación de clave por correo y registro de quién cambió qué | `feat/panel-usuarios` | Un vendedor no puede editar precios ni contenido del sitio |
+| 4.1 | Dashboard: ventas del día, semana y mes; pedidos por estado (incluidos los `por-cotizar`); productos con poco stock; solicitudes sin responder; documentos tributarios pendientes (3.5A); chats "listos para comprar" (Fase 5) | `feat/panel-dashboard` | Cifras que cuadran con los pedidos de prueba |
+| 4.2 | Inventario con movimientos: entrada, merma, ajuste y venta, con motivo, usuario y fecha; alerta de stock mínimo | `feat/panel-inventario` | Historial por producto; el stock nunca queda negativo. **Estado:** 🟨 PR #36 |
+| 4.3 | Usuarios del panel: varios usuarios, roles (dueño y vendedor), cambio de clave, recuperación de clave por correo y registro de quién cambió qué. Permisos en una sola lista por rol (`packages/shared/src/permisos.ts`); anular pedidos y movimientos de inventario solo para el dueño | `feat/panel-usuarios` | Un vendedor no puede editar precios ni contenido del sitio. **Estado:** ✅ PR #32 |
 | 4.4 | Clientes y mayoristas: lista que se arma con los pedidos y las solicitudes, y exportación a Excel | `feat/panel-clientes` | Exporta sin datos de otros módulos |
 | 4.5 | Ventas en el local (POS) y campañas: **solo si el dueño las pide** para esta versión | — | Decisión registrada |
 
-## Fase 5. Chatbot de atención
+## Fase 5. Asistente de atención (sin IA)
 
-**Objetivo:** un asistente en la tienda que responda sobre productos, motos, stock, precios, despacho y horarios con datos reales, y derive a WhatsApp cuando haga falta.
+**Objetivo (cambiado el 20-dic-2026):** un asistente guiado en la tienda, **sin modelo de IA, sin costo por uso y sin claves de terceros**, que responda con datos reales (catálogo, stock, precio, contenido del sitio), detecte la intención de compra y derive a WhatsApp con un mensaje ya armado. Diseño en `docs/CHATBOT.md`.
 
 | # | Tarea | Rama | Aceptación |
 |---|---|---|---|
-| 5.1 | Diseño: alcance (qué responde y qué no), tono, proveedor de modelo y costo mensual estimado. Se entrega para aprobación | `docs/chatbot` | Aprobado por el equipo |
-| 5.2 | API: `POST /v1/chat` con respuesta en streaming, que reutiliza las herramientas del servidor MCP (`buscar_productos`, `ver_producto`, `listar_motos`, `datos_contacto`) más `estado_pedido` (con número y enlace privado) | `feat/chat-api` | Nunca inventa precios ni stock: todo dato sale de una herramienta |
-| 5.3 | Límites: por IP y sesión, largo de mensaje, tope de gasto diario, protección contra instrucciones inyectadas y la clave del proveedor solo en el servidor | `feat/chat-api` | Pruebas de abuso en verde |
-| 5.4 | Widget en la tienda: burbuja, historial de la sesión, tarjetas de producto con enlace, botón "Hablar por WhatsApp" con el resumen de la conversación, accesible y liviano (se carga solo al abrirlo) | `feat/chat-widget` | No suma más de 30 kB al bundle inicial |
-| 5.5 | Panel: conversaciones guardadas (con aviso de privacidad), interruptor para encender o apagar el chat y preguntas sin respuesta para mejorar | `feat/chat-panel` | Visible para el rol dueño |
-| 5.6 | Conjunto de 30 preguntas reales de clientes con la respuesta esperada, y prueba automática que las corre | `test/chat-evaluacion` | Al menos 90 % correctas antes de publicar |
+| 5.1 | Diseño del asistente guiado (reescrito el 20-dic-2026 sin IA). Se entrega para aprobación | `docs/chatbot` | Aprobado por el equipo |
+| 5.2 | Motor de respuestas en la API: botones (buscar repuesto por moto, ver motos, despacho y retiro, horarios y ubicación, hablar con un vendedor); texto libre con el buscador del catálogo y el buscador por moto que ya existen (la misma lógica que las herramientas del MCP), tolerancia a errores de tipeo y sinónimos básicos editables en el panel; preguntas frecuentes respondidas con el contenido del sitio (`GET /v1/sitio`), sin textos fijos en el código | `feat/asistente-api` | Responde con tarjetas de producto con precio y stock reales; pruebas con errores de tipeo y sinónimos |
+| 5.3 | Puntaje de intención de compra según las acciones del cliente (preguntar stock o despacho, ver una ficha, agregar al carro, pedir cotización, dejar nombre y teléfono), con pesos y umbral configurables en el panel. Sobre el umbral, ofrece seguir por WhatsApp con un mensaje armado (lo que busca, productos vistos y su moto) y pide nombre y teléfono con consentimiento | `feat/asistente-api` | Pruebas del puntaje y del mensaje de WhatsApp |
+| 5.4 | Widget en la tienda: se carga solo al abrirlo, accesible, y suma menos de 30 kB | `feat/asistente-widget` | Medido en el build; revisión con teclado |
+| 5.5 | Panel: cada conversación se guarda como solicitud de tipo "chat", con su puntaje y la etiqueta "consulta" o "lista para comprar", visible para dueño y vendedor; listado de preguntas sin respuesta para mejorar las preguntas frecuentes y los sinónimos | `feat/asistente-panel` | Visible para ambos roles; aviso de privacidad (Ley 21.719) |
+| 5.6 | Conjunto de 30 preguntas reales de clientes con la respuesta esperada y prueba automática que las corre | `test/asistente-evaluacion` | Al menos 80 % resueltas sin derivar, el resto deriva bien a WhatsApp |
+
+**Pendiente del dueño:** horario de atención humana y número de WhatsApp al que se deriva.
+
+**Mejora futura (Fase 9):** usar IA solo para las preguntas que el asistente no entiende, con tope de gasto. No se construye ahora.
 
 ## Fase 6. Calidad
 
@@ -163,8 +174,8 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 |---|---|---|---|
 | 6.1 | Seguridad de la API: `npm audit` sin altas ni críticas; revisión de CORS, CSRF, cookies (`Secure`, `SameSite`), rotación de la sesión, validación real del tipo de archivo en las fotos y tope de píxeles menor a 10000 × 10000 (RAM de `sharp`), token `?t=` fuera de los logs, límites detrás del proxy (`TRUST_PROXY`) y que ningún error filtre datos internos | `fix/seguridad-api` | Informe con hallazgos y su corrección. Hallazgos ya entregados en `docs/AUDITORIA-SEGURIDAD.md` (19-dic-2026); se corrigen en PRs separados |
 | 6.2 | Seguridad de la tienda: Content-Security-Policy y cabeceras en `.htaccess` y nginx | `fix/seguridad-web` | securityheaders.com en A |
-| 6.3 | Rendimiento: dividir el bundle de 576 kB (rutas y librerías pesadas aparte), imágenes con `srcset`, `loading="lazy"` y precarga de la imagen del hero, y caché en la API (`/v1/catalogo`) | `perf/web` | Lighthouse móvil ≥ 90 en rendimiento para inicio, catálogo y ficha; bundle inicial < 250 kB |
-| 6.4 | Accesibilidad WCAG 2.1 AA: contraste, foco visible, navegación con teclado, etiquetas de formularios, textos alternativos | `fix/accesibilidad` | Lighthouse ≥ 95 en accesibilidad y revisión con teclado |
+| 6.3 | Rendimiento: dividir el bundle de 576 kB (rutas y librerías pesadas aparte), imágenes con `srcset`, `loading="lazy"` y precarga de la imagen del hero, y caché en la API (`/v1/catalogo`) | `perf/web` | Lighthouse móvil ≥ 90 en rendimiento para inicio, catálogo y ficha; bundle inicial < 250 kB (**por decidir:** medirlo en gzip, ≤ 130 kB; sin comprimir es inalcanzable con React 19). **Estado:** auditoría ✅ #34 (`docs/AUDITORIA-RENDIMIENTO.md`); T1 hero 🟨 #37, T2 imágenes 🟨 #38, T3 fuentes 🟨 #39; faltan T4 caché, T5 arranque, T6 zod fuera de la tienda, T7 índices, T8 hidratación |
+| 6.4 | Accesibilidad WCAG 2.1 AA: contraste, foco visible, navegación con teclado, etiquetas de formularios, textos alternativos | `fix/accesibilidad` | Lighthouse ≥ 95 en accesibilidad y revisión con teclado. **Estado:** auditoría ✅ #35 (`docs/AUDITORIA-ACCESIBILIDAD.md`); rojo de marca #d41a23 aprobado por el dueño; correcciones en la ola 3 |
 | 6.5 | Pruebas de punta a punta con Playwright contra Docker: compra completa con pago simulado, formularios, panel (crear, editar y ocultar) y chat | `test/e2e` | Corren en el CI |
 | 6.6 | Observabilidad: errores de la API y de la tienda en Sentry (o similar), logs con un id por solicitud, manejo de `unhandledRejection` y `uncaughtException`, y alerta si `/salud` falla | `chore/observabilidad` | Un error de prueba llega a la herramienta y avisa |
 
@@ -189,10 +200,25 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 | 8.6 | Plan de corte del sitio estático (`chore/deploy-hostinger`) al MERN: migración con `migrar-hostinger` (primero `--probar`), redirecciones 301 de URLs antiguas, ventana de baja venta y plan para volver atrás en menos de 15 minutos | `docs/corte` | Plan aprobado. **El corte se ejecuta solo con un "sí" explícito** |
 | 8.7 | Checklist de salida: dominio y SSL, variables de producción (`COOKIE_SECURE=true`, `CORS_ORIGINS`, `TRUST_PROXY`, credenciales `APP_USR` de Mercado Pago), compra real de bajo monto con reembolso, formularios, correos, sitemap y `/salud` | — | Todo marcado; merge de `integracion` a `main` con "sí" |
 
+## Fase 8B. Mayoristas en línea
+
+**Objetivo:** que los mayoristas aprobados compren en línea con sus precios y condiciones. Va después del lanzamiento y antes de la Fase 9. Los modelos se dejan diseñados en `packages/shared` desde la 3.7.
+
+| # | Tarea | Rama | Aceptación |
+|---|---|---|---|
+| 8B.1 | El formulario `/mayoristas` crea una solicitud; el dueño la aprueba en el panel y eso crea la cuenta con RUT, razón social, giro y condiciones | `feat/mayoristas-cuentas` | Prueba de aprobación |
+| 8B.2 | Ingreso con enlace mágico al correo, sin contraseña, con sesión separada de la del panel | `feat/mayoristas-acceso` | Pruebas de enlace de un solo uso, vencimiento y separación de sesiones |
+| 8B.3 | Precios mayoristas según una regla configurable: porcentaje sobre el precio normal o lista propia (preferir la del sistema de inventario si la tiene, 2.5). Compra mínima configurable | `feat/mayoristas-precios` | Pruebas de cada regla |
+| 8B.4 | Pedidos de mayorista siempre con factura (campos de la 3.5A) y forma de pago configurable por cliente | `feat/mayoristas-pedidos` | Pruebas de checkout mayorista |
+| 8B.5 | Los precios mayoristas nunca se exponen en las rutas públicas, en el prerender ni en el MCP | `test/mayoristas-privacidad` | Pruebas que lo verifican en cada canal |
+
+**Pendiente del dueño:** regla de precio mayorista, compra mínima, forma de pago y si compran solos o con un vendedor.
+
 ## Fase 9. Después del lanzamiento
 
 - Dos semanas de seguimiento: errores, pagos fallidos, consultas del chat sin respuesta y velocidad.
-- Reunión con el dueño para priorizar mejoras: ventas del local, campañas, cuentas de cliente, Webpay, integración con el sistema de bodega.
+- Reunión con el dueño para priorizar mejoras: ventas del local, campañas, Webpay.
+- IA en el asistente solo para las preguntas que no entiende, con tope de gasto (ver `docs/CHATBOT.md`).
 - Revisión mensual de dependencias y respaldos.
 
 ---
@@ -228,6 +254,12 @@ Lo activa el dueño del repo en GitHub → Settings → Rules → Rulesets → N
 - **Hecho:** plan verificado y en el repo (#23); CI (#24); SEO y WebMCP portados (#25); plantilla de PR, `.nvmrc` y CONTRIBUTING (#26); `MP_WEBHOOK_SECRET` obligatorio en producción (#27); mongoose 9 sin vulnerabilidades críticas (#28); auditoría de seguridad (`docs/AUDITORIA-SEGURIDAD.md`); lista de ramas para borrar (Anexo A); documento de decisiones con el dueño.
 - **En curso:** 1.4 (esperando el sí para borrar ramas), 1.5 (la activa el dueño del repo).
 - **Siguiente:** 1.8 (pago simulado, hallazgo alto), luego fases 2 y 3 según las decisiones del dueño.
+
+### 19 y 20-dic-2026 (segunda sesión)
+- **Hecho:** 1.8 pago simulado seguro por defecto (#30); comentario de solo desarrollo en docker-compose (#31); 4.3 usuarios y roles (#32); 5.1 diseño del chatbot (#33, reescrito sin IA el 20-dic); auditorías de rendimiento (#34) y accesibilidad (#35).
+- **En curso:** 4.2 inventario (#36); 6.3 T1 hero (#37), T2 imágenes (#38), T3 fuentes (#39).
+- **Bloqueos y decisiones:** borrado de ramas esperando que el ruleset de protección quede activo; 2.5 y 3.5B esperan el nombre del sistema del local y su API; courier y detalles de despacho; criterio del bundle de la 6.3.
+- **Plan ajustado (20-dic-2026):** 2.5 sincronización con el sistema del local (precio y stock siguen en nuestra base; gana el sistema salvo productos "manual"); 2.2 de menor prioridad; 3.4 checkout mixto con despacho cotizado; 3.5 en dos etapas; 3.7 cuentas solo para mayoristas; Fase 5 sin IA; nueva Fase 8B Mayoristas en línea.
 
 ---
 
