@@ -2,7 +2,7 @@
  * Cliente de la API para el panel /admin (rutas /v1/auth y /v1/admin).
  * La sesión va en una cookie HttpOnly que maneja la API; aquí no se guarda ninguna clave.
  */
-import type { CambioPedido, EstadoPedido, PedidoAdmin } from '@motos360/shared';
+import type { CambioPedido, CambioRegistrado, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
@@ -11,15 +11,28 @@ import { ErrorApi, pedir } from '@/lib/api';
 export { ErrorApi };
 export type { TipoItem };
 
+export interface UsuarioSesion {
+  email: string;
+  nombre: string;
+  rol: Rol;
+  permisos: Permiso[];
+}
+
 export interface EstadoSesion {
   autenticado: boolean;
   configurado: boolean;
-  usuario?: { email: string; nombre: string };
+  usuario?: UsuarioSesion;
 }
 
 export const estadoSesion = () => pedir<EstadoSesion>('/v1/auth/sesion');
 export const entrar = (email: string, clave: string) => pedir<EstadoSesion>('/v1/auth/login', { method: 'POST', json: { email, clave } });
 export const salir = () => pedir<EstadoSesion>('/v1/auth/logout', { method: 'POST', json: {} });
+
+/* ---------- Clave propia y recuperación ---------- */
+
+export const cambiarClave = (actual: string, nueva: string) => pedir<{ ok: true }>('/v1/auth/clave', { method: 'POST', json: { actual, nueva } });
+export const pedirRecuperacion = (email: string) => pedir<{ ok: true; mensaje: string }>('/v1/auth/recuperar', { method: 'POST', json: { email } });
+export const restablecerClave = (token: string, clave: string) => pedir<{ ok: true }>('/v1/auth/restablecer', { method: 'POST', json: { token, clave } });
 
 export const listarItems = () => pedir<ItemAdmin[]>('/v1/admin/items');
 
@@ -118,3 +131,23 @@ export const obtenerPedido = (numero: string) => pedir<PedidoAdmin>(`/v1/admin/p
 
 export const cambiarPedido = (numero: string, c: CambioPedido) =>
   pedir<PedidoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(numero)}`, { method: 'PATCH', json: c });
+
+/* ---------- Usuarios del panel y registro de cambios ---------- */
+
+export const listarUsuarios = () => pedir<UsuarioPanel[]>('/v1/admin/usuarios');
+export const crearUsuario = (u: NuevoUsuario) => pedir<UsuarioPanel>('/v1/admin/usuarios', { method: 'POST', json: u });
+export const cambiarUsuario = (id: string, c: CambioUsuario) => pedir<UsuarioPanel>(`/v1/admin/usuarios/${id}`, { method: 'PATCH', json: c });
+
+export interface PaginaCambios {
+  cambios: CambioRegistrado[];
+  total: number;
+  pagina: number;
+  paginas: number;
+}
+
+export function listarCambios(f: { entidad?: EntidadAuditoria; pagina?: number } = {}) {
+  const q = new URLSearchParams();
+  if (f.entidad) q.set('entidad', f.entidad);
+  if (f.pagina) q.set('pagina', String(f.pagina));
+  return pedir<PaginaCambios>(`/v1/admin/auditoria${q.size ? `?${q}` : ''}`);
+}

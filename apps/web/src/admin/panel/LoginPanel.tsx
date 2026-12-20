@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { Logo } from '@/ui/components/atoms/Logo';
-import { entrar } from './api';
+import { entrar, pedirRecuperacion } from './api';
 
-/** Entrada al panel: correo y clave del dueño (usuarios creados con npm run crear-admin). */
+/**
+ * Entrada al panel: correo y clave. El primer dueño se crea con npm run crear-admin; los demás
+ * usuarios los crea el dueño en Panel → Usuarios. "¿Olvidaste tu clave?" pide un enlace por correo.
+ */
 export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; onEntrar: () => void }) {
+  const [olvido, setOlvido] = useState(false);
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [ver, setVer] = useState(false);
@@ -30,7 +34,7 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
   return (
     <div className="rounded-2xl border border-linea bg-superficie p-6 text-left shadow-card sm:p-8">
       <Logo className="mx-auto h-14 w-auto" />
-      <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Acceso dueño</p>
+      <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Acceso al panel</p>
       <h1 className="mt-1 font-titulo text-3xl font-extrabold uppercase leading-none">
         Panel de <span className="text-marca-claro">productos</span>
       </h1>
@@ -40,6 +44,8 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
           El panel todavía no tiene usuarios. Créalo una vez en el servidor de la API con{' '}
           <code className="text-marca-claro">npm run crear-admin</code> (ver docs/DESPLIEGUE.md).
         </p>
+      ) : olvido ? (
+        <OlvideClave emailInicial={email} onVolver={() => setOlvido(false)} />
       ) : (
         <form onSubmit={enviar} className="mt-6">
           <label htmlFor="email" className="mb-1.5 block text-sm text-suave">Correo</label>
@@ -85,8 +91,64 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
           >
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
+          <button type="button" onClick={() => setOlvido(true)} className="mt-4 w-full text-center text-sm text-suave underline hover:text-texto">
+            ¿Olvidaste tu clave?
+          </button>
         </form>
       )}
     </div>
+  );
+}
+
+/** Pide el enlace para crear una clave nueva. La respuesta es la misma exista o no el correo. */
+function OlvideClave({ emailInicial, onVolver }: { emailInicial: string; onVolver: () => void }) {
+  const [email, setEmail] = useState(emailInicial);
+  const [mensaje, setMensaje] = useState('');
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    setEnviando(true);
+    setError('');
+    try {
+      setMensaje((await pedirRecuperacion(email.trim())).mensaje);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo enviar el enlace');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <form onSubmit={enviar} className="mt-6">
+      <p className="mb-4 text-sm text-suave">Escribe tu correo y te enviamos un enlace para crear una clave nueva. El enlace dura una hora y sirve una sola vez.</p>
+      <label htmlFor="email-recuperar" className="mb-1.5 block text-sm text-suave">Correo</label>
+      <div className="relative">
+        <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-suave" aria-hidden />
+        <input
+          id="email-recuperar"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full rounded-xl border border-linea bg-fondo py-3 pl-10 pr-3 text-base text-texto outline-none focus:border-marca"
+          autoFocus
+          required
+        />
+      </div>
+      {mensaje && <p role="status" className="mt-3 text-sm text-exito">{mensaje}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-marca-claro">{error}</p>}
+      <button
+        type="submit"
+        disabled={enviando || !email || !!mensaje}
+        className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50"
+      >
+        {enviando ? 'Enviando…' : 'Enviar enlace'}
+      </button>
+      <button type="button" onClick={onVolver} className="mt-4 w-full text-center text-sm text-suave underline hover:text-texto">
+        Volver a la entrada
+      </button>
+    </form>
   );
 }

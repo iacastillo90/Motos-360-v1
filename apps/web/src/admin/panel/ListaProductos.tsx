@@ -5,8 +5,11 @@ import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
 import { gruposDe, normalizar, type ItemAdmin } from './items';
 
-/** Lista de todo lo publicado, con buscador y filtro por familia. */
-export function ListaProductos({ items }: { items: ItemAdmin[] }) {
+/**
+ * Lista de todo lo publicado, con buscador y filtro por familia. Sin `editable` (rol sin
+ * catalogo.editar) solo se consulta: sin enlaces al editor ni botones para crear.
+ */
+export function ListaProductos({ items, editable = true }: { items: ItemAdmin[]; editable?: boolean }) {
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
@@ -28,17 +31,21 @@ export function ListaProductos({ items }: { items: ItemAdmin[] }) {
     <>
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Catálogo publicado</p>
       <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">
-        Editar <span className="text-marca-claro">productos</span>
+        {editable ? 'Editar' : 'Consultar'} <span className="text-marca-claro">productos</span>
       </h1>
-      <p className="mt-2 text-sm text-suave">Toca un producto para cambiar su nombre, precio, stock, ficha o foto, o para borrarlo.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link to="/admin/nuevo/producto" className="inline-flex items-center gap-1.5 rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro">
-          <Plus className="h-4 w-4" aria-hidden /> Nuevo producto
-        </Link>
-        <Link to="/admin/nuevo/moto" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
-          <Plus className="h-4 w-4" aria-hidden /> Nueva moto
-        </Link>
-      </div>
+      <p className="mt-2 text-sm text-suave">
+        {editable ? 'Toca un producto para cambiar su nombre, precio, stock, ficha o foto, o para borrarlo.' : 'Precios y stock publicados. Tu usuario puede consultarlos, pero no editarlos.'}
+      </p>
+      {editable && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link to="/admin/nuevo/producto" className="inline-flex items-center gap-1.5 rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro">
+            <Plus className="h-4 w-4" aria-hidden /> Nuevo producto
+          </Link>
+          <Link to="/admin/nuevo/moto" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+            <Plus className="h-4 w-4" aria-hidden /> Nueva moto
+          </Link>
+        </div>
+      )}
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
@@ -81,7 +88,7 @@ export function ListaProductos({ items }: { items: ItemAdmin[] }) {
           const stock = i.tipo === 'producto' && 'stock' in i.ficha ? i.ficha.stock : undefined;
           return (
             <li key={`${i.tipo}-${i.id}`}>
-              <Link to={`/admin/editar/${i.tipo}/${i.id}`} className="flex items-center gap-3 p-3 transition hover:bg-tarjeta sm:gap-4 sm:p-4">
+              <Fila editable={editable} to={`/admin/editar/${i.tipo}/${i.id}`}>
                 <img src={urlImagen(i.imagenSm)} alt="" loading="lazy" className={`h-14 w-14 shrink-0 rounded-lg bg-white object-contain sm:h-16 sm:w-16 ${i.oculto ? 'opacity-40' : ''}`} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-texto sm:text-base">{i.nombre}</p>
@@ -109,7 +116,7 @@ export function ListaProductos({ items }: { items: ItemAdmin[] }) {
                   )}
                   {stock !== undefined && stock > 0 && <p className="font-mono text-[11px] text-suave">Stock {stock}</p>}
                 </div>
-              </Link>
+              </Fila>
             </li>
           );
         })}
@@ -124,5 +131,15 @@ function Etiqueta({ children }: { children: React.ReactNode }) {
     <span className="inline-flex items-center gap-1 rounded-full border border-marca/50 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-marca-claro">
       {children}
     </span>
+  );
+}
+
+/** Fila de la lista: enlace al editor, o solo texto si el usuario no puede editar. */
+function Fila({ editable, to, children }: { editable: boolean; to: string; children: React.ReactNode }) {
+  const clase = 'flex items-center gap-3 p-3 sm:gap-4 sm:p-4';
+  return editable ? (
+    <Link to={to} className={`${clase} transition hover:bg-tarjeta`}>{children}</Link>
+  ) : (
+    <div className={clase}>{children}</div>
   );
 }

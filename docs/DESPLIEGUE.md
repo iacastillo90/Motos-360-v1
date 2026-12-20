@@ -160,7 +160,8 @@ La tienda anterior sigue en la rama `claude/project-thread-rpsr7o` y sus datos e
 
 ## Mantenimiento
 
-- **Cambiar la clave del panel:** `npm run crear-admin -w @motos360/api -- correo nueva-clave` (cierra las sesiones abiertas).
+- **Cambiar la clave del panel:** cada usuario la cambia en Panel → Mi cuenta, o la recupera por correo con "¿Olvidaste tu clave?" (necesita SMTP y `TIENDA_URL`). Sin SMTP, en el servidor: `npm run crear-admin -w @motos360/api -- correo nueva-clave` (cierra las sesiones abiertas; a un usuario existente no le cambia el rol).
+- **Usuarios y roles:** el dueño crea a los vendedores en Panel → Usuarios. Ver [PANEL.md](PANEL.md).
 - **Respaldos:** Atlas M0 no tiene respaldos automáticos. Una vez por semana: `mongodump --uri "$MONGODB_URI" --out respaldo-$(date +%F)`. En planes pagados, activa *Cloud Backup*.
 - **Actualizar la API:** vuelve a generar el zip (`./scripts/empaquetar-api.sh`) y súbelo, o haz *Redeploy* si está conectada a GitHub.
 - **Logs:** hPanel → la app Node.js → Logs. La API escribe una línea JSON por solicitud.

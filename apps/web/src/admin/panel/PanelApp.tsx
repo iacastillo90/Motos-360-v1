@@ -1,15 +1,17 @@
 /**
  * Panel del dueño (motos360.cl/admin): entra con correo y clave; crea, edita y borra
  * productos y motos (precio, oferta, foto, ficha y stock), ordena las categorías, edita el
- * contenido del sitio y revisa las solicitudes que llegan desde los formularios.
- * Todo se guarda en la API (api.motos360.cl).
+ * contenido del sitio, revisa las solicitudes y gestiona los usuarios del panel.
+ * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
+ * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
  */
-import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-import { ExternalLink, LogOut } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { ExternalLink, LogOut, UserRound } from 'lucide-react';
+import { NOMBRE_ROL, type Permiso } from '@motos360/shared';
 import { Logo } from '@/ui/components/atoms/Logo';
 import { usePageMeta } from '@/ui/hooks/usePageMeta';
-import { estadoSesion, listarItems, listarPedidos, listarSolicitudes, salir, ErrorApi } from './api';
+import { estadoSesion, listarItems, listarPedidos, listarSolicitudes, salir, ErrorApi, type UsuarioSesion } from './api';
 import type { ItemAdmin } from './items';
 import { LoginPanel } from './LoginPanel';
 import { ListaProductos } from './ListaProductos';
@@ -19,12 +21,17 @@ import { NuevoItem } from './NuevoItem';
 import { Categorias } from './Categorias';
 import { SitioEditor } from './SitioEditor';
 import { DetallePedido, Pedidos } from './Pedidos';
+import { PermisosContexto } from './permisos';
+import { Cuenta } from './Cuenta';
+import { Usuarios } from './Usuarios';
+import { Registro } from './Registro';
+import { RecuperarClave } from './RecuperarClave';
 
 type Estado =
   | { fase: 'cargando' }
   | { fase: 'error'; mensaje: string }
   | { fase: 'fuera'; configurado: boolean }
-  | { fase: 'dentro' };
+  | { fase: 'dentro'; usuario: UsuarioSesion };
 
 export default function PanelApp() {
   usePageMeta({ title: 'Panel de productos', noindex: true });
@@ -33,19 +40,25 @@ export default function PanelApp() {
   const [nuevas, setNuevas] = useState(0);
   const [porPreparar, setPorPreparar] = useState(0);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const revisar = useCallback(async () => {
     try {
       const s = await estadoSesion();
-      if (!s.autenticado) {
+      if (!s.autenticado || !s.usuario) {
         setEstado({ fase: 'fuera', configurado: s.configurado });
         return;
       }
-      const [lista, sol, ped] = await Promise.all([listarItems(), listarSolicitudes({ estado: 'nueva' }), listarPedidos({ estado: 'pagado' })]);
+      const tiene = (p: Permiso) => s.usuario!.permisos.includes(p);
+      const [lista, sol, ped] = await Promise.all([
+        tiene('catalogo.ver') ? listarItems() : Promise.resolve([]),
+        tiene('solicitudes.gestionar') ? listarSolicitudes({ estado: 'nueva' }) : Promise.resolve({ nuevas: 0 }),
+        tiene('pedidos.ver') ? listarPedidos({ estado: 'pagado' }) : Promise.resolve({ porEstado: {} as Record<string, number> }),
+      ]);
       setItems(lista);
       setNuevas(sol.nuevas);
       setPorPreparar(ped.porEstado.pagado ?? 0);
-      setEstado({ fase: 'dentro' });
+      setEstado({ fase: 'dentro', usuario: s.usuario });
     } catch (e) {
       setEstado({ fase: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' });
     }
@@ -79,6 +92,18 @@ export default function PanelApp() {
     }
   };
 
+  const permisos = useMemo(() => (estado.fase === 'dentro' ? estado.usuario.permisos : []), [estado]);
+  const puede = (p: Permiso) => permisos.includes(p);
+
+  // El enlace del correo para crear una clave nueva se abre sin sesión
+  if (pathname.replace(/\/$/, '') === '/admin/recuperar') {
+    return (
+      <Centro>
+        <RecuperarClave />
+      </Centro>
+    );
+  }
+
   if (estado.fase === 'cargando') return <div className="min-h-screen bg-fondo" aria-busy="true" />;
 
   if (estado.fase === 'error') {
@@ -109,19 +134,33 @@ export default function PanelApp() {
             <Logo className="h-8 w-auto" />
           </Link>
           <nav className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1" aria-label="Secciones del panel">
-            <NavLink end to="/admin" className={pestana}>Productos</NavLink>
-            <NavLink to="/admin/pedidos" className={pestana}>
-              Pedidos
-              {porPreparar > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{porPreparar}</span>}
-            </NavLink>
-            <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>
-            <NavLink to="/admin/sitio" className={pestana}>Sitio</NavLink>
-            <NavLink to="/admin/solicitudes" className={pestana}>
-              Solicitudes
-              {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}</span>}
-            </NavLink>
+            {puede('catalogo.ver') && <NavLink end to="/admin" className={pestana}>Productos</NavLink>}
+            {puede('pedidos.ver') && (
+              <NavLink to="/admin/pedidos" className={pestana}>
+                Pedidos
+                {porPreparar > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{porPreparar}</span>}
+              </NavLink>
+            )}
+            {puede('catalogo.editar') && <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>}
+            {puede('sitio.editar') && <NavLink to="/admin/sitio" className={pestana}>Sitio</NavLink>}
+            {puede('solicitudes.gestionar') && (
+              <NavLink to="/admin/solicitudes" className={pestana}>
+                Solicitudes
+                {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}</span>}
+              </NavLink>
+            )}
+            {puede('usuarios.gestionar') && <NavLink to="/admin/usuarios" className={pestana}>Usuarios</NavLink>}
+            {puede('auditoria.ver') && <NavLink to="/admin/registro" className={pestana}>Registro</NavLink>}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <NavLink
+              to="/admin/cuenta"
+              aria-label="Mi cuenta"
+              title={`${estado.usuario.email} · ${NOMBRE_ROL[estado.usuario.rol]}`}
+              className={({ isActive }) => `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-tarjeta text-texto' : 'text-suave hover:text-texto'}`}
+            >
+              <UserRound className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Mi cuenta</span>
+            </NavLink>
             <a href="/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-suave hover:text-texto">
               <ExternalLink className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Ver sitio</span>
             </a>
@@ -132,20 +171,36 @@ export default function PanelApp() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-        <Routes>
-          <Route index element={<ListaProductos items={items} />} />
-          <Route
-            path="editar/:tipo/:id"
-            element={<EditorProducto items={items} onGuardado={alGuardar} onEliminado={alEliminar} onError={alFallar} />}
-          />
-          <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
-          <Route path="categorias" element={<Categorias onError={alFallar} />} />
-          <Route path="pedidos" element={<Pedidos onError={alFallar} onPorPreparar={setPorPreparar} />} />
-          <Route path="pedidos/:numero" element={<DetallePedido onError={alFallar} />} />
-          <Route path="sitio" element={<SitioEditor onError={alFallar} />} />
-          <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />
-          <Route path="*" element={<Navigate to="/admin" replace />} />
-        </Routes>
+        <PermisosContexto.Provider value={permisos}>
+          <Routes>
+            <Route
+              index
+              element={puede('catalogo.ver') ? <ListaProductos items={items} editable={puede('catalogo.editar')} /> : <Navigate to={puede('pedidos.ver') ? '/admin/pedidos' : '/admin/cuenta'} replace />}
+            />
+            {puede('catalogo.editar') && (
+              <>
+                <Route
+                  path="editar/:tipo/:id"
+                  element={<EditorProducto items={items} onGuardado={alGuardar} onEliminado={alEliminar} onError={alFallar} />}
+                />
+                <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
+                <Route path="categorias" element={<Categorias onError={alFallar} />} />
+              </>
+            )}
+            {puede('pedidos.ver') && (
+              <>
+                <Route path="pedidos" element={<Pedidos onError={alFallar} onPorPreparar={setPorPreparar} />} />
+                <Route path="pedidos/:numero" element={<DetallePedido onError={alFallar} />} />
+              </>
+            )}
+            {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
+            {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
+            {puede('usuarios.gestionar') && <Route path="usuarios" element={<Usuarios yo={estado.usuario.email} onError={alFallar} />} />}
+            {puede('auditoria.ver') && <Route path="registro" element={<Registro onError={alFallar} />} />}
+            <Route path="cuenta" element={<Cuenta usuario={estado.usuario} onError={alFallar} />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </Routes>
+        </PermisosContexto.Provider>
       </main>
     </div>
   );

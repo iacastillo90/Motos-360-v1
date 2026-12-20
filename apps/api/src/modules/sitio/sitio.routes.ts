@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { sitioSchema } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
+import { registrarCambio } from '../auditoria/auditoria.service';
+import { exigirPermiso } from '../auth/auth.middleware';
 import { guardarSitio, obtenerSitio } from './sitio.service';
 
 /** GET /v1/sitio — contenido público (contacto, textos, testimonios, buscador, legales...). */
@@ -13,14 +15,15 @@ export function rutasSitioPublico() {
   return r;
 }
 
-/** GET y PUT /v1/admin/sitio — el panel lo edita completo. */
+/** GET y PUT /v1/admin/sitio — el panel lo edita completo (permiso sitio.editar). */
 export function rutasSitioAdmin() {
   const r = Router();
-  r.get('/', async (_req, res) => {
+  r.get('/', exigirPermiso('sitio.editar'), async (_req, res) => {
     res.json(await obtenerSitio());
   });
-  r.put('/', validarBody(sitioSchema), async (req, res) => {
+  r.put('/', exigirPermiso('sitio.editar'), validarBody(sitioSchema), async (req, res) => {
     const s = await guardarSitio(req.body, req.sesion?.email);
+    await registrarCambio(req, { accion: 'sitio.editado', entidad: 'sitio', entidadId: 'sitio' });
     req.log.info({ usuario: req.sesion?.email }, 'Contenido del sitio editado');
     res.json(s);
   });
