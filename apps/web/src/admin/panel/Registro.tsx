@@ -16,6 +16,7 @@ const NOMBRE_ENTIDAD: Record<EntidadAuditoria, string> = {
   pedido: 'Pedidos',
   solicitud: 'Solicitudes',
   usuario: 'Usuarios',
+  asistente: 'Asistente',
 };
 
 const ACCIONES: Record<string, string> = {
@@ -41,6 +42,13 @@ const ACCIONES: Record<string, string> = {
   'usuario.editado': 'editó a',
   'clave.cambiada': 'cambió la clave de',
   'clave.restablecida': 'creó una clave nueva por correo para',
+  'asistente.encendido': 'encendió el',
+  'asistente.apagado': 'apagó el',
+  'asistente.editado': 'editó la configuración del',
+  'asistente.pregunta': 'sumó una pregunta sin respuesta a una pregunta frecuente del',
+  'asistente.pregunta-nueva': 'creó una pregunta frecuente del',
+  'asistente.sinonimo': 'sumó un sinónimo al',
+  'asistente.conversacion-borrada': 'borró la conversación del asistente',
 };
 
 const fecha = (iso: string) => new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

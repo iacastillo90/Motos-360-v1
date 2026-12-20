@@ -9,7 +9,7 @@ const col = (n) => mongoose.connection.collection(n);
 w.confirm = () => true;
 
 // Entrar
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => !!document.querySelector('#clave'));
 setValor(document.querySelector('#email'), ADMIN.email);
 setValor(document.querySelector('#clave'), ADMIN.clave);
@@ -37,7 +37,7 @@ check('alta: crea el producto y abre su editor', slug === 'kit-de-arrastre-de-pr
 let d = await col('productos').findOne({ slug });
 check('base: quedó con precio, stock y subcategoría', d?.precio === 25990 && d?.stock === 7 && d?.categoria === 'repuestos' && d?.subcategoria === subOpciones[0], JSON.stringify({ p: d?.precio, s: d?.stock, c: d?.categoria, sc: d?.subcategoria }));
 
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
 check('lista: muestra el producto nuevo con su stock', $$(`a[href="/admin/editar/producto/${slug}"]`).some((a) => /Stock 7/.test(a.textContent)));
 check('lista: cuenta 173 resultados', /173 resultados/.test(text()), (text().match(/\d+ resultados/) || [])[0]);
@@ -56,7 +56,7 @@ await enviar(document.querySelector('#stock').closest('form'));
 await esperar(() => text().includes('Guardado'));
 d = await col('productos').findOne({ slug });
 check('ficha: el stock queda en 0 en la base', d?.stock === 0, String(d?.stock));
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
 check('lista: marca Sin stock', $$(`a[href="/admin/editar/producto/${slug}"]`).some((a) => /Sin stock/.test(a.textContent)));
 
@@ -64,9 +64,9 @@ check('lista: marca Sin stock', $$(`a[href="/admin/editar/producto/${slug}"]`).s
 await go(`/admin/editar/producto/${slug}`);
 await esperar(() => !!boton(/Borrar producto/));
 await click(boton(/Borrar producto/));
-await esperar(() => path() === '/admin');
+await esperar(() => path() === '/admin/productos');
 d = await col('productos').findOne({ slug });
-check('borrar: vuelve a la lista y el producto queda borrado en la base', path() === '/admin' && !!d?.eliminadoEn, path());
+check('borrar: vuelve a la lista y el producto queda borrado en la base', path() === '/admin/productos' && !!d?.eliminadoEn, path());
 await esperar(() => /172 resultados/.test(text()));
 check('lista: vuelve a 172 resultados', /172 resultados/.test(text()), (text().match(/\d+ resultados/) || [])[0]);
 await recargar();

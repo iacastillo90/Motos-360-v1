@@ -15,7 +15,7 @@ const VENDEDOR = { email: 'vendedor-inventario@motos360.cl', clave: 'clave-vende
 w.confirm = () => true;
 
 async function entrar(cuenta, espera) {
-  await go('/admin');
+  await go('/admin/productos');
   await esperar(() => !!document.querySelector('#clave'));
   setValor(document.querySelector('#email'), cuenta.email);
   setValor(document.querySelector('#clave'), cuenta.clave);
@@ -64,7 +64,7 @@ const d = await col('productos').findOne({ slug: SLUG });
 check('ficha: guarda el mínimo sin tocar el stock', d?.stockMinimo === 8 && d?.stock === 7, JSON.stringify({ min: d?.stockMinimo, stock: d?.stock }));
 check('ficha: guardar sin cambiar el stock no anota un ajuste', (await col('movimientos_inventario').countDocuments({ producto: SLUG, tipo: 'ajuste' })) === 0);
 check('editor: muestra el aviso de stock bajo', text().includes('Stock bajo'));
-await go('/admin');
+await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
 check('lista: avisa que hay 1 producto con stock bajo', text().includes('Hay 1 producto con stock bajo'));
 await click(boton(/Ver solo esos/));

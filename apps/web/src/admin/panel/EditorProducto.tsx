@@ -72,7 +72,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     return (
       <div className="py-10 text-center">
         <p className="text-suave">No encontramos ese producto.</p>
-        <Link to="/admin" className="mt-4 inline-block text-marca-claro underline">Volver a la lista</Link>
+        <Link to="/admin/productos" className="mt-4 inline-block text-marca-claro underline">Volver a la lista</Link>
       </div>
     );
   }
@@ -187,7 +187,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     try {
       await eliminarItem(item.tipo, item.id);
       onEliminado(item);
-      navigate('/admin', { replace: true });
+      navigate('/admin/productos', { replace: true });
     } catch (err) {
       onError(err);
       setError(err instanceof Error ? err.message : 'No se pudo borrar.');
@@ -200,7 +200,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   return (
     <div className="pb-28 sm:pb-0">
       <form onSubmit={guardar}>
-        <Link to="/admin" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto">
+        <Link to="/admin/productos" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto">
           <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
         </Link>
         <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>

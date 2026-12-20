@@ -16,6 +16,7 @@
  *   GET  /v1/admin/pedidos/documentos-pendientes  pagados sin boleta ni factura (3.5A, dashboard 4.1)
  *   POST /v1/admin/pedidos/:numero/documentos      registra boleta, factura o nota de crédito (pedidos.gestionar)
  *   POST /v1/admin/pedidos/:numero/documentos/pdf  sube el PDF del documento (multipart "pdf", máx. 5 MB)
+ *   POST /v1/admin/pedidos/:numero/devolucion      registra la devolución del dinero de un pagado y anulado (pedidos.anular)
  * Con sesión del panel:
  *   GET /v1/documentos/:nombre                    el PDF (pedidos.ver; ver documentos-pdf.ts)
  */
@@ -27,9 +28,11 @@ import {
   ESTADOS_PEDIDO,
   MAX_PEDIDOS_PENDIENTES,
   nuevoPedidoSchema,
+  registroDevolucionSchema,
   registroDocumentoSchema,
   type Cotizacion,
   type NuevoPedido,
+  type RegistroDevolucion,
   type RegistroDocumento,
 } from '@motos360/shared';
 import type { Env } from '../../config/env';
@@ -213,6 +216,10 @@ export function rutasPedidosAdmin(pagos: Pagos) {
     estado: z.enum(ESTADOS_PEDIDO).optional().catch(undefined),
     q: z.string().max(80).optional().catch(undefined),
     pagina: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),
+    /** devolucion=pendiente: pagados y anulados sin la devolución registrada. */
+    devolucion: z.literal('pendiente').optional().catch(undefined),
+    /** documento=pendiente: pagados sin boleta ni factura (3.5A). */
+    documento: z.literal('pendiente').optional().catch(undefined),
   });
 
   r.get('/', exigirPermiso('pedidos.ver'), async (req, res) => {
@@ -261,6 +268,15 @@ export function rutasPedidosAdmin(pagos: Pagos) {
     await pedidos.obtenerAdmin(numero);
     const pdf = await guardarPdf(req.file!.buffer, { pedido: numero, subidoPor: req.sesion?.email });
     res.status(201).json({ pdf });
+  });
+
+  // Devolución del dinero en Mercado Pago de un pedido pagado y anulado (decisión del dueño, 20-dic-2026)
+  r.post('/:numero/devolucion', exigirPermiso('pedidos.anular'), validarBody(registroDevolucionSchema), async (req, res) => {
+    const dev = req.body as RegistroDevolucion;
+    const pedido = await pedidos.registrarDevolucion(NUMERO.parse(req.params.numero), dev, req.sesion?.email ?? 'panel');
+    await registrarCambio(req, { accion: 'pedido.devolucion', entidad: 'pedido', entidadId: pedido.numero, detalle: { monto: dev.monto, fecha: dev.fecha } });
+    req.log.info({ numero: pedido.numero, monto: dev.monto, usuario: req.sesion?.email }, 'Devolución registrada');
+    res.status(201).json(pedidos.aAdmin(pedido, pagos.tienda()));
   });
 
   // Preparar, despachar y entregar: pedidos.gestionar. Anular (pasar a "cancelado") además pide pedidos.anular.

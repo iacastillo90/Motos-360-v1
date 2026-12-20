@@ -24,7 +24,7 @@
 | Repuestos, lubricantes y accesorios | Catálogo publicado (misma lógica que `buscar_productos` del MCP) | Hasta 4 tarjetas: foto, nombre, marca, precio (oferta y normal), stock y enlace a la ficha. Botón "Ver todos en el catálogo" si hay más. |
 | Repuesto para una moto | Buscador por moto del sitio (`sitio.buscador`: marcas, modelos y años) + compatibilidad de cada producto | Pide marca, modelo y año con botones (o los detecta en el texto) y muestra solo productos compatibles. Si la compatibilidad no está cargada (hoy está vacía en los 162 productos), lo dice y ofrece al vendedor, igual que hace la página del catálogo con `?moto=`. |
 | Motos 0 km | `listarMotos()` (misma lógica que `listar_motos`) | Tarjetas con marca, modelo, año, cilindrada y precio. Precio 0 = "precio a consultar" y botón para reservar visita o hablar con un vendedor. |
-| Despacho y retiro | `sitio.tienda`, `sitio.comercial`, `sitio.cifras` | Costos, envío gratis desde, regiones, retiro en el local. Cuando entre el checkout mixto (3.4), explica que el despacho se cotiza antes de pagar. |
+| Despacho y retiro | `sitio.tienda`, `sitio.comercial`, `sitio.cifras` | Desde la 3.4 explica que el despacho se cotiza según la dirección antes de pagar (en el checkout, o por WhatsApp si la venta en línea está apagada), que llega a todo Chile y que el retiro en el local es gratis. Plazos y regiones. |
 | Horarios, dirección, contacto | `sitio.contacto` | Horario, dirección con enlace a Maps, WhatsApp, teléfono, correo e Instagram. |
 | Pagos, cuotas, garantía, cambios, mayoristas, quiénes somos | `sitio.mediosPago`, `comercial`, `cifras`, `legales.cambios`, `inicio.mayoristas`, `nosotros` | Resumen corto y enlace a la página completa (sección 4). |
 | Hablar con un vendedor | `sitio.contacto.whatsapps` + campos nuevos de la sección 4.3 | Botón de WhatsApp con el mensaje armado; avisa si está fuera del horario de atención humana. |
@@ -171,7 +171,7 @@ Ninguna respuesta se escribe en el código. Cada pregunta frecuente es una **pla
 | ¿Cuál es el horario? | horario, abren, cierran, atienden, domingo, sábado, feriado | `contacto.horarioSemana`, `contacto.horarioSabado` (variable `{{horario}}`) | Alcanza. Falta saber feriados y domingo (ver 4.3). |
 | ¿Dónde están? | dirección, dónde, ubicación, local, tienda física, mapa | `contacto.direccion`, `contacto.region`, `contacto.mapsLink` | Alcanza. |
 | ¿Cómo los contacto? | teléfono, correo, mail, instagram, contacto | `contacto.whatsapps`, `telefonoTexto`, `email`, `instagram` | Alcanza. |
-| ¿Cuánto cuesta el envío? | envío, despacho, flete, cuánto cobran, llega a | `tienda.costoRM`, `tienda.costoRegiones`, `tienda.regionesPorPagar`, `comercial.envioGratisMinimo` | Alcanza hoy. Con la 3.4 (despacho cotizado) hace falta el texto y el plazo de cotización (4.3). |
+| ¿Cuánto cuesta el envío? | envío, despacho, flete, cuánto cobran, llega a | `tienda.ventaEnLinea`, `tienda.retiroEnLocal`, `contacto.direccion`, `{{whatsapp}}` | Desde la 3.4 no hay tarifa fija: responde que se cotiza antes de pagar y que el retiro en el local es gratis (corregido en la 5.5). `tienda.costoRM` y `costoRegiones` quedan solo para pedidos antiguos. |
 | ¿En cuánto llega? ¿Llegan a mi región? | demora, plazo, cuándo llega, regiones, (nombre de región o ciudad) | `comercial.despacho`, `cifras.despacho`, `cifras.regionesDespacho` | Parcial: no hay plazos por zona, empresa de envío ni lista de regiones o comunas. |
 | ¿Puedo retirar en el local? | retiro, retirar, buscar al local, pasar a buscar | `tienda.retiroEnLocal`, `contacto.direccion`, `{{horario}}` | Parcial: falta en cuánto tiempo queda listo un pedido para retiro. |
 | ¿Cómo puedo pagar? ¿Cuotas? | pago, pagar, tarjeta, transferencia, cuotas, débito, crédito | `mediosPago`, `comercial.cuotas`, `cifras.cuotasSinInteres` | Alcanza. |
@@ -289,8 +289,8 @@ Los textos de respuesta de estos ejemplos salen de las plantillas de configuraci
 
 **Ejemplo 4. Despacho**
 > **Cliente:** cuanto sale el envio a concepcion
-> **Asistente:** El despacho a regiones es por pagar al recibir. En la Región Metropolitana cuesta $3.990 y es gratis sobre $40.000. *(botones: ¿En cuánto llega? · Retiro en el local)*
-> Datos: `tienda.regionesPorPagar`, `tienda.costoRM`, `comercial.envioGratisMinimo`. Puntaje: +10 (despacho).
+> **Asistente:** Despachamos a todo Chile y el costo depende de tu dirección y de tu pedido. Al comprar eliges despacho, te cotizamos el envío y pagas recién cuando lo apruebas, sin compromiso. Si prefieres, retiras gratis en el local: (dirección). *(botones: ¿En cuánto llega? · Retiro en el local)*
+> Datos: `tienda.ventaEnLinea`, `tienda.retiroEnLocal`, `contacto.direccion`. Puntaje: +10 (despacho). (Texto corregido en la 5.5: desde la 3.4 el despacho se cotiza antes de pagar.)
 
 **Ejemplo 5. Fuera de alcance**
 > **Cliente:** mi moto hace un ruido raro al frenar, que tiene?
@@ -388,15 +388,18 @@ Cambios que implica (van primero y solos, por tocar `packages/shared` y un model
 
 ### 7.4 Panel
 
+Hecho en la 5.5 (detalle de la API en `docs/PANEL.md`, sección "Asistente de la tienda").
+
 | Pantalla | Quién | Qué hace |
 |---|---|---|
-| Solicitudes → filtro "Chat" | Dueño y vendedor (`solicitudes.gestionar`) | Lista con puntaje y etiqueta, filtro "lista para comprar", la conversación completa, cambio de estado y nota (como hoy). |
-| Dashboard (4.1) | Dueño | Chats "listos para comprar" del día y la semana. |
-| Asistente → Preguntas sin respuesta | Dueño y vendedor | Lista ordenada por veces. Acciones: "Agregar como sinónimo", "Agregar a una pregunta frecuente" (estas dos solo con `sitio.editar`), "Marcar resuelta", "Ignorar". |
-| Asistente → Configuración | Dueño (`sitio.editar`) | Interruptor, pesos y umbral, sinónimos, palabras clave, plantillas, mensaje de WhatsApp, retención. Botón "Probar" que corre un texto contra el motor sin guardar nada. |
-| Borrar conversación | Dueño | Borrado real, para atender una solicitud de supresión (Ley 21.719). |
+| Solicitudes → "Chats del asistente" y Asistente → Conversaciones | Dueño y vendedor (`solicitudes.gestionar`) | Lista con puntaje y etiqueta, filtro por etiqueta ("consulta" o "lista para comprar") y estado, la conversación completa y cambio de estado (como las demás solicitudes). |
+| Asistente → Preguntas sin respuesta | Ver y marcar: dueño y vendedor (`solicitudes.gestionar`). Convertir: dueño (`asistente.configurar`) | Lista ordenada por veces. Acciones: "Convertir" (en sinónimo, en palabra clave de una pregunta frecuente o en pregunta frecuente nueva), "Marcar resuelta", "Ignorar", "Volver a pendiente". |
+| Asistente → Configuración | Dueño (`asistente.configurar`) | Interruptor, WhatsApp de derivación, horario humano, feriados, saludo, aviso de privacidad y su versión, textos de nombre, teléfono y consentimiento, retención, pesos y umbral, sinónimos y preguntas frecuentes. |
+| Asistente → Probar | Dueño (`asistente.configurar`) | Corre un texto contra el motor con la configuración guardada, sin guardar nada (funciona apagado). |
+| Borrar conversación | Dueño (`asistente.configurar`) | Borrado real con confirmación, para atender una solicitud de supresión (Ley 21.719). Queda en el registro de cambios. |
+| Dashboard (4.1) | Dueño | Chats "listos para comprar" del día y la semana. Pendiente de la 4.1: hoy `GET /v1/admin/asistente` entrega el total (`resumen.listasParaComprar`). |
 
-No hace falta un permiso nuevo: ver y atender usa `solicitudes.gestionar` (dueño y vendedor) y configurar usa `sitio.editar` (solo dueño). Si más adelante el vendedor debe editar sinónimos, se suma un permiso `asistente.configurar` en `PERMISOS_POR_ROL`.
+Permisos: se sumó `asistente.configurar` (solo dueño) en `PERMISOS_POR_ROL`, en vez de usar `sitio.editar`, para poder dárselo al vendedor más adelante sin darle el resto del sitio. Ver y atender sigue con `solicitudes.gestionar`.
 
 ### 7.5 Widget
 
@@ -525,10 +528,12 @@ Además, para cerrar el diseño (pueden ir con los datos de la 2.1):
 - Burbuja + `import()` diferido, aviso de privacidad, botones, texto libre, tarjetas, oferta y formulario de contacto, eventos de ficha y carro solo con chat abierto, `sessionStorage`.
 - Verificación de tamaño (< 30 kB) en el build; revisión con teclado y lector de pantalla; celular de 375 px y escritorio.
 
-**5.5 Panel (`feat/asistente-panel`)**
-- Filtro "Chat" en Solicitudes con puntaje, etiqueta y conversación; visible para dueño y vendedor.
-- Preguntas sin respuesta con sus acciones; configuración del asistente con botón "Probar"; borrado de conversación; texto del aviso de privacidad editable (Ley 21.719).
-- Cifra de chats "listos para comprar" para el dashboard (4.1).
+**5.5 Panel (`feat/asistente-panel`)** (hecho)
+- Filtro "Chats del asistente" en Solicitudes con puntaje, etiqueta, filtro por etiqueta y conversación; visible para dueño y vendedor.
+- Pantalla Asistente: preguntas sin respuesta con sus acciones; configuración del asistente con botón "Probar"; borrado de conversación; texto del aviso de privacidad y del consentimiento editables (Ley 21.719).
+- Permiso `asistente.configurar` (solo dueño) y tabla de permisos ruta por ruta (dueño, vendedor, sin sesión).
+- Respuesta de despacho corregida al despacho cotizado (3.4).
+- Total de chats "listos para comprar" en `GET /v1/admin/asistente`; la cifra por día y semana queda para el dashboard (4.1).
 
 **5.6 Evaluación (`test/asistente-evaluacion`)**
 - 30 preguntas reales de clientes (pedidas al vendedor: WhatsApp e Instagram de las últimas semanas, sin datos personales), con la respuesta esperada: tipo de respuesta (tarjetas, pregunta frecuente, derivación) y productos o campos esperados. Incluye tipeos, sinónimos, fuera de alcance y preguntas de despacho.

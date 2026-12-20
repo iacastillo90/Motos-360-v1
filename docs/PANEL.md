@@ -14,27 +14,29 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `pedidos.ver` | Ver los pedidos | ✅ | ✅ |
 | `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura | ✅ | ✅ |
 | `pedidos.cotizar` | Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago | ✅ | ✅ |
-| `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago) | ✅ | — |
-| `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios | ✅ | ✅ |
+| `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago), registrar esa devolución y ver los montos del resumen | ✅ | — |
+| `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios y las conversaciones del asistente, y marcar las preguntas que el asistente no supo responder | ✅ | ✅ |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
 | `auditoria.ver` | Ver el registro de cambios | ✅ | — |
+| `asistente.configurar` | Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, convertir las preguntas sin respuesta, probarlo y borrar conversaciones (ver `docs/CHATBOT.md`) | ✅ | — |
 
 Todos los usuarios, con cualquier rol, pueden cambiar su propia clave en **Mi cuenta**.
 
 **Decisiones del dueño (19-dic-2026):**
 - Anular un pedido queda solo para el dueño: devuelve el stock y suele implicar devolver dinero.
 - Los movimientos de inventario (entradas, mermas y ajustes) van detrás de su propio permiso, apagado para el vendedor por ahora.
+- Configurar el asistente (5.5) queda solo para el dueño (`asistente.configurar`). El vendedor ve las conversaciones y las preguntas sin respuesta y las marca, pero no cambia lo que responde el asistente.
 
 ### Cambiar un permiso
 
-Se edita solo `PERMISOS_POR_ROL` en `packages/shared/src/permisos.ts`. Las rutas piden un permiso (`exigirPermiso('pedidos.anular')`), nunca un rol, así que no hay que tocar ninguna ruta. Las pruebas (`apps/api/tests/permisos.test.ts`) recorren todas las rutas del panel y comprueban que el vendedor recibe 403 justo donde su rol no tiene el permiso; si cambias la lista, revisa la prueba "el vendedor ve pedidos y los gestiona" que fija los permisos del vendedor.
+Se edita solo `PERMISOS_POR_ROL` en `packages/shared/src/permisos.ts`. Las rutas piden un permiso (`exigirPermiso('pedidos.anular')`), nunca un rol, así que no hay que tocar ninguna ruta. Las pruebas (`apps/api/tests/permisos.test.ts`) recorren todas las rutas del panel con el dueño, el vendedor y sin sesión: cada fila de la tabla dice qué responde a quien tiene el permiso (200 en las lecturas; 400, 404 o 409 en las escrituras, que van con datos de algo que no existe para no cambiar nada), el vendedor recibe eso o 403 según `PERMISOS_POR_ROL` y sin sesión todas responden 401; si cambias la lista, revisa la prueba "el vendedor ve pedidos y los gestiona" que fija los permisos del vendedor.
 
 ### Agregar una ruta al panel
 
 1. Ponle su permiso: `r.get('/algo', exigirPermiso('catalogo.ver'), …)`. Si el permiso depende de lo que llega (como anular dentro del mismo `PATCH` de pedidos), suma `exigirPermisoSi('permiso', (req) => …)`.
-2. Agrégala a la tabla `TABLA` de `apps/api/tests/permisos.test.ts`. La prueba falla si hay una ruta montada sin permiso o que no está en la tabla.
+2. Agrégala a la tabla `TABLA` de `apps/api/tests/permisos.test.ts`, con lo que responde a quien tiene el permiso (`ok`). La prueba falla si hay una ruta montada sin permiso o que no está en la tabla.
 3. Si es un router nuevo, móntalo en `rutasDelPanel` de `apps/api/src/app.ts` (todo lo de ahí queda detrás de la sesión).
 
 ## Pedidos: despacho cotizado y documento tributario
@@ -66,6 +68,76 @@ API:
 - `GET /v1/documentos/:nombre` (sesión + `pedidos.ver`): el PDF.
 - `PATCH /v1/admin/pedidos/:numero` con `{ "estado": "cancelado", "notaCredito": { … } }` para anular un pagado.
 - `GET /v1/admin/pedidos/documentos-pendientes` (`pedidos.ver`): `{ total, pedidos: [{ numero, estado, documento, cliente, total, pagadoEn }] }` (para el dashboard 4.1).
+- `GET /v1/admin/pedidos?devolucion=pendiente` y `?documento=pendiente` (`pedidos.ver`): la lista filtrada (reemplazan el filtro por estado). La respuesta trae además `devolucionesPendientes` y `documentosPendientes` (conteos).
+- `POST /v1/admin/pedidos/:numero/devolucion` (`pedidos.anular`): `{ "monto": 34000, "fecha": "2026-12-20", "nota"?: "…" }`. Ver "Devolución pendiente".
+
+**Devolución pendiente (decisión del dueño, 20-dic-2026).** Al anular un pedido **pagado** (con nota de
+crédito si ya tenía boleta o factura; directo si no), el pedido queda con la etiqueta **Devolución
+pendiente** en la lista, en el detalle y en el resumen, hasta que el dueño registra que devolvió el dinero
+en Mercado Pago. El panel no devuelve dinero: la devolución se hace en Mercado Pago y aquí solo se anota.
+En el detalle del pedido, el bloque "Devolución del dinero" (`pedidos.anular`, solo el dueño) pide el monto
+(por defecto el total pagado; puede ser menor si fue parcial), la fecha (por defecto hoy, hora de Chile) y
+una nota opcional (por ejemplo el número de la operación). Se guarda quién la registró y cuándo, deja una
+línea en el historial del pedido y en el registro de cambios (`pedido.devolucion`), y no se puede cambiar
+después. La API responde 409 si el pedido no está pagado y anulado, si ya tiene devolución o si el monto
+supera el total pagado; si dos personas la registran a la vez, solo una queda guardada. El vendedor ve la
+etiqueta, pero no el formulario. Filtro propio en Panel → Pedidos ("Devolución pendiente").
+
+## Resumen (página de entrada, 4.1)
+
+Al entrar al panel (`/admin`), quien tiene `pedidos.ver` llega al **Resumen**; la lista de productos está en
+`/admin/productos` (pestaña "Productos"). Quien no ve pedidos entra directo a Productos (o a Mi cuenta).
+Cada tarjeta abre la lista ya filtrada:
+
+| Tarjeta | Qué cuenta | Abre |
+|---|---|---|
+| Despachos por cotizar | Pedidos `por-cotizar` | `/admin/pedidos?estado=por-cotizar` |
+| Pedidos por preparar | Pedidos `pagado` | `/admin/pedidos?estado=pagado` |
+| Documentos pendientes | Pagados, no anulados, sin boleta ni factura (3.5A) | `/admin/pedidos?pendiente=documento` |
+| Devoluciones pendientes | Pagados y anulados sin la devolución registrada (y, para el dueño, el monto por devolver) | `/admin/pedidos?pendiente=devolucion` |
+| Productos con poco stock | Stock en su mínimo o menos (4.2), con los 5 más bajos | `/admin/productos?stock=bajo` |
+| Solicitudes sin responder | Formularios del sitio en estado "nueva" (sin contar los chats) | `/admin/solicitudes?estado=nueva` |
+| Chats listos para comprar | Chats del asistente con la etiqueta "lista para comprar" en estado "nueva" (0 mientras no haya) | `/admin/solicitudes?tipo=chat&etiqueta=lista-para-comprar&estado=nueva` |
+| Ventas pagadas: hoy, esta semana, este mes | Pedidos con el pago aprobado (por la fecha del pago), sin los anulados | — |
+| Pedidos por estado | Un conteo por estado, incluidos `por-cotizar` y `pendiente-pago` | `/admin/pedidos?estado=…` |
+
+- **Hora de Chile.** El día, la semana (parte el lunes) y el mes se cuentan en `America/Santiago`, con el
+  cambio de horario: el día en que el reloj se adelanta empieza a la 01:00 (en Chile el cambio es a la
+  medianoche). Un pago del domingo a las 23:30 cuenta el domingo, aunque en UTC ya sea lunes.
+- **Montos.** Las ventas en pesos y el monto por devolver solo los ve quien tiene `pedidos.anular` (hoy, el
+  dueño): el vendedor ve cada pedido con su total en la lista, pero en el resumen ve cuántos pedidos se
+  pagaron, sin la suma de la tienda. No hay un permiso propio para reportes; si el dueño quiere que el
+  vendedor vea las ventas, se agrega `ventas.ver` en `packages/shared/src/permisos.ts` y se cambia
+  `PERMISO_MONTOS` en `apps/api/src/modules/resumen/resumen.routes.ts`.
+- **Stock bajo** sale solo con `catalogo.ver`; **solicitudes y chats** solo con `solicitudes.gestionar`.
+- Antes de contar, la API anula las reservas vencidas (igual que la lista de pedidos). Todas las cifras son
+  conteos o agregaciones con los índices existentes (`estado`, `pago.estado + estado`, `tipo + chat.etiqueta`).
+
+API: `GET /v1/admin/resumen` (`pedidos.ver`):
+`{ generadoEn, zonaHoraria, verMontos, ventas: { dia, semana, mes: { desde, pedidos, monto? } }, pedidosPorEstado, documentosPendientes, devolucionesPendientes: { total, monto? }, stockBajo?: { total, productos }, solicitudesSinResponder?, chatsListos? }`.
+
+## Asistente de la tienda (5.5)
+
+Panel → **Asistente** (diseño en `docs/CHATBOT.md`). El asistente parte **apagado**.
+
+| Pestaña | Quién | Qué hace |
+|---|---|---|
+| Conversaciones | Dueño y vendedor (`solicitudes.gestionar`) | Los chats del asistente (solicitudes de tipo `chat`, número `A-AAMM-0001`) con su puntaje, la etiqueta "Consulta" o "Lista para comprar", filtro por etiqueta y estado, y la conversación completa. Son las mismas que en Solicitudes → "Chats del asistente". El dueño puede **borrar** una conversación para atender una solicitud de supresión (Ley 21.719): se borra de verdad, con confirmación, y queda en el registro. |
+| Preguntas sin respuesta | Ver y marcar: dueño y vendedor. Convertir: dueño | Lo que el asistente no entendió, sin datos personales, agrupado y ordenado por veces. Se marca resuelta, ignorada o pendiente, o se **convierte** en sinónimo de un término del catálogo, en palabra clave de una pregunta frecuente o en una pregunta frecuente nueva (queda resuelta). |
+| Configuración | Dueño (`asistente.configurar`) | Encendido, WhatsApp al que se deriva, horario de atención humana, aviso de feriados, saludo, aviso de privacidad y su versión, textos para pedir nombre y teléfono y de la casilla de consentimiento, días de retención, pesos y umbral del puntaje, sinónimos y preguntas frecuentes. Lo que la pantalla no muestra (frases, botones, fuera de alcance, plantilla de WhatsApp) se guarda tal como estaba. |
+| Probar | Dueño (`asistente.configurar`) | Qué respondería el asistente a un texto con la configuración guardada. Funciona apagado y no guarda nada. |
+
+En Solicitudes, los chats solo cuentan como "nuevos" en el contador si quedaron "lista para comprar".
+
+API (todo detrás de la sesión del panel):
+- `GET /v1/admin/asistente` (`asistente.configurar`): `{ sitio, config, actualizado, resumen: { conversaciones, listasParaComprar, sinRespuesta } }`. `sitio` es la sección `asistente` del contenido del sitio (la pública, que lee el widget) y `config` la del motor (`asistente_config`).
+- `PUT /v1/admin/asistente` (`asistente.configurar`): `{ sitio, config }` completos, validados con `panelAsistenteSchema` de `packages/shared/src/asistente.ts`. Queda en el registro como `asistente.encendido`, `asistente.apagado` o `asistente.editado`.
+- `GET /v1/admin/asistente/sin-respuesta?estado=pendiente|resuelta|ignorada&pagina=1` (`solicitudes.gestionar`): `{ total, pagina, porPagina, pendientes, preguntas }`.
+- `PATCH /v1/admin/asistente/sin-respuesta/:id` (`solicitudes.gestionar`): `{ "estado": "resuelta" }`.
+- `POST /v1/admin/asistente/sin-respuesta/:id/convertir` (`asistente.configurar`): `{ "destino": "sinonimo", "termino": "bateria", "palabra": "pilas" }`, `{ "destino": "pregunta", "preguntaId": "horario", "palabra": "…" }` o `{ "destino": "pregunta-nueva", "palabra": "…", "pregunta": { "id", "titulo", "respuesta" } }`. 404 si la pregunta frecuente no existe, 409 si el identificador nuevo ya existe.
+- `POST /v1/admin/asistente/probar` (`asistente.configurar`): `{ "texto": "…" }` → `{ intencion, bloques, botones, sinRespuesta }`.
+- `DELETE /v1/admin/asistente/conversaciones/:numero` (`asistente.configurar`): borra un chat.
+- `GET /v1/admin/solicitudes?tipo=chat&etiqueta=lista-para-comprar` (`solicitudes.gestionar`): los chats, con `chat: { puntaje, etiqueta, mensajes }`.
 
 ## Inventario
 

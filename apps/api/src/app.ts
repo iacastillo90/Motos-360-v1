@@ -14,6 +14,7 @@ import { exigirMismoOrigen } from './middlewares/origen';
 import { noIndexarEnStaging } from './middlewares/staging';
 import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasAsistente } from './modules/asistente/asistente.routes';
+import { rutasAsistenteAdmin } from './modules/asistente/asistente-admin.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
 import { rutasDocumentosPdf } from './modules/pedidos/documentos-pdf';
@@ -28,6 +29,7 @@ import { rutasAuth } from './modules/auth/auth.routes';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
 import { rutasVistaPreviaCorreos } from './modules/correos/vista-previa.routes';
 import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
+import { rutasResumen } from './modules/resumen/resumen.routes';
 import { rutasSitioAdmin, rutasSitioPublico } from './modules/sitio/sitio.routes';
 import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes';
 import { rutasUsuarios } from './modules/usuarios/usuarios.routes';
@@ -58,12 +60,14 @@ export function rutasDelPanel(
   inventarioExterno: InventarioExterno = crearInventarioExterno({ proveedor: null }),
 ): [string, express.Router][] {
   return [
+    ['/resumen', rutasResumen()],
     ['/sitio', rutasSitioAdmin()],
     ['/pedidos', rutasPedidosAdmin(pagos)],
     ['/usuarios', rutasUsuarios()],
     ['/auditoria', rutasAuditoria()],
     ['/inventario-externo', rutasInventarioExterno(inventarioExterno)],
     ['/inventario', rutasInventario()],
+    ['/asistente', rutasAsistenteAdmin()],
     ['', rutasAdmin()],
   ];
 }
@@ -134,10 +138,12 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
         'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
         'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero', 'GET /v1/admin/pedidos/:numero/mensaje', 'POST /v1/admin/pedidos/:numero/cotizacion',
-        'GET /v1/admin/pedidos/documentos-pendientes', 'POST /v1/admin/pedidos/:numero/documentos', 'POST /v1/admin/pedidos/:numero/documentos/pdf', 'GET /v1/documentos/:nombre',
+        'GET /v1/admin/pedidos/documentos-pendientes', 'POST /v1/admin/pedidos/:numero/documentos', 'POST /v1/admin/pedidos/:numero/documentos/pdf', 'POST /v1/admin/pedidos/:numero/devolucion', 'GET /v1/admin/resumen', 'GET /v1/documentos/:nombre',
         'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria',
         'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos',
-        'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar'],
+        'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar',
+        'GET /v1/admin/asistente', 'PUT /v1/admin/asistente', 'GET /v1/admin/asistente/sin-respuesta', 'PATCH /v1/admin/asistente/sin-respuesta/:id',
+        'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar', 'DELETE /v1/admin/asistente/conversaciones/:numero'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));

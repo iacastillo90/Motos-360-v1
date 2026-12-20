@@ -15,7 +15,7 @@ const VENDEDOR = { email: 'vendedora@motos360.cl', clave: 'clave-vendedora-1' };
 w.confirm = () => true;
 
 async function entrar(cuenta, espera) {
-  await go('/admin');
+  await go('/admin/productos');
   await esperar(() => !!document.querySelector('#clave'));
   setValor(document.querySelector('#email'), cuenta.email);
   setValor(document.querySelector('#clave'), cuenta.clave);
@@ -72,14 +72,14 @@ await salir();
 
 // 2. El vendedor solo ve lo que su rol permite
 check('vendedor: entra y ve los productos solo para consultar', await entrar(VENDEDOR, 'Consultar productos'));
-check('vendedor: ve Productos, Pedidos y Solicitudes', !!enlace('/admin') && !!enlace('/admin/pedidos') && !!enlace('/admin/solicitudes'));
+check('vendedor: ve Inicio, Productos, Pedidos y Solicitudes', !!enlace('/admin') && !!enlace('/admin/productos') && !!enlace('/admin/pedidos') && !!enlace('/admin/solicitudes'));
 check('vendedor: no ve Categorías, Sitio, Usuarios ni Registro', !enlace('/admin/categorias') && !enlace('/admin/sitio') && !enlace('/admin/usuarios') && !enlace('/admin/registro'));
 check('vendedor: no ve Nuevo producto ni enlaces para editar', !enlace('/admin/nuevo/producto') && !enlace('/admin/nuevo/moto') && !$$('a[href^="/admin/editar/"]').length);
 check('vendedor: igual ve precios y stock', /\$\d/.test(text()) && /Stock \d/.test(text()));
 for (const ruta of ['/admin/sitio', '/admin/categorias', '/admin/usuarios', '/admin/registro', '/admin/editar/producto/motor-baterias-02', '/admin/nuevo/producto']) {
   await go(ruta);
   await esperar(() => path() === '/admin');
-  check(`vendedor: ${ruta} lo devuelve a la lista`, path() === '/admin', path());
+  check(`vendedor: ${ruta} lo devuelve al inicio`, path() === '/admin', path());
 }
 
 await go(`/admin/pedidos/${numero}`);
