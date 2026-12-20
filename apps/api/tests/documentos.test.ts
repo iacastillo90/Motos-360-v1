@@ -175,10 +175,16 @@ describe('anular un pedido pagado exige la nota de crédito', () => {
     expect(await stock()).toBe(antes + 1);
   });
 
-  it('pagado sin documento registrado: pide registrar primero la boleta', async () => {
+  it('pagado sin documento registrado: se anula sin nota de crédito y repone stock', async () => {
     const numero = await pagado();
-    const r = await dueno.patch(`/v1/admin/pedidos/${numero}`).send({ estado: 'cancelado' }).expect(409);
-    expect(r.body.error).toMatch(/no tiene boleta registrada/);
+    const antes = await stock();
+    const nc = { tipo: 'nota-credito', folio: 5, fecha: hoy, referencia: { tipo: 'boleta', folio: 1 } };
+    const r = await dueno.patch(`/v1/admin/pedidos/${numero}`).send({ estado: 'cancelado', notaCredito: nc }).expect(409);
+    expect(r.body.error).toMatch(/sin nota de crédito/);
+    const ok = await dueno.patch(`/v1/admin/pedidos/${numero}`).send({ estado: 'cancelado' }).expect(200);
+    expect(ok.body.estado).toBe('cancelado');
+    expect(ok.body.documentos).toEqual([]);
+    expect(await stock()).toBe(antes + 1);
   });
 
   it('un pedido sin pagar se anula sin nota de crédito, y no acepta una', async () => {

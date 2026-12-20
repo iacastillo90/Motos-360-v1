@@ -56,7 +56,7 @@ local y se registra en el bloque "Documento tributario" (`pedidos.gestionar`): t
 opcional, el PDF (solo PDF, hasta 5 MB; se guarda en MongoDB y solo se abre con sesión del panel). Sin
 documento, el pedido no se puede marcar despachado, listo para retirar ni entregado (409). Para anular un
 pedido pagado (`pedidos.anular`) hay que registrar la nota de crédito que anula su boleta o factura; si el
-pago llegó y aún no hay documento, primero se registra el documento.
+pago llegó y aún no se emitió documento, se anula directo, sin nota de crédito.
 
 API:
 - `POST /v1/admin/pedidos/:numero/cotizacion` (`pedidos.cotizar`): `{ "costo": 4990, "forma": "Starken a domicilio", "nota": "…" }`.

@@ -639,10 +639,9 @@ async function revisarAnulacion(d: PedidoDoc, c: CambioPedido, por: string): Pro
   if (d.pago.estado !== 'approved') return undefined;
   const vigentes = documentosVigentes(d);
   if (!vigentes.length) {
-    if (d.documentos.some((x) => x.tipo === 'nota-credito')) return undefined;
-    throw new ErrorHttp(409, `Este pedido está pagado y no tiene ${d.factura ? 'factura' : 'boleta'} registrada: regístrala y luego anúlalo con su nota de crédito.`, {
-      documento: 'Falta el documento del pago',
-    });
+    // Sin boleta ni factura emitida no hay nada que anular con nota de crédito: se anula directo
+    if (c.notaCredito) throw new ErrorHttp(409, 'Este pedido no tiene boleta ni factura vigente: se anula sin nota de crédito.', { notaCredito: 'No hay documento que anular' });
+    return undefined;
   }
   if (!c.notaCredito) {
     throw new ErrorHttp(409, `Para anular un pedido pagado registra la nota de crédito que anula la ${nombreDoc(vigentes[0])}.`, { notaCredito: 'Falta la nota de crédito' });
