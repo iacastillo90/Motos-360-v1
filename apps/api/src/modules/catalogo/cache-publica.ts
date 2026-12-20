@@ -49,9 +49,11 @@ export function invalidarCatalogo() {
 
 async function armar(datos: unknown): Promise<Entrada> {
   const json = Buffer.from(JSON.stringify(datos));
+  // Brotli 5: ~1 ms para los ~90 kB del catálogo y casi el mismo tamaño que 9 (que tarda ~9 ms).
+  // Importa porque la sincronización o una venta invalidan seguido y cada fallo vuelve a comprimir.
   const [br, gz] = await Promise.all([
-    comprimirBr(json, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: json.length } }),
-    comprimirGzip(json, { level: 9 }),
+    comprimirBr(json, { params: { [constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_SIZE_HINT]: json.length } }),
+    comprimirGzip(json, { level: 6 }),
   ]);
   const etag = `"${createHash('sha1').update(json).digest('base64url')}"`;
   return { json, br, gzip: gz, etag, vence: Date.now() + TTL_CACHE_MS };
