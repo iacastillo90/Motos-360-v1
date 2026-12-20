@@ -1,31 +1,39 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EyeOff, Plus, Search } from 'lucide-react';
+import { EyeOff, Plus, Search, TriangleAlert } from 'lucide-react';
+import { stockBajo } from '@motos360/shared';
 import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
 import { gruposDe, normalizar, type ItemAdmin } from './items';
 
+/** true si el producto tiene stock mínimo y el stock llegó a él. */
+const esStockBajo = (i: ItemAdmin) => i.tipo === 'producto' && 'stockMinimo' in i.ficha && stockBajo(i.ficha.stock, i.ficha.stockMinimo);
+
 /**
- * Lista de todo lo publicado, con buscador y filtro por familia. Sin `editable` (rol sin
- * catalogo.editar) solo se consulta: sin enlaces al editor ni botones para crear.
+ * Lista de todo lo publicado, con buscador, filtro por familia y aviso de stock bajo. Sin `editable`
+ * (rol sin catalogo.editar) solo se consulta: cada producto abre su historial de inventario, sin
+ * enlaces al editor ni botones para crear.
  */
 export function ListaProductos({ items, editable = true }: { items: ItemAdmin[]; editable?: boolean }) {
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
+  const [soloStockBajo, setSoloStockBajo] = useState(false);
 
   const lista = useMemo(() => {
     const t = normalizar(q.trim());
     return items.filter((i) => {
       if (grupo !== 'Todos' && i.grupo !== grupo) return false;
       if (soloEditados && !i.editado) return false;
+      if (soloStockBajo && !esStockBajo(i)) return false;
       if (!t) return true;
       return normalizar(`${i.nombre} ${i.original.nombre} ${i.marca} ${i.subgrupo} ${i.id}`).includes(t);
     });
-  }, [q, grupo, soloEditados, items]);
+  }, [q, grupo, soloEditados, soloStockBajo, items]);
 
   const grupos = useMemo(() => gruposDe(items), [items]);
   const nEditados = items.filter((i) => i.editado).length;
+  const nStockBajo = items.filter(esStockBajo).length;
 
   return (
     <>
@@ -34,7 +42,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         {editable ? 'Editar' : 'Consultar'} <span className="text-marca-claro">productos</span>
       </h1>
       <p className="mt-2 text-sm text-suave">
-        {editable ? 'Toca un producto para cambiar su nombre, precio, stock, ficha o foto, o para borrarlo.' : 'Precios y stock publicados. Tu usuario puede consultarlos, pero no editarlos.'}
+        {editable ? 'Toca un producto para cambiar su nombre, precio, stock, ficha o foto, ver su inventario o borrarlo.' : 'Precios y stock publicados. Tu usuario puede consultarlos, pero no editarlos. Toca un producto para ver su historial de inventario.'}
       </p>
       {editable && (
         <div className="mt-4 flex flex-wrap gap-2">
@@ -44,6 +52,18 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
           <Link to="/admin/nuevo/moto" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
             <Plus className="h-4 w-4" aria-hidden /> Nueva moto
           </Link>
+        </div>
+      )}
+
+      {nStockBajo > 0 && (
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-amber-500/60 bg-amber-500/10 p-3 text-sm text-amber-300">
+          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="flex-1">
+            {nStockBajo === 1 ? 'Hay 1 producto' : `Hay ${nStockBajo} productos`} con stock bajo (en su mínimo o menos).
+          </span>
+          <button type="button" onClick={() => setSoloStockBajo((v) => !v)} aria-pressed={soloStockBajo} className="rounded-lg border border-amber-500/60 px-3 py-1.5 text-xs font-semibold hover:bg-amber-500/20">
+            {soloStockBajo ? 'Ver todos' : 'Ver solo esos'}
+          </button>
         </div>
       )}
 
@@ -86,9 +106,11 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
           const precio = i.precio;
           const oferta = i.tipo === 'producto' ? i.precioOferta : undefined;
           const stock = i.tipo === 'producto' && 'stock' in i.ficha ? i.ficha.stock : undefined;
+          const bajo = esStockBajo(i);
+          const destino = editable ? `/admin/editar/${i.tipo}/${i.id}` : i.tipo === 'producto' ? `/admin/inventario/${i.id}` : undefined;
           return (
             <li key={`${i.tipo}-${i.id}`}>
-              <Fila editable={editable} to={`/admin/editar/${i.tipo}/${i.id}`}>
+              <Fila to={destino}>
                 <img src={urlImagen(i.imagenSm)} alt="" loading="lazy" className={`h-14 w-14 shrink-0 rounded-lg bg-white object-contain sm:h-16 sm:w-16 ${i.oculto ? 'opacity-40' : ''}`} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-texto sm:text-base">{i.nombre}</p>
@@ -98,6 +120,11 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {i.editado && !i.oculto && <Etiqueta>Editado</Etiqueta>}
                     {stock === 0 && <Etiqueta>Sin stock</Etiqueta>}
+                    {bajo && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">
+                        <TriangleAlert className="h-3 w-3" aria-hidden /> Stock bajo
+                      </span>
+                    )}
                     {i.oculto && (
                       <Etiqueta>
                         <EyeOff className="h-3 w-3" aria-hidden /> Oculto
@@ -114,7 +141,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
                   ) : (
                     <p className="font-mono text-sm font-bold">{precio > 0 ? formatCLP(precio) : 'A consultar'}</p>
                   )}
-                  {stock !== undefined && stock > 0 && <p className="font-mono text-[11px] text-suave">Stock {stock}</p>}
+                  {stock !== undefined && stock > 0 && <p className={`font-mono text-[11px] ${bajo ? 'text-amber-300' : 'text-suave'}`}>Stock {stock}</p>}
                 </div>
               </Fila>
             </li>
@@ -134,10 +161,10 @@ function Etiqueta({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Fila de la lista: enlace al editor, o solo texto si el usuario no puede editar. */
-function Fila({ editable, to, children }: { editable: boolean; to: string; children: React.ReactNode }) {
+/** Fila de la lista: enlace al editor (o al inventario, si el usuario no puede editar), o solo texto. */
+function Fila({ to, children }: { to?: string; children: React.ReactNode }) {
   const clase = 'flex items-center gap-3 p-3 sm:gap-4 sm:p-4';
-  return editable ? (
+  return to ? (
     <Link to={to} className={`${clase} transition hover:bg-tarjeta`}>{children}</Link>
   ) : (
     <div className={clase}>{children}</div>

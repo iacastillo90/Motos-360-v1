@@ -60,6 +60,17 @@ console.log('     ', lineaPrerender);
 // --- Páginas ---
 const inicio = leer('index.html');
 check('inicio: viene dibujado con su título', /<div id="root"><.+<\/div>/s.test(inicio) && /<h1/.test(inicio));
+// Hero (6.3, T1): el título se ve sin JavaScript, el póster es la imagen principal y el video no compite con él
+const h1Inicio = inicio.match(/<h1[^>]*>.*?<\/h1>/s)?.[0] ?? '';
+check('inicio: el título se ve completo sin JS (sin opacity ni animación congelada)', h1Inicio && !/style=|anim-/.test(h1Inicio), h1Inicio.slice(0, 200));
+check('inicio: póster del hero en AVIF de 828 px para celular y con prioridad alta', /<source media="\(max-width: 767px\)" type="image\/avif" srcset="\/video\/hero-poster-828\.avif">/.test(inicio) && /<img[^>]*fetchpriority="high"[^>]*src="\/video\/hero-poster\.jpg"/.test(inicio));
+check('inicio: el video no se descarga con la página (preload="none" y sin src)', /<video preload="none"(?![^>]*\ssrc=)[^>]*>/.test(inicio));
+check('inicio: botón para pausar el video', /<button[^>]*aria-pressed="true"[^>]*aria-label="Pausar video de fondo"/.test(inicio));
+for (const f of ['hero-poster-828.avif', 'hero-poster-828.webp', 'hero-poster-828.jpg', 'hero-poster-1280.avif', 'hero-poster-1280.webp', 'hero-movil.mp4']) {
+  check(`inicio: existe public/video/${f}`, existsSync(join(DIST, 'video', f)));
+}
+const jsInicial = [...inicio.matchAll(/<(?:script type="module"[^>]*src|link rel="modulepreload"[^>]*href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+check('inicio: la librería motion no va en el JS inicial', jsInicial.length > 0 && jsInicial.every((f) => !/framerAppearId|MotionConfig/.test(leer(f))), jsInicial.join(', '));
 check('inicio: JSON-LD del negocio con el contacto de la API', inicio.includes('"LocalBusiness"') && inicio.includes('ventas@motos360.cl'));
 const bateria = leer('_paginas/producto/motor-baterias-02.html');
 check('producto: muestra el precio que dejó el dueño', bateria.includes('$45.990') && bateria.includes('"price":45990'), bateria.length ? '' : 'no existe');

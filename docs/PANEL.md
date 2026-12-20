@@ -8,14 +8,14 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 
 | Permiso | Qué deja hacer | Dueño | Vendedor |
 |---|---|:-:|:-:|
-| `catalogo.ver` | Ver productos, motos, precios y stock | ✅ | ✅ |
+| `catalogo.ver` | Ver productos, motos, precios, stock, historial de inventario y stock bajo | ✅ | ✅ |
 | `catalogo.editar` | Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías | ✅ | — |
 | `sitio.editar` | Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales) | ✅ | — |
 | `pedidos.ver` | Ver los pedidos | ✅ | ✅ |
 | `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado y anotar pedidos | ✅ | ✅ |
 | `pedidos.anular` | Anular pedidos (devuelve el stock; el pago se devuelve en Mercado Pago) | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios | ✅ | ✅ |
-| `inventario.movimientos` | Registrar entradas y mermas de inventario (lo usará la tarea 4.2) | ✅ | — |
+| `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
 | `auditoria.ver` | Ver el registro de cambios | ✅ | — |
 
@@ -23,7 +23,7 @@ Todos los usuarios, con cualquier rol, pueden cambiar su propia clave en **Mi cu
 
 **Decisiones del dueño (19-dic-2026):**
 - Anular un pedido queda solo para el dueño: devuelve el stock y suele implicar devolver dinero.
-- Los movimientos de inventario (entradas y mermas) van detrás de su propio permiso, apagado para el vendedor por ahora.
+- Los movimientos de inventario (entradas, mermas y ajustes) van detrás de su propio permiso, apagado para el vendedor por ahora.
 
 ### Cambiar un permiso
 
@@ -34,6 +34,28 @@ Se edita solo `PERMISOS_POR_ROL` en `packages/shared/src/permisos.ts`. Las rutas
 1. Ponle su permiso: `r.get('/algo', exigirPermiso('catalogo.ver'), …)`. Si el permiso depende de lo que llega (como anular dentro del mismo `PATCH` de pedidos), suma `exigirPermisoSi('permiso', (req) => …)`.
 2. Agrégala a la tabla `TABLA` de `apps/api/tests/permisos.test.ts`. La prueba falla si hay una ruta montada sin permiso o que no está en la tabla.
 3. Si es un router nuevo, móntalo en `rutasDelPanel` de `apps/api/src/app.ts` (todo lo de ahí queda detrás de la sesión).
+
+## Inventario
+
+Cada producto tiene su **historial de inventario** (Panel → Productos → el producto → Inventario; el vendedor lo abre tocando el producto en la lista). Cada movimiento guarda el tipo, la cantidad con signo, el stock antes y después, el motivo, quién lo hizo (correo, `cliente` o `sistema`), la fecha y, si viene de un pedido, su número.
+
+| Tipo | Quién lo registra | Cuándo |
+|---|---|---|
+| Entrada | Dueño (`inventario.movimientos`), con motivo | Llegó mercadería. También al crear un producto con stock ("Stock inicial al crear el producto"). |
+| Merma | Dueño (`inventario.movimientos`), con motivo | Se rompió, venció o se perdió. |
+| Ajuste | Dueño (`inventario.movimientos`), con motivo; o quien edita la ficha (`catalogo.editar`) | Corrección tras contar (suma o resta). Si se cambia el número de stock en la ficha del producto, queda como ajuste con el motivo "Editado en la ficha del producto". |
+| Venta | La API (`cliente`) | Al crear un pedido en línea se reserva el stock. |
+| Devolución | La API (`sistema`) o quien anula | El pedido vence sin pago, se anula o no se pudo crear el cobro. |
+
+- **El stock nunca queda negativo.** Todo cambio de stock pasa por un solo servicio (`apps/api/src/modules/inventario/inventario.service.ts`) que lo hace en una sola operación de MongoDB (`$inc` con la condición `stock >= lo que se resta`). Una merma o ajuste mayor que el stock responde **409** con el stock que queda, aunque lleguen varias a la vez.
+- Los movimientos manuales también quedan en el **Registro de cambios** (`inventario.entrada`, `inventario.merma`, `inventario.ajuste`).
+- **Stock mínimo:** en la ficha del producto (`stockMinimo`, 0 = sin alerta). Cuando el stock llega al mínimo o baja de él, la lista de productos muestra el aviso "Stock bajo" y un filtro.
+- Los productos que ya existían quedan con mínimo 0 y su historial parte vacío: no se migró ni borró nada. Se guarda en la colección `movimientos_inventario` y solo se agregan entradas.
+
+API:
+- `GET /v1/admin/inventario/:id/movimientos?pagina=` (`catalogo.ver`): historial, lo más nuevo primero, 30 por página.
+- `POST /v1/admin/inventario/:id/movimientos` (`inventario.movimientos`): `{ "tipo": "entrada" | "merma", "cantidad": 5, "motivo": "…" }` o `{ "tipo": "ajuste", "cantidad": -2, "motivo": "…" }`. Responde 201 con el movimiento y el producto.
+- `GET /v1/admin/inventario/stock-bajo` (`catalogo.ver`): productos con `stockMinimo > 0` y `stock <= stockMinimo` (para el dashboard de la tarea 4.1).
 
 ## Usuarios
 
@@ -57,6 +79,6 @@ Se edita solo `PERMISOS_POR_ROL` en `packages/shared/src/permisos.ts`. Las rutas
 ## Registro de cambios
 
 **Panel → Registro** (solo dueño, permiso `auditoria.ver`) muestra quién (correo), qué (acción, tipo e identificador) y cuándo, para:
-productos y motos (editar, ficha, crear, borrar, restaurar), categorías, fotos subidas, contenido del sitio, pedidos (cambio de estado, anulación, notas y seguimiento), solicitudes, usuarios (crear, cambiar rol, desactivar, reactivar) y cambios de clave.
+productos y motos (editar, ficha, crear, borrar, restaurar), movimientos de inventario (entradas, mermas y ajustes), categorías, fotos subidas, contenido del sitio, pedidos (cambio de estado, anulación, notas y seguimiento), solicitudes, usuarios (crear, cambiar rol, desactivar, reactivar) y cambios de clave.
 
 Nunca guarda claves, hashes ni enlaces de recuperación. Se guarda en la colección `auditoria` de MongoDB y solo se agregan entradas. API: `GET /v1/admin/auditoria?entidad=&pagina=`.

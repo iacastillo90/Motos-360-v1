@@ -124,6 +124,8 @@ export interface FichaProducto {
   subcategoria: string;
   marca: string;
   stock: number;
+  /** Alerta de stock bajo cuando el stock llega a este número (0 = sin alerta). */
+  stockMinimo: number;
   sku?: string;
   compatibilidad: Compatibilidad[];
   specs: { nombre: string; valor: string }[];

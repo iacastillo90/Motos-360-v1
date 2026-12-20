@@ -17,14 +17,14 @@ export const NOMBRE_ROL: Record<Rol, string> = {
 
 /** Cada permiso, con lo que deja hacer (se muestra en el panel y en la documentación). */
 export const PERMISOS = {
-  'catalogo.ver': 'Ver productos, motos, precios y stock',
+  'catalogo.ver': 'Ver productos, motos, precios, stock, historial de inventario y stock bajo',
   'catalogo.editar': 'Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías',
   'sitio.editar': 'Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales)',
   'pedidos.ver': 'Ver los pedidos',
   'pedidos.gestionar': 'Preparar, despachar con seguimiento, marcar como entregado y anotar pedidos',
   'pedidos.anular': 'Anular pedidos (devuelve el stock; el pago se devuelve en Mercado Pago)',
   'solicitudes.gestionar': 'Ver y atender las solicitudes de los formularios',
-  'inventario.movimientos': 'Registrar entradas y mermas de inventario',
+  'inventario.movimientos': 'Registrar entradas, mermas y ajustes de inventario',
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
   'auditoria.ver': 'Ver el registro de cambios',
 } as const satisfies Record<string, string>;

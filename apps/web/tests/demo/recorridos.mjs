@@ -36,6 +36,16 @@ const sinMedida = $$('img').filter((i) => !conMedida(i)).map((i) => i.getAttribu
 check('home: fotos de producto, moto, bento y marca con width/height', !sinMedida.some((u) => /\/img\/(bento|repuestos|lubricantes|accesorios|motos)\/|\/brand\//.test(u)), sinMedida.join(','));
 check('home: src y srcset apuntan a archivos que existen', !imagenesFaltantes().length, imagenesFaltantes().join(','));
 check('home: sin rutas de imagen borradas', !$$('img').some((i) => /img\/brand\/|fachada|logo\.png/.test(i.getAttribute('src'))));
+// Hero sin motion (6.3, T1): botón para pausar el video y selector de WhatsApp con animación CSS
+const pausa = document.querySelector('button[aria-label="Pausar video de fondo"]');
+check('home: botón "Pausar video de fondo" (aria-pressed)', pausa?.getAttribute('aria-pressed') === 'true' || pausa?.getAttribute('aria-pressed') === 'false');
+check('home: el video no lleva src en el HTML (se pide después de cargar)', !document.querySelector('section video')?.getAttribute('src'));
+await click($$('a[href^="https://wa.me/"]').find((a) => a.dataset.waDirecto === undefined));
+const dialogo = document.querySelector('[role="dialog"][aria-labelledby="wa-selector-titulo"]');
+check('WhatsApp: abre el selector de número', !!dialogo && dialogo.classList.contains('anim-wa-hoja'));
+document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+await sleep(400);
+check('WhatsApp: Escape cierra el selector (tras la animación de salida)', !document.querySelector('[aria-labelledby="wa-selector-titulo"]'));
 
 // MOTOS
 await go('/motos'); t = text();
