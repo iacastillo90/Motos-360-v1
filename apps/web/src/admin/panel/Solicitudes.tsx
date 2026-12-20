@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Mail, MessageCircle, Phone } from 'lucide-react';
-import type { EstadoSolicitud, Solicitud, TipoSolicitud } from '@motos360/shared';
+import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { ETIQUETAS_CHAT, NOMBRE_ETIQUETA, type EstadoSolicitud, type EtiquetaChat, type Solicitud, type TipoSolicitud } from '@motos360/shared';
 import { whatsappLink } from '@/config/site';
-import { cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
+import { borrarConversacion, cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
+import { usePuede } from './permisos';
 
 const TIPOS: { id: TipoSolicitud | ''; label: string }[] = [
   { id: '', label: 'Todas' },
@@ -10,6 +11,7 @@ const TIPOS: { id: TipoSolicitud | ''; label: string }[] = [
   { id: 'mayorista', label: 'Mayoristas' },
   { id: 'reserva-moto', label: 'Reservas de moto' },
   { id: 'newsletter', label: 'Newsletter' },
+  { id: 'chat', label: 'Chats del asistente' },
 ];
 
 const ESTADOS: { id: EstadoSolicitud; label: string }[] = [
@@ -30,12 +32,17 @@ const numeroWhatsApp = (tel: string) => {
 interface Props {
   onError: (e: unknown) => void;
   onNuevas: (n: number) => void;
+  /** Solo las conversaciones del asistente (pestaña de Panel → Asistente), sin el encabezado de la pantalla. */
+  soloChats?: boolean;
 }
 
-/** Lo que llega desde los formularios del sitio: contacto, mayoristas, reservas y newsletter. */
-export function Solicitudes({ onError, onNuevas }: Props) {
-  const [tipo, setTipo] = useState<TipoSolicitud | ''>('');
+/** Lo que llega desde los formularios del sitio (contacto, mayoristas, reservas y newsletter) y los chats del asistente. */
+export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
+  const [tipo, setTipo] = useState<TipoSolicitud | ''>(soloChats ? 'chat' : '');
   const [estado, setEstado] = useState<EstadoSolicitud | ''>('');
+  const [etiqueta, setEtiqueta] = useState<EtiquetaChat | ''>('');
+  const verChats = tipo === 'chat';
+  const puedeBorrar = usePuede()('asistente.configurar');
   const [datos, setDatos] = useState<PaginaSolicitudes | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -45,7 +52,7 @@ export function Solicitudes({ onError, onNuevas }: Props) {
       setCargando(true);
       setError('');
       try {
-        const r = await listarSolicitudes({ tipo: tipo || undefined, estado: estado || undefined, pagina });
+        const r = await listarSolicitudes({ tipo: tipo || undefined, estado: estado || undefined, etiqueta: (verChats && etiqueta) || undefined, pagina });
         setDatos((prev) => (pagina > 1 && prev ? { ...r, solicitudes: [...prev.solicitudes, ...r.solicitudes] } : r));
         onNuevas(r.nuevas);
       } catch (e) {
@@ -55,7 +62,7 @@ export function Solicitudes({ onError, onNuevas }: Props) {
         setCargando(false);
       }
     },
-    [tipo, estado, onError, onNuevas],
+    [tipo, estado, etiqueta, verChats, onError, onNuevas],
   );
 
   useEffect(() => {
@@ -79,46 +86,78 @@ export function Solicitudes({ onError, onNuevas }: Props) {
     }
   };
 
+  /** Supresión de datos (Ley 21.719): borra la conversación de verdad, solo el dueño. */
+  const borrar = async (s: Solicitud) => {
+    if (!window.confirm(`¿Borrar la conversación ${s.numero}? Se borra de verdad, con el nombre y teléfono si los dejó. No se puede deshacer.`)) return;
+    try {
+      await borrarConversacion(s.numero);
+      setDatos((prev) => prev && { ...prev, total: prev.total - 1, solicitudes: prev.solicitudes.filter((x) => x.id !== s.id) });
+    } catch (e) {
+      onError(e);
+      setError(e instanceof Error ? e.message : 'No se pudo borrar la conversación.');
+    }
+  };
+
   const hayMas = datos ? datos.solicitudes.length < datos.total : false;
 
   return (
     <>
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Formularios del sitio</p>
-      <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">
-        Solicitudes <span className="text-marca-claro">recibidas</span>
-      </h1>
-      <p className="mt-2 text-sm text-suave">Consultas, listas mayoristas, reservas de moto y suscripciones. Marca cada una cuando la atiendas.</p>
+      {!soloChats && (
+        <>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-suave">Formularios del sitio y asistente</p>
+          <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">
+            Solicitudes <span className="text-marca-claro">recibidas</span>
+          </h1>
+          <p className="mt-2 text-sm text-suave">Consultas, listas mayoristas, reservas de moto, suscripciones y chats del asistente. Marca cada una cuando la atiendas.</p>
 
-      <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filtrar por tipo">
-        {TIPOS.map((t) => (
-          <button
-            key={t.id || 'todas'}
-            onClick={() => setTipo(t.id)}
-            aria-pressed={tipo === t.id}
-            className={`shrink-0 rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-wider transition ${
-              tipo === t.id ? 'border-marca bg-marca text-white' : 'border-linea text-suave hover:text-texto'
-            }`}
+          <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filtrar por tipo">
+            {TIPOS.map((t) => (
+              <button
+                key={t.id || 'todas'}
+                onClick={() => setTipo(t.id)}
+                aria-pressed={tipo === t.id}
+                className={`shrink-0 rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-wider transition ${
+                  tipo === t.id ? 'border-marca bg-marca text-white' : 'border-linea text-suave hover:text-texto'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="mt-3 flex flex-wrap gap-4">
+        <label className="flex items-center gap-2 text-sm text-suave">
+          Estado
+          <select
+            value={estado}
+            onChange={(e) => setEstado(e.target.value as EstadoSolicitud | '')}
+            className="rounded-lg border border-linea bg-superficie px-3 py-2 text-sm text-texto outline-none focus:border-marca"
           >
-            {t.label}
-          </button>
-        ))}
+            <option value="">Todos</option>
+            {ESTADOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
+          </select>
+        </label>
+        {verChats && (
+          <label className="flex items-center gap-2 text-sm text-suave">
+            Etiqueta
+            <select
+              id="filtro-etiqueta"
+              value={etiqueta}
+              onChange={(e) => setEtiqueta(e.target.value as EtiquetaChat | '')}
+              className="rounded-lg border border-linea bg-superficie px-3 py-2 text-sm text-texto outline-none focus:border-marca"
+            >
+              <option value="">Todas</option>
+              {ETIQUETAS_CHAT.map((e) => <option key={e} value={e}>{NOMBRE_ETIQUETA[e]}</option>)}
+            </select>
+          </label>
+        )}
       </div>
-      <label className="mt-3 flex items-center gap-2 text-sm text-suave">
-        Estado
-        <select
-          value={estado}
-          onChange={(e) => setEstado(e.target.value as EstadoSolicitud | '')}
-          className="rounded-lg border border-linea bg-superficie px-3 py-2 text-sm text-texto outline-none focus:border-marca"
-        >
-          <option value="">Todos</option>
-          {ESTADOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
-        </select>
-      </label>
 
       {error && <p role="alert" className="mt-4 rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
 
       <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" aria-live="polite">
-        {cargando && !datos ? 'Cargando…' : `${datos?.total ?? 0} solicitudes`}
+        {cargando && !datos ? 'Cargando…' : `${datos?.total ?? 0} ${verChats ? 'conversaciones' : 'solicitudes'}`}
       </p>
 
       <ul className="mt-2 space-y-3">
@@ -128,6 +167,14 @@ export function Solicitudes({ onError, onNuevas }: Props) {
               <div className="min-w-0">
                 <p className="font-mono text-[11px] uppercase tracking-wider text-suave">{s.numero} · {fecha(s.creadaEn)}</p>
                 <p className="mt-0.5 font-semibold text-texto">{s.titulo}</p>
+                {s.chat && (
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    <span className={`rounded-full px-2 py-0.5 font-mono uppercase tracking-wider ${s.chat.etiqueta === 'lista-para-comprar' ? 'bg-marca text-white' : 'border border-linea text-suave'}`}>
+                      {NOMBRE_ETIQUETA[s.chat.etiqueta]}
+                    </span>
+                    <span className="font-mono text-suave">Puntaje {s.chat.puntaje}</span>
+                  </p>
+                )}
               </div>
               <select
                 value={s.estado}
@@ -150,8 +197,26 @@ export function Solicitudes({ onError, onNuevas }: Props) {
               </dl>
             )}
             {s.tipo === 'newsletter' && <p className="mt-2 text-sm text-texto">{s.email}</p>}
+            {s.chat && s.chat.mensajes.length > 0 && (
+              <details className="mt-3 rounded-xl border border-linea bg-fondo/60 p-3">
+                <summary className="cursor-pointer text-sm text-texto">Ver conversación ({s.chat.mensajes.length} mensajes)</summary>
+                <ol className="mt-3 space-y-2 text-sm">
+                  {s.chat.mensajes.map((m, i) => (
+                    <li key={i} className={m.de === 'cliente' ? 'text-texto' : 'text-suave'}>
+                      <span className="font-mono text-[11px] uppercase tracking-wider">{m.de === 'cliente' ? 'Cliente' : 'Asistente'} · {fecha(m.en)}</span>
+                      <p className="whitespace-pre-line break-words">{m.texto}</p>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
 
             <div className="mt-3 flex flex-wrap gap-2">
+              {s.chat && puedeBorrar && (
+                <button type="button" onClick={() => borrar(s)} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm text-suave hover:border-marca hover:text-marca-claro">
+                  <Trash2 className="h-4 w-4" aria-hidden /> Borrar conversación
+                </button>
+              )}
               {s.email && (
                 <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Motos 360 · ${s.numero}`)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca">
                   <Mail className="h-4 w-4" aria-hidden /> Responder por correo

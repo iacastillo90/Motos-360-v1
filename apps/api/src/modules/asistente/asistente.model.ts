@@ -1,4 +1,5 @@
 import { Schema, model } from 'mongoose';
+import { ESTADOS_SIN_RESPUESTA } from '@motos360/shared';
 
 /**
  * Configuración del asistente: un solo documento (_id "principal"). El contenido se valida con
@@ -19,8 +20,6 @@ export const AsistenteConfigModel = model<IAsistenteConfig>(
   ),
   'asistente_config',
 );
-
-export const ESTADOS_SIN_RESPUESTA = ['pendiente', 'resuelta', 'ignorada'] as const;
 
 /**
  * Preguntas que el asistente no supo responder (para mejorar sinónimos y preguntas frecuentes, tarea 5.5).
