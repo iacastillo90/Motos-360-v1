@@ -2,19 +2,47 @@
  * Pedidos en línea: carro → checkout → pago con Mercado Pago (Checkout Pro) → preparación y despacho.
  *
  * Los precios y el stock nunca se toman del navegador: la API los lee del catálogo al crear el pedido.
+ *
+ * Checkout mixto (tarea 3.4):
+ * - Retiro en el local: el pedido nace en `pendiente-pago` y se paga de inmediato con Mercado Pago.
+ * - Despacho: el pedido nace en `por-cotizar`, sin cobro y con el stock reservado (plazo
+ *   `horasParaCotizar`). Quien tiene `pedidos.cotizar` ingresa el costo, la forma de envío y una nota
+ *   (cotizacionSchema); el pedido pasa a `pendiente-pago` y el cliente recibe el total y el enlace para pagar.
+ * - "Envío por pagar en destino" (si la tienda lo activa): el cliente paga ahora solo los productos y el
+ *   envío al recibir; el pedido va directo a `pendiente-pago`.
+ *
+ * Documento tributario manual (tarea 3.5A): el cliente puede pedir factura (`factura`, datosFacturaSchema);
+ * la boleta, la factura o la nota de crédito que se emiten en el sistema del local se registran en el pedido.
  */
 import { z } from 'zod';
+import { datosFacturaSchema, registroDocumentoSchema, type DatosFactura, type DocumentoTributario, type TipoDocumentoTributario } from './factura';
+import { REGIONES_CHILE } from './regiones';
 import { rutValido } from './rut';
 import { limpiarTexto } from './validacion';
 
-export const TIPOS_DESPACHO = ['retiro', 'rm', 'regiones'] as const;
+export { REGIONES_CHILE, type RegionChile } from './regiones';
+
+/** Cómo recibe el cliente el pedido en el checkout (desde la 3.4). */
+export const FORMAS_ENTREGA = ['retiro', 'despacho'] as const;
+export type FormaEntrega = (typeof FORMAS_ENTREGA)[number];
+
+/**
+ * Tipo de entrega guardado en el pedido. `rm` y `regiones` son los despachos con tarifa fija de antes
+ * de la 3.4: quedan en los pedidos antiguos, y si los manda una tienda con la versión anterior en caché
+ * la API los trata como `despacho` (por cotizar).
+ */
+export const TIPOS_DESPACHO = ['retiro', 'despacho', 'rm', 'regiones'] as const;
 export type TipoDespacho = (typeof TIPOS_DESPACHO)[number];
 
-export const ESTADOS_PEDIDO = ['pendiente-pago', 'pagado', 'preparando', 'despachado', 'entregado', 'cancelado'] as const;
+/** true si el pedido se despacha (todo lo que no es retiro en el local). */
+export const esDespacho = (tipo: TipoDespacho) => tipo !== 'retiro';
+
+export const ESTADOS_PEDIDO = ['por-cotizar', 'pendiente-pago', 'pagado', 'preparando', 'despachado', 'entregado', 'cancelado'] as const;
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
 
 /** Cómo se lee cada estado en la tienda y en el panel. */
 export const NOMBRE_ESTADO_PEDIDO: Record<EstadoPedido, string> = {
+  'por-cotizar': 'Cotizando el despacho',
   'pendiente-pago': 'Esperando el pago',
   pagado: 'Pagado',
   preparando: 'En preparación',
@@ -23,8 +51,12 @@ export const NOMBRE_ESTADO_PEDIDO: Record<EstadoPedido, string> = {
   cancelado: 'Cancelado',
 };
 
-/** A qué estados puede pasar el dueño desde cada uno. El pago lo marca Mercado Pago. */
+/**
+ * A qué estados puede pasar el panel desde cada uno (PATCH del pedido). El pago lo marca Mercado Pago
+ * y la cotización (por-cotizar → pendiente-pago) tiene su propia acción con el permiso pedidos.cotizar.
+ */
 export const SIGUIENTES_ESTADOS: Record<EstadoPedido, EstadoPedido[]> = {
+  'por-cotizar': ['cancelado'],
   'pendiente-pago': ['cancelado'],
   pagado: ['preparando', 'despachado', 'entregado', 'cancelado'],
   preparando: ['despachado', 'entregado', 'cancelado'],
@@ -33,11 +65,8 @@ export const SIGUIENTES_ESTADOS: Record<EstadoPedido, EstadoPedido[]> = {
   cancelado: [],
 };
 
-export const REGIONES_CHILE = [
-  'Arica y Parinacota', 'Tarapacá', 'Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso', 'Metropolitana de Santiago',
-  "Libertador General Bernardo O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos',
-  'Aysén del General Carlos Ibáñez del Campo', 'Magallanes y de la Antártica Chilena',
-] as const;
+/** Estados a los que un pedido pagado no puede pasar sin su boleta o factura registrada (3.5A). */
+export const ESTADOS_QUE_EXIGEN_DOCUMENTO: readonly EstadoPedido[] = ['despachado', 'entregado'];
 
 const texto = (min: number, max: number, msg: string) => z.string().transform(limpiarTexto).pipe(z.string().min(min, msg).max(max));
 
@@ -63,18 +92,25 @@ export const nuevoPedidoSchema = z
         tipo: z.enum(TIPOS_DESPACHO),
         direccion: texto(0, 120, '').optional(),
         comuna: texto(0, 60, '').optional(),
-        region: z.enum(REGIONES_CHILE).optional(),
+        region: z.enum(REGIONES_CHILE, { error: 'Elige la región' }).optional(),
         notas: texto(0, 300, '').optional(),
+        /** "Envío por pagar en destino": el cliente paga ahora los productos y el envío al recibir (solo si la tienda lo ofrece). */
+        porPagarEnDestino: z.boolean().optional(),
       })
       .strict()
       .superRefine((d, ctx) => {
-        if (d.tipo === 'retiro') return;
+        if (d.tipo === 'retiro') {
+          if (d.porPagarEnDestino) ctx.addIssue({ code: 'custom', path: ['porPagarEnDestino'], message: 'El envío por pagar es solo para despacho' });
+          return;
+        }
         if (!d.direccion || d.direccion.length < 5) ctx.addIssue({ code: 'custom', path: ['direccion'], message: 'Escribe la dirección de entrega' });
         if (!d.comuna || d.comuna.length < 3) ctx.addIssue({ code: 'custom', path: ['comuna'], message: 'Escribe la comuna' });
-        if (d.tipo === 'regiones' && !d.region) ctx.addIssue({ code: 'custom', path: ['region'], message: 'Elige la región' });
+        if ((d.tipo === 'despacho' || d.tipo === 'regiones') && !d.region) ctx.addIssue({ code: 'custom', path: ['region'], message: 'Elige la región' });
         if (d.tipo === 'regiones' && d.region === 'Metropolitana de Santiago')
           ctx.addIssue({ code: 'custom', path: ['region'], message: 'Para la Región Metropolitana elige "Despacho en la RM"' });
       }),
+    /** "Necesito factura" (3.5A): datos de la empresa. Sin esto el pedido lleva boleta. */
+    factura: datosFacturaSchema.optional(),
     aceptaTerminos: z.literal(true, { message: 'Debes aceptar los términos y condiciones' }),
     /** Trampa para bots: un humano lo deja vacío. */
     sitioWeb: z.string().max(200).optional(),
@@ -98,6 +134,35 @@ export interface SeguimientoDespacho {
   url?: string;
 }
 
+/* ---------- Cotización del despacho (3.4) ---------- */
+
+export const MAX_COSTO_ENVIO = 1_000_000;
+
+/** Lo que ingresa en el panel quien tiene pedidos.cotizar. Quién y cuándo los pone la API. */
+export const cotizacionSchema = z
+  .object({
+    /** Costo del envío en pesos (0 = envío gratis). */
+    costo: z
+      .number({ error: 'El costo debe ser un número' })
+      .int('El costo debe ser un número entero en pesos')
+      .min(0, 'El costo no puede ser negativo')
+      .max(MAX_COSTO_ENVIO, 'El costo es demasiado alto'),
+    /** Empresa y modalidad, por ejemplo "Starken a domicilio". */
+    forma: texto(2, 80, 'Escribe la forma de envío, por ejemplo "Starken a domicilio"'),
+    /** Nota para el cliente (sale en el correo), por ejemplo el plazo de entrega. */
+    nota: texto(0, 500, '').optional(),
+  })
+  .strict();
+export type Cotizacion = z.infer<typeof cotizacionSchema>;
+
+/** Cotización guardada en el pedido. */
+export interface CotizacionDespacho extends Cotizacion {
+  /** Correo de quien cotizó. */
+  por: string;
+  /** Fecha y hora ISO. */
+  en: string;
+}
+
 /** Lo que ve el cliente de su pedido (con el enlace privado que recibe por correo). */
 export interface PedidoPublico {
   numero: string;
@@ -105,14 +170,19 @@ export interface PedidoPublico {
   creadoEn: string;
   lineas: LineaPedido[];
   subtotal: number;
+  /** Costo del despacho en el total (el cotizado, desde la 3.4). 0 mientras está por cotizar. */
   costoDespacho: number;
-  /** El despacho a regiones se paga al recibir (por pagar), si así está configurado. */
+  /** El envío se paga al recibir ("envío por pagar en destino"). */
   despachoPorPagar: boolean;
   total: number;
   despacho: { tipo: TipoDespacho; direccion?: string; comuna?: string; region?: string };
   cliente: { nombre: string; email: string };
   pago: { metodo: 'mercadopago'; estado: string; pagadoEn?: string };
   seguimiento?: SeguimientoDespacho;
+  /** Forma de envío, costo y nota de la cotización (sin quién la hizo). */
+  cotizacion?: Cotizacion;
+  /** true si el cliente pidió factura. */
+  pideFactura: boolean;
   /** Enlace para pagar mientras el pedido espera el pago. */
   urlPago?: string;
   /** Mientras el pedido guarda stock (ver RESERVA_POR_ESTADO): si sigue en el mismo estado a esta hora, se anula y el stock vuelve. */
@@ -127,7 +197,22 @@ export interface PedidoAdmin extends PedidoPublico {
   pago: PedidoPublico['pago'] & { idPago?: string; detalle?: string };
   historial: { estado: EstadoPedido; en: string; por: string; nota?: string }[];
   nota?: string;
+  cotizacion?: CotizacionDespacho;
+  /** Datos de factura que dio el cliente ("Necesito factura"). */
+  factura?: DatosFactura;
+  /** Boletas, facturas y notas de crédito registradas (3.5A). */
+  documentos: DocumentoTributario[];
+  /** Documento que falta emitir y registrar, si el pedido está pagado y no lo tiene. */
+  documentoPendiente?: 'boleta' | 'factura';
+  /** Enlace privado del pedido (el mismo de los correos), para copiarlo y mandarlo por WhatsApp. */
+  enlace?: string;
 }
+
+/** Nota de crédito al anular un pedido pagado (3.5A). */
+const notaCreditoSchema = registroDocumentoSchema.refine((d) => d.tipo === 'nota-credito', {
+  path: ['tipo'],
+  message: 'Al anular un pedido pagado se registra una nota de crédito',
+});
 
 export const cambioPedidoSchema = z
   .object({
@@ -141,14 +226,37 @@ export const cambioPedidoSchema = z
       .strict()
       .optional(),
     nota: texto(0, 1000, '').optional(),
+    /** Al anular un pedido pagado: la nota de crédito emitida en el sistema del local. */
+    notaCredito: notaCreditoSchema.optional(),
   })
   .strict()
-  .refine((c) => c.estado || c.seguimiento || c.nota !== undefined, 'No hay cambios');
+  .refine((c) => c.estado || c.seguimiento || c.nota !== undefined, 'No hay cambios')
+  .refine((c) => !c.notaCredito || c.estado === 'cancelado', { path: ['notaCredito'], message: 'La nota de crédito se registra al anular el pedido' });
 export type CambioPedido = z.infer<typeof cambioPedidoSchema>;
 
-/** Costo del despacho según la configuración del sitio (en pesos). */
+/* ---------- Documento tributario del pedido (3.5A) ---------- */
+
+/**
+ * Qué documento le falta a un pedido: boleta (o factura si la pidió) cuando el pago está aprobado y el
+ * pedido no está anulado, y todavía no tiene ninguna registrada. null si no le falta nada.
+ */
+export function documentoPendiente(p: {
+  estado: EstadoPedido;
+  pago: { estado: string };
+  factura?: unknown;
+  documentos?: readonly { tipo: TipoDocumentoTributario }[];
+}): 'boleta' | 'factura' | null {
+  if (p.pago.estado !== 'approved' || p.estado === 'cancelado') return null;
+  if ((p.documentos ?? []).some((d) => d.tipo === 'boleta' || d.tipo === 'factura')) return null;
+  return p.factura ? 'factura' : 'boleta';
+}
+
+/**
+ * Costo del despacho con la tarifa fija de antes de la 3.4 (`rm` y `regiones`). Desde la 3.4 el despacho
+ * (`despacho`) se cotiza en el panel: aquí cuesta 0 hasta que se cotiza.
+ */
 export function costoDespacho(tipo: TipoDespacho, subtotal: number, d: { costoRM: number; costoRegiones: number; regionesPorPagar: boolean }, envioGratisMinimo: number) {
-  if (tipo === 'retiro') return { costo: 0, porPagar: false };
+  if (tipo === 'retiro' || tipo === 'despacho') return { costo: 0, porPagar: false };
   if (tipo === 'rm') return { costo: envioGratisMinimo > 0 && subtotal >= envioGratisMinimo ? 0 : d.costoRM, porPagar: false };
   return d.regionesPorPagar ? { costo: 0, porPagar: true } : { costo: d.costoRegiones, porPagar: false };
 }

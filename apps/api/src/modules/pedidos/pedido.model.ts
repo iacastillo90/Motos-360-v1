@@ -1,5 +1,18 @@
+/**
+ * Pedido guardado en MongoDB. Los campos de la 3.4 (cotizacion) y de la 3.5A (factura, documentos) son
+ * opcionales: los pedidos anteriores se leen tal cual, sin migración (documentos queda como lista vacía).
+ */
 import { Schema, model, type HydratedDocument } from 'mongoose';
-import { ESTADOS_PEDIDO, TIPOS_DESPACHO, type EstadoPedido, type TipoDespacho } from '@motos360/shared';
+import {
+  ESTADOS_PEDIDO,
+  REGIONES_CHILE,
+  TIPOS_DESPACHO,
+  TIPOS_DOCUMENTO_TRIBUTARIO,
+  type DatosFactura,
+  type EstadoPedido,
+  type TipoDespacho,
+  type TipoDocumentoTributario,
+} from '@motos360/shared';
 
 export interface ILineaPedido {
   productoId: string;
@@ -8,6 +21,29 @@ export interface ILineaPedido {
   imagen: string;
   precioUnitario: number;
   cantidad: number;
+}
+
+/** Cotización del despacho (3.4): la ingresa en el panel quien tiene pedidos.cotizar. */
+export interface ICotizacion {
+  costo: number;
+  forma: string;
+  nota?: string;
+  por: string;
+  en: Date;
+}
+
+/** Boleta, factura o nota de crédito registrada en el panel (3.5A). */
+export interface IDocumento {
+  tipo: TipoDocumentoTributario;
+  folio: number;
+  /** AAAA-MM-DD */
+  fecha: string;
+  /** /v1/documentos/<id>.pdf, si se subió el PDF. */
+  pdf?: string;
+  /** Solo la nota de crédito: qué boleta o factura anula. */
+  referencia?: { tipo: 'boleta' | 'factura'; folio: number };
+  registradoPor: string;
+  registradoEn: Date;
 }
 
 export interface IPedido {
@@ -33,6 +69,12 @@ export interface IPedido {
     pagadoEn?: Date;
   };
   seguimiento?: { empresa: string; codigo: string; url?: string };
+  /** Cotización del despacho (pedidos que pasaron por por-cotizar). */
+  cotizacion?: ICotizacion;
+  /** Datos de factura si el cliente marcó "Necesito factura" (RUT normalizado). */
+  factura?: DatosFactura;
+  /** Documentos tributarios registrados, en orden. */
+  documentos: IDocumento[];
   /** true cuando el stock reservado ya se devolvió (pedido anulado o vencido). */
   stockDevuelto: boolean;
   /**
@@ -56,6 +98,42 @@ const lineaSchema = new Schema<ILineaPedido>(
     imagen: { type: String, default: '' },
     precioUnitario: { type: Number, required: true, min: 0 },
     cantidad: { type: Number, required: true, min: 1 },
+  },
+  { _id: false },
+);
+
+const cotizacionSchema = new Schema<ICotizacion>(
+  {
+    costo: { type: Number, required: true, min: 0 },
+    forma: { type: String, required: true },
+    nota: String,
+    por: { type: String, required: true },
+    en: { type: Date, required: true },
+  },
+  { _id: false },
+);
+
+const facturaSchema = new Schema<DatosFactura>(
+  {
+    rut: { type: String, required: true },
+    razonSocial: { type: String, required: true },
+    giro: { type: String, required: true },
+    direccion: { type: String, required: true },
+    comuna: { type: String, required: true },
+    region: { type: String, enum: REGIONES_CHILE, required: true },
+  },
+  { _id: false },
+);
+
+const documentoSchema = new Schema<IDocumento>(
+  {
+    tipo: { type: String, enum: TIPOS_DOCUMENTO_TRIBUTARIO, required: true },
+    folio: { type: Number, required: true, min: 1 },
+    fecha: { type: String, required: true },
+    pdf: String,
+    referencia: { type: new Schema({ tipo: { type: String, enum: ['boleta', 'factura'], required: true }, folio: { type: Number, required: true } }, { _id: false }), default: undefined },
+    registradoPor: { type: String, required: true },
+    registradoEn: { type: Date, required: true },
   },
   { _id: false },
 );
@@ -93,6 +171,9 @@ const pedidoSchema = new Schema<IPedido>(
       pagadoEn: Date,
     },
     seguimiento: { empresa: String, codigo: String, url: String },
+    cotizacion: { type: cotizacionSchema, default: undefined },
+    factura: { type: facturaSchema, default: undefined },
+    documentos: { type: [documentoSchema], default: [] },
     stockDevuelto: { type: Boolean, default: false },
     venceEn: { type: Date, index: true },
     historial: [{ _id: false, estado: { type: String, enum: ESTADOS_PEDIDO }, en: Date, por: String, nota: String }],
@@ -106,6 +187,8 @@ pedidoSchema.index({ creadoEn: -1 });
 // Barrido de reservas vencidas y tope de pedidos pendientes por IP (tarea 3.2)
 pedidoSchema.index({ estado: 1, venceEn: 1 });
 pedidoSchema.index({ ipHash: 1, estado: 1 });
+// Documentos tributarios pendientes (3.5A, dashboard 4.1): pedidos con el pago aprobado
+pedidoSchema.index({ 'pago.estado': 1, estado: 1 });
 
 export type PedidoDoc = HydratedDocument<IPedido>;
 export const PedidoModel = model<IPedido>('Pedido', pedidoSchema, 'pedidos');

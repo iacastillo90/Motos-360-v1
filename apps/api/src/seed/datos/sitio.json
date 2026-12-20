@@ -187,7 +187,9 @@
     "costoRM": 3990,
     "costoRegiones": 0,
     "regionesPorPagar": true,
-    "horasParaPagar": 2
+    "horasParaPagar": 2,
+    "horasParaCotizar": 24,
+    "envioPorPagarEnDestino": false
   },
   "buscador": [
     {
