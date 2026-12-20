@@ -1,9 +1,13 @@
 import type { CatalogoPublico, Familia, FamiliaId, Moto, Producto } from '@motos360/shared';
 import { FAMILIA_IDS } from '@motos360/shared';
 import { noEncontrado } from '../../lib/errores';
+import { stockPublicado } from '../inventario-externo/inventario-externo';
 import { aFamilia, FamiliaModel } from './familia.model';
 import { aMoto, MotoModel } from './moto.model';
-import { aProducto, ProductoModel } from './producto.model';
+import { aProducto, ProductoModel, type IProducto } from './producto.model';
+
+/** Producto público: el stock es el que se puede vender en línea (descuenta el margen de seguridad de la tarea 2.5). */
+const aPublico = (d: IProducto): Producto => ({ ...aProducto(d), stock: stockPublicado(d) });
 
 /** Lo que ve la tienda: ni oculto ni borrado. */
 export const visibles = { oculto: { $ne: true }, eliminadoEn: null };
@@ -27,13 +31,13 @@ export async function listarProductos(f: FiltroProductos = {}): Promise<Producto
   if (f.oferta) filtro.precioOferta = { $gt: 0 };
   if (f.q) filtro.$text = { $search: f.q };
   const docs = await ProductoModel.find(filtro).sort({ orden: 1 }).lean();
-  return docs.map(aProducto);
+  return docs.map(aPublico);
 }
 
 export async function obtenerProducto(slug: string): Promise<Producto> {
   const d = await ProductoModel.findOne({ slug, ...visibles }).lean();
   if (!d) throw noEncontrado('Producto');
-  return aProducto(d);
+  return aPublico(d);
 }
 
 export async function listarMotos(): Promise<Moto[]> {

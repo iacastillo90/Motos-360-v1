@@ -1,7 +1,8 @@
 /**
  * Panel del dueño (motos360.cl/admin): entra con correo y clave; crea, edita y borra
  * productos y motos (precio, oferta, foto, ficha, stock e inventario), ordena las categorías, edita el
- * contenido del sitio, revisa las solicitudes y gestiona los usuarios del panel.
+ * contenido del sitio, revisa las solicitudes, gestiona los usuarios del panel y ve la sincronización
+ * con el sistema de inventario del local.
  * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
  * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
  */
@@ -26,6 +27,7 @@ import { PermisosContexto } from './permisos';
 import { Cuenta } from './Cuenta';
 import { Usuarios } from './Usuarios';
 import { Registro } from './Registro';
+import { Sincronizacion } from './Sincronizacion';
 import { RecuperarClave } from './RecuperarClave';
 
 type Estado =
@@ -151,6 +153,7 @@ export default function PanelApp() {
               </NavLink>
             )}
             {puede('usuarios.gestionar') && <NavLink to="/admin/usuarios" className={pestana}>Usuarios</NavLink>}
+            {puede('inventario.sincronizar') && <NavLink to="/admin/sistema-local" className={pestana}>Sistema local</NavLink>}
             {puede('auditoria.ver') && <NavLink to="/admin/registro" className={pestana}>Registro</NavLink>}
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -198,6 +201,7 @@ export default function PanelApp() {
             {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
             {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
             {puede('usuarios.gestionar') && <Route path="usuarios" element={<Usuarios yo={estado.usuario.email} onError={alFallar} />} />}
+            {puede('inventario.sincronizar') && <Route path="sistema-local" element={<Sincronizacion onError={alFallar} />} />}
             {puede('auditoria.ver') && <Route path="registro" element={<Registro onError={alFallar} />} />}
             <Route path="cuenta" element={<Cuenta usuario={estado.usuario} onError={alFallar} />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />

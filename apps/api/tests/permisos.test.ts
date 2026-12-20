@@ -78,6 +78,10 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object }[] = [
   { metodo: 'GET', ruta: '/v1/admin/inventario/stock-bajo', url: '/v1/admin/inventario/stock-bajo' },
   { metodo: 'GET', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/motor-baterias-02/movimientos' },
   { metodo: 'POST', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/no-existe/movimientos', body: { tipo: 'entrada', cantidad: 1, motivo: 'Prueba de permisos' } },
+  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/estado', url: '/v1/admin/inventario-externo/estado' },
+  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/sincronizaciones', url: '/v1/admin/inventario-externo/sincronizaciones' },
+  { metodo: 'GET', ruta: '/v1/admin/inventario-externo/sin-pareja', url: '/v1/admin/inventario-externo/sin-pareja' },
+  { metodo: 'POST', ruta: '/v1/admin/inventario-externo/sincronizar', url: '/v1/admin/inventario-externo/sincronizar', body: {} },
 ];
 
 const clave = (r: { metodo: string; ruta: string }) => `${r.metodo} ${r.ruta}`;
@@ -121,7 +125,7 @@ describe('todas las rutas del panel piden un permiso', () => {
 
 describe('la lista de permisos por rol', () => {
   it('el vendedor no edita precios ni el sitio, no anula, no gestiona usuarios ni ve el registro', () => {
-    for (const p of ['catalogo.editar', 'sitio.editar', 'pedidos.anular', 'usuarios.gestionar', 'auditoria.ver', 'inventario.movimientos'] as Permiso[]) {
+    for (const p of ['catalogo.editar', 'sitio.editar', 'pedidos.anular', 'usuarios.gestionar', 'auditoria.ver', 'inventario.movimientos', 'inventario.sincronizar'] as Permiso[]) {
       expect(tienePermiso('vendedor', p), p).toBe(false);
     }
   });

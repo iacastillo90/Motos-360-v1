@@ -25,6 +25,7 @@ export const PERMISOS = {
   'pedidos.anular': 'Anular pedidos (devuelve el stock; el pago se devuelve en Mercado Pago)',
   'solicitudes.gestionar': 'Ver y atender las solicitudes de los formularios',
   'inventario.movimientos': 'Registrar entradas, mermas y ajustes de inventario',
+  'inventario.sincronizar': 'Ver y lanzar la sincronización con el sistema de inventario del local',
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
   'auditoria.ver': 'Ver el registro de cambios',
 } as const satisfies Record<string, string>;
@@ -34,8 +35,8 @@ export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
 
 /**
  * Qué puede hacer cada rol. Es la única lista que hay que tocar para cambiar un permiso.
- * Decisiones del dueño (ver docs/PANEL.md): anular pedidos y los movimientos de
- * inventario quedan solo para el dueño.
+ * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, los movimientos de
+ * inventario y la sincronización con el sistema del local quedan solo para el dueño.
  */
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
   dueno: LISTA_PERMISOS,

@@ -72,9 +72,32 @@ const esquema = z
      * Con NODE_ENV=production (o sin NODE_ENV) se ignora siempre.
      */
     PAGO_SIMULADO: booleano,
+    /**
+     * Sistema de inventario del local (tarea 2.5), fuente de precio y stock. "ninguno" (por defecto):
+     * no se sincroniza nada. "falso": proveedor de prueba en memoria, solo fuera de producción.
+     * Los proveedores reales se agregan en src/modules/inventario-externo (ver docs/INVENTARIO-EXTERNO.md).
+     */
+    INVENTARIO_PROVEEDOR: z
+      .enum(['ninguno', 'falso', ''])
+      .optional()
+      .transform((v) => v || 'ninguno'),
+    /** Cada cuántos minutos se sincroniza sola. 0 (por defecto) = apagado; se puede lanzar a mano desde el panel. */
+    INVENTARIO_SYNC_MINUTOS: z.coerce.number().int('INVENTARIO_SYNC_MINUTOS debe ser un número entero').min(0).max(1440).default(0),
+    /**
+     * Margen de seguridad: unidades que se restan del stock publicado para la venta en línea de los
+     * productos sincronizados, si el sistema del local no recibe las ventas de la tienda. 0 = sin margen.
+     */
+    INVENTARIO_MARGEN_STOCK: z.coerce.number().int('INVENTARIO_MARGEN_STOCK debe ser un número entero').min(0).max(1000).default(0),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .superRefine((e, ctx) => {
+    if (e.NODE_ENV === 'production' && e.INVENTARIO_PROVEEDOR === 'falso') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['INVENTARIO_PROVEEDOR'],
+        message: 'INVENTARIO_PROVEEDOR=falso es solo para pruebas: no se permite con NODE_ENV=production (o sin NODE_ENV)',
+      });
+    }
     if (e.NODE_ENV === 'production' && e.MP_ACCESS_TOKEN && !e.MP_WEBHOOK_SECRET) {
       ctx.addIssue({
         code: 'custom',
