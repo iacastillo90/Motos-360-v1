@@ -8,6 +8,7 @@ import { Badge } from '../components/atoms/Badge';
 import '../components/animaciones.css';
 import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { CampoTrampa, enviarContacto, leerTrampa, useEnvio } from '../../lib/solicitudes';
+import { useFocoPendiente } from '../hooks/useFocoPendiente';
 
 const MOTIVOS: Record<string, string> = {
   tecnico: 'Consulta técnica',
@@ -106,7 +107,10 @@ export const ContactPage: React.FC = () => {
   const [form, setForm] = useState<ContactForm>(EMPTY_FORM);
   // Último mensaje enviado: mientras exista, se muestra el estado de "mensaje enviado"
   const [enviado, setEnviado] = useState<(ContactForm & { numero: string }) | null>(null);
-  const envio = useEnvio();
+  const envio = useEnvio('contacto');
+  const enfocar = useFocoPendiente();
+  // Mensaje de error de un campo, enlazado al control con envio.campo(c) (aria-invalid + aria-describedby)
+  const err = (c: string) => envio.campos[c] && <span id={envio.idError(c)} className="mt-1 block text-xs text-marca-claro">{envio.campos[c]}</span>;
 
   const set = (k: keyof ContactForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -114,11 +118,14 @@ export const ContactPage: React.FC = () => {
   // El mensaje queda guardado en la API (el dueño lo ve en /admin/solicitudes).
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (envio.enviando) return;
     const sitioWeb = leerTrampa(e.currentTarget);
     const r = await envio.enviar(() =>
       enviarContacto({ nombre: form.nombre, email: form.email, motivo: MOTIVOS[form.motivo] ?? form.motivo, mensaje: form.mensaje, sitioWeb }),
     );
     if (!r) return;
+    // El formulario se reemplaza por el aviso: el foco pasa a su título (no se pierde en <body>)
+    enfocar('#contacto-enviado');
     setEnviado({ ...form, numero: r.numero });
     setForm(EMPTY_FORM);
   };
@@ -146,6 +153,7 @@ export const ContactPage: React.FC = () => {
       {/* Tarjetas de contacto: cada una es un acceso directo al canal */}
       <section className="pb-12 pt-2 bg-fondo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="sr-only">Canales de contacto</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
             {canales().map((c) => (
               <a
@@ -213,7 +221,7 @@ export const ContactPage: React.FC = () => {
                   <span className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-950/60 text-emerald-400">
                     <Icon name="check" size={26} />
                   </span>
-                  <h3 className="mt-5 font-racing text-2xl font-extrabold uppercase text-texto">Mensaje enviado</h3>
+                  <h3 id="contacto-enviado" tabIndex={-1} className="mt-5 focus:outline-none font-racing text-2xl font-extrabold uppercase text-texto">Mensaje enviado</h3>
                   <p className="mt-2 max-w-sm text-sm text-neutral-300">
                     Gracias, {enviado.nombre.split(' ')[0]}. Recibimos tu consulta sobre «{MOTIVOS[enviado.motivo] ?? enviado.motivo}»
                     y te respondemos a tu correo. Para una respuesta más rápida, mándala también por WhatsApp.
@@ -229,14 +237,14 @@ export const ContactPage: React.FC = () => {
                   </a>
                   <button
                     type="button"
-                    onClick={() => setEnviado(null)}
+                    onClick={() => { enfocar('#contacto-nombre'); setEnviado(null); }}
                     className="mt-4 font-mono text-xs uppercase tracking-widest text-marca hover:text-texto"
                   >
                     Escribir otro mensaje
                   </button>
                 </div>
               ) : (
-              <form className="relative space-y-5" onSubmit={handleSubmit} noValidate={false}>
+              <form ref={envio.raiz} className="relative space-y-5" onSubmit={handleSubmit} noValidate={false}>
                 <CampoTrampa />
                 <div className="space-y-1.5">
                   <label htmlFor="contacto-nombre" className="text-[11px] font-mono text-suave uppercase tracking-wider">Nombre <span className="text-marca">*</span></label>
@@ -247,9 +255,11 @@ export const ContactPage: React.FC = () => {
                     autoComplete="name"
                     value={form.nombre}
                     onChange={set('nombre')}
+                    {...envio.campo('nombre')}
                     placeholder="Introduce tu nombre"
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
+                    className="w-full bg-fondo border borde-campo px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
                   />
+                  {err('nombre')}
                 </div>
 
                 <div className="space-y-1.5">
@@ -261,9 +271,11 @@ export const ContactPage: React.FC = () => {
                     autoComplete="email"
                     value={form.email}
                     onChange={set('email')}
+                    {...envio.campo('email')}
                     placeholder="Introduce tu email"
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
+                    className="w-full bg-fondo border borde-campo px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono"
                   />
+                  {err('email')}
                 </div>
 
                 <div className="space-y-1.5">
@@ -272,7 +284,8 @@ export const ContactPage: React.FC = () => {
                     id="contacto-motivo"
                     value={form.motivo}
                     onChange={set('motivo')}
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono appearance-none"
+                    {...envio.campo('motivo')}
+                    className="w-full bg-fondo border borde-campo px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono appearance-none"
                     required
                   >
                     <option value="">Selecciona una opción</option>
@@ -280,6 +293,7 @@ export const ContactPage: React.FC = () => {
                       <option key={v} value={v}>{label}</option>
                     ))}
                   </select>
+                  {err('motivo')}
                 </div>
 
                 <div className="space-y-1.5">
@@ -290,15 +304,18 @@ export const ContactPage: React.FC = () => {
                     required
                     value={form.mensaje}
                     onChange={set('mensaje')}
+                    {...envio.campo('mensaje')}
                     placeholder="Escribe tu mensaje aquí..."
-                    className="w-full bg-fondo border border-white/10 px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono resize-none"
+                    className="w-full bg-fondo border borde-campo px-4 py-3 text-sm text-texto rounded-xs focus:outline-none focus:border-marca font-mono resize-none"
                   />
+                  {err('mensaje')}
                 </div>
 
                 {envio.error && (
-                  <p role="alert" className="rounded-xs border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>
+                  <p role="alert" tabIndex={-1} data-error-general className="rounded-xs border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>
                 )}
-                <Button type="submit" variant="primary" size="lg" fullWidth disabled={envio.enviando}>
+                {/* aria-disabled y no disabled: un botón deshabilitado suelta el foco y se pierde (WCAG 2.4.3) */}
+                <Button type="submit" variant="primary" size="lg" fullWidth aria-disabled={envio.enviando} className="aria-disabled:opacity-40 aria-disabled:cursor-not-allowed">
                   {envio.enviando ? 'Enviando…' : 'Enviar mensaje'}
                 </Button>
               </form>
@@ -334,7 +351,7 @@ export const ContactPage: React.FC = () => {
 
                 {/* Custom Overlay for Map Info (Inspired by original) */}
                 <div className="absolute top-4 left-4 right-4 sm:right-auto sm:w-64 bg-superficie border border-marca/40 p-4 shadow-2xl pointer-events-none">
-                  <h4 className="text-sm font-bold font-racing text-texto uppercase mb-1">{SITE.nombre}</h4>
+                  <h3 className="text-sm font-bold font-racing text-texto uppercase mb-1">{SITE.nombre}</h3>
                   <p className="text-[10px] text-suave font-mono leading-tight">
                     {CONTACTO.direccion}, {CONTACTO.region}
                   </p>
@@ -349,10 +366,10 @@ export const ContactPage: React.FC = () => {
               </div>
 
               {/* Animated Moto Decorations (Placeholder for visuals) */}
-              <div className="mt-8 flex justify-end">
+              <div className="mt-8 flex justify-end" aria-hidden="true">
                 <div className="anim-flota relative">
                   <Icon name="zap" size={48} className="text-marca/20 absolute -right-2 -top-2" />
-                  <span className="text-[10px] font-mono text-marca/60 uppercase tracking-[0.3em]">Racing Spirit</span>
+                  <span className="text-[10px] font-mono text-marca-claro uppercase tracking-[0.3em]">Racing Spirit</span>
                 </div>
               </div>
             </div>
