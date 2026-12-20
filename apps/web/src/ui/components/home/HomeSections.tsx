@@ -20,6 +20,7 @@ import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';
 import { CONTACTO, SITE, saludo, telLink, whatsappLink } from '../../../config/site';
 import { contenido, txt } from '../../../data/sitio';
 import { urlImagen } from '../../../lib/api';
+import { MapaDiferido } from '../molecules/MapaDiferido';
 
 /* ------------------------------------------------------------------ */
 /* 2 · Franja de beneficios                                             */
@@ -460,7 +461,7 @@ export const VisitUs: React.FC = () => (
           ))}
         </div>
         <div className="mt-5 overflow-hidden rounded-xl border border-white/10 h-56 bg-superficie">
-          <iframe title="Mapa Motos 360" src={SITE.mapsEmbed} className="h-full w-full grayscale invert-[0.9] contrast-[0.9]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          <MapaDiferido titulo={`Mapa ${SITE.nombre || 'Motos 360'}`} claseMapa="grayscale invert-[0.9] contrast-[0.9]" />
         </div>
       </div>
       <div className="flex flex-col justify-center rounded-2xl border border-marca/40 bg-gradient-to-br from-[#1a0709] to-fondo p-6 sm:p-10 neon-border">
