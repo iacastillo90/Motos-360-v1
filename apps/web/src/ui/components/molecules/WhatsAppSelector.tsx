@@ -1,20 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { CONTACTO, whatsappLink } from '../../../config/site';
+import { CONTACTO, mensajeConsulta, whatsappLink } from '../../../config/site';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import '../animaciones.css';
 
 // Lo que dura la animación de salida (anim-wa-* en animaciones.css)
 const SALIDA_MS = 200;
 
-const MENSAJE_BASE = 'Hola Motos 360, quiero hacer una consulta';
-
 /** Saca el texto prellenado de un enlace https://wa.me/...?text=... */
 function mensajeDe(href: string) {
   try {
-    return new URL(href).searchParams.get('text') || MENSAJE_BASE;
+    return new URL(href).searchParams.get('text') || mensajeConsulta();
   } catch {
-    return MENSAJE_BASE;
+    return mensajeConsulta();
   }
 }
 

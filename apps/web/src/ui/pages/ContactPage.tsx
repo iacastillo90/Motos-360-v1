@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { CONTACTO, whatsappLink } from '../../config/site';
+import { CONTACTO, SITE, saludo, telLink, whatsappLink } from '../../config/site';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { PageLayout } from '../components/templates/PageLayout';
 import { Button } from '../components/atoms/Button';
 import { Icon } from '../components/atoms/Icon';
 import { Badge } from '../components/atoms/Badge';
 import '../components/animaciones.css';
-import { Instagram, Mail, MapPin } from 'lucide-react';
+import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { CampoTrampa, enviarContacto, leerTrampa, useEnvio } from '../../lib/solicitudes';
 
 const MOTIVOS: Record<string, string> = {
@@ -28,7 +28,7 @@ const EMPTY_FORM: ContactForm = { nombre: '', email: '', motivo: '', mensaje: ''
 /** Arma el texto que se envía por WhatsApp con los datos del formulario. */
 function mensajeWhatsApp(f: ContactForm) {
   return [
-    'Hola Motos 360, les escribo desde el formulario de contacto.',
+    `${saludo()}, les escribo desde el formulario de contacto.`,
     `Nombre: ${f.nombre}`,
     `Correo: ${f.email}`,
     `Motivo: ${MOTIVOS[f.motivo] ?? f.motivo}`,
@@ -134,7 +134,7 @@ export const ContactPage: React.FC = () => {
           <div>
             <Badge variant="outline" className="mb-4">CENTRO DE OPERACIONES</Badge>
             <h1 className="text-4xl sm:text-6xl font-extrabold uppercase font-racing tracking-tight text-texto mb-6">
-              CONTACTA CON <span className="text-marca">MOTOS 360</span>
+              CONTACTA CON <span className="text-marca">{SITE.nombre}</span>
             </h1>
             <p className="text-sm sm:text-base text-suave max-w-2xl mx-auto font-mono uppercase tracking-wider">
               Soporte técnico oficial, gestión de pedidos y consultas de compatibilidad para pilotos y talleres.
@@ -178,6 +178,13 @@ export const ContactPage: React.FC = () => {
               </a>
             ))}
           </div>
+          {/* Llamar al local: el teléfono viene del panel → Sitio */}
+          <p className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-suave">
+            ¿Prefieres llamar?
+            <a href={telLink()} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2 font-racing text-sm font-bold uppercase tracking-wider text-texto hover:border-marca">
+              <Phone size={15} className="text-marca" /> Llamar al {CONTACTO.telefonoTexto}
+            </a>
+          </p>
         </div>
       </section>
 
@@ -315,7 +322,7 @@ export const ContactPage: React.FC = () => {
               <div className="flex-1 min-h-[400px] w-full rounded-sm overflow-hidden border border-white/10 relative grayscale-[0.8] hover:grayscale-0 transition-all duration-700 shadow-2xl">
                 <iframe
                   title="Ubicación Motos 360"
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3329.1352458428135!2d-70.6436442!3d-33.4475451!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9662c576595567b3%3A0x6a0c0a3793e2b26!2sLira%20683%2C%20Santiago%2C%20Regi%C3%B3n%20Metropolitana!5e0!3m2!1ses-419!2scl!4v1700000000000!5m2!1ses-419!2scl"
+                  src={SITE.mapsEmbed}
                   width="100%"
                   height="100%"
                   style={{ border: 0 }}
@@ -327,9 +334,9 @@ export const ContactPage: React.FC = () => {
 
                 {/* Custom Overlay for Map Info (Inspired by original) */}
                 <div className="absolute top-4 left-4 right-4 sm:right-auto sm:w-64 bg-superficie border border-marca/40 p-4 shadow-2xl pointer-events-none">
-                  <h4 className="text-sm font-bold font-racing text-texto uppercase mb-1">Motos 360</h4>
+                  <h4 className="text-sm font-bold font-racing text-texto uppercase mb-1">{SITE.nombre}</h4>
                   <p className="text-[10px] text-suave font-mono leading-tight">
-                    Lira 683, 8330553 Santiago, Región Metropolitana, Chile
+                    {CONTACTO.direccion}, {CONTACTO.region}
                   </p>
                   <div className="mt-2 flex items-center gap-1">
                     <span className="text-[10px] text-yellow-500">★★★★★</span>

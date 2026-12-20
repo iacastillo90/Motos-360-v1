@@ -50,8 +50,23 @@ export function fijarDatosSitio(s: Sitio) {
   });
 }
 
-export function whatsappLink(mensaje = `Hola ${SITE.nombre || 'Motos 360'}, quiero hacer una consulta`, numero: string = CONTACTO.whatsapp) {
-  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+/** Saludo de los mensajes prellenados de WhatsApp, con el nombre de la tienda que viene del panel. */
+export const saludo = () => `Hola ${SITE.nombre || 'Motos 360'}`;
+
+/** Mensaje de los botones de WhatsApp que no hablan de un producto. */
+export const mensajeConsulta = () => `${saludo()}, quiero hacer una consulta`;
+
+/**
+ * Enlace a WhatsApp con el mensaje prellenado. El número sale siempre del panel → Sitio
+ * (por defecto el primero; el WhatsAppSelector deja elegir entre todos).
+ */
+export function whatsappLink(mensaje = mensajeConsulta(), numero: string = CONTACTO.whatsapp) {
+  return `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(mensaje)}`;
+}
+
+/** Enlace para llamar. Por defecto, el teléfono del local que se configura en el panel → Sitio. */
+export function telLink(numero: string = CONTACTO.telefono) {
+  return `tel:${numero.replace(/[^+\d]/g, '')}`;
 }
 
 export function formatCLP(value: number) {

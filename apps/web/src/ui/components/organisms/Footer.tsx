@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, Instagram, Lock, Send, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../atoms/Logo';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
-import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { CONTACTO, SITE, telLink, whatsappLink } from '../../../config/site';
 import { contenido } from '../../../data/sitio';
 import { CampoTrampa, leerTrampa, suscribirNewsletter, useEnvio } from '../../../lib/solicitudes';
 
@@ -78,11 +78,11 @@ export const Footer: React.FC = () => {
                   {CONTACTO.whatsapps.map((w, i) => (
                     <React.Fragment key={w.numero}>
                       {i > 0 && ' / '}
-                      <a href={`tel:+${w.numero}`} className="hover:text-marca">{w.texto}</a>
+                      <a href={telLink(`+${w.numero}`)} className="hover:text-marca">{w.texto}</a>
                     </React.Fragment>
                   ))}
                   {' · '}
-                  <a href={`tel:${CONTACTO.telefono}`} className="hover:text-marca">{CONTACTO.telefonoTexto}</a>
+                  <a href={telLink()} className="hover:text-marca">{CONTACTO.telefonoTexto}</a>
                 </span>
               </li>
               <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" /><a href={`mailto:${CONTACTO.email}`} className="hover:text-marca">{CONTACTO.email}</a></li>

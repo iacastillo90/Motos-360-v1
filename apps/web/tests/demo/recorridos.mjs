@@ -125,6 +125,9 @@ check('home: sin enlaces a páginas quitadas', !links.some((l) => quitadas.some(
 check('api: la tienda pidió el catálogo a la API', llamadas.some((l) => l.u === `${API_URL}/v1/catalogo`));
 check('api: el catálogo se pide una sola vez al abrir', llamadas.filter((l) => l.u === `${API_URL}/v1/catalogo`).length === 1);
 check('api: ninguna llamada a la API PHP vieja', !llamadas.some((l) => l.u.includes('.php')));
+// Sin X-Motos360 ni cookies, el navegador las manda sin preflight OPTIONS (R12 de docs/AUDITORIA-RENDIMIENTO.md)
+const publicas = llamadas.filter((l) => [`${API_URL}/v1/catalogo`, `${API_URL}/v1/sitio`].includes(l.u));
+check('api: sitio y catálogo se piden sin cabecera propia ni cookies (sin preflight)', publicas.length >= 2 && publicas.every((l) => l.metodo === 'GET' && !l.headers['X-Motos360'] && l.credentials !== 'include'));
 
 console.log(res.join('\n'));
 console.log(`\n${ok} OK, ${fail} FAIL`);

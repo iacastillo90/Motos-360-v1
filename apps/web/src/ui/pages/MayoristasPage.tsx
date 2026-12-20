@@ -4,7 +4,7 @@ import { PageLayout } from '../components/templates/PageLayout';
 import { SectionHeader } from '../components/home/shared';
 import { puntosMayoristas, BrandsStrip } from '../components/home/HomeSections';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
-import { CONTACTO, whatsappLink } from '../../config/site';
+import { CONTACTO, saludo, whatsappLink } from '../../config/site';
 import { CampoTrampa, enviarMayorista, leerTrampa, useEnvio, type DatosMayorista } from '../../lib/solicitudes';
 
 const TIPOS_NEGOCIO = ['Taller mecánico', 'Tienda de repuestos', 'Flota / delivery', 'Distribuidor regional', 'Otro'];
@@ -65,7 +65,7 @@ export const MayoristasPage: React.FC = () => {
           </ol>
           <div className="mt-6 rounded-xl border border-white/10 p-5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-suave">¿Prefieres hablar directo?</p>
-            <a href={whatsappLink('Hola Motos 360, quiero ser cliente mayorista')} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing font-bold uppercase text-black">
+            <a href={whatsappLink(`${saludo()}, quiero ser cliente mayorista`)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing font-bold uppercase text-black">
               <WhatsAppIcon size={17} /> WhatsApp mayoristas
             </a>
             <p className="mt-3 text-sm text-neutral-300">o escribe a <span className="text-texto">{CONTACTO.email}</span></p>
@@ -81,7 +81,7 @@ export const MayoristasPage: React.FC = () => {
               <p className="mt-2 max-w-sm text-sm text-neutral-300">Un ejecutivo de Motos 360 te contactará al {sent.datos.telefono} con la lista de precios mayorista.</p>
               <a
                 href={whatsappLink(
-                  `Hola Motos 360, quiero la lista mayorista (solicitud ${sent.numero}). ` +
+                  `${saludo()}, quiero la lista mayorista (solicitud ${sent.numero}). ` +
                   `${sent.datos.razonSocial}, RUT ${sent.datos.rut}, ${sent.datos.tipoNegocio} en ${sent.datos.ciudad}. ` +
                   `Contacto: ${sent.datos.contacto}, ${sent.datos.telefono}.` +
                   (sent.datos.intereses.length ? ` Me interesa: ${sent.datos.intereses.join(', ')}.` : '') +
