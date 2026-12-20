@@ -9,9 +9,9 @@ import {
   MAX_UNIDADES_POR_PRODUCTO,
   NOMBRE_ESTADO_PEDIDO,
   REGIONES_CHILE,
-  costoDespacho,
+  datosFacturaSchema,
   type PedidoPublico,
-  type TipoDespacho,
+  type FormaEntrega,
 } from '@motos360/shared';
 import { PageLayout } from '../components/templates/PageLayout';
 import { ProductImage } from '../components/atoms/ProductImage';
@@ -37,11 +37,21 @@ function SinVenta() {
   );
 }
 
+/** Cómo funciona la entrega: retiro con pago inmediato; despacho cotizado antes de cobrar (3.4). */
+function AvisoDespacho({ className = '' }: { className?: string }) {
+  const t = contenido().tienda;
+  return (
+    <p className={`text-xs text-suave ${className}`}>
+      {t.retiroEnLocal ? 'Retiro en el local: sin costo y pagas al confirmar. ' : ''}
+      <strong className="text-texto">Despacho: lo cotizamos.</strong> Te enviamos el costo del envío y el total por correo antes de cobrarte.
+    </p>
+  );
+}
+
 /* ---------- Carro ---------- */
 
 export const CarroPage: React.FC = () => {
   const { lineas, subtotal } = useCarro();
-  const minimo = contenido().comercial.envioGratisMinimo;
   const faltaStock = lineas.some((l) => l.faltaStock);
   const titulo = useRef<HTMLHeadingElement>(null);
   const lista = useRef<HTMLUListElement>(null);
@@ -93,11 +103,16 @@ export const CarroPage: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <Link to={`/producto/${l.productoId}`} data-nombre className="font-racing text-lg font-bold uppercase leading-tight text-texto hover:text-marca-claro line-clamp-2">{l.producto.nombre}</Link>
                     <p className="mt-1 font-mono text-xs text-suave">{formatCLP(l.precio)} c/u</p>
-                    {l.faltaStock && <p className="mt-1 text-xs text-amber-400">Quedan {l.producto.stock}: ajusta la cantidad.</p>}
+                    {l.faltaStock && (
+                      <p className="mt-1 text-xs text-amber-400">
+                        {l.tope === 0 ? 'Se agotó: quítalo del carro.' : l.tope < l.producto.stock ? `Máximo ${l.tope} por pedido: ajusta la cantidad.` : `Quedan ${l.producto.stock}: ajusta la cantidad.`}
+                      </p>
+                    )}
+                    {!l.faltaStock && l.cantidad >= l.tope && l.tope < MAX_UNIDADES_POR_PRODUCTO && <p className="mt-1 text-xs text-suave">Máximo {l.tope} por pedido.</p>}
                     <div className="mt-3 flex items-center gap-2">
                       <button type="button" aria-label={`Una unidad menos de ${l.producto.nombre}`} onClick={() => cambiar(i, l.cantidad - 1)} className="rounded-md border border-white/15 p-2 hover:border-marca"><Minus size={14} /></button>
                       <span className="w-8 text-center font-mono"><span className="sr-only">Cantidad: </span>{l.cantidad}</span>
-                      <button type="button" aria-label={`Una unidad más de ${l.producto.nombre}`} disabled={l.cantidad >= Math.min(MAX_UNIDADES_POR_PRODUCTO, l.producto.stock)} onClick={() => cambiar(i, l.cantidad + 1)} className="rounded-md border border-white/15 p-2 hover:border-marca disabled:opacity-40"><Plus size={14} /></button>
+                      <button type="button" aria-label={`Una unidad más de ${l.producto.nombre}`} disabled={l.cantidad >= l.tope} onClick={() => cambiar(i, l.cantidad + 1)} className="rounded-md border border-white/15 p-2 hover:border-marca disabled:opacity-40"><Plus size={14} /></button>
                       <button type="button" onClick={() => cambiar(i, 0)} aria-label={`Quitar ${l.producto.nombre}`} className="ml-auto inline-flex items-center gap-1 text-xs text-suave hover:text-marca-claro"><Trash2 size={14} /> Quitar</button>
                     </div>
                   </div>
@@ -107,10 +122,7 @@ export const CarroPage: React.FC = () => {
             </ul>
             <aside className="h-fit rounded-xl border border-marca/40 bg-superficie p-5 neon-border">
               <p className="flex justify-between text-sm text-suave">Subtotal <span className="font-mono font-bold text-texto">{formatCLP(subtotal)}</span></p>
-              {minimo > 0 && subtotal < minimo && (
-                <p className="mt-3 text-xs text-suave">Te faltan {formatCLP(minimo - subtotal)} para el despacho gratis en la RM.</p>
-              )}
-              <p className="mt-3 text-xs text-suave">El despacho se calcula en el paso siguiente.</p>
+              <AvisoDespacho className="mt-3" />
               <Link
                 to="/checkout"
                 aria-disabled={faltaStock}
@@ -130,21 +142,28 @@ export const CarroPage: React.FC = () => {
 
 /* ---------- Checkout ---------- */
 
+const horas = (n: number) => `${n} ${n === 1 ? 'hora' : 'horas'}`;
+
 export const CheckoutPage: React.FC = () => {
   const { lineas, subtotal } = useCarro();
   const navigate = useNavigate();
   const envio = useEnvio('checkout');
   const s = contenido();
   const opciones = useMemo(() => {
-    const o: { tipo: TipoDespacho; nombre: string; detalle: string }[] = [];
-    if (s.tienda.retiroEnLocal) o.push({ tipo: 'retiro', nombre: 'Retiro en el local', detalle: `${s.contacto.direccion} · sin costo` });
-    o.push({ tipo: 'rm', nombre: 'Despacho en la RM', detalle: s.comercial.envioGratisMinimo > 0 ? `Gratis sobre ${formatCLP(s.comercial.envioGratisMinimo)}` : formatCLP(s.tienda.costoRM) });
-    o.push({ tipo: 'regiones', nombre: 'Despacho a regiones', detalle: s.tienda.regionesPorPagar ? 'Por pagar al recibir' : formatCLP(s.tienda.costoRegiones) });
+    const o: { tipo: FormaEntrega; nombre: string; detalle: string }[] = [];
+    if (s.tienda.retiroEnLocal) o.push({ tipo: 'retiro', nombre: 'Retiro en el local', detalle: `${s.contacto.direccion} · sin costo, pagas ahora` });
+    o.push({ tipo: 'despacho', nombre: 'Despacho a domicilio', detalle: 'Lo cotizamos y te enviamos el total antes de cobrar' });
     return o;
   }, [s]);
-  const [tipo, setTipo] = useState<TipoDespacho>(opciones[0].tipo);
-  const envioCalculado = costoDespacho(tipo, subtotal, s.tienda, s.comercial.envioGratisMinimo);
-  const total = subtotal + envioCalculado.costo;
+  const [tipo, setTipo] = useState<FormaEntrega>(opciones[0].tipo);
+  // "Envío por pagar en destino": solo si la tienda lo ofrece
+  const [porPagar, setPorPagar] = useState(false);
+  const enDestino = tipo === 'despacho' && s.tienda.envioPorPagarEnDestino && porPagar;
+  // Despacho sin "por pagar": el pedido se envía para cotizar, sin cobro
+  const cotiza = tipo === 'despacho' && !enDestino;
+  // "Necesito factura" (3.5A): sin marcarlo, el pedido lleva boleta
+  const [pideFactura, setPideFactura] = useState(false);
+  const total = subtotal;
   // Mensaje de error de un campo, enlazado al control con envio.campo(c) (aria-invalid + aria-describedby)
   const err = (c: string) => envio.campos[c] && <span id={envio.idError(c)} className="mt-1 block text-xs text-marca-claro">{envio.campos[c]}</span>;
 
@@ -172,18 +191,38 @@ export const CheckoutPage: React.FC = () => {
             if (envio.enviando) return;
             const f = new FormData(e.currentTarget);
             const v = (k: string) => String(f.get(k) ?? '').trim();
-            const r = await envio.enviar(() =>
-              crearPedido({
+            const trampa = leerTrampa(e.currentTarget);
+            const r = await envio.enviar(async () => {
+              // Los datos de factura se revisan antes de enviar con el mismo esquema que usa la API
+              let factura: ReturnType<typeof datosFacturaSchema.parse> | undefined;
+              if (pideFactura) {
+                const datos = datosFacturaSchema.safeParse({ rut: v('fac-rut'), razonSocial: v('fac-razon'), giro: v('fac-giro'), direccion: v('fac-direccion'), comuna: v('fac-comuna'), region: v('fac-region') || undefined });
+                if (!datos.success) {
+                  const campos: Record<string, string> = {};
+                  for (const i of datos.error.issues) campos[`factura.${i.path.join('.')}`] ??= i.message;
+                  throw new ErrorApi('Revisa los datos de la factura.', 400, campos);
+                }
+                factura = datos.data;
+              }
+              return crearPedido({
                 items: lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
                 cliente: { nombre: v('nombre'), email: v('email'), telefono: v('telefono'), ...(v('rut') ? { rut: v('rut') } : {}) },
                 despacho:
                   tipo === 'retiro'
                     ? { tipo, ...(v('notas') ? { notas: v('notas') } : {}) }
-                    : { tipo, direccion: v('direccion'), comuna: v('comuna'), ...(tipo === 'regiones' ? { region: v('region') as (typeof REGIONES_CHILE)[number] } : {}), ...(v('notas') ? { notas: v('notas') } : {}) },
+                    : {
+                        tipo,
+                        direccion: v('direccion'),
+                        comuna: v('comuna'),
+                        region: v('region') as (typeof REGIONES_CHILE)[number],
+                        ...(v('notas') ? { notas: v('notas') } : {}),
+                        ...(enDestino ? { porPagarEnDestino: true } : {}),
+                      },
+                ...(factura ? { factura } : {}),
                 aceptaTerminos: f.get('terminos') === 'on',
-                sitioWeb: leerTrampa(e.currentTarget),
-              } as Parameters<typeof crearPedido>[0]),
-            );
+                sitioWeb: trampa,
+              } as Parameters<typeof crearPedido>[0]);
+            });
             if (!r) return;
             vaciarCarro();
             if (r.urlPago) window.location.assign(r.urlPago);
@@ -201,8 +240,34 @@ export const CheckoutPage: React.FC = () => {
             </fieldset>
 
             <fieldset className="rounded-xl border border-white/10 bg-superficie p-5">
+              <legend className="px-1 font-racing text-xl font-bold uppercase text-texto">Documento</legend>
+              <label className="flex items-start gap-2 text-sm text-neutral-300">
+                <input type="checkbox" name="pideFactura" checked={pideFactura} onChange={(e) => setPideFactura(e.target.checked)} className="mt-0.5 accent-[var(--color-marca)]" />
+                <span>Necesito factura <span className="text-suave">(si no, te enviamos boleta)</span></span>
+              </label>
+              {pideFactura && (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div><label className="block text-xs text-neutral-400">RUT de la empresa<input name="fac-rut" required placeholder="76.123.456-0" autoComplete="off" {...envio.campo('factura.rut')} className={`${input} mt-1`} /></label>{err('factura.rut')}</div>
+                  <div><label className="block text-xs text-neutral-400">Razón social<input name="fac-razon" required autoComplete="organization" maxLength={120} {...envio.campo('factura.razonSocial')} className={`${input} mt-1`} /></label>{err('factura.razonSocial')}</div>
+                  <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Giro<input name="fac-giro" required maxLength={80} placeholder="Venta de repuestos" {...envio.campo('factura.giro')} className={`${input} mt-1`} /></label>{err('factura.giro')}</div>
+                  <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Dirección de la empresa<input name="fac-direccion" required maxLength={120} {...envio.campo('factura.direccion')} className={`${input} mt-1`} /></label>{err('factura.direccion')}</div>
+                  <div><label className="block text-xs text-neutral-400">Comuna<input name="fac-comuna" required maxLength={60} {...envio.campo('factura.comuna')} className={`${input} mt-1`} /></label>{err('factura.comuna')}</div>
+                  <div>
+                    <label className="block text-xs text-neutral-400">Región
+                      <select name="fac-region" required defaultValue="" {...envio.campo('factura.region')} className={`${input} mt-1`}>
+                        <option value="" disabled>Elige la región</option>
+                        {REGIONES_CHILE.map((r) => <option key={r}>{r}</option>)}
+                      </select>
+                    </label>
+                    {err('factura.region')}
+                  </div>
+                </div>
+              )}
+            </fieldset>
+
+            <fieldset className="rounded-xl border border-white/10 bg-superficie p-5">
               <legend className="px-1 font-racing text-xl font-bold uppercase text-texto">Entrega</legend>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2">
                 {opciones.map((o) => (
                   <label key={o.tipo} className={`cursor-pointer rounded-lg border p-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${tipo === o.tipo ? 'border-marca bg-marca/10' : 'borde-campo'}`}>
                     <input type="radio" name="tipo" value={o.tipo} checked={tipo === o.tipo} onChange={() => setTipo(o.tipo)} className="sr-only" />
@@ -211,19 +276,29 @@ export const CheckoutPage: React.FC = () => {
                   </label>
                 ))}
               </div>
-              {tipo !== 'retiro' && (
+              {tipo === 'despacho' && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <p className="sm:col-span-2 rounded-md border border-marca/40 bg-marca/10 px-3 py-2 text-xs text-texto">
+                    El despacho se cotiza: revisamos tu dirección y te enviamos por correo el costo del envío y el total, con el enlace para pagar. No te cobramos nada hasta que aceptes.
+                  </p>
                   <div className="sm:col-span-2"><label className="block text-xs text-neutral-400">Dirección<input name="direccion" required autoComplete="street-address" placeholder="Calle, número, depto." {...envio.campo('despacho.direccion')} className={`${input} mt-1`} /></label>{err('despacho.direccion')}</div>
-                  <div><label className="block text-xs text-neutral-400">Comuna<input name="comuna" required {...envio.campo('despacho.comuna')} className={`${input} mt-1`} /></label>{err('despacho.comuna')}</div>
-                  {tipo === 'regiones' && (
-                    <div>
-                      <label className="block text-xs text-neutral-400">Región
-                        <select name="region" required defaultValue="" {...envio.campo('despacho.region')} className={`${input} mt-1`}>
-                          <option value="" disabled>Elige la región</option>
-                          {REGIONES_CHILE.filter((r) => r !== 'Metropolitana de Santiago').map((r) => <option key={r}>{r}</option>)}
-                        </select>
+                  <div><label className="block text-xs text-neutral-400">Comuna<input name="comuna" required autoComplete="address-level2" {...envio.campo('despacho.comuna')} className={`${input} mt-1`} /></label>{err('despacho.comuna')}</div>
+                  <div>
+                    <label className="block text-xs text-neutral-400">Región
+                      <select name="region" required defaultValue="" autoComplete="address-level1" {...envio.campo('despacho.region')} className={`${input} mt-1`}>
+                        <option value="" disabled>Elige la región</option>
+                        {REGIONES_CHILE.map((r) => <option key={r}>{r}</option>)}
+                      </select>
+                    </label>
+                    {err('despacho.region')}
+                  </div>
+                  {s.tienda.envioPorPagarEnDestino && (
+                    <div className="sm:col-span-2">
+                      <label className="flex items-start gap-2 text-sm text-neutral-300">
+                        <input type="checkbox" name="porPagarEnDestino" checked={porPagar} onChange={(e) => setPorPagar(e.target.checked)} {...envio.campo('despacho.porPagarEnDestino')} className="mt-0.5 accent-[var(--color-marca)]" />
+                        <span>Prefiero pagar el envío al recibir (por pagar en destino). Pagas ahora solo los productos.</span>
                       </label>
-                      {err('despacho.region')}
+                      {err('despacho.porPagarEnDestino')}
                     </div>
                   )}
                 </div>
@@ -241,8 +316,9 @@ export const CheckoutPage: React.FC = () => {
                 <li key={l.productoId} className="flex justify-between gap-3"><span className="text-suave">{l.cantidad} × {l.producto.nombre}</span><span className="shrink-0 font-mono">{formatCLP(l.subtotal)}</span></li>
               ))}
             </ul>
-            <p className="flex justify-between border-t border-white/10 pt-3 text-sm text-suave">Despacho <span className="font-mono text-texto">{tipo === 'retiro' ? 'Retiro' : envioCalculado.porPagar ? 'Por pagar' : envioCalculado.costo ? formatCLP(envioCalculado.costo) : 'Gratis'}</span></p>
-            <p className="flex justify-between font-racing text-xl font-bold uppercase text-texto">Total <span className="font-mono">{formatCLP(total)}</span></p>
+            <p className="flex justify-between border-t border-white/10 pt-3 text-sm text-suave">Despacho <span className="font-mono text-texto">{tipo === 'retiro' ? 'Retiro sin costo' : enDestino ? 'Por pagar al recibir' : 'Por cotizar'}</span></p>
+            <p className="flex justify-between font-racing text-xl font-bold uppercase text-texto">{cotiza ? 'Productos' : 'Total'} <span className="font-mono">{formatCLP(total)}</span></p>
+            {cotiza && <p className="text-xs text-suave">Te enviamos el total con el despacho antes de cobrarte.</p>}
             <label className="flex items-start gap-2 text-xs text-neutral-300">
               <input type="checkbox" name="terminos" required {...envio.campo('aceptaTerminos')} className="mt-0.5 accent-[var(--color-marca)]" />
               <span>Acepto los <Link to="/terminos" target="_blank" className="underline">términos y condiciones<NuevaPestana /></Link> y la <Link to="/cambios-y-devoluciones" target="_blank" className="underline">política de cambios<NuevaPestana /></Link>.</span>
@@ -251,9 +327,17 @@ export const CheckoutPage: React.FC = () => {
             {envio.error && <p role="alert" tabIndex={-1} data-error-general className="rounded-md border border-marca/50 bg-marca/10 px-3 py-2 text-sm text-marca-claro">{envio.error}</p>}
             {/* aria-disabled y no disabled: un botón deshabilitado suelta el foco y se pierde (WCAG 2.4.3) */}
             <button type="submit" aria-disabled={envio.enviando} className="flex w-full items-center justify-center gap-2 rounded-md bg-marca py-3.5 font-racing font-bold uppercase text-texto hover:bg-marca-oscuro aria-disabled:opacity-50">
-              <CreditCard size={16} aria-hidden /> {envio.enviando ? 'Preparando el pago…' : 'Pagar con Mercado Pago'}
+              {cotiza ? (
+                <><Truck size={16} aria-hidden /> {envio.enviando ? 'Enviando…' : 'Pedir cotización del despacho'}</>
+              ) : (
+                <><CreditCard size={16} aria-hidden /> {envio.enviando ? 'Preparando el pago…' : 'Pagar con Mercado Pago'}</>
+              )}
             </button>
-            <p className="text-center text-[11px] text-suave">Pagas en Mercado Pago con tarjeta o saldo. Guardamos tus productos por {s.tienda.horasParaPagar} {s.tienda.horasParaPagar === 1 ? 'hora' : 'horas'}.</p>
+            <p className="text-center text-[11px] text-suave">
+              {cotiza
+                ? `No pagas nada todavía. Guardamos tus productos por ${horas(s.tienda.horasParaCotizar)} mientras cotizamos.`
+                : `Pagas en Mercado Pago con tarjeta o saldo. Guardamos tus productos por ${horas(s.tienda.horasParaPagar)}.`}
+            </p>
           </aside>
         </form>
       </section>
@@ -272,6 +356,17 @@ const ICONO: Record<PedidoPublico['estado'], React.ElementType> = {
   entregado: CheckCircle2,
   cancelado: XCircle,
 };
+
+const textoDespacho = (p: PedidoPublico) =>
+  p.despacho.tipo === 'retiro'
+    ? 'Retiro en el local'
+    : p.despachoPorPagar
+      ? 'Por pagar al recibir'
+      : p.estado === 'por-cotizar' || (p.estado === 'cancelado' && !p.cotizacion && p.despacho.tipo === 'despacho')
+        ? 'Por cotizar'
+        : p.costoDespacho
+          ? formatCLP(p.costoDespacho)
+          : 'Gratis';
 
 export const PedidoPage: React.FC = () => {
   const { numero = '' } = useParams();
@@ -312,6 +407,12 @@ export const PedidoPage: React.FC = () => {
         <p className="font-mono text-xs uppercase tracking-widest text-suave">Pedido {pedido.numero}</p>
         <h1 className={`${tituloPagina} mt-2 flex items-center gap-3`}><I size={36} className={pedido.estado === 'cancelado' ? 'text-red-400' : 'text-marca'} aria-hidden />{NOMBRE_ESTADO_PEDIDO[pedido.estado]}</h1>
 
+        {pedido.estado === 'por-cotizar' && (
+          <div className="mt-6 rounded-xl border border-marca/40 bg-superficie p-5">
+            <p className="text-sm text-texto">Estamos cotizando el despacho a tu dirección. Te enviaremos el costo del envío y el total a {pedido.cliente.email}, con el enlace para pagar.</p>
+            <p className="mt-1 text-xs text-suave">Todavía no te cobramos nada.{pedido.venceEn ? ` Guardamos tus productos hasta el ${new Date(pedido.venceEn).toLocaleString('es-CL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : ''}</p>
+          </div>
+        )}
         {pedido.estado === 'pendiente-pago' && (
           <div className="mt-6 rounded-xl border border-marca/40 bg-superficie p-5">
             {volvioRechazado || pedido.pago.estado === 'rejected' ? (
@@ -341,8 +442,13 @@ export const PedidoPage: React.FC = () => {
               <li key={l.productoId} className="flex justify-between gap-3"><span className="text-suave">{l.cantidad} × {l.nombre}</span><span className="shrink-0 font-mono">{formatCLP(l.subtotal)}</span></li>
             ))}
           </ul>
-          <p className="mt-3 flex justify-between border-t border-white/10 pt-3 text-sm text-suave">Despacho <span className="font-mono text-texto">{d.tipo === 'retiro' ? 'Retiro en el local' : pedido.despachoPorPagar ? 'Por pagar al recibir' : pedido.costoDespacho ? formatCLP(pedido.costoDespacho) : 'Gratis'}</span></p>
-          <p className="flex justify-between font-racing text-xl font-bold uppercase text-texto">Total <span className="font-mono">{formatCLP(pedido.total)}</span></p>
+          <p className="mt-3 flex justify-between gap-3 border-t border-white/10 pt-3 text-sm text-suave">
+            Despacho{pedido.cotizacion ? ` (${pedido.cotizacion.forma})` : ''}
+            <span className="shrink-0 font-mono text-texto">{textoDespacho(pedido)}</span>
+          </p>
+          {pedido.cotizacion?.nota && <p className="text-xs text-suave">{pedido.cotizacion.nota}</p>}
+          <p className="flex justify-between font-racing text-xl font-bold uppercase text-texto">{pedido.estado === 'por-cotizar' ? 'Productos' : 'Total'} <span className="font-mono">{formatCLP(pedido.total)}</span></p>
+          {pedido.pideFactura && <p className="mt-4 text-xs text-suave">Documento: factura a nombre de tu empresa.</p>}
           <p className="mt-4 text-xs text-suave">Entrega: {d.tipo === 'retiro' ? `retiro en ${contenido().contacto.direccion} (${txt('{{horario}}')})` : `${d.direccion}, ${d.comuna}${d.region ? `, ${d.region}` : ''}`}</p>
         </div>
         <p className="mt-6 text-sm text-suave">¿Dudas con tu pedido? <a href={whatsappLink(`Hola, tengo una consulta por mi pedido ${pedido.numero}`)} className="underline">Escríbenos por WhatsApp</a>.</p>

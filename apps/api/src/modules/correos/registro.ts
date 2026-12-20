@@ -7,6 +7,7 @@
  */
 import type { CorreoArmado } from './diseno';
 import type { Plantilla } from './plantilla';
+import { pedidoCotizado, pedidoPorCotizar } from './plantillas/cotizacion';
 import { pedidoAnulado, pedidoDespachado, pedidoEntregado, pedidoPagado, pedidoPagadoTienda, pedidoPreparando, pedidoRecibido } from './plantillas/pedidos';
 import type { DatosTienda } from './tienda';
 
@@ -18,6 +19,9 @@ export const PLANTILLAS = {
   'pedido-despachado': pedidoDespachado,
   'pedido-entregado': pedidoEntregado,
   'pedido-anulado': pedidoAnulado,
+  // Despacho cotizado (3.4)
+  'pedido-por-cotizar': pedidoPorCotizar,
+  'pedido-cotizado': pedidoCotizado,
 } satisfies Record<string, Plantilla<any>>;
 
 export type IdPlantilla = keyof typeof PLANTILLAS;

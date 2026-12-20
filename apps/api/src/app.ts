@@ -16,6 +16,7 @@ import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasAsistente } from './modules/asistente/asistente.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
+import { rutasDocumentosPdf } from './modules/pedidos/documentos-pdf';
 import { crearPagos, rutasAvisosPago, rutasPedidos, rutasPedidosAdmin } from './modules/pedidos/pedidos.routes';
 import { avisarAlVencer } from './modules/pedidos/pedidos.service';
 import { rutasAuditoria } from './modules/auditoria/auditoria.routes';
@@ -132,7 +133,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id',
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
         'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
-        'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero',
+        'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero', 'GET /v1/admin/pedidos/:numero/mensaje', 'POST /v1/admin/pedidos/:numero/cotizacion',
+        'GET /v1/admin/pedidos/documentos-pendientes', 'POST /v1/admin/pedidos/:numero/documentos', 'POST /v1/admin/pedidos/:numero/documentos/pdf', 'GET /v1/documentos/:nombre',
         'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria',
         'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos',
         'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar'],
@@ -149,6 +151,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   // Panel: todo exige sesión, y cada ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
   v1.use('/admin', exigirSesion(env.JWT_SECRET));
   for (const [prefijo, rutas] of rutasDelPanel(pagos, inventarioExterno)) v1.use(`/admin${prefijo}`, rutas);
+  // PDF de los documentos tributarios (3.5A): no son públicos, piden sesión del panel y pedidos.ver
+  v1.use('/documentos', exigirSesion(env.JWT_SECRET), rutasDocumentosPdf());
   app.use('/v1', v1);
 
   app.use(rutaNoEncontrada);

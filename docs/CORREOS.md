@@ -10,6 +10,7 @@ y **texto plano** (algunos programas de correo solo muestran esta).
 | `tienda.ts` | Datos de la tienda para el encabezado y el pie: salen del contenido del sitio que se edita en el panel (el mismo de `GET /v1/sitio`). Nunca se escriben fijos. |
 | `plantilla.ts` | Tipo `Plantilla<D>` y `definirPlantilla()`. |
 | `plantillas/pedidos.ts` | Correos de los pedidos. |
+| `plantillas/cotizacion.ts` | Correos del despacho cotizado (3.4): `pedido-por-cotizar` y `pedido-cotizado`. |
 | `registro.ts` | Registro `id → plantilla` (`PLANTILLAS`) y `armar(id, datos, tienda)`. |
 | `avisos-pedidos.ts` | Cuándo sale cada correo de pedido (`creado`, `pagado`, `cambio`) y `CORREO_POR_ESTADO`. |
 | `vista-previa.routes.ts` | Vista previa en desarrollo. |
@@ -27,9 +28,14 @@ no se envía nada. Un correo que falla nunca hace fallar la respuesta al cliente
 | `pedido-preparando` | cliente | El panel lo pasa a "En preparación". |
 | `pedido-despachado` | cliente | El panel lo pasa a "Despachado": empresa, código de seguimiento y botón "Seguir mi envío" si hay enlace. Si es retiro, "listo para retirar" con la dirección y el horario del local. |
 | `pedido-entregado` | cliente | El panel lo pasa a "Entregado". |
-| `pedido-anulado` | cliente | Se anula en el panel o vence sin pago. Si venció, lo dice en palabras simples; si no, muestra el motivo (si lo hay). Si ya estaba pagado, avisa que lo contactamos para devolver el dinero. |
+| `pedido-anulado` | cliente | Se anula en el panel o vence sin pago. Si venció, lo dice en palabras simples; si no, muestra el motivo (si lo hay). Si ya estaba pagado, avisa que lo contactamos para devolver el dinero. Si venció **sin cotizar** (3.4), sale con el motivo `MOTIVO_SIN_COTIZAR` de `avisos-pedidos.ts` (no habla de falta de pago). |
+| `pedido-por-cotizar` | cliente | Al crear un pedido con despacho (3.4): lo recibimos, estamos cotizando el despacho y todavía no cobramos nada (con la hora hasta la que guardamos los productos). Reemplaza a `pedido-recibido` en ese caso. |
+| `pedido-cotizado` | cliente | "Tu cotización de despacho está lista" (3.4): forma de envío, costo, total, nota de la tienda y botón "Pagar mi pedido" con el enlace privado. Sale al guardar la cotización (`CORREO_POR_ESTADO['pendiente-pago']`). |
 
 Todos los correos al cliente llevan el **enlace privado del pedido**.
+
+El panel puede copiar el texto plano del correo vigente de un pedido y su enlace privado para mandarlos
+por WhatsApp (`GET /v1/admin/pedidos/:numero/mensaje`).
 
 Los correos de solicitudes (aviso al dueño) y de recuperación de clave del panel siguen como texto
 plano en sus módulos (`solicitudes.routes.ts`, `auth.routes.ts`); se pueden pasar a este registro más

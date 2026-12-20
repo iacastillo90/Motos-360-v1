@@ -11,10 +11,27 @@
  *   GET|POST /v1/pagos/simulado/:numero
  * Panel (detrás de exigirAdmin):
  *   GET /v1/admin/pedidos · GET /v1/admin/pedidos/:numero · PATCH /v1/admin/pedidos/:numero
+ *   POST /v1/admin/pedidos/:numero/cotizacion   cotiza el despacho (pedidos.cotizar, 3.4)
+ *   GET  /v1/admin/pedidos/:numero/mensaje      texto del correo vigente y enlace privado, para copiarlos (WhatsApp)
+ *   GET  /v1/admin/pedidos/documentos-pendientes  pagados sin boleta ni factura (3.5A, dashboard 4.1)
+ *   POST /v1/admin/pedidos/:numero/documentos      registra boleta, factura o nota de crédito (pedidos.gestionar)
+ *   POST /v1/admin/pedidos/:numero/documentos/pdf  sube el PDF del documento (multipart "pdf", máx. 5 MB)
+ * Con sesión del panel:
+ *   GET /v1/documentos/:nombre                    el PDF (pedidos.ver; ver documentos-pdf.ts)
  */
 import express, { Router, type Request } from 'express';
 import { z } from 'zod';
-import { cambioPedidoSchema, ESTADOS_PEDIDO, MAX_PEDIDOS_PENDIENTES, nuevoPedidoSchema, type NuevoPedido } from '@motos360/shared';
+import {
+  cambioPedidoSchema,
+  cotizacionSchema,
+  ESTADOS_PEDIDO,
+  MAX_PEDIDOS_PENDIENTES,
+  nuevoPedidoSchema,
+  registroDocumentoSchema,
+  type Cotizacion,
+  type NuevoPedido,
+  type RegistroDocumento,
+} from '@motos360/shared';
 import type { Env } from '../../config/env';
 import type { Cartero } from '../../lib/correo';
 import { ErrorHttp } from '../../lib/errores';
@@ -23,7 +40,11 @@ import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso, exigirPermisoSi } from '../auth/auth.middleware';
-import { crearAvisosPedido, type AvisosPedido } from '../correos/avisos-pedidos';
+import { CORREO_POR_ESTADO, crearAvisosPedido, type AvisosPedido } from '../correos/avisos-pedidos';
+import { armar, type IdPlantilla } from '../correos/registro';
+import { leerDatosTienda } from '../correos/tienda';
+import { guardarPdf, recibirPdf } from './documentos-pdf';
+import type { PedidoDoc } from './pedido.model';
 import { crearMercadoPago, crearSimulada, crearSinPasarela, elegirPasarela, type Pasarela } from './pasarela';
 import * as pedidos from './pedidos.service';
 
@@ -78,13 +99,14 @@ export function rutasPedidos(pagos: Pagos, limites: Limites, maxPendientes = MAX
 
   r.post('/', limites.pedidos, validarBody(nuevoPedidoSchema), async (req, res) => {
     if (esBot(req)) {
-      res.status(201).json({ numero: 'P-0000-0000', token: 'x'.repeat(32), urlPago: null, total: 0 });
+      res.status(201).json({ numero: 'P-0000-0000', token: 'x'.repeat(32), urlPago: null, total: 0, estado: 'pendiente-pago' });
       return;
     }
     const { pedido, token } = await pedidos.crearPedido(req.body as NuevoPedido, { pasarela: pagos.pasarela, tiendaUrl: pagos.tienda(), ip: req.ip, maxPendientes });
     req.log.info({ numero: pedido.numero, total: pedido.total }, 'Pedido creado');
     pagos.avisar.creado(pedido);
-    res.status(201).json({ numero: pedido.numero, token, urlPago: pedido.pago.urlPago, total: pedido.total });
+    // Un despacho por cotizar no tiene enlace de pago todavía: la tienda muestra la página del pedido
+    res.status(201).json({ numero: pedido.numero, token, urlPago: pedido.pago.urlPago ?? null, total: pedido.total, estado: pedido.estado });
   });
 
   r.get('/:numero', async (req, res) => {
@@ -197,25 +219,73 @@ export function rutasPedidosAdmin(pagos: Pagos) {
     res.json(await pedidos.listarAdmin(filtros.parse(req.query)));
   });
 
+  // Antes de /:numero: documentos tributarios pendientes (3.5A)
+  r.get('/documentos-pendientes', exigirPermiso('pedidos.ver'), async (_req, res) => {
+    res.json(await pedidos.documentosPendientes());
+  });
+
   r.get('/:numero', exigirPermiso('pedidos.ver'), async (req, res) => {
-    res.json(pedidos.aAdmin(await pedidos.obtenerAdmin(NUMERO.parse(req.params.numero))));
+    res.json(pedidos.aAdmin(await pedidos.obtenerAdmin(NUMERO.parse(req.params.numero)), pagos.tienda()));
+  });
+
+  /** Texto del correo que corresponde al estado del pedido y su enlace privado, para mandarlos por WhatsApp. */
+  r.get('/:numero/mensaje', exigirPermiso('pedidos.ver'), async (req, res) => {
+    const d = await pedidos.obtenerAdmin(NUMERO.parse(req.params.numero));
+    const enlace = pedidos.urlPedido(pagos.tienda(), d.numero, d.token);
+    const id = correoVigente(d);
+    const c = id ? armar(id, { pedido: d, enlace }, await leerDatosTienda()) : null;
+    res.set('Cache-Control', 'no-store');
+    res.json({ enlace, ...(c && id ? { correo: id, asunto: c.asunto, texto: c.texto } : {}) });
+  });
+
+  // Cotizar el despacho (3.4): pasa a "esperando el pago" y el cliente recibe el total y el enlace para pagar
+  r.post('/:numero/cotizacion', exigirPermiso('pedidos.cotizar'), validarBody(cotizacionSchema), async (req, res) => {
+    const c = req.body as Cotizacion;
+    const pedido = await pedidos.cotizarPedido(NUMERO.parse(req.params.numero), c, req.sesion?.email ?? 'panel', { pasarela: pagos.pasarela, tiendaUrl: pagos.tienda() });
+    await registrarCambio(req, { accion: 'pedido.cotizado', entidad: 'pedido', entidadId: pedido.numero, detalle: { costo: c.costo, forma: c.forma } });
+    req.log.info({ numero: pedido.numero, costo: c.costo, usuario: req.sesion?.email }, 'Despacho cotizado');
+    pagos.avisar.cambio(pedido);
+    res.json(pedidos.aAdmin(pedido, pagos.tienda()));
+  });
+
+  // Documento tributario manual (3.5A): boleta, factura o nota de crédito emitida en el sistema del local
+  r.post('/:numero/documentos', exigirPermiso('pedidos.gestionar'), validarBody(registroDocumentoSchema), async (req, res) => {
+    const doc = req.body as RegistroDocumento;
+    const pedido = await pedidos.registrarDocumento(NUMERO.parse(req.params.numero), doc, req.sesion?.email ?? 'panel');
+    await registrarCambio(req, { accion: 'pedido.documento', entidad: 'pedido', entidadId: pedido.numero, detalle: { tipo: doc.tipo, folio: doc.folio, pdf: !!doc.pdf } });
+    res.status(201).json(pedidos.aAdmin(pedido, pagos.tienda()));
+  });
+
+  r.post('/:numero/documentos/pdf', exigirPermiso('pedidos.gestionar'), recibirPdf, async (req, res) => {
+    const numero = NUMERO.parse(req.params.numero);
+    await pedidos.obtenerAdmin(numero);
+    const pdf = await guardarPdf(req.file!.buffer, { pedido: numero, subidoPor: req.sesion?.email });
+    res.status(201).json({ pdf });
   });
 
   // Preparar, despachar y entregar: pedidos.gestionar. Anular (pasar a "cancelado") además pide pedidos.anular.
   const anula = (req: Request) => (req.body as { estado?: unknown } | undefined)?.estado === 'cancelado';
   r.patch('/:numero', exigirPermiso('pedidos.gestionar'), exigirPermisoSi('pedidos.anular', anula), validarBody(cambioPedidoSchema), async (req, res) => {
     const { pedido, anterior } = await pedidos.cambiarPedido(NUMERO.parse(req.params.numero), req.body, req.sesion?.email ?? 'panel');
-    const c = req.body as { seguimiento?: unknown; nota?: unknown };
+    const c = req.body as { seguimiento?: unknown; nota?: unknown; notaCredito?: { folio: number } };
     await registrarCambio(req, {
       accion: pedido.estado !== anterior ? (pedido.estado === 'cancelado' ? 'pedido.anulado' : 'pedido.estado') : 'pedido.editado',
       entidad: 'pedido',
       entidadId: pedido.numero,
-      detalle: { de: anterior, a: pedido.estado, seguimiento: c.seguimiento ? true : undefined, nota: c.nota !== undefined ? true : undefined },
+      detalle: { de: anterior, a: pedido.estado, seguimiento: c.seguimiento ? true : undefined, nota: c.nota !== undefined ? true : undefined, notaCredito: c.notaCredito?.folio },
     });
     req.log.info({ numero: pedido.numero, de: anterior, a: pedido.estado, usuario: req.sesion?.email }, 'Pedido actualizado');
     if (pedido.estado !== anterior) pagos.avisar.cambio(pedido);
-    res.json(pedidos.aAdmin(pedido));
+    res.json(pedidos.aAdmin(pedido, pagos.tienda()));
   });
 
   return r;
+}
+
+/** El correo que hoy explica el pedido al cliente (el último que recibió o el que recibirá). */
+function correoVigente(d: PedidoDoc): IdPlantilla | null {
+  if (d.estado === 'por-cotizar') return 'pedido-por-cotizar';
+  if (d.estado === 'pendiente-pago') return d.cotizacion ? 'pedido-cotizado' : 'pedido-recibido';
+  if (d.estado === 'pagado') return 'pedido-pagado';
+  return CORREO_POR_ESTADO[d.estado] ?? null;
 }
