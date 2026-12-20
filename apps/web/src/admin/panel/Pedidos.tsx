@@ -6,16 +6,23 @@
  * Despacho cotizado (3.4): los pedidos con despacho llegan "por cotizar". Quien tiene pedidos.cotizar
  * ingresa costo, forma de envío y nota; el cliente recibe el total y el enlace para pagar. El enlace y el
  * texto del correo se pueden copiar para mandarlos por WhatsApp.
+ *
+ * Devolución pendiente (decisión del dueño, 20-dic-2026): un pedido pagado y anulado muestra "Devolución
+ * pendiente" hasta que quien tiene pedidos.anular registra el monto y la fecha en que devolvió el dinero
+ * en Mercado Pago. Los filtros de la lista van en la URL (?estado=… o ?pendiente=devolucion|documento) para
+ * que el resumen del panel enlace directo a cada lista.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Copy, FileText, Mail, MessageCircle, Phone, Search } from 'lucide-react';
 import {
   NOMBRE_ESTADO_PEDIDO,
   NOMBRE_TIPO_DOCUMENTO,
   SIGUIENTES_ESTADOS,
   cotizacionSchema,
+  ESTADOS_PEDIDO,
   formatearRut,
+  registroDevolucionSchema,
   registroDocumentoSchema,
   type DocumentoTributario,
   type EstadoPedido,
@@ -25,11 +32,13 @@ import {
 } from '@motos360/shared';
 import { formatCLP, whatsappLink } from '@/config/site';
 import { urlImagen } from '@/lib/api';
-import { MAX_PDF_MB, cambiarPedido, cotizarPedido, listarPedidos, mensajePedido, obtenerPedido, registrarDocumento, subirPdfDocumento, type MensajePedido, type PaginaPedidos } from './api';
+import { MAX_PDF_MB, cambiarPedido, cotizarPedido, listarPedidos, mensajePedido, obtenerPedido, registrarDevolucion, registrarDocumento, subirPdfDocumento, type FiltroPendiente, type MensajePedido, type PaginaPedidos } from './api';
 import { Bloque, Campo, Mensajes, Numero, PrecioInput, Seleccion, Texto, claseInput } from './campos';
 import { usePuede } from './permisos';
 
-const FILTROS: { id: EstadoPedido | ''; label: string }[] = [
+type Filtro = EstadoPedido | FiltroPendiente | '';
+
+const FILTROS: { id: Filtro; label: string }[] = [
   { id: '', label: 'Todos' },
   { id: 'por-cotizar', label: 'Por cotizar' },
   { id: 'pagado', label: 'Por preparar' },
@@ -38,7 +47,28 @@ const FILTROS: { id: EstadoPedido | ''; label: string }[] = [
   { id: 'pendiente-pago', label: 'Esperando pago' },
   { id: 'entregado', label: 'Entregados' },
   { id: 'cancelado', label: 'Anulados' },
+  { id: 'documento', label: 'Documento pendiente' },
+  { id: 'devolucion', label: 'Devolución pendiente' },
 ];
+
+const esPendiente = (f: string): f is FiltroPendiente => f === 'devolucion' || f === 'documento';
+
+/** Filtro de la lista leído de la URL: ?pendiente=devolucion|documento o ?estado=… */
+function filtroDeUrl(p: URLSearchParams): Filtro {
+  const pendiente = p.get('pendiente') ?? '';
+  if (esPendiente(pendiente)) return pendiente;
+  const estado = p.get('estado') ?? '';
+  return (ESTADOS_PEDIDO as readonly string[]).includes(estado) ? (estado as EstadoPedido) : '';
+}
+
+/** Cuántos pedidos tiene cada filtro, para mostrarlo en su botón. */
+const conteoFiltro = (d: PaginaPedidos | null, f: Filtro) =>
+  !d || !f ? 0 : f === 'devolucion' ? (d.devolucionesPendientes ?? 0) : f === 'documento' ? (d.documentosPendientes ?? 0) : (d.porEstado[f] ?? 0);
+
+/** Etiqueta "Devolución pendiente" (pagado y anulado sin la devolución registrada). */
+function EtiquetaDevolucion() {
+  return <span className="inline-flex rounded-full border border-red-400/70 bg-red-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-red-200">Devolución pendiente</span>;
+}
 
 const TONO: Record<EstadoPedido, string> = {
   'por-cotizar': 'border-amber-500/60 text-amber-300',
@@ -303,12 +333,96 @@ function DocumentoTributarioBloque({ p, puedeRegistrar, onListo, onError }: { p:
   );
 }
 
+/* ---------- Devolución del dinero (pedido pagado y anulado) ---------- */
+
+/**
+ * "Devolución pendiente": el dinero se devuelve en Mercado Pago y aquí se registra el monto (por defecto
+ * el total) y la fecha (por defecto hoy). Solo quien tiene pedidos.anular ve el formulario.
+ */
+function DevolucionBloque({ p, puedeRegistrar, onListo, onError }: { p: PedidoAdmin; puedeRegistrar: boolean; onListo: (x: PedidoAdmin) => void; onError: (e: unknown) => void }) {
+  const [monto, setMonto] = useState(String(p.total));
+  const [fechaDev, setFechaDev] = useState(hoyISO());
+  const [nota, setNota] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const [campos, setCampos] = useState<Record<string, string>>({});
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (guardando) return;
+    const r = registroDevolucionSchema.safeParse({ monto: monto === '' ? NaN : Number(monto), fecha: fechaDev, ...(nota.trim() ? { nota } : {}) });
+    const errores = r.success ? {} : erroresDe(r.error.issues);
+    if (r.success && r.data.monto > p.total) errores.monto = `No puede pasar del total pagado (${formatCLP(p.total)})`;
+    if (!r.success || Object.keys(errores).length) {
+      setCampos(errores);
+      setError('Revisa los datos de la devolución.');
+      return;
+    }
+    if (!window.confirm(`¿Registrar que devolviste ${formatCLP(r.data.monto)} del pedido ${p.numero} en Mercado Pago el ${r.data.fecha}? No se puede cambiar después.`)) return;
+    setCampos({});
+    setError('');
+    setGuardando(true);
+    try {
+      onListo(await registrarDevolucion(p.numero, r.data));
+    } catch (err) {
+      onError(err);
+      setError(err instanceof Error ? err.message : 'No se pudo registrar la devolución.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  if (p.devolucion) {
+    const d = p.devolucion;
+    return (
+      <Bloque titulo="Devolución del dinero">
+        <p className="text-sm">
+          <strong>Devolución registrada:</strong> {formatCLP(d.monto)} el {d.fecha}
+          {d.monto < p.total ? ` (parcial, el total pagado fue ${formatCLP(p.total)})` : ''}.
+        </p>
+        {d.nota && <p className="text-sm text-suave">Nota: {d.nota}</p>}
+        <p className="text-xs text-suave">Registrada por {d.registradoPor} el {fecha(d.registradoEn)}.</p>
+      </Bloque>
+    );
+  }
+  return (
+    <Bloque titulo="Devolución del dinero" descripcion="El pedido se pagó y se anuló. Devuelve el dinero en Mercado Pago y registra aquí el monto y la fecha.">
+      <p className="rounded-lg border border-red-400/70 bg-red-500/10 p-3 text-sm text-red-100">
+        <strong>Devolución pendiente.</strong> El pedido sigue con esta marca hasta que se registre la devolución.
+      </p>
+      {puedeRegistrar ? (
+        <form onSubmit={enviar} noValidate className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="dev-monto" etiqueta={`Monto devuelto (total pagado: ${formatCLP(p.total)})`} error={campos.monto}>
+              <PrecioInput id="dev-monto" valor={monto} onCambio={setMonto} />
+            </Campo>
+            <Campo id="dev-fecha" etiqueta="Fecha de la devolución" error={campos.fecha}>
+              <input id="dev-fecha" type="date" value={fechaDev} onChange={(e) => setFechaDev(e.target.value)} className={`${claseInput} font-mono`} />
+            </Campo>
+          </div>
+          <Campo id="dev-nota" etiqueta="Nota (opcional), por ejemplo el número de la operación" error={campos.nota}>
+            <Texto id="dev-nota" valor={nota} onCambio={setNota} max={500} />
+          </Campo>
+          <Mensajes error={error} />
+          <button type="submit" aria-disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
+            {guardando ? 'Guardando…' : 'Registrar devolución'}
+          </button>
+        </form>
+      ) : (
+        <p className="text-sm text-suave">La registra un usuario con permiso para anular pedidos.</p>
+      )}
+    </Bloque>
+  );
+}
+
 function Estado({ e }: { e: EstadoPedido }) {
   return <span className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${TONO[e]}`}>{NOMBRE_ESTADO_PEDIDO[e]}</span>;
 }
 
 export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => void; onPorPreparar: (n: number) => void }) {
-  const [filtro, setFiltro] = useState<EstadoPedido | ''>('');
+  const [params, setParams] = useSearchParams();
+  const filtro = filtroDeUrl(params);
+  const setFiltro = (f: Filtro) => setParams(f ? (esPendiente(f) ? { pendiente: f } : { estado: f }) : {}, { replace: true });
   const [q, setQ] = useState('');
   const [datos, setDatos] = useState<PaginaPedidos | null>(null);
   const [error, setError] = useState('');
@@ -317,7 +431,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
     async (pagina = 1) => {
       setError('');
       try {
-        const r = await listarPedidos({ estado: filtro || undefined, q: q.trim() || undefined, pagina });
+        const r = await listarPedidos({ ...(esPendiente(filtro) ? { pendiente: filtro } : { estado: filtro || undefined }), q: q.trim() || undefined, pagina });
         setDatos((prev) => (pagina > 1 && prev ? { ...r, pedidos: [...prev.pedidos, ...r.pedidos] } : r));
         onPorPreparar((r.porEstado.pagado ?? 0) + (r.porEstado['por-cotizar'] ?? 0));
       } catch (e) {
@@ -347,7 +461,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
         {FILTROS.map((f) => (
           <button key={f.id || 'todos'} onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id} className={`shrink-0 rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-wider ${filtro === f.id ? 'border-marca bg-marca text-white' : 'border-linea text-suave hover:text-texto'}`}>
             {f.label}
-            {f.id && datos?.porEstado[f.id] ? ` (${datos.porEstado[f.id]})` : ''}
+            {conteoFiltro(datos, f.id) ? ` (${conteoFiltro(datos, f.id)})` : ''}
           </button>
         ))}
       </div>
@@ -362,6 +476,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   <Estado e={p.estado} />
                   {p.documentoPendiente && <span className="inline-flex rounded-full border border-amber-500/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">{NOMBRE_TIPO_DOCUMENTO[p.documentoPendiente]} pendiente</span>}
+                  {p.devolucionPendiente && <EtiquetaDevolucion />}
                 </div>
               </div>
               <p className="shrink-0 font-mono text-sm font-bold">{formatCLP(p.total)}</p>
@@ -450,7 +565,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
       <Link to="/admin/pedidos" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto"><ArrowLeft className="h-4 w-4" aria-hidden /> Pedidos</Link>
       <div>
         <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">{p.numero}</h1>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-suave"><Estado e={p.estado} /> {fecha(p.creadoEn)} · {formatCLP(p.total)}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-suave"><Estado e={p.estado} />{p.devolucionPendiente && <EtiquetaDevolucion />} {fecha(p.creadoEn)} · {formatCLP(p.total)}</p>
       </div>
       {p.nota && /revisar/i.test(p.nota) && <Mensajes error={p.nota} />}
 
@@ -490,6 +605,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
       )}
       {p.estado === 'por-cotizar' && !puede('pedidos.cotizar') && <Mensajes aviso="Este pedido espera la cotización del despacho. Pídesela a quien tenga permiso para cotizar." />}
       {avisoCotizacion && <Mensajes aviso={avisoCotizacion} />}
+      {(p.devolucionPendiente || p.devolucion) && <DevolucionBloque key={`${p.numero}-dev-${p.devolucion ? 1 : 0}`} p={p} puedeRegistrar={puedeAnular} onError={onError} onListo={(x) => mostrar(x)} />}
       <DocumentoTributarioBloque key={`${p.numero}-${(p.documentos ?? []).length}`} p={p} puedeRegistrar={puede('pedidos.gestionar')} onError={onError} onListo={(x) => mostrar(x)} />
       {p.estado !== 'cancelado' && <MensajeCliente p={p} />}
 

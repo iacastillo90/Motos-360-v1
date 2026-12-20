@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
-import type { EstadoSolicitud, Solicitud, TipoSolicitud } from '@motos360/shared';
+import { ESTADOS_SOLICITUD, TIPOS_SOLICITUD, type EstadoSolicitud, type EtiquetaChat, type Solicitud, type TipoSolicitud } from '@motos360/shared';
 import { whatsappLink } from '@/config/site';
 import { cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
 
@@ -10,7 +11,11 @@ const TIPOS: { id: TipoSolicitud | ''; label: string }[] = [
   { id: 'mayorista', label: 'Mayoristas' },
   { id: 'reserva-moto', label: 'Reservas de moto' },
   { id: 'newsletter', label: 'Newsletter' },
+  { id: 'chat', label: 'Chats del asistente' },
 ];
+
+/** Filtros iniciales desde la URL (?tipo=…&estado=…&etiqueta=…), para los enlaces del resumen del panel. */
+const deUrl = <T extends string>(v: string | null, validos: readonly T[]): T | '' => (v && (validos as readonly string[]).includes(v) ? (v as T) : '');
 
 const ESTADOS: { id: EstadoSolicitud; label: string }[] = [
   { id: 'nueva', label: 'Nueva' },
@@ -34,8 +39,14 @@ interface Props {
 
 /** Lo que llega desde los formularios del sitio: contacto, mayoristas, reservas y newsletter. */
 export function Solicitudes({ onError, onNuevas }: Props) {
-  const [tipo, setTipo] = useState<TipoSolicitud | ''>('');
-  const [estado, setEstado] = useState<EstadoSolicitud | ''>('');
+  const { search } = useLocation();
+  const [tipo, setTipoActual] = useState<TipoSolicitud | ''>(() => deUrl(new URLSearchParams(search).get('tipo'), TIPOS_SOLICITUD));
+  const [estado, setEstado] = useState<EstadoSolicitud | ''>(() => deUrl(new URLSearchParams(search).get('estado'), ESTADOS_SOLICITUD));
+  const [etiqueta, setEtiqueta] = useState<EtiquetaChat | ''>(() => (new URLSearchParams(search).get('etiqueta') === 'lista-para-comprar' ? 'lista-para-comprar' : ''));
+  const setTipo = (t: TipoSolicitud | '') => {
+    setTipoActual(t);
+    setEtiqueta('');
+  };
   const [datos, setDatos] = useState<PaginaSolicitudes | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -45,7 +56,7 @@ export function Solicitudes({ onError, onNuevas }: Props) {
       setCargando(true);
       setError('');
       try {
-        const r = await listarSolicitudes({ tipo: tipo || undefined, estado: estado || undefined, pagina });
+        const r = await listarSolicitudes({ tipo: tipo || undefined, estado: estado || undefined, etiqueta: etiqueta || undefined, pagina });
         setDatos((prev) => (pagina > 1 && prev ? { ...r, solicitudes: [...prev.solicitudes, ...r.solicitudes] } : r));
         onNuevas(r.nuevas);
       } catch (e) {
@@ -55,7 +66,7 @@ export function Solicitudes({ onError, onNuevas }: Props) {
         setCargando(false);
       }
     },
-    [tipo, estado, onError, onNuevas],
+    [tipo, estado, etiqueta, onError, onNuevas],
   );
 
   useEffect(() => {
@@ -114,6 +125,12 @@ export function Solicitudes({ onError, onNuevas }: Props) {
           {ESTADOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
         </select>
       </label>
+      {etiqueta === 'lista-para-comprar' && (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-texto">
+          Solo chats listos para comprar.
+          <button type="button" onClick={() => setEtiqueta('')} className="rounded-lg border border-linea px-3 py-1 text-xs text-suave hover:text-texto">Ver todos los chats</button>
+        </p>
+      )}
 
       {error && <p role="alert" className="mt-4 rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
 
