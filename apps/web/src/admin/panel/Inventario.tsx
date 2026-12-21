@@ -8,7 +8,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, TriangleAlert } from 'lucide-react';
 import { NOMBRE_TIPO_MOVIMIENTO, stockBajo, type FichaProducto, type PaginaMovimientos, type TipoMovimientoManual } from '@motos360/shared';
 import { listarMovimientos, registrarMovimiento } from './api';
-import { Bloque, Campo, Mensajes, Numero, Seleccion, Texto, primerError } from './campos';
+import { Bloque, Campo, Mensajes, Numero, Seleccion, Texto, primerError, useErrorCampo } from './campos';
 import { buscarItem, type ItemAdmin } from './items';
 import { usePuede } from './permisos';
 
@@ -33,6 +33,7 @@ export function Inventario({ item, onItem, onError }: { item: ItemAdmin; onItem?
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const { fallar, limpiar, errorDe } = useErrorCampo();
 
   const cargar = useCallback(
     async (pagina = 1) => {
@@ -56,12 +57,14 @@ export function Inventario({ item, onItem, onError }: { item: ItemAdmin; onItem?
 
   const registrar = async (e: FormEvent) => {
     e.preventDefault();
+    if (guardando) return;
     setError('');
     setAviso('');
-    if (!cantidad) return setError('Escribe la cantidad (mayor que 0).');
-    if (motivo.trim().length < 3) return setError('Escribe el motivo.');
+    limpiar();
+    if (!cantidad) return fallar('mov-cantidad', 'Escribe la cantidad (mayor que 0).');
+    if (motivo.trim().length < 3) return fallar('mov-motivo', 'Escribe el motivo.');
     const resta = tipo === 'merma' || (tipo === 'ajuste' && sentido === 'restar');
-    if (resta && cantidad > ficha.stock) return setError(`No puedes restar ${cantidad}: el stock es ${ficha.stock} y no puede quedar negativo.`);
+    if (resta && cantidad > ficha.stock) return fallar('mov-cantidad', `No puedes restar ${cantidad}: el stock es ${ficha.stock} y no puede quedar negativo.`);
     setGuardando(true);
     try {
       const r = await registrarMovimiento(item.id, {
@@ -114,15 +117,15 @@ export function Inventario({ item, onItem, onError }: { item: ItemAdmin; onItem?
                 <Seleccion id="mov-sentido" valor={sentido} onCambio={(v) => setSentido(v as 'sumar' | 'restar')} opciones={[{ valor: 'restar', etiqueta: 'Resta unidades' }, { valor: 'sumar', etiqueta: 'Suma unidades' }]} />
               </Campo>
             )}
-            <Campo id="mov-cantidad" etiqueta="Cantidad (unidades)">
+            <Campo id="mov-cantidad" etiqueta="Cantidad (unidades)" error={errorDe('mov-cantidad')}>
               <Numero id="mov-cantidad" valor={cantidad} onCambio={setCantidad} min={0} max={1000000} />
             </Campo>
           </div>
-          <Campo id="mov-motivo" etiqueta="Motivo" ayuda="Por ejemplo: factura 1234 del proveedor, llegó rota, conteo de fin de mes.">
+          <Campo id="mov-motivo" etiqueta="Motivo" ayuda="Por ejemplo: factura 1234 del proveedor, llegó rota, conteo de fin de mes." error={errorDe('mov-motivo')}>
             <Texto id="mov-motivo" valor={motivo} onCambio={setMotivo} max={200} />
           </Campo>
           <Mensajes error={error} aviso={aviso} />
-          <button type="submit" disabled={guardando} className="w-full rounded-xl bg-marca px-6 py-3 text-sm font-semibold text-white hover:bg-marca-claro disabled:opacity-50 sm:w-auto">
+          <button type="submit" aria-disabled={guardando} className="w-full rounded-xl bg-marca px-6 py-3 text-sm font-semibold text-white hover:bg-marca-claro aria-disabled:opacity-50 sm:w-auto">
             {guardando ? 'Registrando…' : 'Registrar movimiento'}
           </button>
         </form>

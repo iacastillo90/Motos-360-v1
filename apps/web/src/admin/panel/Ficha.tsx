@@ -58,12 +58,13 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
           nuevo={() => ({ marca: '', modelo: '' })}
           etiquetaAgregar="Agregar moto compatible"
           vacio="Sin datos de compatibilidad: la ficha invita a confirmar por WhatsApp."
-          fila={(c, cambiar) => (
+          nombreFila={(c) => `${c.marca} ${c.modelo}`}
+          fila={(c, cambiar, i) => (
             <div className="grid gap-2 sm:grid-cols-4">
-              <Texto valor={c.marca} onCambio={(v) => cambiar({ ...c, marca: v })} placeholder="Marca (Honda)" max={40} />
-              <Texto valor={c.modelo} onCambio={(v) => cambiar({ ...c, modelo: v })} placeholder="Modelo (CB190R)" max={60} />
-              <Numero valor={c.anioDesde} onCambio={(v) => cambiar({ ...c, anioDesde: v })} max={2100} />
-              <Numero valor={c.anioHasta} onCambio={(v) => cambiar({ ...c, anioHasta: v })} max={2100} />
+              <Texto valor={c.marca} onCambio={(v) => cambiar({ ...c, marca: v })} placeholder="Marca (Honda)" etiqueta={`Marca de la moto ${i + 1}`} max={40} />
+              <Texto valor={c.modelo} onCambio={(v) => cambiar({ ...c, modelo: v })} placeholder="Modelo (CB190R)" etiqueta={`Modelo de la moto ${i + 1}`} max={60} />
+              <Numero valor={c.anioDesde} onCambio={(v) => cambiar({ ...c, anioDesde: v })} placeholder="Desde (año)" etiqueta={`Año desde, moto ${i + 1}`} max={2100} />
+              <Numero valor={c.anioHasta} onCambio={(v) => cambiar({ ...c, anioHasta: v })} placeholder="Hasta (año)" etiqueta={`Año hasta, moto ${i + 1}`} max={2100} />
             </div>
           )}
         />
@@ -75,10 +76,11 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
           onCambio={(l) => set('specs', l)}
           nuevo={() => ({ nombre: '', valor: '' })}
           etiquetaAgregar="Agregar especificación"
-          fila={(x, cambiar) => (
+          nombreFila={(x) => x.nombre}
+          fila={(x, cambiar, i) => (
             <div className="grid gap-2 sm:grid-cols-2">
-              <Texto valor={x.nombre} onCambio={(v) => cambiar({ ...x, nombre: v })} placeholder="Nombre" max={40} />
-              <Texto valor={x.valor} onCambio={(v) => cambiar({ ...x, valor: v })} placeholder="Valor" max={120} />
+              <Texto valor={x.nombre} onCambio={(v) => cambiar({ ...x, nombre: v })} placeholder="Nombre" etiqueta={`Nombre de la especificación ${i + 1}`} max={40} />
+              <Texto valor={x.valor} onCambio={(v) => cambiar({ ...x, valor: v })} placeholder="Valor" etiqueta={`Valor de la especificación ${i + 1}`} max={120} />
             </div>
           )}
         />
@@ -109,9 +111,9 @@ export function FichaMotoForm({ ficha, onCambio, onSubirFoto }: { ficha: FichaMo
           onCambio={(l) => set('galeria', l)}
           max={12}
           vacio="Sin fotos extra."
-          fila={(src) => <img src={urlImagen(src)} alt="" className="h-20 w-28 rounded-lg bg-white object-contain" />}
+          fila={(src, _c, i) => <img src={urlImagen(src)} alt={`Foto ${i + 1} de la galería`} className="h-20 w-28 rounded-lg bg-white object-contain" />}
         />
-        <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-linea px-3 py-2 text-sm text-suave hover:border-marca hover:text-texto">
+        <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-linea px-3 py-2 text-sm text-suave hover:border-marca hover:text-texto has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento">
           + Agregar foto a la galería
           <input
             type="file"

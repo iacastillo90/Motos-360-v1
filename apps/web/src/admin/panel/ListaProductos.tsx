@@ -78,7 +78,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar: batería, aceite, casco…"
-            className="w-full rounded-xl border border-linea bg-superficie py-3 pl-10 pr-3 text-base text-texto outline-none placeholder:text-suave/70 focus:border-marca"
+            className="w-full rounded-xl border borde-campo bg-superficie py-3 pl-10 pr-3 text-base text-texto placeholder:text-suave focus:border-marca"
           />
         </label>
         <label className="flex items-center gap-2 text-sm text-suave">
@@ -102,7 +102,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         ))}
       </div>
 
-      <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave">{lista.length} resultados</p>
+      <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" role="status">{lista.length} resultados</p>
       <ul className="mt-2 divide-y divide-linea overflow-hidden rounded-2xl border border-linea bg-superficie">
         {lista.map((i) => {
           const precio = i.precio;

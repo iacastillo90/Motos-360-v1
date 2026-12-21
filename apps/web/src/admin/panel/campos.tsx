@@ -1,5 +1,5 @@
 /** Controles de formulario del panel (mismo estilo en todas las pantallas). */
-import { createContext, useContext, useId, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useId, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 /**
@@ -197,6 +197,23 @@ export function Mensajes({ error, aviso }: { error?: string; aviso?: string }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Error de validación de un campo antes de enviar: `fallar('mov-motivo', 'Escribe el motivo.')` deja el mensaje junto
+ * al campo (pásalo con `error={errorDe('mov-motivo')}` a su `Campo`) y lleva el foco a él (WCAG 3.3.1 y 2.4.3).
+ * `fallar` devuelve undefined, para usarlo como `return fallar(...)` en el envío.
+ */
+export function useErrorCampo() {
+  const [e, setE] = useState<{ campo: string; mensaje: string } | null>(null);
+  const fallar = useCallback((campo: string, mensaje: string): undefined => {
+    setE({ campo, mensaje });
+    document.getElementById(campo)?.focus();
+    return undefined;
+  }, []);
+  const limpiar = useCallback(() => setE(null), []);
+  const errorDe = (campo: string) => (e?.campo === campo ? e.mensaje : undefined);
+  return { fallar, limpiar, errorDe };
 }
 
 /** Primer error por campo que manda la API, en palabras. */
