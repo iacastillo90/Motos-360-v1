@@ -99,6 +99,7 @@ setValor(document.querySelector('#clave-nueva'), 'otra-clave-vendedora');
 setValor(document.querySelector('#clave-repetir'), 'otra-clave-distinta');
 await enviar(document.querySelector('#clave-actual').closest('form'));
 check('cuenta: avisa si las claves nuevas no son iguales', text().includes('no son iguales'));
+check('accesibilidad: el error queda en "Repite la clave", marcado y con el foco', document.querySelector('#clave-repetir').getAttribute('aria-invalid') === 'true' && document.querySelector('#clave-repetir').getAttribute('aria-describedby') === 'clave-repetir-error' && document.activeElement === document.querySelector('#clave-repetir'));
 setValor(document.querySelector('#clave-repetir'), 'otra-clave-vendedora');
 await enviar(document.querySelector('#clave-actual').closest('form'));
 await esperar(() => text().includes('Clave cambiada'));

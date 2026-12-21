@@ -15,7 +15,7 @@ import {
 import {
   cambiarSinRespuesta, convertirSinRespuesta, ErrorApi, guardarAsistente, leerAsistente, listarSinRespuesta, probarAsistente, type PaginaSinRespuesta,
 } from './api';
-import { Bloque, Campo, ListaEditable, Mensajes, Numero, Texto, claseInput } from './campos';
+import { Bloque, Campo, Entrada, ListaEditable, Mensajes, Numero, Texto, claseInput, useAriaCampo } from './campos';
 import { usePuede } from './permisos';
 import { Solicitudes } from './Solicitudes';
 
@@ -40,10 +40,30 @@ function mensajeDe(e: unknown, porDefecto: string) {
   return campo ? `${msg} (campo: ${campo})` : e.message;
 }
 
+/**
+ * Campo del formulario de configuración que corresponde a un error de la API ("config.sinonimos.0.variantes" →
+ * sin-variantes-0), para marcarlo y llevarle el foco (WCAG 3.3.1). Undefined si no se reconoce.
+ */
+function idDeCampoApi(e: unknown): { id: string; mensaje: string } | undefined {
+  if (!(e instanceof ErrorApi)) return undefined;
+  const [campo, mensaje] = Object.entries(e.campos)[0] ?? [];
+  if (!campo) return undefined;
+  const lista = campo.match(/^config\.(sinonimos|preguntas)\.(\d+)\.(\w+)/);
+  if (lista) return { id: `${lista[1] === 'sinonimos' ? 'sin' : 'faq'}-${lista[3]}-${lista[2]}`, mensaje };
+  const simples: Record<string, string> = {
+    'sitio.whatsappDerivacion': 'asistente-whatsapp', 'sitio.horarioHumano': 'asistente-horario', 'sitio.feriados': 'asistente-feriados',
+    'sitio.saludo': 'asistente-saludo', 'sitio.avisoPrivacidad': 'asistente-aviso', 'sitio.versionAviso': 'asistente-version',
+    'config.umbral': 'asistente-umbral', 'config.puntajeMaximo': 'asistente-maximo',
+  };
+  const id = simples[campo];
+  return id ? { id, mensaje } : undefined;
+}
+
 const limpiar = (t: string) => t.split(',').map((x) => x.trim()).filter(Boolean);
 
 /** Lista de palabras separadas por coma. Guarda su propio texto para que se pueda escribir la coma y el espacio. */
 function ListaComas({ id, valor, onCambio, placeholder }: { id?: string; valor: string[]; onCambio: (l: string[]) => void; placeholder?: string }) {
+  const aria = useAriaCampo(id);
   const [texto, setTexto] = useState(valor.join(', '));
   useEffect(() => {
     setTexto((t) => (limpiar(t).join('|') === valor.join('|') ? t : valor.join(', ')));
@@ -54,6 +74,7 @@ function ListaComas({ id, valor, onCambio, placeholder }: { id?: string; valor: 
       value={texto}
       placeholder={placeholder}
       autoComplete="off"
+      {...aria}
       onChange={(e) => {
         setTexto(e.target.value);
         onCambio(limpiar(e.target.value));
@@ -146,7 +167,7 @@ export function Asistente({ onError, onNuevas }: { onError: (e: unknown) => void
         ))}
       </div>
 
-      <div role="tabpanel" id={`${base}-panel-${activa}`} aria-labelledby={`${base}-tab-${activa}`} tabIndex={0} className="outline-none">
+      <div role="tabpanel" id={`${base}-panel-${activa}`} aria-labelledby={`${base}-tab-${activa}`} tabIndex={0} className="rounded-lg">
         {activa === 'conversaciones' && <Solicitudes soloChats onError={onError} onNuevas={onNuevas} />}
         {activa === 'sin-respuesta' && (
           <SinRespuesta
@@ -176,6 +197,8 @@ function SinRespuesta({ config, onConfig, onCambio, onError }: {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [convirtiendo, setConvirtiendo] = useState<string | null>(null);
+  /** Conteo de la lista: recibe el foco cuando sale de la lista la pregunta que lo tenía (WCAG 2.4.3). */
+  const conteoRef = useRef<HTMLParagraphElement>(null);
 
   const cargar = useCallback(
     async (pagina = 1) => {
@@ -194,7 +217,10 @@ function SinRespuesta({ config, onConfig, onCambio, onError }: {
     cargar(1);
   }, [cargar]);
 
-  const quitar = (id: string) => setDatos((prev) => prev && { ...prev, total: prev.total - 1, preguntas: prev.preguntas.filter((x) => x.id !== id) });
+  const quitar = (id: string) => {
+    setDatos((prev) => prev && { ...prev, total: prev.total - 1, preguntas: prev.preguntas.filter((x) => x.id !== id) });
+    conteoRef.current?.focus();
+  };
 
   const marcar = async (q: PreguntaSinRespuesta, nuevo: EstadoSinRespuesta) => {
     setError('');
@@ -216,12 +242,12 @@ function SinRespuesta({ config, onConfig, onCambio, onError }: {
       </p>
       <label className="flex items-center gap-2 text-sm text-suave">
         Estado
-        <select id="sin-respuesta-estado" value={estado} onChange={(e) => setEstado(e.target.value as EstadoSinRespuesta)} className="rounded-lg border border-linea bg-superficie px-3 py-2 text-sm text-texto outline-none focus:border-marca">
+        <select id="sin-respuesta-estado" value={estado} onChange={(e) => setEstado(e.target.value as EstadoSinRespuesta)} className="rounded-lg border borde-campo bg-superficie px-3 py-2 text-sm text-texto focus:border-marca">
           {ESTADOS_SIN_RESPUESTA.map((e) => <option key={e} value={e}>{NOMBRE_ESTADO_SIN_RESPUESTA[e]}</option>)}
         </select>
       </label>
       <Mensajes error={error} aviso={aviso} />
-      <p className="font-mono text-[11px] uppercase tracking-widest text-suave" aria-live="polite">{datos ? `${datos.total} preguntas` : 'Cargando…'}</p>
+      <p ref={conteoRef} tabIndex={-1} className="font-mono text-[11px] uppercase tracking-widest text-suave" aria-live="polite">{datos ? `${datos.total} preguntas` : 'Cargando…'}</p>
       <ul className="space-y-3">
         {datos?.preguntas.map((q) => (
           <li key={q.id} className="rounded-2xl border border-linea bg-superficie p-4">
@@ -238,12 +264,13 @@ function SinRespuesta({ config, onConfig, onCambio, onError }: {
                   onClick={() => setConvirtiendo(convirtiendo === q.id ? null : q.id)}
                   className="rounded-lg bg-marca px-3 py-1.5 text-sm text-white hover:bg-marca-claro"
                 >
-                  Convertir
+                  Convertir<span className="sr-only"> "{q.texto}"</span>
                 </button>
               )}
               {ESTADOS_SIN_RESPUESTA.filter((e) => e !== q.estado).map((e) => (
                 <button key={e} type="button" onClick={() => marcar(q, e)} className="rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca">
                   {e === 'resuelta' ? 'Marcar resuelta' : e === 'ignorada' ? 'Ignorar' : 'Volver a pendiente'}
+                  <span className="sr-only"> "{q.texto}"</span>
                 </button>
               ))}
             </div>
@@ -302,6 +329,7 @@ function Convertir({ pregunta, config, onCancelar, onListo, onError }: {
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
+    if (guardando) return;
     setError('');
     setGuardando(true);
     const c: ConversionSinRespuesta =
@@ -334,7 +362,7 @@ function Convertir({ pregunta, config, onCancelar, onListo, onError }: {
       className="mt-4 space-y-4 rounded-xl border border-linea bg-fondo/60 p-4"
     >
       <Campo id={`${id}-palabra`} etiqueta="Palabra o frase (puedes acortarla)" ayuda="Máximo 60 caracteres. No importan tildes ni mayúsculas.">
-        <input ref={primero} id={`${id}-palabra`} value={palabra} maxLength={60} onChange={(e) => setPalabra(e.target.value)} className={claseInput} required />
+        <Entrada ref={primero} id={`${id}-palabra`} value={palabra} maxLength={60} onChange={(e) => setPalabra(e.target.value)} required />
       </Campo>
       <fieldset>
         <legend className="mb-1.5 text-sm text-suave">Convertir en</legend>
@@ -349,7 +377,7 @@ function Convertir({ pregunta, config, onCancelar, onListo, onError }: {
       </fieldset>
       {destino === 'sinonimo' && (
         <Campo id={`${id}-termino`} etiqueta="Término del catálogo" ayuda="Si ya existe, se suma como variante; si no, se crea el grupo.">
-          <input id={`${id}-termino`} list={`${id}-terminos`} value={termino} maxLength={60} onChange={(e) => setTermino(e.target.value)} className={claseInput} required />
+          <Entrada id={`${id}-termino`} list={`${id}-terminos`} value={termino} maxLength={60} onChange={(e) => setTermino(e.target.value)} required />
           <datalist id={`${id}-terminos`}>
             {config.sinonimos.map((s) => <option key={s.termino} value={s.termino} />)}
           </datalist>
@@ -365,21 +393,21 @@ function Convertir({ pregunta, config, onCancelar, onListo, onError }: {
       {destino === 'pregunta-nueva' && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo id={`${id}-nueva-id`} etiqueta="Identificador" ayuda="Minúsculas, números y guiones (estacionamiento).">
-            <input id={`${id}-nueva-id`} value={nueva.id} maxLength={80} onChange={(e) => setNueva({ ...nueva, id: e.target.value })} className={claseInput} required />
+            <Entrada id={`${id}-nueva-id`} value={nueva.id} maxLength={80} onChange={(e) => setNueva({ ...nueva, id: e.target.value })} required />
           </Campo>
           <Campo id={`${id}-nueva-titulo`} etiqueta="Texto del botón">
-            <input id={`${id}-nueva-titulo`} value={nueva.titulo} maxLength={60} onChange={(e) => setNueva({ ...nueva, titulo: e.target.value })} className={claseInput} required />
+            <Entrada id={`${id}-nueva-titulo`} value={nueva.titulo} maxLength={60} onChange={(e) => setNueva({ ...nueva, titulo: e.target.value })} required />
           </Campo>
           <div className="sm:col-span-2">
             <Campo id={`${id}-nueva-respuesta`} etiqueta="Respuesta" ayuda={ayudaVariables}>
-              <textarea id={`${id}-nueva-respuesta`} value={nueva.respuesta} maxLength={800} rows={3} onChange={(e) => setNueva({ ...nueva, respuesta: e.target.value })} className={claseInput} required />
+              <textarea id={`${id}-nueva-respuesta`} aria-describedby={`${id}-nueva-respuesta-ayuda`} value={nueva.respuesta} maxLength={800} rows={3} onChange={(e) => setNueva({ ...nueva, respuesta: e.target.value })} className={claseInput} required />
             </Campo>
           </div>
         </div>
       )}
       <Mensajes error={error} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={guardando} className="rounded-xl bg-marca px-5 py-2 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">
+        <button type="submit" aria-disabled={guardando} className="rounded-xl bg-marca px-5 py-2 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>
         <button type="button" onClick={onCancelar} className="rounded-xl border border-linea px-5 py-2 text-sm hover:border-marca">
@@ -400,6 +428,9 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
+  /** Campo que la API rechazó: se marca (aria-invalid, mensaje unido) y recibe el foco. */
+  const [errorCampo, setErrorCampo] = useState<{ id: string; mensaje: string } | null>(null);
+  const errorDe = (id: string) => (errorCampo?.id === id ? errorCampo.mensaje : undefined);
 
   const s = <K extends keyof AsistenteSitio>(k: K, v: AsistenteSitio[K]) => setSitio((x) => ({ ...x, [k]: v }));
   const c = <K extends keyof ConfigAsistente>(k: K, v: ConfigAsistente[K]) => setConfig((x) => ({ ...x, [k]: v }));
@@ -407,8 +438,10 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
+    if (guardando) return;
     setError('');
     setAviso('');
+    setErrorCampo(null);
     setGuardando(true);
     try {
       const r = await guardarAsistente({ sitio, config });
@@ -419,6 +452,11 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
     } catch (err) {
       onError(err);
       setError(mensajeDe(err, 'No se pudo guardar.'));
+      const campo = idDeCampoApi(err);
+      if (campo) {
+        setErrorCampo(campo);
+        document.getElementById(campo.id)?.focus();
+      }
     } finally {
       setGuardando(false);
     }
@@ -432,19 +470,19 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
           Asistente encendido en la tienda
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="asistente-whatsapp" etiqueta="WhatsApp al que se deriva" ayuda="Uno de los números de Sitio → Contacto, solo dígitos con 56. Vacío = el primero.">
+          <Campo id="asistente-whatsapp" error={errorDe('asistente-whatsapp')} etiqueta="WhatsApp al que se deriva" ayuda="Uno de los números de Sitio → Contacto, solo dígitos con 56. Vacío = el primero.">
             <Texto id="asistente-whatsapp" valor={sitio.whatsappDerivacion} onCambio={(v) => s('whatsappDerivacion', v.replace(/\D/g, ''))} max={15} />
           </Campo>
-          <Campo id="asistente-horario" etiqueta="Horario de atención humana" ayuda='Por ejemplo "de lunes a viernes desde las 09:30".'>
+          <Campo id="asistente-horario" error={errorDe('asistente-horario')} etiqueta="Horario de atención humana" ayuda='Por ejemplo "de lunes a viernes desde las 09:30".'>
             <Texto id="asistente-horario" valor={sitio.horarioHumano} onCambio={(v) => s('horarioHumano', v)} max={120} />
           </Campo>
           <div className="sm:col-span-2">
-            <Campo id="asistente-feriados" etiqueta="Aviso para feriados y domingos (opcional)">
+            <Campo id="asistente-feriados" error={errorDe('asistente-feriados')} etiqueta="Aviso para feriados y domingos (opcional)">
               <Texto id="asistente-feriados" valor={sitio.feriados} onCambio={(v) => s('feriados', v)} max={200} />
             </Campo>
           </div>
           <div className="sm:col-span-2">
-            <Campo id="asistente-saludo" etiqueta="Saludo" ayuda={ayudaVariables}>
+            <Campo id="asistente-saludo" error={errorDe('asistente-saludo')} etiqueta="Saludo" ayuda={ayudaVariables}>
               <Texto id="asistente-saludo" multilinea filas={2} valor={sitio.saludo} onCambio={(v) => s('saludo', v)} max={300} />
             </Campo>
           </div>
@@ -452,11 +490,11 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
       </Bloque>
 
       <Bloque titulo="Privacidad (Ley 21.719)" descripcion="El aviso se muestra antes del primer mensaje. Nombre y teléfono se piden solo con la casilla de consentimiento marcada; se guarda la fecha y la versión del aviso.">
-        <Campo id="asistente-aviso" etiqueta="Aviso de privacidad">
+        <Campo id="asistente-aviso" error={errorDe('asistente-aviso')} etiqueta="Aviso de privacidad">
           <Texto id="asistente-aviso" multilinea filas={3} valor={sitio.avisoPrivacidad} onCambio={(v) => s('avisoPrivacidad', v)} max={600} />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="asistente-version" etiqueta="Versión del aviso" ayuda="Cámbiala (por ejemplo, a la fecha de hoy) cada vez que cambies el aviso.">
+          <Campo id="asistente-version" error={errorDe('asistente-version')} etiqueta="Versión del aviso" ayuda="Cámbiala (por ejemplo, a la fecha de hoy) cada vez que cambies el aviso.">
             <Texto id="asistente-version" valor={sitio.versionAviso} onCambio={(v) => s('versionAviso', v)} max={20} />
           </Campo>
           <div />
@@ -477,10 +515,10 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
 
       <Bloque titulo="Puntaje de intención de compra" descripcion="Cada acción del cliente suma puntos. Desde el umbral, la conversación queda como lista para comprar y se ofrece seguir por WhatsApp.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="asistente-umbral" etiqueta="Umbral (lista para comprar desde)">
+          <Campo id="asistente-umbral" error={errorDe('asistente-umbral')} etiqueta="Umbral (lista para comprar desde)">
             <Numero id="asistente-umbral" valor={config.umbral} min={1} max={200} onCambio={(v) => c('umbral', v ?? 1)} />
           </Campo>
-          <Campo id="asistente-maximo" etiqueta="Puntaje máximo">
+          <Campo id="asistente-maximo" error={errorDe('asistente-maximo')} etiqueta="Puntaje máximo">
             <Numero id="asistente-maximo" valor={config.puntajeMaximo} min={1} max={200} onCambio={(v) => c('puntajeMaximo', v ?? 1)} />
           </Campo>
           {ACCIONES_INTENCION.map((a) => (
@@ -498,12 +536,13 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
           nuevo={() => ({ termino: '', variantes: [] })}
           etiquetaAgregar="Agregar sinónimo"
           max={300}
+          nombreFila={(x) => x.termino}
           fila={(x, cambiar, i) => (
             <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
-              <Campo id={`sin-termino-${i}`} etiqueta="Término">
+              <Campo id={`sin-termino-${i}`} etiqueta="Término" error={errorDe(`sin-termino-${i}`)}>
                 <Texto id={`sin-termino-${i}`} valor={x.termino} onCambio={(v) => cambiar({ ...x, termino: v })} max={60} />
               </Campo>
-              <Campo id={`sin-variantes-${i}`} etiqueta="Variantes">
+              <Campo id={`sin-variantes-${i}`} etiqueta="Variantes" error={errorDe(`sin-variantes-${i}`)}>
                 <ListaComas id={`sin-variantes-${i}`} valor={x.variantes} onCambio={(v) => cambiar({ ...x, variantes: v })} placeholder="llanta, goma, cubierta" />
               </Campo>
             </div>
@@ -518,21 +557,22 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
           nuevo={() => ({ id: '', titulo: '', palabras: [], respuesta: '', derivar: false, enlaces: [], siguientes: [] })}
           etiquetaAgregar="Agregar pregunta frecuente"
           max={60}
+          nombreFila={(q) => q.titulo}
           fila={(q, cambiar, i) => (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Campo id={`faq-titulo-${i}`} etiqueta="Texto del botón">
+              <Campo id={`faq-titulo-${i}`} error={errorDe(`faq-titulo-${i}`)} etiqueta="Texto del botón">
                 <Texto id={`faq-titulo-${i}`} valor={q.titulo} onCambio={(v) => cambiar({ ...q, titulo: v })} max={60} />
               </Campo>
-              <Campo id={`faq-id-${i}`} etiqueta="Identificador">
+              <Campo id={`faq-id-${i}`} error={errorDe(`faq-id-${i}`)} etiqueta="Identificador">
                 <Texto id={`faq-id-${i}`} valor={q.id} onCambio={(v) => cambiar({ ...q, id: v.toLowerCase() })} max={80} />
               </Campo>
               <div className="sm:col-span-2">
-                <Campo id={`faq-palabras-${i}`} etiqueta="Palabras clave">
+                <Campo id={`faq-palabras-${i}`} error={errorDe(`faq-palabras-${i}`)} etiqueta="Palabras clave">
                   <ListaComas id={`faq-palabras-${i}`} valor={q.palabras} onCambio={(v) => cambiar({ ...q, palabras: v })} />
                 </Campo>
               </div>
               <div className="sm:col-span-2">
-                <Campo id={`faq-respuesta-${i}`} etiqueta="Respuesta">
+                <Campo id={`faq-respuesta-${i}`} error={errorDe(`faq-respuesta-${i}`)} etiqueta="Respuesta">
                   <Texto id={`faq-respuesta-${i}`} multilinea filas={3} valor={q.respuesta} onCambio={(v) => cambiar({ ...q, respuesta: v })} max={800} />
                 </Campo>
               </div>
@@ -547,7 +587,7 @@ function Configuracion({ panel, onGuardado, onError }: { panel: PanelAsistente; 
 
       <div className="sticky bottom-0 -mx-4 space-y-2 border-t border-linea bg-fondo/95 px-4 py-3 backdrop-blur">
         <Mensajes error={error} aviso={aviso} />
-        <button type="submit" disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">
+        <button type="submit" aria-disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
           {guardando ? 'Guardando…' : 'Guardar configuración'}
         </button>
       </div>
@@ -565,6 +605,7 @@ function Probar({ onError }: { onError: (e: unknown) => void }) {
 
   const probar = async (e: FormEvent) => {
     e.preventDefault();
+    if (probando || !texto.trim()) return;
     setError('');
     setProbando(true);
     try {
@@ -586,7 +627,7 @@ function Probar({ onError }: { onError: (e: unknown) => void }) {
             <Texto id="probar-texto" valor={texto} onCambio={setTexto} max={300} placeholder="tienen pastillas de freno para cb190?" />
           </Campo>
         </div>
-        <button type="submit" disabled={probando || !texto.trim()} className="rounded-xl bg-marca px-6 py-3 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">
+        <button type="submit" aria-disabled={probando || !texto.trim()} className="rounded-xl bg-marca px-6 py-3 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
           {probando ? 'Probando…' : 'Probar'}
         </button>
       </form>

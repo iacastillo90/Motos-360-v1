@@ -17,7 +17,8 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email || !clave) return;
+    // El botón no se deshabilita mientras entra (si no, el foco se pierde al fallar): se ignora un segundo envío
+    if (enviando || !email || !clave) return;
     setEnviando(true);
     setError('');
     try {
@@ -57,9 +58,11 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-linea bg-fondo py-3 pl-10 pr-3 text-base text-texto outline-none focus:border-marca"
+              className="w-full rounded-xl border borde-campo bg-fondo py-3 pl-10 pr-3 text-base text-texto focus:border-marca"
               autoFocus
               required
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'error-entrar' : undefined}
             />
           </div>
           <label htmlFor="clave" className="mb-1.5 block text-sm text-suave">Clave</label>
@@ -71,23 +74,26 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
               autoComplete="current-password"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
-              className="w-full rounded-xl border border-linea bg-fondo py-3 pl-10 pr-11 text-base text-texto outline-none focus:border-marca"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'error-entrar' : undefined}
+              className="w-full rounded-xl border borde-campo bg-fondo py-3 pl-10 pr-11 text-base text-texto focus:border-marca"
               required
             />
             <button
               type="button"
               onClick={() => setVer((v) => !v)}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-suave hover:text-texto"
-              aria-label={ver ? 'Ocultar clave' : 'Mostrar clave'}
+              aria-label="Mostrar clave"
+              aria-pressed={ver}
             >
-              {ver ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {ver ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
             </button>
           </div>
-          {error && <p role="alert" className="mt-3 text-sm text-marca-claro">{error}</p>}
+          <p id="error-entrar" role="alert" className="mt-3 text-sm text-marca-claro empty:hidden">{error}</p>
           <button
             type="submit"
-            disabled={enviando || !clave || !email}
-            className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50"
+            aria-disabled={enviando}
+            className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro aria-disabled:opacity-50"
           >
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
@@ -109,6 +115,7 @@ function OlvideClave({ emailInicial, onVolver }: { emailInicial: string; onVolve
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
+    if (enviando || mensaje) return;
     setEnviando(true);
     setError('');
     try {
@@ -132,17 +139,19 @@ function OlvideClave({ emailInicial, onVolver }: { emailInicial: string; onVolve
           autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-xl border border-linea bg-fondo py-3 pl-10 pr-3 text-base text-texto outline-none focus:border-marca"
+          className="w-full rounded-xl border borde-campo bg-fondo py-3 pl-10 pr-3 text-base text-texto focus:border-marca"
           autoFocus
           required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'error-recuperar' : undefined}
         />
       </div>
-      {mensaje && <p role="status" className="mt-3 text-sm text-exito">{mensaje}</p>}
-      {error && <p role="alert" className="mt-3 text-sm text-marca-claro">{error}</p>}
+      <p role="status" className="mt-3 text-sm text-exito empty:hidden">{mensaje}</p>
+      <p id="error-recuperar" role="alert" className="mt-3 text-sm text-marca-claro empty:hidden">{error}</p>
       <button
         type="submit"
-        disabled={enviando || !email || !!mensaje}
-        className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50"
+        aria-disabled={enviando || !!mensaje}
+        className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro aria-disabled:opacity-50"
       >
         {enviando ? 'Enviando…' : 'Enviar enlace'}
       </button>

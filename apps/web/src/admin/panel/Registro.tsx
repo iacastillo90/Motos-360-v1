@@ -90,7 +90,7 @@ export function Registro({ onError }: { onError: (e: unknown) => void }) {
       </h1>
       <label className="mt-4 flex items-center gap-2 text-sm text-suave">
         Mostrar
-        <select value={entidad} onChange={(e) => setEntidad(e.target.value as EntidadAuditoria | '')} className="rounded-lg border border-linea bg-fondo px-2 py-1.5 text-sm text-texto">
+        <select value={entidad} onChange={(e) => setEntidad(e.target.value as EntidadAuditoria | '')} className="rounded-lg border borde-campo bg-fondo px-2 py-1.5 text-sm text-texto">
           <option value="">Todo</option>
           {ENTIDADES_AUDITORIA.map((e) => <option key={e} value={e}>{NOMBRE_ENTIDAD[e]}</option>)}
         </select>
@@ -98,7 +98,7 @@ export function Registro({ onError }: { onError: (e: unknown) => void }) {
       <div className="mt-4"><Mensajes error={error} /></div>
       {datos && (
         <>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-widest text-suave">{datos.total} cambios</p>
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-widest text-suave" role="status">{datos.total} cambios</p>
           <ul className="mt-2 divide-y divide-linea overflow-hidden rounded-2xl border border-linea bg-superficie">
             {datos.cambios.map((c) => (
               <li key={c.id} className="p-3 text-sm sm:p-4">
@@ -113,7 +113,7 @@ export function Registro({ onError }: { onError: (e: unknown) => void }) {
             {!datos.cambios.length && <li className="p-4 text-sm text-suave">Todavía no hay cambios registrados.</li>}
           </ul>
           {datos.pagina < datos.paginas && (
-            <button onClick={() => cargar(datos.pagina + 1)} disabled={cargando} className="mt-4 rounded-lg border border-linea px-4 py-2 text-sm hover:border-marca disabled:opacity-50">
+            <button onClick={() => !cargando && cargar(datos.pagina + 1)} aria-disabled={cargando} className="mt-4 rounded-lg border border-linea px-4 py-2 text-sm hover:border-marca aria-disabled:opacity-50">
               {cargando ? 'Cargando…' : 'Ver más'}
             </button>
           )}
