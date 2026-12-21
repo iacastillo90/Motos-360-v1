@@ -7,7 +7,7 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env';
 import { estadoMongo } from './db/conexion';
 import { crearCartero, type Cartero } from './lib/correo';
-import type { Logger } from './lib/logger';
+import { serializarSolicitud, type Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
@@ -93,7 +93,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   app.set('trust proxy', env.TRUST_PROXY);
   app.set('etag', 'weak');
 
-  app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' } }));
+  // El serializador oculta el enlace privado de los pedidos (?t=) en los logs de acceso (hallazgo M1)
+  app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' }, serializers: { req: serializarSolicitud } }));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   // En staging: X-Robots-Tag en todo y /robots.txt que bloquea todo (en producción no hace nada)
   app.use(noIndexarEnStaging(ambiente));
