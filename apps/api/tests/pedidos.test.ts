@@ -9,6 +9,7 @@ import { leerEnv } from '../src/config/env';
 import type { Cartero, Correo } from '../src/lib/correo';
 import { crearLogger } from '../src/lib/logger';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
+import { EnvioCorreoModel } from '../src/modules/correos/tope-destinatario';
 import { crearMercadoPago } from '../src/modules/pedidos/pasarela';
 import { PedidoModel } from '../src/modules/pedidos/pedido.model';
 import { liberarVencidos } from '../src/modules/pedidos/pedidos.service';
@@ -93,6 +94,9 @@ describe('pedidos con Mercado Pago', () => {
   beforeEach(async () => {
     await correosListos();
     correos.length = 0;
+    // Todas las pruebas usan el mismo correo de cliente: cada una parte sin correos automáticos
+    // contados (el tope por destinatario del hallazgo M5 se prueba en correos-tope.test.ts)
+    await EnvioCorreoModel.deleteMany({});
   });
   afterAll(() => {
     servidorMp.close();

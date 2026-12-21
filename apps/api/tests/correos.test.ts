@@ -101,7 +101,9 @@ describe('plantillas de correo', () => {
       expect(c.html).not.toMatch(/<script|<img|<svg|<marquee|<u>|<b>tel|<i>rut|<a href="javascript/i);
       expect(c.html).not.toMatch(/href="\s*javascript:/i);
     }
-    expect(salida[0].html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    // El nombre con etiquetas no sale en el saludo al cliente (hallazgo M5); en el aviso a la tienda va escapado
+    expect(salida[0].texto).toContain('Hola,');
+    expect(salida[1].html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(salida[1].html).toContain('&lt;b&gt;tel&lt;/b&gt;');
     expect(salida[1].html).toContain('&lt;marquee&gt;');
     // En texto plano los datos van tal cual (no es HTML)
