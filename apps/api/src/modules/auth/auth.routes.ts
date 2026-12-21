@@ -51,7 +51,7 @@ export function rutasAuth(env: Env, limites: Limites, cartero: Cartero) {
 
   r.post('/login', limites.login, validarBody(loginSchema), async (req, res) => {
     const { email, clave } = req.body as { email: string; clave: string };
-    const u = await ingresar(email, clave);
+    const u = await ingresar(email, clave, req.ip);
     abrirSesion(res, u);
     req.log.info({ usuario: u.email }, 'Ingreso al panel');
     res.json({ autenticado: true, usuario: datosUsuario(u) });
@@ -65,7 +65,7 @@ export function rutasAuth(env: Env, limites: Limites, cartero: Cartero) {
   /** Cambio de la clave propia (cualquier rol). Cierra las demás sesiones y deja abierta esta. */
   r.post('/clave', limites.login, exigirSesion(env.JWT_SECRET), validarBody(cambioClaveSchema), async (req, res) => {
     const { actual, nueva } = req.body as CambioClave;
-    const u = await cambiarClave(req.sesion!.sub, actual, nueva);
+    const u = await cambiarClave(req.sesion!.sub, actual, nueva, req.ip);
     abrirSesion(res, u);
     await registrarCambio(req, { accion: 'clave.cambiada', entidad: 'usuario', entidadId: u.email });
     req.log.info({ usuario: u.email }, 'Clave del panel cambiada');
