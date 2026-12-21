@@ -193,7 +193,7 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 | # | Tarea | Rama | Aceptación |
 |---|---|---|---|
 | 8.1 | Ambiente de staging (`staging.motos360.cl` y `api-staging.motos360.cl`) con su propia base, credenciales TEST de Mercado Pago y `noindex` | `chore/staging` | El dueño revisa el sitio en staging **Estado:** 🟨 configuración y guía ✅ #49 (`docs/STAGING.md`); falta crear el ambiente. |
-| 8.2 | Decidir el hosting de la API: Hostinger Node (según `DESPLIEGUE.md`) o una alternativa (Render, Railway, VPS). Comparar costo, arranque en frío, logs y escalado | `docs/hosting` | Decisión registrada |
+| 8.2 | Decidir el hosting de la API: Hostinger Node (según `DESPLIEGUE.md`) o una alternativa (Render, Railway, VPS). Comparar costo, arranque en frío, logs y escalado | `docs/hosting` | Decisión registrada **Estado:** ✅ resuelta el 21-dic-2026: la API va en Hostinger Node.js (el plan del dueño lo soporta), según `DESPLIEGUE.md`. 8.3, 8.5 y 6.6 se preparan para ese hosting |
 | 8.3 | MongoDB Atlas en producción: plan con respaldos automáticos (M0 no tiene) o `mongodump` programado diario con 30 días de retención, y prueba de restauración | `chore/respaldos` | Restauración probada en staging |
 | 8.4 | Correo del dominio: SPF, DKIM y DMARC para que los correos no lleguen a spam | — | mail-tester.com ≥ 9/10 |
 | 8.5 | Despliegue automático: al hacer merge a `main`, se publica en producción con aprobación manual en GitHub Environments | `chore/cd` | Primer despliegue con aprobación |
