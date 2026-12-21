@@ -211,3 +211,17 @@ Pagar un pedido no cambia stock ni precios (el stock se descontó al crearlo), a
 productos y motos (editar, ficha, crear, borrar, restaurar), movimientos de inventario (entradas, mermas y ajustes), categorías, fotos subidas, contenido del sitio, pedidos (cambio de estado, anulación, notas y seguimiento), solicitudes, usuarios (crear, cambiar rol, desactivar, reactivar) y cambios de clave.
 
 Nunca guarda claves, hashes ni enlaces de recuperación. Se guarda en la colección `auditoria` de MongoDB y solo se agregan entradas. API: `GET /v1/admin/auditoria?entidad=&pagina=`.
+
+## Accesibilidad (6.4, tarea 7 de docs/AUDITORIA-ACCESIBILIDAD.md)
+
+El panel se usa con teclado y lector de pantalla con el mismo criterio que la tienda (WCAG 2.1 AA). Al agregar una pantalla:
+
+- **Campos**: usa `Campo` con `id` y los controles de `campos.tsx` (`Texto`, `Numero`, `PrecioInput`, `Seleccion`, `Entrada` para fechas, archivos o claves). `Campo` une la ayuda o el error al control (`aria-describedby`), marca `aria-invalid` y anuncia el error (`role=alert`). Los campos de las filas de `ListaEditable` llevan `etiqueta` (por ejemplo "Medio de pago 2") y la lista recibe `nombreFila` para que Subir, Bajar y Quitar digan de qué fila son.
+- **Errores**: un error de validación va junto a su campo y el foco va a él (`useErrorCampo` o `enfocarPrimerError`). Los avisos generales van con `Mensajes` (error con `role=alert`, aviso con `role=status`).
+- **Foco**: no uses `outline-none` en campos ni botones (el anillo plateado de `:focus-visible` está en `index.css`); el borde de los campos es `borde-campo` (≥ 3:1). Un `input type=file` oculto va dentro de su `label`, que muestra el foco con `has-[:focus-visible]:outline-2`. Los botones de envío usan `aria-disabled` (con una guarda en el `onSubmit`) en vez de `disabled`, para que el foco no se pierda mientras guardan. Si una acción saca de la lista el elemento con foco, el foco va al conteo de la lista.
+- **Navegación**: cada sección tiene un `h1`; al cambiar de sección el foco va a él y la pestaña del navegador se titula por sección (`tituloPanel` en `PanelApp.tsx`). Hay un enlace "Saltar al contenido".
+- **Nombres**: un botón o enlace solo con icono lleva texto `sr-only` (en móvil, "Ver sitio", "Mi cuenta" y "Salir" usan `sr-only sm:not-sr-only`, nunca `hidden`). Los enlaces que abren otra pestaña lo dicen en texto `sr-only`.
+- **Contraste**: botones `bg-marca text-white` (5,29:1 con el rojo #d41a23). Texto rojo sobre fondo oscuro con `text-marca-claro`.
+- **Confirmaciones**: el panel usa `window.confirm` (nativo, accesible). Si algún día se cambia por una ventana propia, usa `useDialogo` (`ui/hooks/useDialogo.ts`).
+
+Verificación: axe-core con Playwright en 1280×800 y 375×812 (login, resumen, productos, editor, pedidos, detalle, solicitudes, asistente, sitio, usuarios, categorías, cuenta, nuevo producto y sus estados con error) da 0 violaciones; las pruebas `apps/web/tests/demo/panel*.mjs` revisan nombres, `aria-invalid` y foco.
