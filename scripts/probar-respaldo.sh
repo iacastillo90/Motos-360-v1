@@ -9,6 +9,7 @@
 # carga el catálogo de ejemplo (seed), un usuario y una foto en GridFS, respalda, restaura en la otra
 # base, compara conteos y los bytes de la foto, prueba las protecciones y la retención, y al final
 # borra SOLO esas dos bases. Nunca se conecta a nada que no sea localhost:27017.
+# shellcheck disable=SC2015 # ok y mal siempre devuelven 0: "cond && ok || mal" es seguro aquí.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 RAIZ="$(pwd)"
@@ -85,7 +86,8 @@ for f in \
   : >"$SALIDA/$f"
 done
 MONGODB_URI="$URI_LOCAL/$ORIGEN" scripts/respaldo-mongo.sh --destino "$SALIDA" | tee "$TMP/respaldo.log"
-ARCHIVO="$(ls "$SALIDA"/respaldo-"$ORIGEN"-*.archive.gz | grep -v -- '-20200101-' | sort | tail -n 1)"
+ARCHIVO=''
+for f in "$SALIDA"/respaldo-"$ORIGEN"-"$(date -u +%Y%m%d)"-*.archive.gz; do ARCHIVO="$f"; done
 [[ -s "$ARCHIVO" ]] && ok "archivo creado: $(basename "$ARCHIVO")" || mal "no se creó el archivo"
 for col in fotos.files fotos.chunks productos usuarios; do
   grep -q "\"$col\":" "${ARCHIVO%.archive.gz}.json" && ok "manifiesto incluye $col" || mal "manifiesto sin $col"
@@ -154,7 +156,8 @@ MONGODB_URI="$URI_LOCAL/?x=1" scripts/respaldo-mongo.sh --destino "$TMP/b2" >/de
 rc=0
 MONGODB_URI="mongodb://localhost:1/$ORIGEN?serverSelectionTimeoutMS=1500" scripts/respaldo-mongo.sh --destino "$TMP/b3" >/dev/null 2>&1 || rc=$?
 [[ "$rc" != 0 ]] && ok "sale con error si no hay servidor" || mal "no falló sin servidor"
-[[ -z "$(ls -A "$TMP/b3" 2>/dev/null | grep -v '^.respaldo-mongo.lock$' || true)" ]] && ok "no deja archivos a medias" || mal "dejó archivos: $(ls -A "$TMP/b3")"
+restos=("$TMP"/b3/respaldo-* "$TMP"/b3/.respaldo-*.parcial*)
+[[ ! -e "${restos[0]}" && ! -e "${restos[1]}" ]] && ok "no deja archivos a medias" || mal "dejó archivos: $(ls -A "$TMP/b3")"
 rc=0
 MONGODB_URI="$URI_LOCAL/$ORIGEN" scripts/respaldo-mongo.sh --destino "$TMP/public_html/x" >/dev/null 2>&1 || rc=$?
 [[ "$rc" != 0 ]] && ok "se niega a guardar dentro de public_html" || mal "guardó en public_html"

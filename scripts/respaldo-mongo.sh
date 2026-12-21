@@ -89,6 +89,7 @@ gzip -t "$PARCIAL" 2>/dev/null || falla "El archivo quedó dañado (gzip -t). No
 
 # Documentos por colección, tal como los informó mongodump ("done dumping `base.col` (N documents)").
 COLECCIONES_JSON="$(
+  # shellcheck disable=SC2016 # los ` son literales: mongodump encierra el nombre entre acentos graves.
   sed -n 's/.*done dumping `\([^`]*\)` (\([0-9][0-9]*\) documents\{0,1\}).*/\1 \2/p' "$REGISTRO" \
     | awk -v base="$BASE" '
         index($1, base ".") == 1 {

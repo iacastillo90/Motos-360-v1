@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Funciones compartidas por respaldo-mongo.sh y restaurar-mongo.sh (se cargan con "source").
 # No se ejecuta sola. Ver docs/RESPALDOS.md.
 
