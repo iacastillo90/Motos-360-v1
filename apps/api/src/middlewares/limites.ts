@@ -29,6 +29,11 @@ export function crearLimites(factor = 1) {
      * Mercado Pago. Una tienda chica recibe unos pocos por venta; con 429 Mercado Pago reintenta más tarde.
      */
     avisoPago: opciones(60 * 1000, 60 * factor, 'Demasiados avisos. Intenta en un minuto.'),
+    /**
+     * Errores del navegador que reporta la tienda (6.6), por IP: estricto, porque es una ruta pública
+     * que escribe en el log. La tienda ya manda pocos (máximo 5 por página abierta).
+     */
+    erroresCliente: opciones(10 * 60 * 1000, 10 * factor, 'Demasiados reportes. Intenta más tarde.'),
     /** Servidor MCP para agentes, por IP. */
     mcp: opciones(60 * 1000, 60 * factor, 'Demasiadas consultas al servidor MCP. Intenta en un minuto.'),
     /** Asistente de la tienda (docs/CHATBOT.md, sección 9): mensajes por IP cada 10 minutos y al día. */
