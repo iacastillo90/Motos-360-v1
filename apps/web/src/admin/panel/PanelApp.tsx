@@ -6,7 +6,7 @@
  * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
  * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ExternalLink, LogOut, UserRound } from 'lucide-react';
 import { NOMBRE_ROL, type Permiso } from '@motos360/shared';
@@ -38,14 +38,74 @@ type Estado =
   | { fase: 'fuera'; configurado: boolean }
   | { fase: 'dentro'; usuario: UsuarioSesion };
 
+/** Título de la pestaña del navegador por sección (WCAG 2.4.2). */
+const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
+  [/^\/admin$/, 'Resumen | Panel'],
+  [/^\/admin\/productos$/, 'Productos | Panel'],
+  [/^\/admin\/editar\/moto\//, 'Editar moto | Panel'],
+  [/^\/admin\/editar\//, 'Editar producto | Panel'],
+  [/^\/admin\/nuevo\/moto/, 'Nueva moto | Panel'],
+  [/^\/admin\/nuevo\//, 'Nuevo producto | Panel'],
+  [/^\/admin\/inventario\//, 'Inventario | Panel'],
+  [/^\/admin\/categorias$/, 'Categorías | Panel'],
+  [/^\/admin\/pedidos\/([^/]+)$/, (m) => `Pedido ${decodeURIComponent(m[1])} | Panel`],
+  [/^\/admin\/pedidos$/, 'Pedidos | Panel'],
+  [/^\/admin\/sitio$/, 'Sitio | Panel'],
+  [/^\/admin\/solicitudes$/, 'Solicitudes | Panel'],
+  [/^\/admin\/asistente$/, 'Asistente | Panel'],
+  [/^\/admin\/usuarios$/, 'Usuarios | Panel'],
+  [/^\/admin\/sistema-local$/, 'Sistema local | Panel'],
+  [/^\/admin\/registro$/, 'Registro | Panel'],
+  [/^\/admin\/cuenta$/, 'Mi cuenta | Panel'],
+  [/^\/admin\/recuperar$/, 'Crear clave nueva | Panel'],
+];
+export function tituloPanel(ruta: string, dentro = true) {
+  const r = ruta.replace(/\/+$/, '') || '/admin';
+  if (!dentro && r !== '/admin/recuperar') return 'Entrar | Panel';
+  for (const [re, t] of TITULOS) {
+    const m = r.match(re);
+    if (m) return typeof t === 'string' ? t : t(m);
+  }
+  return 'Panel';
+}
+
 export default function PanelApp() {
-  usePageMeta({ title: 'Panel de productos', noindex: true });
   const [estado, setEstado] = useState<Estado>({ fase: 'cargando' });
   const [items, setItems] = useState<ItemAdmin[]>([]);
   const [nuevas, setNuevas] = useState(0);
   const [porPreparar, setPorPreparar] = useState(0);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  usePageMeta({ title: tituloPanel(pathname, estado.fase === 'dentro'), noindex: true });
+
+  // Al cambiar de sección, el foco va al título de la pantalla nueva (WCAG 2.4.3 y 4.1.3), como en la tienda.
+  // No se mueve en la primera carga ni cuando solo cambian los filtros (?estado=...).
+  const mainRef = useRef<HTMLElement>(null);
+  const rutaAnterior = useRef<string | null>(null);
+  const dentro = estado.fase === 'dentro';
+  useEffect(() => {
+    if (!dentro) return;
+    const antes = rutaAnterior.current;
+    rutaAnterior.current = pathname;
+    if (antes === null || antes === pathname) return;
+    let intentos = 0;
+    let t: ReturnType<typeof setTimeout>;
+    // La pantalla puede dibujar su h1 después de cargar sus datos: se espera un poco antes de usar <main>
+    const enfocar = () => {
+      const main = mainRef.current;
+      if (!main) return;
+      const h1 = main.querySelector<HTMLElement>('h1');
+      if (!h1 && intentos++ < 10) {
+        t = setTimeout(enfocar, 50);
+        return;
+      }
+      const destino = h1 ?? main;
+      destino.setAttribute('tabindex', '-1');
+      destino.focus({ preventScroll: true });
+    };
+    t = setTimeout(enfocar, 0);
+    return () => clearTimeout(t);
+  }, [pathname, dentro]);
 
   const revisar = useCallback(async () => {
     try {
@@ -134,6 +194,9 @@ export default function PanelApp() {
 
   return (
     <div className="min-h-screen bg-fondo text-texto font-cuerpo">
+      <a href="#contenido-panel" className="sr-only z-30 rounded-lg bg-tarjeta px-4 py-2 text-sm text-texto focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        Saltar al contenido
+      </a>
       <header className="sticky top-0 z-20 border-b border-linea bg-fondo/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link to="/admin" aria-label="Panel: inicio">
@@ -145,7 +208,7 @@ export default function PanelApp() {
             {puede('pedidos.ver') && (
               <NavLink to="/admin/pedidos" className={pestana}>
                 Pedidos
-                {porPreparar > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{porPreparar}</span>}
+                {porPreparar > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{porPreparar}<span className="sr-only"> por atender</span></span>}
               </NavLink>
             )}
             {puede('catalogo.editar') && <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>}
@@ -153,7 +216,7 @@ export default function PanelApp() {
             {puede('solicitudes.gestionar') && (
               <NavLink to="/admin/solicitudes" className={pestana}>
                 Solicitudes
-                {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}</span>}
+                {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}<span className="sr-only"> nuevas</span></span>}
               </NavLink>
             )}
             {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <NavLink to="/admin/asistente" className={pestana}>Asistente</NavLink>}
@@ -164,22 +227,22 @@ export default function PanelApp() {
           <div className="ml-auto flex items-center gap-2">
             <NavLink
               to="/admin/cuenta"
-              aria-label="Mi cuenta"
               title={`${estado.usuario.email} · ${NOMBRE_ROL[estado.usuario.rol]}`}
               className={({ isActive }) => `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-tarjeta text-texto' : 'text-suave hover:text-texto'}`}
             >
-              <UserRound className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Mi cuenta</span>
+              <UserRound className="h-4 w-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Mi cuenta</span>
             </NavLink>
             <a href="/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-suave hover:text-texto">
-              <ExternalLink className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Ver sitio</span>
+              <ExternalLink className="h-4 w-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Ver sitio</span>
+              <span className="sr-only"> (abre en otra pestaña)</span>
             </a>
             <button onClick={cerrarSesion} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca">
-              <LogOut className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Salir</span>
+              <LogOut className="h-4 w-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Salir</span>
             </button>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+      <main id="contenido-panel" ref={mainRef} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 outline-none sm:py-8">
         <PermisosContexto.Provider value={permisos}>
           <Routes>
             {/* Página de entrada: el resumen (4.1) para quien ve pedidos; si no, los productos o su cuenta */}

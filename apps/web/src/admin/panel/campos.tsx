@@ -1,37 +1,84 @@
 /** Controles de formulario del panel (mismo estilo en todas las pantallas). */
-import type { ReactNode } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
+/**
+ * Estilo común de los campos. El borde `borde-campo` llega a ~3,8:1 contra el fondo (WCAG 1.4.11) y con foco
+ * se ve el anillo plateado global de :focus-visible (index.css) además del borde rojo (WCAG 2.4.7).
+ */
 export const claseInput =
-  'w-full rounded-xl border border-linea bg-fondo p-3 text-base text-texto outline-none focus:border-marca disabled:opacity-60';
+  'w-full rounded-xl border borde-campo bg-fondo p-3 text-base text-texto focus:border-marca disabled:opacity-60';
 
+/** Lo que un `Campo` le pasa a su control: ids de la ayuda o el error, y si el valor es inválido. */
+const CampoContexto = createContext<{ id?: string; describedBy?: string; invalido: boolean }>({ invalido: false });
+
+/**
+ * Atributos de accesibilidad para el control de un `Campo` (aria-describedby con la ayuda o el error, aria-invalid).
+ * Los controles de este archivo los usan solos; un `<input>` propio dentro de un `Campo` los recibe con `{...useAriaCampo(id)}`.
+ */
+export function useAriaCampo(id?: string): { 'aria-describedby'?: string; 'aria-invalid'?: true } {
+  const c = useContext(CampoContexto);
+  if (!id || c.id !== id) return {};
+  return { 'aria-describedby': c.describedBy, 'aria-invalid': c.invalido || undefined };
+}
+
+/**
+ * Etiqueta, control y ayuda o error. Con `id`, la etiqueta es un <label> del control y la ayuda o el error quedan
+ * unidos a él (aria-describedby); el error se anuncia (role=alert) y marca el control con aria-invalid (WCAG 3.3.1).
+ * Sin `id` (varios controles, como las filas de una lista) es un grupo con nombre.
+ */
 export function Campo({ id, etiqueta, ayuda, error, children }: { id?: string; etiqueta: string; ayuda?: string; error?: string; children: ReactNode }) {
+  const propio = useId();
+  const base = id ?? propio;
+  const idNota = error ? `${base}-error` : ayuda ? `${base}-ayuda` : undefined;
+  const nota = error ? (
+    <p id={idNota} role="alert" className="mt-1 text-xs text-marca-claro">{error}</p>
+  ) : (
+    ayuda && <p id={idNota} className="mt-1 font-mono text-[11px] text-suave">{ayuda}</p>
+  );
+  if (!id) {
+    return (
+      <div role="group" aria-labelledby={`${base}-etiqueta`} aria-describedby={idNota}>
+        <p id={`${base}-etiqueta`} className="mb-1.5 block text-sm text-suave">{etiqueta}</p>
+        {children}
+        {nota}
+      </div>
+    );
+  }
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm text-suave">{etiqueta}</label>
-      {children}
-      {error ? <p className="mt-1 text-xs text-marca-claro">{error}</p> : ayuda && <p className="mt-1 font-mono text-[11px] text-suave">{ayuda}</p>}
+      <CampoContexto.Provider value={{ id, describedBy: idNota, invalido: !!error }}>{children}</CampoContexto.Provider>
+      {nota}
     </div>
   );
 }
 
-export function Texto({ id, valor, onCambio, max, placeholder, multilinea, filas = 4 }: {
-  id?: string; valor: string; onCambio: (v: string) => void; max?: number; placeholder?: string; multilinea?: boolean; filas?: number;
+/** `etiqueta`: nombre accesible cuando el control no tiene un `Campo` con <label> (filas de una lista editable). */
+export function Texto({ id, valor, onCambio, max, placeholder, multilinea, filas = 4, etiqueta }: {
+  id?: string; valor: string; onCambio: (v: string) => void; max?: number; placeholder?: string; multilinea?: boolean; filas?: number; etiqueta?: string;
 }) {
+  const aria = useAriaCampo(id);
   return multilinea ? (
-    <textarea id={id} value={valor} onChange={(e) => onCambio(e.target.value)} maxLength={max} rows={filas} placeholder={placeholder} className={`${claseInput} leading-relaxed`} />
+    <textarea id={id} value={valor} onChange={(e) => onCambio(e.target.value)} maxLength={max} rows={filas} placeholder={placeholder} aria-label={etiqueta} {...aria} className={`${claseInput} leading-relaxed`} />
   ) : (
-    <input id={id} value={valor} onChange={(e) => onCambio(e.target.value)} maxLength={max} placeholder={placeholder} autoComplete="off" className={claseInput} />
+    <input id={id} value={valor} onChange={(e) => onCambio(e.target.value)} maxLength={max} placeholder={placeholder} aria-label={etiqueta} {...aria} autoComplete="off" className={claseInput} />
   );
 }
 
 /** Número entero (stock, año, cilindrada...). Vacío = undefined. */
-export function Numero({ id, valor, onCambio, min = 0, max }: { id?: string; valor: number | undefined; onCambio: (v: number | undefined) => void; min?: number; max?: number }) {
+export function Numero({ id, valor, onCambio, min = 0, max, etiqueta, placeholder }: {
+  id?: string; valor: number | undefined; onCambio: (v: number | undefined) => void; min?: number; max?: number; etiqueta?: string; placeholder?: string;
+}) {
+  const aria = useAriaCampo(id);
   return (
     <input
       id={id}
       inputMode="numeric"
       autoComplete="off"
+      aria-label={etiqueta}
+      placeholder={placeholder}
+      {...aria}
       value={valor ?? ''}
       onChange={(e) => {
         const d = e.target.value.replace(/\D/g, '').slice(0, 9);
@@ -44,24 +91,27 @@ export function Numero({ id, valor, onCambio, min = 0, max }: { id?: string; val
 
 /** Precio en pesos: solo números, se muestra con puntos. */
 export function PrecioInput({ id, valor, onCambio }: { id: string; valor: string; onCambio: (v: string) => void }) {
+  const aria = useAriaCampo(id);
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-suave">$</span>
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-suave" aria-hidden>$</span>
       <input
         id={id}
         inputMode="numeric"
         autoComplete="off"
         value={valor ? Number(valor).toLocaleString('es-CL') : ''}
         onChange={(e) => onCambio(e.target.value.replace(/\D/g, '').slice(0, 9))}
-        className="w-full rounded-xl border border-linea bg-fondo py-3 pl-7 pr-3 font-mono text-base text-texto outline-none focus:border-marca"
+        {...aria}
+        className="w-full rounded-xl border borde-campo bg-fondo py-3 pl-7 pr-3 font-mono text-base text-texto focus:border-marca"
       />
     </div>
   );
 }
 
 export function Seleccion({ id, valor, onCambio, opciones }: { id?: string; valor: string; onCambio: (v: string) => void; opciones: { valor: string; etiqueta: string }[] }) {
+  const aria = useAriaCampo(id);
   return (
-    <select id={id} value={valor} onChange={(e) => onCambio(e.target.value)} className={claseInput}>
+    <select id={id} value={valor} onChange={(e) => onCambio(e.target.value)} {...aria} className={claseInput}>
       {opciones.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
     </select>
   );
@@ -69,9 +119,10 @@ export function Seleccion({ id, valor, onCambio, opciones }: { id?: string; valo
 
 /**
  * Lista editable de filas (testimonios, compatibilidad, marcas...): agregar, quitar y ordenar.
- * `fila` dibuja los campos de cada elemento.
+ * `fila` dibuja los campos de cada elemento. Cada fila es un grupo con nombre ("fila 3", o "fila 3: Webpay Plus"
+ * con `nombreFila`), y los botones Subir, Bajar y Quitar dicen de qué fila son (WCAG 2.4.6).
  */
-export function ListaEditable<T>({ items, onCambio, nuevo, fila, etiquetaAgregar = 'Agregar', max = 100, fija = false, vacio }: {
+export function ListaEditable<T>({ items, onCambio, nuevo, fila, etiquetaAgregar = 'Agregar', max = 100, fija = false, vacio, nombreFila }: {
   items: T[];
   onCambio: (l: T[]) => void;
   nuevo?: () => T;
@@ -81,7 +132,13 @@ export function ListaEditable<T>({ items, onCambio, nuevo, fila, etiquetaAgregar
   /** Lista de largo fijo: no se agregan ni quitan filas. */
   fija?: boolean;
   vacio?: string;
+  /** Texto que identifica la fila (su título, nombre o valor), para los botones y el grupo. */
+  nombreFila?: (item: T, i: number) => string | undefined;
 }) {
+  const nombre = (it: T, i: number) => {
+    const extra = nombreFila?.(it, i)?.trim();
+    return `fila ${i + 1}${extra ? `: ${extra}` : ''}`;
+  };
   const mover = (i: number, d: -1 | 1) => {
     const l = [...items];
     [l[i], l[i + d]] = [l[i + d], l[i]];
@@ -91,14 +148,14 @@ export function ListaEditable<T>({ items, onCambio, nuevo, fila, etiquetaAgregar
     <div className="space-y-3">
       {items.length === 0 && vacio && <p className="text-sm text-suave">{vacio}</p>}
       {items.map((it, i) => (
-        <div key={i} className="rounded-xl border border-linea bg-fondo/60 p-3">
+        <div key={i} role="group" aria-label={nombre(it, i)} className="rounded-xl border border-linea bg-fondo/60 p-3">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">{fila(it, (x) => onCambio(items.map((y, j) => (j === i ? x : y))), i)}</div>
             <div className="flex shrink-0 flex-col gap-1">
-              <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
-              <button type="button" aria-label="Bajar" disabled={i === items.length - 1} onClick={() => mover(i, 1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+              <button type="button" aria-label={`Subir ${nombre(it, i)}`} disabled={i === 0} onClick={() => mover(i, -1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowUp className="h-4 w-4" aria-hidden /></button>
+              <button type="button" aria-label={`Bajar ${nombre(it, i)}`} disabled={i === items.length - 1} onClick={() => mover(i, 1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowDown className="h-4 w-4" aria-hidden /></button>
               {!fija && (
-                <button type="button" aria-label="Quitar" onClick={() => onCambio(items.filter((_, j) => j !== i))} className="rounded-lg p-1.5 text-suave hover:text-marca-claro"><Trash2 className="h-4 w-4" /></button>
+                <button type="button" aria-label={`Quitar ${nombre(it, i)}`} onClick={() => onCambio(items.filter((_, j) => j !== i))} className="rounded-lg p-1.5 text-suave hover:text-marca-claro"><Trash2 className="h-4 w-4" aria-hidden /></button>
               )}
             </div>
           </div>
@@ -125,12 +182,19 @@ export function Bloque({ titulo, descripcion, children }: { titulo: string; desc
   );
 }
 
-/** "Guardado" / error, con aria-live para lectores de pantalla. */
+/**
+ * "Guardado" / error, con regiones vivas para lectores de pantalla: el aviso se anuncia con cortesía (status) y el
+ * error de inmediato (alert, WCAG 4.1.3). Las dos regiones están siempre en la página para que el anuncio no se pierda.
+ */
 export function Mensajes({ error, aviso }: { error?: string; aviso?: string }) {
   return (
-    <div role="status" aria-live="polite">
-      {error && <p className="rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
-      {aviso && !error && <p className="rounded-lg border border-exito/50 bg-exito/10 p-3 text-sm text-exito">{aviso}</p>}
+    <div>
+      <div role="alert">
+        {error && <p className="rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
+      </div>
+      <div role="status" aria-live="polite">
+        {aviso && !error && <p className="rounded-lg border border-exito/50 bg-exito/10 p-3 text-sm text-exito">{aviso}</p>}
+      </div>
     </div>
   );
 }
