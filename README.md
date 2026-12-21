@@ -4,6 +4,8 @@ Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, 
 
 Para contribuir (ramas, PR, reglas y cómo correr las pruebas) lee **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
+Trabajamos de a dos frentes en paralelo, cada uno con su agente de IA: antes de empezar lee **[CLAUDE.md](CLAUDE.md)** y **[docs/equipo/](docs/equipo/README.md)** (contexto, hoja de ruta, reparto, tablero de quién trabaja en qué y normas).
+
 Monorepo con npm workspaces:
 
 | Carpeta | Qué es | Producción |

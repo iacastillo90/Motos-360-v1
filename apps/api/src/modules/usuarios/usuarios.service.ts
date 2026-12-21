@@ -1,6 +1,6 @@
 import { rolDe, type CambioUsuario, type NuevoUsuario, type UsuarioPanel } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
-import { hashClave } from '../auth/auth.service';
+import { hashClave, olvidarIntentos } from '../auth/auth.service';
 import { UsuarioModel, type IUsuario } from '../auth/usuario.model';
 
 type UsuarioLeido = Pick<IUsuario, 'email' | 'nombre' | 'rol' | 'activo' | 'ultimoIngreso'> & { _id: unknown; createdAt?: Date };
@@ -57,5 +57,7 @@ export async function cambiarUsuario(id: string, c: CambioUsuario, quien: string
     }
   }
   await u.save();
+  // Al reactivar, también se olvidan los intentos fallidos por correo + IP (hallazgo M3)
+  if (c.activo) await olvidarIntentos(u.email);
   return { antes, despues: aUsuarioPanel(u.toObject()) };
 }

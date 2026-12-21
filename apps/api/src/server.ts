@@ -1,5 +1,5 @@
 import { crearApp } from './app';
-import { leerEnv } from './config/env';
+import { advertenciasConfig, leerEnv } from './config/env';
 import { conectarMongo, desconectarMongo } from './db/conexion';
 import { crearLogger } from './lib/logger';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
@@ -13,6 +13,9 @@ const env = leerEnv();
 const log = crearLogger(env.LOG_LEVEL, env.NODE_ENV === 'development' && process.stdout.isTTY === true);
 
 async function iniciar() {
+  // Configuración que deja partir la API pero conviene corregir (por ejemplo TRUST_PROXY=0 en producción)
+  for (const a of advertenciasConfig(env)) log.warn(`[config] ${a}`);
+  log.info({ ambiente: env.NODE_ENV, trustProxy: env.TRUST_PROXY }, 'Configuración leída');
   await conectarMongo(env.MONGODB_URI, log);
 
   if (env.SEED_ON_START) {

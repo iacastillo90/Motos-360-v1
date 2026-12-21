@@ -9,6 +9,7 @@ import { leerEnv } from '../src/config/env';
 import type { Cartero, Correo } from '../src/lib/correo';
 import { crearLogger } from '../src/lib/logger';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
+import { EnvioCorreoModel } from '../src/modules/correos/tope-destinatario';
 import { crearMercadoPago } from '../src/modules/pedidos/pasarela';
 import { PedidoModel } from '../src/modules/pedidos/pedido.model';
 import { liberarVencidos } from '../src/modules/pedidos/pedidos.service';
@@ -93,6 +94,9 @@ describe('pedidos con Mercado Pago', () => {
   beforeEach(async () => {
     await correosListos();
     correos.length = 0;
+    // Todas las pruebas usan el mismo correo de cliente: cada una parte sin correos automáticos
+    // contados (el tope por destinatario del hallazgo M5 se prueba en correos-tope.test.ts)
+    await EnvioCorreoModel.deleteMany({});
   });
   afterAll(() => {
     servidorMp.close();
@@ -433,7 +437,7 @@ describe('pago simulado en desarrollo', () => {
   });
 
   it('en producción sin Mercado Pago no se crea el pedido ni se toca el stock', async () => {
-    const prod = crearApp({ env: leerEnv({ NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN }), log: crearLogger('silent', false), factorLimites: 100 });
+    const prod = crearApp({ env: leerEnv({ NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(64), CORS_ORIGINS: ORIGEN }), log: crearLogger('silent', false), factorLimites: 100 });
     const antes = await stock('motor-baterias-02');
     const r = await supertest(prod).post('/v1/pedidos').set('Origin', ORIGEN).set('X-Motos360', '1').send(pedidoBase()).expect(503);
     expect(r.body.error).toMatch(/WhatsApp/);

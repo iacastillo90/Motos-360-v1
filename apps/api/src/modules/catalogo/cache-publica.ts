@@ -124,5 +124,36 @@ export function crearCachePublica({ activa = true, ttlMs = TTL_CACHE_MS }: Opcio
     };
   }
 
-  return { servir, activa };
+  const datos = new Map<string, { generacion: number; valor: unknown; vence: number }>();
+  const datosEnCurso = new Map<string, Promise<unknown>>();
+
+  /**
+   * Los mismos datos públicos ya leídos de MongoDB (no la respuesta HTTP), con la misma regla de
+   * vigencia: valen hasta `invalidarCatalogo()` o hasta el TTL. Lo usa el servidor MCP (hallazgo M10),
+   * que en cada herramienta leía el catálogo completo. Quien lo usa no debe modificar lo que recibe.
+   */
+  async function recordar<T>(clave: string, cargar: () => Promise<T>): Promise<T> {
+    const gen = generacion;
+    if (!activa) return cargar();
+    const e = datos.get(clave);
+    if (e && e.generacion === gen && e.vence > Date.now()) return e.valor as T;
+    const clavePorGen = `${clave}#${gen}`;
+    let p = datosEnCurso.get(clavePorGen) as Promise<T> | undefined;
+    if (!p) {
+      const nueva = cargar();
+      p = nueva;
+      datosEnCurso.set(clavePorGen, nueva);
+      nueva
+        .then(
+          (valor) => {
+            if (gen === generacion) datos.set(clave, { generacion: gen, valor, vence: Date.now() + ttlMs });
+          },
+          () => {},
+        )
+        .finally(() => datosEnCurso.delete(clavePorGen));
+    }
+    return p;
+  }
+
+  return { servir, recordar, activa };
 }

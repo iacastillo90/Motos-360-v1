@@ -11,6 +11,13 @@ const booleano = z
   .optional()
   .transform((v) => v === 'true' || v === '1');
 
+/** Largo mínimo de JWT_SECRET con NODE_ENV=production (hallazgo M7). */
+export const MIN_JWT_PRODUCCION = 64;
+/** Variables secretas que en producción no pueden quedar con el valor de ejemplo de .env.example. */
+const SECRETOS = ['JWT_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN'] as const;
+/** Los valores de ejemplo de .env.example ("cambia-esto-…", "cambia-esta-clave"). */
+export const esValorDeEjemplo = (v: string) => /cambia[-_ ]?est[ao]/i.test(v);
+
 const esquema = z
   .object({
     /**
@@ -24,7 +31,10 @@ const esquema = z
     PORT: z.coerce.number().int().positive().default(4000),
     /** Cadena de conexión de MongoDB (Atlas en producción). */
     MONGODB_URI: z.string().min(1, 'Falta MONGODB_URI'),
-    /** Secreto para firmar la sesión del panel. Mínimo 32 caracteres al azar. */
+    /**
+     * Secreto para firmar la sesión del panel. Mínimo 32 caracteres al azar; en producción, 64
+     * (hallazgo M7): `openssl rand -hex 32` da justo 64.
+     */
     JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
     /** Duración de la sesión del panel, en horas. */
     SESION_HORAS: z.coerce.number().positive().max(72).default(8),
@@ -35,7 +45,11 @@ const esquema = z
       .transform((s) => s.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean)),
     /** Cookie solo por HTTPS. En producción siempre true. */
     COOKIE_SECURE: booleano,
-    /** Cantidad de proxies delante de la API (Hostinger/nginx = 1), para leer bien la IP del cliente. */
+    /**
+     * Cantidad de proxies delante de la API (Hostinger/nginx = 1), para leer bien la IP del cliente.
+     * Con 0 detrás de un proxy, todos los clientes comparten la IP del proxy y los límites por IP
+     * (hallazgo M6): en producción la API lo advierte al arrancar y si ve llegar X-Forwarded-For.
+     */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     /** Carga el catálogo inicial si la base está vacía (útil en Docker local). */
     SEED_ON_START: booleano,
@@ -96,6 +110,22 @@ const esquema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .superRefine((e, ctx) => {
+    // Hallazgo M7: en producción no se aceptan los valores de ejemplo de .env.example ni un JWT_SECRET corto
+    if (e.NODE_ENV === 'production') {
+      if (e.JWT_SECRET.length < MIN_JWT_PRODUCCION) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['JWT_SECRET'],
+          message: `En producción JWT_SECRET debe tener al menos ${MIN_JWT_PRODUCCION} caracteres al azar (genera uno con: openssl rand -hex 32)`,
+        });
+      }
+      for (const k of SECRETOS) {
+        const v = e[k];
+        if (typeof v === 'string' && esValorDeEjemplo(v)) {
+          ctx.addIssue({ code: 'custom', path: [k], message: `${k} tiene el valor de ejemplo de .env.example: cámbialo por uno propio antes de usar la API en producción` });
+        }
+      }
+    }
     if (e.NODE_ENV === 'production' && e.INVENTARIO_PROVEEDOR === 'falso') {
       ctx.addIssue({
         code: 'custom',
@@ -115,6 +145,21 @@ const esquema = z
   .transform((e) => ({ ...e, COOKIE_SECURE: e.COOKIE_SECURE || e.NODE_ENV === 'production' }));
 
 export type Env = z.infer<typeof esquema>;
+
+/**
+ * Advertencias de configuración que no impiden arrancar, para el log de inicio (server.ts).
+ * TRUST_PROXY=0 en producción (hallazgo M6): no se hace fallar porque la API podría estar sin proxy
+ * delante; si lo está, app.ts lo detecta en la primera solicitud con X-Forwarded-For y lo dice.
+ */
+export function advertenciasConfig(env: Env): string[] {
+  const a: string[] = [];
+  if (env.NODE_ENV === 'production' && env.TRUST_PROXY === 0) {
+    a.push(
+      'TRUST_PROXY=0 en producción: si la API está detrás de un proxy (Hostinger, nginx), todos los clientes comparten la IP del proxy y los límites por IP (login, pedidos, formularios). Ponlo en 1 (ver .env.example).',
+    );
+  }
+  return a;
+}
 
 export function leerEnv(fuente: NodeJS.ProcessEnv = process.env): Env {
   const r = esquema.safeParse(fuente);

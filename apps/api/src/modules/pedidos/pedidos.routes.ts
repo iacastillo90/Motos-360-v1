@@ -138,9 +138,9 @@ export function rutasPedidos(pagos: Pagos, limites: Limites, maxPendientes = MAX
 }
 
 /** Avisos de Mercado Pago (no pasan por la protección CSRF de la tienda: no los manda un navegador). */
-export function rutasAvisosPago(pagos: Pagos, log: Logger) {
+export function rutasAvisosPago(pagos: Pagos, log: Logger, limites: Limites) {
   const r = Router();
-  r.post('/mercadopago/aviso', express.json({ limit: '16kb' }), async (req, res) => {
+  r.post('/mercadopago/aviso', limites.avisoPago, express.json({ limit: '16kb' }), async (req, res) => {
     // Formatos: ?type=payment&data.id=123 (Webhooks) o ?topic=payment&id=123 (IPN), o en el cuerpo
     const q = req.query as Record<string, string | undefined>;
     const cuerpo = (req.body ?? {}) as { type?: string; action?: string; data?: { id?: string | number } };
