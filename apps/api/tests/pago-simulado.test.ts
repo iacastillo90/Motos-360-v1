@@ -20,7 +20,7 @@ import { SitioModel } from '../src/modules/sitio/sitio.model';
 import { cargarCatalogoInicial } from '../src/seed/seed';
 import { ORIGEN } from './ayuda';
 
-const base = { MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, TIENDA_URL: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' };
+const base = { MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(64), CORS_ORIGINS: ORIGEN, TIENDA_URL: ORIGEN, API_PUBLIC_URL: 'http://localhost:4000' };
 const silencio = () => crearLogger('silent', false);
 const appCon = (fuente: Record<string, string>) => crearApp({ env: leerEnv({ ...base, ...fuente }), log: silencio(), factorLimites: 100 });
 

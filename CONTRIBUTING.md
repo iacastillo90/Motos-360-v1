@@ -2,6 +2,8 @@
 
 El plan de trabajo, con las tareas y su estado, está en **[docs/PLAN.md](docs/PLAN.md)**. Cada cambio corresponde a una tarea del plan.
 
+Somos dos frentes trabajando en paralelo (Andres y Felipe, cada uno con su agente). Las reglas de coordinación están en **[CLAUDE.md](CLAUDE.md)** y en **[docs/equipo/](docs/equipo/README.md)**: antes de empezar una tarea, revisa el [tablero](docs/equipo/TABLERO.md) y deja tu aviso.
+
 ## Ramas y PR
 
 - La rama base es **`integracion`**. Toda rama nueva sale de ahí y vuelve ahí.
