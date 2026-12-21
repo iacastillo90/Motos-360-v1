@@ -3,6 +3,7 @@ import multer from 'multer';
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import { ErrorHttp } from '../lib/errores';
+import { reportarError } from '../lib/reportar-error';
 
 /** Convierte los errores de zod en { campo: mensaje }. */
 export function camposDeZod(e: ZodError): Record<string, string> {
@@ -46,6 +47,8 @@ export const manejarErrores: ErrorRequestHandler = (err, req, res, _next) => {
     res.status(413).json({ error: 'La solicitud es demasiado grande' });
     return;
   }
-  req.log?.error({ err }, 'Error no controlado');
-  res.status(500).json({ error: 'Algo falló en el servidor. Intenta de nuevo.' });
+  // El id (también en la cabecera X-Request-Id) permite al soporte encontrar el error en el log; nada interno sale
+  const id = req.id === undefined ? undefined : String(req.id);
+  reportarError(err, { log: req.log, origen: 'api', idSolicitud: id, extra: { metodo: req.method, ruta: req.path } });
+  res.status(500).json({ error: 'Algo falló en el servidor. Intenta de nuevo.', ...(id ? { id } : {}) });
 };

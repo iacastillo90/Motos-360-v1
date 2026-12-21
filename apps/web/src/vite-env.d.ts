@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   /** `staging` = ambiente de pruebas: todas las páginas con noindex (ver docs/STAGING.md). Vacío en producción. */
   readonly VITE_AMBIENTE?: string;
+  /** Errores del navegador a la API (docs/OBSERVABILIDAD.md): `1` los manda también en desarrollo, `0` los apaga. */
+  readonly VITE_REPORTAR_ERRORES?: string;
 }
 
 interface ImportMeta {

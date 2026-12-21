@@ -1,7 +1,9 @@
+import type { Server } from 'node:http';
 import { crearApp } from './app';
 import { advertenciasConfig, leerEnv } from './config/env';
 import { conectarMongo, desconectarMongo } from './db/conexion';
 import { crearLogger } from './lib/logger';
+import { crearCierre, manejarProceso } from './lib/proceso';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
 import { inventarioDesdeEnv } from './modules/inventario-externo/inventario-externo';
 import { revisarPagosAlArrancar } from './modules/pedidos/revisar-pagos';
@@ -11,6 +13,19 @@ import { cargarCatalogoInicial } from './seed/seed';
 const env = leerEnv();
 // Logs con colores solo en la terminal de desarrollo (en Docker, JSON: pino-pretty no está en la imagen)
 const log = crearLogger(env.LOG_LEVEL, env.NODE_ENV === 'development' && process.stdout.isTTY === true);
+
+// Lo que se va armando al partir; el cierre ordenado usa lo que ya exista (6.6)
+let servidor: Server | undefined;
+const detener: (() => void)[] = [];
+const cerrar = crearCierre({
+  log,
+  detener: () => detener.forEach((d) => d()),
+  cerrarServidor: () => new Promise<void>((listo) => (servidor ? servidor.close(() => listo()) : listo())),
+  desconectarMongo,
+  salir: (codigo) => process.exit(codigo),
+});
+// Antes de partir: un error en el arranque también queda reportado
+manejarProceso(process, log, cerrar);
 
 async function iniciar() {
   // Configuración que deja partir la API pero conviene corregir (por ejemplo TRUST_PROXY=0 en producción)
@@ -34,23 +49,10 @@ async function iniciar() {
   await revisarPagosAlArrancar(env, log);
 
   // Cada PEDIDOS_VENCER_MINUTOS (5 por defecto) se anulan los pedidos cuya reserva venció y su stock vuelve a la venta
-  const detenerVencimientos = programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS);
+  detener.push(programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS));
   // Sincronización con el sistema de inventario del local cada INVENTARIO_SYNC_MINUTOS (apagada por defecto)
-  const detenerSincronizacion = inventarioExterno.programar(log);
-  const server = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
-
-  const cerrar = (senal: string) => {
-    log.info(`${senal}: cerrando`);
-    detenerSincronizacion();
-    detenerVencimientos();
-    server.close(async () => {
-      await desconectarMongo();
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(1), 10_000).unref();
-  };
-  process.on('SIGTERM', () => cerrar('SIGTERM'));
-  process.on('SIGINT', () => cerrar('SIGINT'));
+  detener.push(inventarioExterno.programar(log));
+  servidor = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
 }
 
 iniciar().catch((e) => {
