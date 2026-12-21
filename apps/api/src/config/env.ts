@@ -11,6 +11,13 @@ const booleano = z
   .optional()
   .transform((v) => v === 'true' || v === '1');
 
+/** Largo mínimo de JWT_SECRET con NODE_ENV=production (hallazgo M7). */
+export const MIN_JWT_PRODUCCION = 64;
+/** Variables secretas que en producción no pueden quedar con el valor de ejemplo de .env.example. */
+const SECRETOS = ['JWT_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN'] as const;
+/** Los valores de ejemplo de .env.example ("cambia-esto-…", "cambia-esta-clave"). */
+export const esValorDeEjemplo = (v: string) => /cambia[-_ ]?est[ao]/i.test(v);
+
 const esquema = z
   .object({
     /**
@@ -24,7 +31,10 @@ const esquema = z
     PORT: z.coerce.number().int().positive().default(4000),
     /** Cadena de conexión de MongoDB (Atlas en producción). */
     MONGODB_URI: z.string().min(1, 'Falta MONGODB_URI'),
-    /** Secreto para firmar la sesión del panel. Mínimo 32 caracteres al azar. */
+    /**
+     * Secreto para firmar la sesión del panel. Mínimo 32 caracteres al azar; en producción, 64
+     * (hallazgo M7): `openssl rand -hex 32` da justo 64.
+     */
     JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
     /** Duración de la sesión del panel, en horas. */
     SESION_HORAS: z.coerce.number().positive().max(72).default(8),
@@ -96,6 +106,22 @@ const esquema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .superRefine((e, ctx) => {
+    // Hallazgo M7: en producción no se aceptan los valores de ejemplo de .env.example ni un JWT_SECRET corto
+    if (e.NODE_ENV === 'production') {
+      if (e.JWT_SECRET.length < MIN_JWT_PRODUCCION) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['JWT_SECRET'],
+          message: `En producción JWT_SECRET debe tener al menos ${MIN_JWT_PRODUCCION} caracteres al azar (genera uno con: openssl rand -hex 32)`,
+        });
+      }
+      for (const k of SECRETOS) {
+        const v = e[k];
+        if (typeof v === 'string' && esValorDeEjemplo(v)) {
+          ctx.addIssue({ code: 'custom', path: [k], message: `${k} tiene el valor de ejemplo de .env.example: cámbialo por uno propio antes de usar la API en producción` });
+        }
+      }
+    }
     if (e.NODE_ENV === 'production' && e.INVENTARIO_PROVEEDOR === 'falso') {
       ctx.addIssue({
         code: 'custom',
