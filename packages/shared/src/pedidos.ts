@@ -19,6 +19,7 @@ import { datosFacturaSchema, registroDocumentoSchema, type DatosFactura, type Do
 import { REGIONES_CHILE } from './regiones';
 import { rutValido } from './rut';
 import { limpiarTexto } from './validacion';
+import { MAX_LINEAS_PEDIDO, MAX_UNIDADES_POR_PRODUCTO } from './limites-pedido';
 
 export { REGIONES_CHILE, type RegionChile } from './regiones';
 
@@ -70,8 +71,6 @@ export const ESTADOS_QUE_EXIGEN_DOCUMENTO: readonly EstadoPedido[] = ['despachad
 
 const texto = (min: number, max: number, msg: string) => z.string().transform(limpiarTexto).pipe(z.string().min(min, msg).max(max));
 
-export const MAX_UNIDADES_POR_PRODUCTO = 20;
-export const MAX_LINEAS_PEDIDO = 30;
 
 export const nuevoPedidoSchema = z
   .object({

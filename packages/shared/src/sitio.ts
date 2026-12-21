@@ -10,6 +10,7 @@ import { limpiarParrafos, limpiarTexto } from './validacion';
 import { MAX_HORAS_COTIZAR, MAX_HORAS_RESERVA } from './reservas';
 import { asistenteSitioSchema } from './asistente-sitio';
 import { esEmbedGoogleMaps, MENSAJE_EMBED_GOOGLE_MAPS } from './mapas';
+// VARIABLES_TEXTO, variablesDe y aplicarVariables viven en variables-sitio.ts (sin zod, para la tienda)
 
 const t = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
 const tOpc = (max: number) => z.string().transform(limpiarTexto).pipe(z.string().max(max));
@@ -142,37 +143,3 @@ export type Sitio = z.infer<typeof sitioSchema>;
 export type SeccionLegal = Sitio['legales']['terminos'][number];
 export type TarjetaTexto = Sitio['inicio']['beneficios'][number];
 
-/** Datos que se pueden usar entre llaves dobles en los textos del sitio. */
-export const VARIABLES_TEXTO = [
-  'nombre', 'nombreCompleto', 'direccion', 'region', 'email', 'whatsapp', 'telefono', 'horario',
-  'envioGratis', 'cuotas', 'garantia', 'despacho', 'garantiaMeses', 'cuotasSinInteres', 'repuestosEnStock',
-  'aniosEnRubro', 'regionesDespacho', 'respuestaMayorista',
-] as const;
-
-/** Valores de cada variable para un contenido dado. */
-export function variablesDe(s: Sitio): Record<(typeof VARIABLES_TEXTO)[number], string> {
-  return {
-    nombre: s.marca.nombre,
-    nombreCompleto: s.marca.nombreCompleto,
-    direccion: s.contacto.direccion,
-    region: s.contacto.region,
-    email: s.contacto.email,
-    whatsapp: s.contacto.whatsapps.map((w) => w.texto).join(' / '),
-    telefono: s.contacto.telefonoTexto,
-    horario: [s.contacto.horarioSemana, s.contacto.horarioSabado].filter(Boolean).join(' · '),
-    envioGratis: '$' + Math.round(s.comercial.envioGratisMinimo).toLocaleString('es-CL'),
-    cuotas: s.comercial.cuotas,
-    garantia: s.comercial.garantia,
-    despacho: s.cifras.despacho,
-    garantiaMeses: String(s.cifras.garantiaMeses),
-    cuotasSinInteres: String(s.cifras.cuotasSinInteres),
-    repuestosEnStock: s.cifras.repuestosEnStock,
-    aniosEnRubro: s.cifras.aniosEnRubro,
-    regionesDespacho: String(s.cifras.regionesDespacho),
-    respuestaMayorista: s.cifras.respuestaMayorista,
-  };
-}
-
-/** Reemplaza {{variable}} por su valor. Una variable desconocida queda tal cual, para que se note. */
-export const aplicarVariables = (texto: string, v: Record<string, string>) =>
-  texto.replace(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (todo, k: string) => v[k] ?? todo);
