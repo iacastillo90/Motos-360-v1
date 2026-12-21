@@ -104,7 +104,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
     try {
       await borrarConversacion(s.numero);
       setDatos((prev) => prev && { ...prev, total: prev.total - 1, solicitudes: prev.solicitudes.filter((x) => x.id !== s.id) });
-      setAviso(`Conversación ${s.numero} borrada.`);
+      setAviso('Conversación borrada. Se quitó de la lista.');
       conteoRef.current?.focus();
     } catch (e) {
       onError(e);

@@ -80,6 +80,8 @@ await esperar(() => !!boton(/Guardar Repuestos/));
 const bloque = boton(/Guardar Repuestos/).closest('section');
 await click([...bloque.querySelectorAll('button')].find((b) => /Agregar subcategoría/.test(b.textContent)));
 const inputs = [...bloque.querySelectorAll('input')];
+check('accesibilidad: al agregar una fila el foco va a su campo, que tiene etiqueta', document.activeElement === inputs[inputs.length - 1] && /^Subcategoría \d+ de Repuestos$/.test(inputs[inputs.length - 1].getAttribute('aria-label') ?? ''), inputs[inputs.length - 1]?.getAttribute('aria-label'));
+check('accesibilidad: Subir, Bajar y Quitar dicen de qué fila son', [...bloque.querySelectorAll('button[aria-label^="Quitar fila "]')].length >= 2 && !!bloque.querySelector('button[aria-label^="Subir fila 2"]'));
 setValor(inputs[inputs.length - 1], 'Transmisión Prueba');
 await click(boton(/Guardar Repuestos/));
 await esperar(() => text().includes('El menú y el catálogo ya muestran el cambio'));
@@ -94,6 +96,14 @@ check('tienda: la subcategoría nueva tiene su página', text().includes('Transm
 // 5. Sitio: cambiar correo, anuncio y aviso legal
 await go('/admin/sitio');
 await esperar(() => !!document.querySelector('#s-email'));
+const medios = [...document.querySelectorAll('#sitio-mediosPago input')];
+check('accesibilidad: cada medio de pago tiene etiqueta (antes axe "label", 5 nodos)', medios.length > 0 && medios.every((m, i) => m.getAttribute('aria-label') === `Medio de pago ${i + 1}`), medios.map((m) => m.getAttribute('aria-label')).join('|'));
+check('accesibilidad: los botones de las filas nombran la fila', !!document.querySelector('#sitio-mediosPago button[aria-label="Quitar fila 1: Webpay Plus"]'));
+check('accesibilidad: ningún campo del editor del sitio queda sin nombre', $$('main input:not([type=file]):not([type=checkbox]), main textarea').every((el) => el.getAttribute('aria-label') || (el.id && document.querySelector(`label[for="${el.id}"]`))));
+const medio2 = document.querySelector('#sitio-mediosPago button[aria-label^="Subir fila 2"]');
+await click(medio2);
+check('accesibilidad: al subir una fila el foco la sigue', document.activeElement?.getAttribute('aria-label')?.startsWith('Bajar fila 1') ?? false, document.activeElement?.getAttribute('aria-label'));
+await click(document.activeElement);
 check('sitio: carga el correo actual', document.querySelector('#s-email').value === 'ventas@motos360.cl', document.querySelector('#s-email').value);
 setValor(document.querySelector('#s-email'), 'hola@motos360.cl');
 setValor(document.querySelector('#s-anuncio'), 'Despacho express esta semana: {{despacho}}');
