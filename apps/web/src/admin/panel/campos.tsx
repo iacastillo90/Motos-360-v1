@@ -1,5 +1,5 @@
 /** Controles de formulario del panel (mismo estilo en todas las pantallas). */
-import { createContext, useCallback, useContext, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 /**
@@ -67,9 +67,9 @@ export function Texto({ id, valor, onCambio, max, placeholder, multilinea, filas
 }
 
 /** `<input>` cualquiera (fecha, archivo...) dentro de un `Campo`, con su ayuda o error unidos. */
-export function Entrada({ id, className = claseInput, ...props }: InputHTMLAttributes<HTMLInputElement> & { id: string }) {
+export function Entrada({ id, className = claseInput, ref, ...props }: InputHTMLAttributes<HTMLInputElement> & { id: string; ref?: Ref<HTMLInputElement> }) {
   const aria = useAriaCampo(id);
-  return <input id={id} {...props} {...aria} className={className} />;
+  return <input ref={ref} id={id} {...props} {...aria} className={className} />;
 }
 
 /**
