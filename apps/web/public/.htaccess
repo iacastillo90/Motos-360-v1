@@ -93,9 +93,19 @@ ErrorDocument 404 /404.php
     Header set Cache-Control "public, max-age=3600"
     Header set Access-Control-Allow-Origin "*"
   </FilesMatch>
+  # Cabeceras de seguridad (tarea 6.1, hallazgo M4): las mismas que apps/web/nginx.conf, en todo lo que se sirve
+  # (páginas, /admin, /pedido, archivos y la 404). tests/cabeceras.mjs revisa que ambos archivos coincidan.
+  # HSTS: el sitio ya fuerza HTTPS arriba y por http el navegador la ignora (RFC 6797), así que va siempre.
+  # Sin includeSubDomains ni preload hasta confirmar que todos los subdominios tienen SSL (docs/DESPLIEGUE.md).
+  Header always set Strict-Transport-Security "max-age=31536000"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "accelerometer=(), autoplay=(self), bluetooth=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()"
+  # Nadie puede incrustar la tienda ni el panel en un iframe (X-Frame-Options para navegadores viejos, frame-ancestors en la CSP)
+  Header always set X-Frame-Options "DENY"
+  # CSP en modo Report-Only: el navegador solo avisa en la consola, no bloquea nada. Cómo pasarla a obligatoria:
+  # docs/DESPLIEGUE.md. Los sha256 son los <script> en línea de index.html (WebMCP y el aviso de cookies).
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-Zinjid9qr4tFSFPfW+e4RCR2qNioNC8IIlWrYVK3bqs=' 'sha256-j+UYpWojVGY+JcGkRvR8DPm7HPSm1YT/vDYK/MEoKJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.motos360.cl https://api-staging.motos360.cl; font-src 'self'; connect-src 'self' https://api.motos360.cl https://api-staging.motos360.cl; media-src 'self'; frame-src https://www.google.com/maps https://www.google.com/maps/embed https://www.google.com/maps/embed/v1/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 </IfModule>
 
 <IfModule mod_mime.c>

@@ -143,6 +143,37 @@ Lo que el dueño cambia en el panel se ve al tiro en la tienda y en el servidor 
 
 La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana después, cuando todo esté bien, o con `./scripts/deploy-hostinger.sh --limpiar`.
 
+### 5.1 Cabeceras de seguridad
+
+`apps/web/public/.htaccess` (Hostinger) y `apps/web/nginx.conf` (Docker) mandan las mismas cabeceras en todo lo que sirve la tienda: páginas, `/admin`, `/pedido`, archivos, redirecciones y la 404. `npm test` (prueba `tests/cabeceras.mjs`) revisa que los dos archivos coincidan y que la CSP permita lo que la tienda usa.
+
+| Cabecera | Valor |
+| --- | --- |
+| `Strict-Transport-Security` | `max-age=31536000` (un año). En Hostinger siempre; en el nginx de Docker solo si la visita llegó por HTTPS o con `X-Forwarded-Proto: https`, porque en local va por http |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | cámara, micrófono, ubicación, pago, USB, etc. apagados (solo `autoplay=(self)` para el video de portada) |
+| `X-Frame-Options` | `DENY` (y `frame-ancestors 'none'` en la CSP): nadie puede incrustar la tienda ni el panel |
+| `Content-Security-Policy-Report-Only` | solo la propia tienda, la API (`api.motos360.cl` y `api-staging.motos360.cl`) para datos y fotos, y el mapa de Google (`www.google.com/maps...`) en iframes. Los dos `<script>` en línea de `index.html` van por su hash `sha256` |
+
+Revisarlas:
+
+```bash
+for u in / /admin /pedido/x /no-existe; do echo "== $u"; curl -sI "https://motos360.cl$u" | grep -iE 'strict-transport|nosniff|referrer-policy|permissions-policy|x-frame|content-security'; done
+```
+
+Con Docker: lo mismo contra `http://localhost:8080` (sin HSTS; para verla, agrega `-H 'X-Forwarded-Proto: https'`).
+
+**La CSP está en modo Report-Only:** el navegador no bloquea nada, solo avisa en la consola (F12 → Consola, "Content-Security-Policy-Report-Only"). Para pasarla a obligatoria:
+
+1. Con la tienda publicada, recorre inicio, catálogo, una ficha, Contacto (abre el mapa), el carro hasta Mercado Pago y el panel (sube una foto). La consola no debe mostrar avisos de CSP.
+2. Cambia el nombre de la cabecera en los dos archivos, sin tocar el valor: `Content-Security-Policy-Report-Only` → `Content-Security-Policy`. `npm test` exige que ambos queden en el mismo modo.
+3. Publica y repite el recorrido. Si algo deja de funcionar, vuelve al nombre anterior.
+
+Si se cambia un `<script>` en línea de `index.html`, la prueba falla y muestra el hash nuevo para copiarlo en los dos archivos. Si la API se publica en otra dirección, agrégala en `connect-src` e `img-src`. No hay dirección de reporte: se puede sumar después (`report-to`) si se quiere juntar los avisos de los visitantes.
+
+`includeSubDomains` y `preload` no van todavía: primero hay que confirmar que todos los subdominios de `motos360.cl` tienen SSL.
+
 ## 6. Revisión final
 
 - [ ] `https://motos360.cl` carga el catálogo (si la API no responde aparece "No pudimos cargar la tienda").
@@ -154,6 +185,7 @@ La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana d
 - [ ] `https://motos360.cl/no-existe` responde 404, `https://motos360.cl/contacto.md` muestra el Markdown y `https://motos360.cl/sitemap.xml` lista las páginas.
 - [ ] Con credenciales de prueba: agrega un producto al carro, paga con una tarjeta de prueba de Mercado Pago y revisa que el pedido llegue a **Panel → Pedidos** como pagado.
 - [ ] `curl -s https://api.motos360.cl/mcp -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` lista las 4 herramientas.
+- [ ] Las cabeceras de seguridad salen en `/`, `/admin` y `/pedido/x` ([5.1](#51-cabeceras-de-seguridad)) y la consola del navegador no muestra avisos de CSP.
 - [ ] `https://api.motos360.cl/v1/catalogo` responde y `https://otro-sitio` no puede usarla (CORS).
 
 ## Volver atrás
