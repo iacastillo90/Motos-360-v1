@@ -33,7 +33,7 @@ import {
 import { formatCLP, whatsappLink } from '@/config/site';
 import { urlImagen } from '@/lib/api';
 import { MAX_PDF_MB, cambiarPedido, cotizarPedido, listarPedidos, mensajePedido, obtenerPedido, registrarDevolucion, registrarDocumento, subirPdfDocumento, type FiltroPendiente, type MensajePedido, type PaginaPedidos } from './api';
-import { Bloque, Campo, Mensajes, Numero, PrecioInput, Seleccion, Texto, claseInput } from './campos';
+import { Bloque, Campo, Entrada, Mensajes, Numero, PrecioInput, Seleccion, Texto, claseInput, enfocarPrimerError } from './campos';
 import { usePuede } from './permisos';
 
 type Filtro = EstadoPedido | FiltroPendiente | '';
@@ -133,8 +133,10 @@ function CotizarDespacho({ p, onListo, onError }: { p: PedidoAdmin; onListo: (x:
     const datos = { costo: costo === '' ? NaN : Number(costo), forma, ...(nota.trim() ? { nota } : {}) };
     const r = cotizacionSchema.safeParse(datos);
     if (!r.success) {
-      setCampos(Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message])));
+      const errores = Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message]));
+      setCampos(errores);
       setError('Revisa los datos de la cotización.');
+      enfocarPrimerError(errores, [['costo', 'cot-costo'], ['forma', 'cot-forma'], ['nota', 'cot-nota']]);
       return;
     }
     setCampos({});
@@ -193,18 +195,18 @@ function MensajeCliente({ p }: { p: PedidoAdmin }) {
   return (
     <Bloque titulo={p.estado === 'pendiente-pago' ? 'Enlace de pago para el cliente' : 'Enlace y mensaje para el cliente'} descripcion="El mismo enlace privado y el mismo texto del correo, para mandarlos por WhatsApp.">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <input readOnly value={m.enlace} aria-label="Enlace privado del pedido" onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-xl border border-linea bg-fondo p-3 font-mono text-xs text-texto" />
+        <input readOnly value={m.enlace} aria-label="Enlace privado del pedido" onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-xl border borde-campo bg-fondo p-3 font-mono text-xs text-texto" />
         <button type="button" onClick={() => copiarYAvisar(m.enlace, 'Enlace')} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Copy className="h-4 w-4" aria-hidden /> Copiar enlace</button>
       </div>
       {m.texto && (
         <>
           <label htmlFor="texto-correo" className="block text-sm text-suave">Texto del correo{m.asunto ? `: ${m.asunto}` : ''}</label>
-          <textarea id="texto-correo" readOnly value={m.texto} rows={8} className="w-full rounded-xl border border-linea bg-fondo p-3 font-mono text-xs leading-relaxed text-texto" />
+          <textarea id="texto-correo" readOnly value={m.texto} rows={8} className="w-full rounded-xl border borde-campo bg-fondo p-3 font-mono text-xs leading-relaxed text-texto" />
         </>
       )}
       <div className="flex flex-wrap gap-2">
         {m.texto && <button type="button" onClick={() => copiarYAvisar(m.texto!, 'Texto')} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Copy className="h-4 w-4" aria-hidden /> Copiar texto</button>}
-        <a href={whatsappLink(textoWhatsApp, tel)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><MessageCircle className="h-4 w-4" aria-hidden /> Mandar por WhatsApp</a>
+        <a href={whatsappLink(textoWhatsApp, tel)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><MessageCircle className="h-4 w-4" aria-hidden /> Mandar por WhatsApp<span className="sr-only"> (abre en otra pestaña)</span></a>
       </div>
       <p className="text-xs text-suave" role="status">{aviso}</p>
     </Bloque>
@@ -250,13 +252,16 @@ function DocumentoTributarioBloque({ p, puedeRegistrar, onListo, onError }: { p:
     const datos = { tipo: tipoActual, folio: folio ?? NaN, fecha, ...(tipoActual === 'nota-credito' && rt ? { referencia: { tipo: rt, folio: Number(rf) } } : {}) };
     const r = registroDocumentoSchema.safeParse(datos);
     if (!r.success) {
-      setCampos(erroresDe(r.error.issues));
+      const errores = erroresDe(r.error.issues);
+      setCampos(errores);
       setError('Revisa los datos del documento.');
+      enfocarPrimerError(errores, [['tipo', 'doc-tipo'], ['folio', 'doc-folio'], ['fecha', 'doc-fecha'], ['referencia', 'doc-ref']]);
       return;
     }
     if (archivo && (archivo.type !== 'application/pdf' || archivo.size > MAX_PDF_MB * 1024 * 1024)) {
       setCampos({ pdf: `Sube un PDF de hasta ${MAX_PDF_MB} MB` });
       setError('Revisa el archivo.');
+      document.getElementById('doc-pdf')?.focus();
       return;
     }
     setCampos({});
@@ -297,7 +302,7 @@ function DocumentoTributarioBloque({ p, puedeRegistrar, onListo, onError }: { p:
             <li key={`${x.tipo}-${x.folio}`} className="flex flex-wrap items-center gap-x-2">
               <span className="font-bold">{NOMBRE_TIPO_DOCUMENTO[x.tipo]} {x.folio}</span>
               <span className="text-suave">· {x.fecha}{x.referencia ? ` · anula ${NOMBRE_TIPO_DOCUMENTO[x.referencia.tipo].toLowerCase()} ${x.referencia.folio}` : ''} · {x.registradoPor}</span>
-              {x.pdf && <a href={urlImagen(x.pdf)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline"><FileText className="h-4 w-4" aria-hidden /> PDF<span className="sr-only"> (se abre en otra pestaña)</span></a>}
+              {x.pdf && <a href={urlImagen(x.pdf)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline"><FileText className="h-4 w-4" aria-hidden /> PDF<span className="sr-only"> (abre en otra pestaña)</span></a>}
             </li>
           ))}
         </ul>
@@ -312,7 +317,7 @@ function DocumentoTributarioBloque({ p, puedeRegistrar, onListo, onError }: { p:
               <Numero id="doc-folio" valor={folio} onCambio={setFolio} min={0} />
             </Campo>
             <Campo id="doc-fecha" etiqueta="Fecha de emisión" error={campos.fecha}>
-              <input id="doc-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={`${claseInput} font-mono`} />
+              <Entrada id="doc-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={`${claseInput} font-mono`} />
             </Campo>
           </div>
           {tipoActual === 'nota-credito' && (
@@ -321,7 +326,7 @@ function DocumentoTributarioBloque({ p, puedeRegistrar, onListo, onError }: { p:
             </Campo>
           )}
           <Campo id="doc-pdf" etiqueta={`PDF (opcional, hasta ${MAX_PDF_MB} MB)`} error={campos.pdf}>
-            <input id="doc-pdf" type="file" accept="application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="block w-full text-sm text-suave file:mr-3 file:rounded-lg file:border file:border-linea file:bg-fondo file:px-3 file:py-2 file:text-texto" />
+            <Entrada id="doc-pdf" type="file" accept="application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="block w-full rounded-lg text-sm text-suave file:mr-3 file:rounded-lg file:border file:border-linea file:bg-fondo file:px-3 file:py-2 file:text-texto" />
           </Campo>
           <Mensajes error={error} />
           <button type="submit" aria-disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
@@ -356,6 +361,7 @@ function DevolucionBloque({ p, puedeRegistrar, onListo, onError }: { p: PedidoAd
     if (!r.success || Object.keys(errores).length) {
       setCampos(errores);
       setError('Revisa los datos de la devolución.');
+      enfocarPrimerError(errores, [['monto', 'dev-monto'], ['fecha', 'dev-fecha'], ['nota', 'dev-nota']]);
       return;
     }
     if (!window.confirm(`¿Registrar que devolviste ${formatCLP(r.data.monto)} del pedido ${p.numero} en Mercado Pago el ${r.data.fecha}? No se puede cambiar después.`)) return;
@@ -397,7 +403,7 @@ function DevolucionBloque({ p, puedeRegistrar, onListo, onError }: { p: PedidoAd
               <PrecioInput id="dev-monto" valor={monto} onCambio={setMonto} />
             </Campo>
             <Campo id="dev-fecha" etiqueta="Fecha de la devolución" error={campos.fecha}>
-              <input id="dev-fecha" type="date" value={fechaDev} onChange={(e) => setFechaDev(e.target.value)} className={`${claseInput} font-mono`} />
+              <Entrada id="dev-fecha" type="date" value={fechaDev} onChange={(e) => setFechaDev(e.target.value)} className={`${claseInput} font-mono`} />
             </Campo>
           </div>
           <Campo id="dev-nota" etiqueta="Nota (opcional), por ejemplo el número de la operación" error={campos.nota}>
@@ -454,7 +460,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
         <label className="relative flex-1">
           <span className="sr-only">Buscar pedido</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-suave" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Número, nombre o correo" className="w-full rounded-xl border border-linea bg-superficie py-3 pl-10 pr-3 text-base text-texto outline-none focus:border-marca" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Número, nombre o correo" className="w-full rounded-xl border borde-campo bg-superficie py-3 pl-10 pr-3 text-base text-texto placeholder:text-suave focus:border-marca" />
         </label>
       </div>
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filtrar por estado">
@@ -466,6 +472,8 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
         ))}
       </div>
       <Mensajes error={error} />
+      {/* Cuántos pedidos hay con el filtro o la búsqueda: se anuncia al cambiarlos (WCAG 4.1.3) */}
+      <p className="sr-only" role="status">{datos ? (datos.total === 1 ? '1 pedido' : `${datos.total} pedidos`) : ''}</p>
       <ul className="mt-4 divide-y divide-linea overflow-hidden rounded-2xl border border-linea bg-superficie">
         {datos?.pedidos.map((p) => (
           <li key={p.numero}>
@@ -484,7 +492,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
           </li>
         ))}
         {datos && datos.pedidos.length === 0 && <li className="p-6 text-center text-sm text-suave">No hay pedidos con ese filtro.</li>}
-        {!datos && !error && <li className="p-6 text-center text-sm text-suave">Cargando…</li>}
+        {!datos && !error && <li className="p-6 text-center text-sm text-suave" role="status">Cargando…</li>}
       </ul>
       {datos && datos.pagina < datos.paginas && (
         <button onClick={() => cargar(datos.pagina + 1)} className="mt-4 w-full rounded-xl border border-linea py-3 text-sm text-suave hover:text-texto">Ver más</button>
@@ -537,6 +545,8 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
   const pideSeguimiento = (estado === 'despachado' || p.estado === 'despachado') && p.despacho.tipo !== 'retiro';
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
+    // El botón no se deshabilita mientras guarda (el foco no se pierde): se ignora un segundo envío
+    if (guardando) return;
     if (estado === 'cancelado' && !window.confirm(`¿Anular el pedido ${p.numero}? El stock vuelve a la venta y se avisa al cliente.${p.pago.estado === 'approved' ? ' La devolución del pago se hace en Mercado Pago.' : ''}`)) return;
     setGuardando(true);
     setError('');
@@ -587,7 +597,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
         <div className="flex flex-wrap gap-2">
           <a href={`mailto:${p.cliente.email}?subject=${encodeURIComponent(`Tu pedido ${p.numero}`)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Mail className="h-4 w-4" aria-hidden /> {p.cliente.email}</a>
           <a href={`tel:${p.cliente.telefono.replace(/\s/g, '')}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Phone className="h-4 w-4" aria-hidden /> {p.cliente.telefono}</a>
-          <a href={whatsappLink(`Hola ${p.cliente.nombre.split(' ')[0]}, te escribimos por tu pedido ${p.numero}`, numeroWhatsApp(p.cliente.telefono))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</a>
+          <a href={whatsappLink(`Hola ${p.cliente.nombre.split(' ')[0]}, te escribimos por tu pedido ${p.numero}`, numeroWhatsApp(p.cliente.telefono))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp<span className="sr-only"> (abre en otra pestaña)</span></a>
         </div>
         <p className="text-sm">{d.tipo === 'retiro' ? 'Retira en el local' : `${d.direccion}, ${d.comuna}${d.region ? `, ${d.region}` : ''}`}</p>
         {d.notas && <p className="text-sm text-suave">Notas: {d.notas}</p>}
@@ -627,7 +637,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
             <div className="grid gap-4 rounded-xl border border-marca/40 p-3 sm:grid-cols-3">
               <p className="text-sm sm:col-span-3">El pedido está pagado: registra la nota de crédito emitida en el sistema del local.</p>
               <Campo id="nc-folio" etiqueta="Folio de la nota de crédito"><Numero id="nc-folio" valor={ncFolio} onCambio={setNcFolio} min={0} /></Campo>
-              <Campo id="nc-fecha" etiqueta="Fecha de emisión"><input id="nc-fecha" type="date" value={ncFecha} onChange={(e) => setNcFecha(e.target.value)} className={`${claseInput} font-mono`} /></Campo>
+              <Campo id="nc-fecha" etiqueta="Fecha de emisión"><Entrada id="nc-fecha" type="date" value={ncFecha} onChange={(e) => setNcFecha(e.target.value)} className={`${claseInput} font-mono`} /></Campo>
               <Campo id="nc-ref" etiqueta="Documento que anula">
                 <Seleccion id="nc-ref" valor={refNc} onCambio={setNcRef} opciones={activos.map((x) => ({ valor: `${x.tipo}:${x.folio}`, etiqueta: `${NOMBRE_TIPO_DOCUMENTO[x.tipo]} ${x.folio}` }))} />
               </Campo>
@@ -642,7 +652,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
           )}
           <Campo id="nota" etiqueta="Nota interna (el cliente no la ve)"><Texto id="nota" multilinea filas={2} valor={nota} onCambio={setNota} max={1000} /></Campo>
           <Mensajes error={error} aviso={aviso} />
-          <button type="submit" disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">{guardando ? 'Guardando…' : 'Guardar'}</button>
+          <button type="submit" aria-disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">{guardando ? 'Guardando…' : 'Guardar'}</button>
         </Bloque>
 
         <Bloque titulo="Historial">

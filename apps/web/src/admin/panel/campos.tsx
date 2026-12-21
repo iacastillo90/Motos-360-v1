@@ -1,5 +1,5 @@
 /** Controles de formulario del panel (mismo estilo en todas las pantallas). */
-import { createContext, useCallback, useContext, useId, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 /**
@@ -64,6 +64,21 @@ export function Texto({ id, valor, onCambio, max, placeholder, multilinea, filas
   ) : (
     <input id={id} value={valor} onChange={(e) => onCambio(e.target.value)} maxLength={max} placeholder={placeholder} aria-label={etiqueta} {...aria} autoComplete="off" className={claseInput} />
   );
+}
+
+/** `<input>` cualquiera (fecha, archivo...) dentro de un `Campo`, con su ayuda o error unidos. */
+export function Entrada({ id, className = claseInput, ...props }: InputHTMLAttributes<HTMLInputElement> & { id: string }) {
+  const aria = useAriaCampo(id);
+  return <input id={id} {...props} {...aria} className={className} />;
+}
+
+/**
+ * Lleva el foco al primer campo con error de un formulario validado con zod (WCAG 3.3.1): `orden` lista las claves
+ * del error en el orden del formulario con el id de su campo, por ejemplo [['costo', 'cot-costo'], ['forma', 'cot-forma']].
+ */
+export function enfocarPrimerError(errores: Record<string, string>, orden: [string, string][]) {
+  const id = orden.find(([clave]) => Object.keys(errores).some((k) => k === clave || k.startsWith(`${clave}.`)))?.[1];
+  if (id) document.getElementById(id)?.focus();
 }
 
 /** Número entero (stock, año, cilindrada...). Vacío = undefined. */
