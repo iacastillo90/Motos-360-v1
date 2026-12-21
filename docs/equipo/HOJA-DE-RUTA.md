@@ -122,7 +122,7 @@
 | 6.3 | Rendimiento (bundle 120 kB, imágenes, fuentes, caché) | ✅ T1–T7 | — | | |
 | 6.4 | Accesibilidad: falta el panel (A7) | ✅ #74 | A | `apps/web/src/admin/panel/**` | 2.2, 2.3c, 4.4b (panel) |
 | 6.5 | Pruebas de punta a punta con Playwright (E) | ✅ #75 | A | `e2e/`, `.github/workflows` | |
-| 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | 🟨 en curso (sin elegir herramienta) | A | `server.ts`, `lib/logger.ts`, web | |
+| 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | ✅ #77 (falta elegir herramienta) | A | `server.ts`, `lib/logger.ts`, web | |
 
 ## H7. Legal, analítica y presencia
 
@@ -141,9 +141,9 @@
 |---|---|---|---|---|---|
 | 8.1 | Crear staging (`staging.motos360.cl`, `api-staging…`) | 🟨 guía lista (#49); falta crearlo | A | Hostinger, Atlas | |
 | 8.2 | Hosting de la API: Hostinger Node.js | ✅ #67 | — | | |
-| 8.3 | Respaldos de MongoDB y prueba de restauración | 🟨 en curso | A | `scripts/`, docs | |
+| 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 (falta prueba en staging) | A | `scripts/`, docs | |
 | 8.4 | SPF, DKIM y DMARC del dominio | ⬜ 👤 | A | DNS | |
-| 8.5 | Despliegue con aprobación manual (GitHub Environments) | 🟨 en curso | A | `.github/workflows` | 6.5 (mismo directorio) |
+| 8.5 | Despliegue con aprobación manual (GitHub Environments) | ✅ #79 preparado, sin ejecutar | A | `.github/workflows` | 6.5 (mismo directorio) |
 | 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ⬜ | A | `docs/`, `migrar-hostinger` | |
 | 8.7 | Checklist de salida y merge de `integracion` a `main` (con "sí") | ⬜ 👤 | A | | |
 
