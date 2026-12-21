@@ -45,7 +45,11 @@ const esquema = z
       .transform((s) => s.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean)),
     /** Cookie solo por HTTPS. En producción siempre true. */
     COOKIE_SECURE: booleano,
-    /** Cantidad de proxies delante de la API (Hostinger/nginx = 1), para leer bien la IP del cliente. */
+    /**
+     * Cantidad de proxies delante de la API (Hostinger/nginx = 1), para leer bien la IP del cliente.
+     * Con 0 detrás de un proxy, todos los clientes comparten la IP del proxy y los límites por IP
+     * (hallazgo M6): en producción la API lo advierte al arrancar y si ve llegar X-Forwarded-For.
+     */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     /** Carga el catálogo inicial si la base está vacía (útil en Docker local). */
     SEED_ON_START: booleano,
@@ -141,6 +145,21 @@ const esquema = z
   .transform((e) => ({ ...e, COOKIE_SECURE: e.COOKIE_SECURE || e.NODE_ENV === 'production' }));
 
 export type Env = z.infer<typeof esquema>;
+
+/**
+ * Advertencias de configuración que no impiden arrancar, para el log de inicio (server.ts).
+ * TRUST_PROXY=0 en producción (hallazgo M6): no se hace fallar porque la API podría estar sin proxy
+ * delante; si lo está, app.ts lo detecta en la primera solicitud con X-Forwarded-For y lo dice.
+ */
+export function advertenciasConfig(env: Env): string[] {
+  const a: string[] = [];
+  if (env.NODE_ENV === 'production' && env.TRUST_PROXY === 0) {
+    a.push(
+      'TRUST_PROXY=0 en producción: si la API está detrás de un proxy (Hostinger, nginx), todos los clientes comparten la IP del proxy y los límites por IP (login, pedidos, formularios). Ponlo en 1 (ver .env.example).',
+    );
+  }
+  return a;
+}
 
 export function leerEnv(fuente: NodeJS.ProcessEnv = process.env): Env {
   const r = esquema.safeParse(fuente);

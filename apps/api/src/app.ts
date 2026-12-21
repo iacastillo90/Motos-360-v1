@@ -11,6 +11,7 @@ import { serializarSolicitud, type Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
+import { avisarProxySinConfigurar } from './middlewares/proxy';
 import { noIndexarEnStaging } from './middlewares/staging';
 import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasAsistente } from './modules/asistente/asistente.routes';
@@ -92,6 +93,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
   app.set('etag', 'weak');
+  // En producción con TRUST_PROXY=0, avisa en el log si llegan solicitudes por un proxy (hallazgo M6)
+  app.use(avisarProxySinConfigurar(env, log));
 
   // El serializador oculta el enlace privado de los pedidos (?t=) en los logs de acceso (hallazgo M1)
   app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' }, serializers: { req: serializarSolicitud } }));
