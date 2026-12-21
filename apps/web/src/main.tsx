@@ -16,6 +16,10 @@ import './styles/design-tokens.css';
 import App from './App.tsx';
 import './index.css';
 import { cargarDatos } from './ui/components/Arranque';
+import { vigilarErrores } from './lib/errores';
+
+// Antes de montar la tienda, así también se reportan los errores del arranque (docs/OBSERVABILIDAD.md)
+vigilarErrores();
 
 const raiz = document.getElementById('root')!;
 const montar = () => createRoot(raiz).render(<App />);

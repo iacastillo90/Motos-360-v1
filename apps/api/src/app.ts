@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env';
 import { estadoMongo } from './db/conexion';
 import { crearCartero, type Cartero } from './lib/correo';
+import { generarIdSolicitud } from './lib/id-solicitud';
 import { serializarSolicitud, type Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
@@ -27,6 +28,7 @@ import { crearInventarioExterno, inventarioDesdeEnv, usarInventarioExterno, type
 import { rutasInventarioExterno } from './modules/inventario-externo/inventario-externo.routes';
 import { exigirSesion } from './modules/auth/auth.middleware';
 import { rutasAuth } from './modules/auth/auth.routes';
+import { rutasErroresCliente } from './modules/errores-cliente/errores-cliente.routes';
 import { crearCachePublica } from './modules/catalogo/cache-publica';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
 import { rutasVistaPreviaCorreos } from './modules/correos/vista-previa.routes';
@@ -96,8 +98,9 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   // En producción con TRUST_PROXY=0, avisa en el log si llegan solicitudes por un proxy (hallazgo M6)
   app.use(avisarProxySinConfigurar(env, log));
 
-  // El serializador oculta el enlace privado de los pedidos (?t=) en los logs de acceso (hallazgo M1)
-  app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' }, serializers: { req: serializarSolicitud } }));
+  // El serializador oculta el enlace privado de los pedidos (?t=) en los logs de acceso (hallazgo M1).
+  // Cada solicitud lleva un id (cabecera X-Request-Id) que aparece en todas sus líneas de log (6.6).
+  app.use(pinoHttp({ logger: log, genReqId: generarIdSolicitud, autoLogging: { ignore: (req) => req.url === '/salud' }, serializers: { req: serializarSolicitud } }));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   // En staging: X-Robots-Tag en todo y /robots.txt que bloquea todo (en producción no hace nada)
   app.use(noIndexarEnStaging(ambiente));
@@ -113,6 +116,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
       allowedHeaders: ['Content-Type', 'X-Motos360'],
+      // La tienda puede leer el id de la solicitud para mostrarlo o reportarlo
+      exposedHeaders: ['X-Request-Id'],
       maxAge: 600,
     }),
   );
@@ -145,7 +150,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
       publico: ['GET /v1/catalogo', 'GET /v1/sitio', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
         'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter',
         'POST /v1/asistente/mensajes', 'POST /v1/asistente/eventos', 'POST /v1/asistente/contacto',
-        'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso'],
+        'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso', 'POST /v1/errores-cliente'],
       panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'POST /v1/auth/clave', 'POST /v1/auth/recuperar', 'POST /v1/auth/restablecer', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
         'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id',
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
@@ -167,6 +172,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/asistente', rutasAsistente(limites, cartero, env.AVISO_SOLICITUDES_A));
   v1.use('/pedidos', rutasPedidos(pagos, limites, env.PEDIDOS_PENDIENTES_MAX));
   v1.use('/auth', rutasAuth(env, limites, cartero));
+  // Errores del navegador que manda la tienda (6.6): solo se registran en el log
+  v1.use('/errores-cliente', rutasErroresCliente(limites));
   // Panel: todo exige sesión, y cada ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
   v1.use('/admin', exigirSesion(env.JWT_SECRET));
   for (const [prefijo, rutas] of rutasDelPanel(pagos, inventarioExterno)) v1.use(`/admin${prefijo}`, rutas);
