@@ -1,4 +1,4 @@
-# Despliegue automático con aprobación (tarea 8.5). Guía: docs/DESPLIEGUE.md, sección 8.5.
+# Despliegue automático con aprobación (tarea 8.5). Guía: docs/DESPLIEGUE.md, sección 7.
 #
 # - Push a main → produccion (motos360.cl + api.motos360.cl).
 # - A mano (Actions → Despliegue → Run workflow, rama main) → staging o produccion.
@@ -237,7 +237,7 @@ jobs:
             echo "### Despliegue en $AMBIENTE"
             echo "- Commit: \`$GITHUB_SHA\`"
             echo "- API: ${VITE_API_URL}/salud"
-            [ -z "$RESPALDO" ] || echo "- Respaldo de la tienda en el servidor: \`$RESPALDO\` (para volver atrás: docs/DESPLIEGUE.md §8.5)"
+            [ -z "$RESPALDO" ] || echo "- Respaldo de la tienda en el servidor: \`$RESPALDO\` (para volver atrás: docs/DESPLIEGUE.md §7.4)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Borrar la clave SSH del runner

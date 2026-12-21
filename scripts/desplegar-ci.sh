@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pasos del despliegue automático (tarea 8.5) que corre .github/workflows/deploy.yml en GitHub Actions.
-# Guía: docs/DESPLIEGUE.md, sección "Despliegue automático con aprobación (8.5)".
+# Guía: docs/DESPLIEGUE.md, sección 7 "Despliegue automático con aprobación (8.5)".
 #
 # No está pensado para correrlo a mano: lee las credenciales de variables de entorno que el workflow
 # llena con los secrets y vars del environment de GitHub (staging o produccion).
@@ -47,7 +47,7 @@ revisar() {
   done
   if [ "${#faltan[@]}" -gt 0 ]; then
     printf '::error::Falta en el environment "%s" de GitHub: %s\n' "$AMBIENTE" "${faltan[*]}" >&2
-    echo "Créalos en Settings → Environments → ${AMBIENTE} (docs/DESPLIEGUE.md, sección 8.5). No se publicó nada." >&2
+    echo "Créalos en Settings → Environments → ${AMBIENTE} (docs/DESPLIEGUE.md §7.2). No se publicó nada." >&2
     exit 1
   fi
 
