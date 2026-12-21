@@ -55,7 +55,7 @@
 | # | Ítem | Estado | Frente | Zona principal | Choca con |
 |---|---|---|---|---|---|
 | 2.1 | Recolectar con el dueño los datos de `DATOS-POR-CONFIRMAR.md` | ⬜ 👤 | D (Andres) | — | |
-| 2.2a | Exportar el catálogo a Excel/CSV desde el panel | ⬜ | B | `modules/catalogo` (nuevo archivo), panel | 2.3c (mismo listado del panel) |
+| 2.2a | Exportar el catálogo a Excel/CSV desde el panel (adelantada el 21-dic como respaldo de la 2.5) | ⬜ | B | `modules/catalogo` (nuevo archivo), panel | 2.3c (mismo listado del panel) |
 | 2.2b | Importar: leer el archivo, validar fila por fila y mostrar vista previa sin aplicar | ⬜ | B | idem | 2.2a |
 | 2.2c | Importar: aplicar lo confirmado, reporte de errores, movimientos de inventario de tipo ajuste | ⬜ | B | idem + `modules/inventario` | 2.2b |
 | 2.3a | Compatibilidad: sumar cilindrada al modelo y al esquema en `packages/shared` | ⬜ | B | **zona compartida** | todo lo que toque `shared` o `producto.model.ts` |
@@ -95,6 +95,10 @@
 | 4.4b | Pantalla de clientes en el panel, con permiso en `permisos.ts` | ⬜ | B | panel (nuevo archivo) + `PanelApp.tsx` + `shared/permisos.ts` | 6.4 (A7 toca el panel: esperar su merge para `PanelApp.tsx`) |
 | 4.4c | Exportar clientes a Excel | ⬜ | B | idem | 4.4b |
 | 4.5 | Ventas del local (POS) y campañas | ⬜ 👤 solo si el dueño las pide | D | | |
+| 4.6 | Crear familias y borrar las que no tengan productos | ⬜ | B | `modules/catalogo`, panel `Categorias.tsx` | 2.3a (modelos de familia y producto) |
+| 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ⬜ | B (A revisa: `modules/fotos` es del frente A) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
+| 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | ⬜ | B | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
+| 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |
 
 ## H5. Asistente de atención (sin IA)
 
