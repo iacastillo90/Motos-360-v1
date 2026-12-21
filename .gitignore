@@ -16,3 +16,7 @@ motos360-api.zip
 e2e/.web-dist/
 e2e/test-results/
 e2e/playwright-report/
+
+# Respaldos de MongoDB (datos personales de clientes: nunca al repo). Ver docs/RESPALDOS.md
+*.archive.gz
+respaldos/
