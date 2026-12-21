@@ -14,7 +14,7 @@ import { ORIGEN } from './ayuda';
 const SECRETO = 'secreto-de-webhook-prod';
 const base = {
   MONGODB_URI: 'mongodb://x',
-  JWT_SECRET: 'p'.repeat(40),
+  JWT_SECRET: 'p'.repeat(64),
   CORS_ORIGINS: ORIGEN,
   // Puerto cerrado: si un aviso llegara a consultar el pago, fallaría con 500 (no con 401)
   MP_API_URL: 'http://127.0.0.1:9',

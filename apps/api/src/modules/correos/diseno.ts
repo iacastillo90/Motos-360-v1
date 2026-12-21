@@ -51,8 +51,21 @@ export const esc = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => ES
 /** Solo deja pasar direcciones http(s) (nada de javascript: ni data:). */
 export const urlSegura = (u: string | undefined | null) => (u && /^https?:\/\/[^\s<>"']+$/i.test(u.trim()) ? u.trim() : null);
 
-/** Primer nombre del cliente, para el saludo. */
-export const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] ?? '';
+/**
+ * Primer nombre del cliente, para el saludo. Solo si parece un nombre (letras, apóstrofo o guion,
+ * hasta 30 caracteres): si no, vacío. Así nadie usa el nombre del pedido para meter en un correo de
+ * la tienda un enlace, un dominio o un texto engañoso ("Hola www.ejemplo.cl/pago,"): hallazgo M5.
+ */
+export const primerNombre = (nombre: string) => {
+  const n = nombre.trim().split(/\s+/)[0] ?? '';
+  return /^\p{L}[\p{L}\p{M}'’-]{0,29}$/u.test(n) ? n : '';
+};
+
+/** "Hola María," o, si el nombre no sirve para el saludo, "Hola,". */
+export const saludoCliente = (nombre: string) => {
+  const n = primerNombre(nombre);
+  return n ? `Hola ${n},` : 'Hola,';
+};
 
 /* ---------- HTML ---------- */
 
