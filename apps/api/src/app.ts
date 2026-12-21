@@ -130,7 +130,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   });
 
   // Avisos de pago de Mercado Pago (y el pago simulado en desarrollo): no vienen de la tienda
-  app.use('/v1/pagos', rutasAvisosPago(pagos, log));
+  app.use('/v1/pagos', rutasAvisosPago(pagos, log, limites));
 
   // Vista previa de los correos: solo en desarrollo, nunca en producción ni en pruebas
   if (env.NODE_ENV === 'development') app.use('/v1/dev/correos', rutasVistaPreviaCorreos());
