@@ -33,10 +33,11 @@ function Tarjetas({ items, onCambio }: { items: TarjetaTexto[]; onCambio: (l: Ta
       items={items}
       onCambio={onCambio}
       fija
-      fila={(t, cambiar) => (
+      nombreFila={(t) => t.titulo}
+      fila={(t, cambiar, i) => (
         <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
-          <Texto valor={t.titulo} onCambio={(v) => cambiar({ ...t, titulo: v })} max={60} placeholder="Título" />
-          <Texto valor={t.texto} onCambio={(v) => cambiar({ ...t, texto: v })} max={240} placeholder="Texto" />
+          <Texto valor={t.titulo} onCambio={(v) => cambiar({ ...t, titulo: v })} max={60} placeholder="Título" etiqueta={`Título de la tarjeta ${i + 1}`} />
+          <Texto valor={t.texto} onCambio={(v) => cambiar({ ...t, texto: v })} max={240} placeholder="Texto" etiqueta={`Texto de la tarjeta ${i + 1}`} />
         </div>
       )}
     />
@@ -51,11 +52,13 @@ function Legal({ items, onCambio }: { items: SeccionLegal[]; onCambio: (l: Secci
       onCambio={onCambio}
       nuevo={() => ({ titulo: '', parrafos: [''] })}
       etiquetaAgregar="Agregar sección"
-      fila={(s, cambiar) => (
+      nombreFila={(s) => s.titulo}
+      fila={(s, cambiar, i) => (
         <div className="space-y-2">
-          <Texto valor={s.titulo} onCambio={(v) => cambiar({ ...s, titulo: v })} max={80} placeholder="Título de la sección" />
+          <Texto valor={s.titulo} onCambio={(v) => cambiar({ ...s, titulo: v })} max={80} placeholder="Título de la sección" etiqueta={`Título de la sección ${i + 1}`} />
           <Texto
             multilinea
+            etiqueta={`Texto de la sección ${i + 1}`}
             filas={5}
             valor={s.parrafos.join('\n\n')}
             onCambio={(v) => cambiar({ ...s, parrafos: v.split(/\n\s*\n/) })}
@@ -91,6 +94,8 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
   const setC = (k: keyof Sitio['contacto'], v: string) => set('contacto', { ...c, [k]: v });
 
   const guardar = async () => {
+    // El botón no se deshabilita mientras guarda (el foco no se pierde): se ignora un segundo clic
+    if (guardando || subiendo) return;
     setGuardando(true);
     setError('');
     setAviso('');
@@ -154,10 +159,11 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
               nuevo={() => ({ numero: '', texto: '' })}
               max={4}
               etiquetaAgregar="Agregar WhatsApp"
-              fila={(w, cambiar) => (
+              nombreFila={(w) => w.texto}
+              fila={(w, cambiar, i) => (
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <Texto valor={w.numero} onCambio={(v) => cambiar({ ...w, numero: v.replace(/\D/g, '') })} placeholder="56912345678" max={15} />
-                  <Texto valor={w.texto} onCambio={(v) => cambiar({ ...w, texto: v })} placeholder="+56 9 1234 5678" max={30} />
+                  <Texto valor={w.numero} onCambio={(v) => cambiar({ ...w, numero: v.replace(/\D/g, '') })} placeholder="56912345678" max={15} etiqueta={`WhatsApp ${i + 1}: número con código de país`} />
+                  <Texto valor={w.texto} onCambio={(v) => cambiar({ ...w, texto: v })} placeholder="+56 9 1234 5678" max={30} etiqueta={`WhatsApp ${i + 1}: cómo se muestra`} />
                 </div>
               )}
             />
@@ -239,12 +245,13 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             nuevo={() => ({ nombre: '', detalle: '', texto: '', producto: '' })}
             max={12}
             etiquetaAgregar="Agregar testimonio"
-            fila={(t, cambiar) => (
+            nombreFila={(t) => t.nombre}
+            fila={(t, cambiar, i) => (
               <div className="grid gap-2 sm:grid-cols-3">
-                <Texto valor={t.nombre} onCambio={(v) => cambiar({ ...t, nombre: v })} placeholder="Nombre (Rodrigo M.)" max={60} />
-                <Texto valor={t.detalle} onCambio={(v) => cambiar({ ...t, detalle: v })} placeholder="Detalle (Taller · Maipú)" max={80} />
-                <Texto valor={t.producto} onCambio={(v) => cambiar({ ...t, producto: v })} placeholder="Qué compró" max={60} />
-                <div className="sm:col-span-3"><Texto multilinea filas={3} valor={t.texto} onCambio={(v) => cambiar({ ...t, texto: v })} placeholder="Lo que dijo" max={400} /></div>
+                <Texto valor={t.nombre} onCambio={(v) => cambiar({ ...t, nombre: v })} placeholder="Nombre (Rodrigo M.)" max={60} etiqueta={`Testimonio ${i + 1}: nombre`} />
+                <Texto valor={t.detalle} onCambio={(v) => cambiar({ ...t, detalle: v })} placeholder="Detalle (Taller · Maipú)" max={80} etiqueta={`Testimonio ${i + 1}: detalle`} />
+                <Texto valor={t.producto} onCambio={(v) => cambiar({ ...t, producto: v })} placeholder="Qué compró" max={60} etiqueta={`Testimonio ${i + 1}: qué compró`} />
+                <div className="sm:col-span-3"><Texto multilinea filas={3} valor={t.texto} onCambio={(v) => cambiar({ ...t, texto: v })} placeholder="Lo que dijo" max={400} etiqueta={`Testimonio ${i + 1}: lo que dijo`} /></div>
               </div>
             )}
           />
@@ -259,12 +266,13 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             nuevo={() => ({ nombre: '' })}
             max={24}
             etiquetaAgregar="Agregar marca"
-            fila={(m, cambiar) => (
+            nombreFila={(m) => m.nombre}
+            fila={(m, cambiar, i) => (
               <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-[10rem] flex-1"><Texto valor={m.nombre} onCambio={(v) => cambiar({ ...m, nombre: v })} placeholder="Nombre de la marca" max={40} /></div>
+                <div className="min-w-[10rem] flex-1"><Texto valor={m.nombre} onCambio={(v) => cambiar({ ...m, nombre: v })} placeholder="Nombre de la marca" max={40} etiqueta={`Nombre de la marca ${i + 1}`} /></div>
                 {m.logo && <img src={urlImagen(m.logo)} alt="" className="h-10 w-20 rounded bg-white object-contain" />}
-                <label className={`cursor-pointer rounded-lg border border-linea px-3 py-2 text-sm text-suave hover:border-marca ${subiendo ? 'pointer-events-none opacity-60' : ''}`}>
-                  {m.logo ? 'Cambiar logo' : 'Subir logo'}
+                <label className={`cursor-pointer rounded-lg border border-linea px-3 py-2 text-sm text-suave hover:border-marca has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${subiendo ? 'pointer-events-none opacity-60' : ''}`}>
+                  {m.logo ? 'Cambiar logo' : 'Subir logo'}<span className="sr-only"> de la marca {m.nombre || i + 1}</span>
                   <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={async (e) => {
                     const a = e.target.files?.[0];
                     e.target.value = '';
@@ -273,7 +281,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
                     if (logo) cambiar({ ...m, logo });
                   }} />
                 </label>
-                {m.logo && <button type="button" onClick={() => cambiar({ nombre: m.nombre })} className="text-sm text-suave hover:text-texto">Quitar logo</button>}
+                {m.logo && <button type="button" onClick={() => cambiar({ nombre: m.nombre })} className="text-sm text-suave hover:text-texto">Quitar logo<span className="sr-only"> de la marca {m.nombre || i + 1}</span></button>}
               </div>
             )}
           />
@@ -313,7 +321,8 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             nuevo={() => ''}
             max={12}
             etiquetaAgregar="Agregar medio de pago"
-            fila={(m, cambiar) => <Texto valor={m} onCambio={cambiar} max={40} />}
+            nombreFila={(m) => m}
+            fila={(m, cambiar, i) => <Texto valor={m} onCambio={cambiar} max={40} etiqueta={`Medio de pago ${i + 1}`} />}
           />
         </Bloque>
       </div>
@@ -326,19 +335,21 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             nuevo={() => ({ marca: '', modelos: [{ modelo: '', anios: [new Date().getFullYear()] }] })}
             max={60}
             etiquetaAgregar="Agregar marca"
-            fila={(m, cambiar) => (
+            nombreFila={(m) => m.marca}
+            fila={(m, cambiar, i) => (
               <div className="space-y-2">
-                <Texto valor={m.marca} onCambio={(v) => cambiar({ ...m, marca: v })} placeholder="Marca (Honda)" max={40} />
+                <Texto valor={m.marca} onCambio={(v) => cambiar({ ...m, marca: v })} placeholder="Marca (Honda)" max={40} etiqueta={`Marca ${i + 1} del buscador`} />
                 <ListaEditable
                   items={m.modelos}
                   onCambio={(l) => cambiar({ ...m, modelos: l })}
                   nuevo={() => ({ modelo: '', anios: [new Date().getFullYear()] })}
                   max={80}
-                  etiquetaAgregar="Agregar modelo"
-                  fila={(x, cambiarM) => (
+                  etiquetaAgregar={`Agregar modelo${m.marca ? ` de ${m.marca}` : ''}`}
+                  nombreFila={(x) => `${m.marca} ${x.modelo}`}
+                  fila={(x, cambiarM, j) => (
                     <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
-                      <Texto valor={x.modelo} onCambio={(v) => cambiarM({ ...x, modelo: v })} placeholder="Modelo" max={40} />
-                      <Anios anios={x.anios} onCambio={(anios) => cambiarM({ ...x, anios })} />
+                      <Texto valor={x.modelo} onCambio={(v) => cambiarM({ ...x, modelo: v })} placeholder="Modelo" max={40} etiqueta={`Modelo ${j + 1} de ${m.marca || `la marca ${i + 1}`}`} />
+                      <Anios anios={x.anios} onCambio={(anios) => cambiarM({ ...x, anios })} etiqueta={`Años del modelo ${x.modelo || j + 1}`} />
                     </div>
                   )}
                 />
@@ -373,7 +384,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-linea bg-fondo/95 p-3 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex-1"><Mensajes error={error} aviso={aviso} /></div>
-          <button type="button" onClick={guardar} disabled={guardando || subiendo} className="rounded-xl bg-marca px-8 py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">
+          <button type="button" onClick={guardar} aria-disabled={guardando || subiendo} className="rounded-xl bg-marca px-8 py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar contenido'}
           </button>
         </div>
@@ -383,7 +394,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
 }
 
 /** Años como texto: "2019-2022, 2024" ↔ [2019, 2020, 2021, 2022, 2024]. */
-function Anios({ anios, onCambio }: { anios: number[]; onCambio: (a: number[]) => void }) {
+function Anios({ anios, onCambio, etiqueta }: { anios: number[]; onCambio: (a: number[]) => void; etiqueta: string }) {
   const [texto, setTexto] = useState(() => aTexto(anios));
   return (
     <input
@@ -395,7 +406,7 @@ function Anios({ anios, onCambio }: { anios: number[]; onCambio: (a: number[]) =
       }}
       onBlur={() => setTexto(aTexto(anios))}
       placeholder="2019-2024"
-      aria-label="Años"
+      aria-label={etiqueta}
       className={`${claseInput} font-mono`}
     />
   );
