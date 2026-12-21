@@ -176,7 +176,9 @@ Para cuando se borraron o dañaron datos en producción. La idea es **no pisar l
 4. **Restaurar en una base nueva del mismo cluster.** Desde el computador del encargado (repo con `npm ci`, `mongorestore` instalado o Docker, e IP permitida en Atlas → *Network Access*), con un usuario que pueda escribir esa base (el de la API, `motos360-api`, puede):
 
    ```bash
-   export MONGODB_URI_DESTINO='mongodb+srv://motos360-api:CLAVE@CLUSTER.xxxxx.mongodb.net/?retryWrites=true&w=majority'
+   # Pega la URI cuando la pida (no queda en el historial de la terminal):
+   # mongodb+srv://motos360-api:CLAVE@CLUSTER.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   read -rsp 'URI de destino: ' MONGODB_URI_DESTINO && export MONGODB_URI_DESTINO; echo
    scripts/restaurar-mongo.sh --archivo respaldo-motos360-AAAAMMDD-HHMMSS.archive.gz \
      --base-destino motos360_r_AAAAMMDD --permitir-remoto --confirmar
    unset MONGODB_URI_DESTINO
@@ -200,13 +202,15 @@ En staging se prueba el ciclo completo, con las mismas herramientas y en el mism
 4. Restaura ese respaldo en una base **nueva** del cluster de staging, desde el computador del encargado:
 
    ```bash
-   export MONGODB_URI_DESTINO='mongodb+srv://motos360-staging:CLAVE@CLUSTER-STAGING.xxxxx.mongodb.net/?retryWrites=true&w=majority'
+   # mongodb+srv://motos360-staging:CLAVE@CLUSTER-STAGING.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   read -rsp 'URI de destino: ' MONGODB_URI_DESTINO && export MONGODB_URI_DESTINO; echo
    scripts/restaurar-mongo.sh --archivo respaldo-motos360_staging-AAAAMMDD-HHMMSS.archive.gz \
      --base-destino motos360_staging_r --permitir-remoto --confirmar
+   unset MONGODB_URI_DESTINO
    ```
 
    El usuario de staging tiene que poder escribir `motos360_staging_r` (en Atlas, agrégale `readWrite` sobre esa base mientras dura la prueba).
-5. Haz el cambio del paso 6.5 en la API de staging (`MONGODB_URI` → `/motos360_staging_r?`) y revisa la lista de [STAGING.md](STAGING.md) §9: catálogo, fotos, entrar al panel.
+5. Haz en la API de staging el cambio del paso 5 de la sección 6 (`MONGODB_URI` → `/motos360_staging_r?`) y revisa la lista de [STAGING.md](STAGING.md) §9: catálogo, fotos, entrar al panel.
 6. Vuelve `MONGODB_URI` de staging a `motos360_staging`, borra `motos360_staging_r` y quita el permiso extra.
 7. Anota en la sección 8 la fecha, el archivo, los conteos y el resultado. Con eso la 8.3 queda aceptada.
 
