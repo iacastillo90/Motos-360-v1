@@ -155,7 +155,7 @@ export function Inventario({ item, onItem, onError }: { item: ItemAdmin; onItem?
           </ul>
         )}
         {datos && datos.pagina < datos.paginas && (
-          <button type="button" onClick={() => cargar(datos.pagina + 1)} disabled={cargando} className="mt-3 rounded-lg border border-linea px-4 py-2 text-sm hover:border-marca disabled:opacity-50">
+          <button type="button" onClick={() => !cargando && cargar(datos.pagina + 1)} aria-disabled={cargando} className="mt-3 rounded-lg border border-linea px-4 py-2 text-sm hover:border-marca aria-disabled:opacity-50">
             {cargando ? 'Cargando…' : 'Ver más'}
           </button>
         )}

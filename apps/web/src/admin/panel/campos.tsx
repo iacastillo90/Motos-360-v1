@@ -1,5 +1,5 @@
 /** Controles de formulario del panel (mismo estilo en todas las pantallas). */
-import { createContext, useCallback, useContext, useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { createContext, useCallback, useContext, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 /**
@@ -154,30 +154,53 @@ export function ListaEditable<T>({ items, onCambio, nuevo, fila, etiquetaAgregar
     const extra = nombreFila?.(it, i)?.trim();
     return `fila ${i + 1}${extra ? `: ${extra}` : ''}`;
   };
+  // Al mover o quitar una fila, el foco sigue a la fila (o pasa a la siguiente) en vez de perderse (WCAG 2.4.3)
+  const caja = useRef<HTMLDivElement>(null);
+  // (Las consultas usan :scope > para no tomar los botones de una lista anidada, como los modelos del buscador por moto.)
+  const enfocarDespues = (fila: number, preferido: 'subir' | 'bajar' | 'quitar' | 'campo') =>
+    requestAnimationFrame(() => {
+      const filas = caja.current?.querySelectorAll<HTMLElement>(':scope > [data-fila]');
+      const destino = filas?.length ? filas[Math.min(fila, filas.length - 1)] : undefined;
+      if (preferido === 'campo') {
+        destino?.querySelector<HTMLElement>('input, textarea, select')?.focus();
+        return;
+      }
+      const botones = ['subir', 'bajar', 'quitar'].map((b) => destino?.querySelector<HTMLButtonElement>(`:scope > div > [data-botones] > [data-accion="${b}"]:not(:disabled)`));
+      const elegido = botones[['subir', 'bajar', 'quitar'].indexOf(preferido)] ?? botones.find(Boolean) ?? caja.current?.querySelector<HTMLElement>(':scope > [data-accion="agregar"]');
+      elegido?.focus();
+    });
   const mover = (i: number, d: -1 | 1) => {
     const l = [...items];
     [l[i], l[i + d]] = [l[i + d], l[i]];
     onCambio(l);
+    enfocarDespues(i + d, d < 0 ? 'subir' : 'bajar');
+  };
+  const quitar = (i: number) => {
+    onCambio(items.filter((_, j) => j !== i));
+    enfocarDespues(i, 'quitar');
   };
   return (
-    <div className="space-y-3">
+    <div ref={caja} className="space-y-3">
       {items.length === 0 && vacio && <p className="text-sm text-suave">{vacio}</p>}
       {items.map((it, i) => (
-        <div key={i} role="group" aria-label={nombre(it, i)} className="rounded-xl border border-linea bg-fondo/60 p-3">
+        <div key={i} data-fila={i} role="group" aria-label={nombre(it, i)} className="rounded-xl border border-linea bg-fondo/60 p-3">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">{fila(it, (x) => onCambio(items.map((y, j) => (j === i ? x : y))), i)}</div>
-            <div className="flex shrink-0 flex-col gap-1">
-              <button type="button" aria-label={`Subir ${nombre(it, i)}`} disabled={i === 0} onClick={() => mover(i, -1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowUp className="h-4 w-4" aria-hidden /></button>
-              <button type="button" aria-label={`Bajar ${nombre(it, i)}`} disabled={i === items.length - 1} onClick={() => mover(i, 1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowDown className="h-4 w-4" aria-hidden /></button>
+            <div data-botones className="flex shrink-0 flex-col gap-1">
+              <button type="button" data-accion="subir" aria-label={`Subir ${nombre(it, i)}`} disabled={i === 0} onClick={() => mover(i, -1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowUp className="h-4 w-4" aria-hidden /></button>
+              <button type="button" data-accion="bajar" aria-label={`Bajar ${nombre(it, i)}`} disabled={i === items.length - 1} onClick={() => mover(i, 1)} className="rounded-lg p-1.5 text-suave hover:text-texto disabled:opacity-30"><ArrowDown className="h-4 w-4" aria-hidden /></button>
               {!fija && (
-                <button type="button" aria-label={`Quitar ${nombre(it, i)}`} onClick={() => onCambio(items.filter((_, j) => j !== i))} className="rounded-lg p-1.5 text-suave hover:text-marca-claro"><Trash2 className="h-4 w-4" aria-hidden /></button>
+                <button type="button" data-accion="quitar" aria-label={`Quitar ${nombre(it, i)}`} onClick={() => quitar(i)} className="rounded-lg p-1.5 text-suave hover:text-marca-claro"><Trash2 className="h-4 w-4" aria-hidden /></button>
               )}
             </div>
           </div>
         </div>
       ))}
       {!fija && nuevo && items.length < max && (
-        <button type="button" onClick={() => onCambio([...items, nuevo()])} className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-linea px-3 py-2 text-sm text-suave hover:border-marca hover:text-texto">
+        <button type="button" data-accion="agregar" onClick={() => {
+          onCambio([...items, nuevo()]);
+          enfocarDespues(items.length, 'campo');
+        }} className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-linea px-3 py-2 text-sm text-suave hover:border-marca hover:text-texto">
           <Plus className="h-4 w-4" aria-hidden /> {etiquetaAgregar}
         </button>
       )}

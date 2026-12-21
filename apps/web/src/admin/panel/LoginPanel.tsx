@@ -17,7 +17,8 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email || !clave) return;
+    // El botón no se deshabilita mientras entra (si no, el foco se pierde al fallar): se ignora un segundo envío
+    if (enviando || !email || !clave) return;
     setEnviando(true);
     setError('');
     try {
@@ -91,8 +92,8 @@ export function LoginPanel({ configurado, onEntrar }: { configurado: boolean; on
           <p id="error-entrar" role="alert" className="mt-3 text-sm text-marca-claro empty:hidden">{error}</p>
           <button
             type="submit"
-            disabled={enviando || !clave || !email}
-            className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50"
+            aria-disabled={enviando}
+            className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro aria-disabled:opacity-50"
           >
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
@@ -114,6 +115,7 @@ function OlvideClave({ emailInicial, onVolver }: { emailInicial: string; onVolve
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
+    if (enviando || mensaje) return;
     setEnviando(true);
     setError('');
     try {
@@ -148,8 +150,8 @@ function OlvideClave({ emailInicial, onVolver }: { emailInicial: string; onVolve
       <p id="error-recuperar" role="alert" className="mt-3 text-sm text-marca-claro empty:hidden">{error}</p>
       <button
         type="submit"
-        disabled={enviando || !email || !!mensaje}
-        className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50"
+        aria-disabled={enviando || !!mensaje}
+        className="mt-5 w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro aria-disabled:opacity-50"
       >
         {enviando ? 'Enviando…' : 'Enviar enlace'}
       </button>

@@ -170,6 +170,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   };
 
   const restaurar = async () => {
+    if (guardando) return;
     if (!window.confirm('¿Volver este producto a sus datos originales? Se pierden los cambios guardados.')) return;
     setGuardando(true);
     setError('');
@@ -192,6 +193,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   };
 
   const eliminar = async () => {
+    if (guardando) return;
     if (!window.confirm(`¿Borrar "${item.nombre}"? Deja de verse en la tienda y en el panel. Si solo se agotó, mejor márcalo como oculto.`)) return;
     setGuardando(true);
     setError('');
@@ -311,8 +313,8 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
                 <button
                   type="button"
                   onClick={restaurar}
-                  disabled={guardando}
-                  className="inline-flex items-center gap-2 rounded-xl border border-linea px-4 text-sm text-suave hover:text-texto disabled:opacity-50"
+                  aria-disabled={guardando}
+                  className="inline-flex items-center gap-2 rounded-xl border border-linea px-4 text-sm text-suave hover:text-texto aria-disabled:opacity-50"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden /> Restaurar original
                 </button>
@@ -347,7 +349,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
       )}
 
       <div className="mt-6 flex justify-end">
-        <button type="button" onClick={eliminar} disabled={guardando} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm text-suave hover:text-marca-claro disabled:opacity-50">
+        <button type="button" onClick={eliminar} aria-disabled={guardando} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm text-suave hover:text-marca-claro aria-disabled:opacity-50">
           <Trash2 className="h-4 w-4" aria-hidden /> Borrar {esProducto ? 'producto' : 'moto'}
         </button>
       </div>
