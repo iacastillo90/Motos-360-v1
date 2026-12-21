@@ -6,7 +6,7 @@
  */
 import { formatearPesos } from '@motos360/shared';
 import type { IPedido } from '../../pedidos/pedido.model';
-import { armarCorreo, primerNombre, type Bloque, type Fila } from '../diseno';
+import { armarCorreo, saludoCliente, type Bloque, type Fila } from '../diseno';
 import { definirPlantilla } from '../plantilla';
 import { ENLACE_EJEMPLO, entregaTexto, pedidoEjemplo, type PedidoCorreo } from './pedidos';
 
@@ -35,11 +35,12 @@ export const pedidoPorCotizar = definirPlantilla<DatosCotizacion>({
     armarCorreo(t, `Tu pedido ${p.numero} en ${t.nombreCompleto}: estamos cotizando el despacho`, {
       titulo: `Recibimos tu pedido ${p.numero}`,
       preencabezado: 'Te enviaremos el costo del despacho antes de cobrarte.',
-      saludo: `Hola ${primerNombre(p.cliente.nombre)},`,
+      // Sale apenas se crea el pedido: sin la dirección escrita por el cliente (hallazgo M5)
+      saludo: saludoCliente(p.cliente.nombre),
       bloques: [
         {
           tipo: 'aviso',
-          texto: `Estamos cotizando el despacho a ${entregaTexto(p)}. Te enviaremos el costo y el total por correo, con el enlace para pagar. Todavía no te cobramos nada.`,
+          texto: `Estamos cotizando el despacho a la dirección de tu pedido${p.despacho.region ? ` (región ${p.despacho.region})` : ''}. Te enviaremos el costo y el total por correo, con el enlace para pagar. Todavía no te cobramos nada.`,
         },
         { tipo: 'parrafo', texto: `Guardamos tus productos${hasta(p.venceEn)}. Si no alcanzamos a cotizar a tiempo, te avisamos.` },
         {
@@ -80,7 +81,7 @@ export const pedidoCotizado = definirPlantilla<DatosCotizacion>({
     return armarCorreo(t, `Tu cotización de despacho está lista: pedido ${p.numero}`, {
       titulo: 'Tu cotización de despacho está lista',
       preencabezado: `Total ${formatearPesos(p.total)}. Paga con el enlace de este correo.`,
-      saludo: `Hola ${primerNombre(p.cliente.nombre)},`,
+      saludo: saludoCliente(p.cliente.nombre),
       bloques,
       cierre: 'Si tienes dudas, respóndenos este correo o escríbenos por WhatsApp.',
     });

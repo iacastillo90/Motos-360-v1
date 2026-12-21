@@ -3,9 +3,12 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { MIN_LARGO_CLAVE, rolDe, type Rol } from '@motos360/shared';
 import { ErrorHttp, noAutorizado } from '../../lib/errores';
+import { IntentoIngresoModel } from './intento-ingreso.model';
 import { UsuarioModel } from './usuario.model';
 
+/** Claves malas seguidas, desde un mismo correo + IP, que bloquean esa pareja por BLOQUEO_MS. */
 export const MAX_INTENTOS = 5;
+/** Duración del bloqueo, y también la ventana en que se cuentan los intentos fallidos. */
 export const BLOQUEO_MS = 15 * 60 * 1000;
 const COSTO_BCRYPT = 12;
 /** El enlace para crear una clave nueva vale una hora y sirve una sola vez. */
@@ -33,6 +36,7 @@ export const hashClave = (clave: string) => bcrypt.hash(clave, COSTO_BCRYPT);
 export async function crearOActualizarAdmin(email: string, clave: string, nombre = '', rolNuevo: Rol = 'dueno') {
   if (clave.length < MIN_LARGO_CLAVE) throw new Error(`La clave debe tener al menos ${MIN_LARGO_CLAVE} caracteres`);
   const claveHash = await hashClave(clave);
+  await olvidarIntentos(email);
   return UsuarioModel.findOneAndUpdate(
     { email: email.toLowerCase().trim() },
     {
@@ -46,28 +50,64 @@ export async function crearOActualizarAdmin(email: string, clave: string, nombre
 
 export const hayAdmins = async () => (await UsuarioModel.countDocuments({ activo: true })) > 0;
 
-export async function ingresar(email: string, clave: string) {
+/**
+ * Bloqueo por correo + IP (hallazgo M3). Antes era por cuenta: cualquiera podía dejar al dueño fuera
+ * del panel con 5 claves malas. Ahora el bloqueo solo afecta a la conexión que se equivocó; el límite
+ * por IP de /login (middlewares/limites.ts) y bcrypt costo 12 frenan probar claves desde muchas IPs.
+ * También cuenta correos que no existen, así el 429 no delata qué correos tienen cuenta.
+ */
+const claveIntento = (email: string, ip: string) => createHash('sha256').update(`motos360-ingreso|${email.toLowerCase().trim()}|${ip}`).digest('hex');
+
+/** Si la pareja correo + IP está bloqueada, responde 429 con los minutos que faltan. */
+async function revisarBloqueo(email: string, ip: string) {
+  const d = await IntentoIngresoModel.findOne({ clave: claveIntento(email, ip) }).lean();
+  const hasta = d?.bloqueadoHasta?.getTime() ?? 0;
+  if (hasta > Date.now()) {
+    const min = Math.ceil((hasta - Date.now()) / 60000);
+    throw new ErrorHttp(429, `Demasiados intentos. Espera ${min} minuto${min === 1 ? '' : 's'}.`);
+  }
+}
+
+/** Suma un intento fallido (atómico: dos intentos a la vez no se pisan) y bloquea al llegar a MAX_INTENTOS. */
+async function registrarFallo(email: string, ip: string) {
+  const clave = claveIntento(email, ip);
+  const ahora = Date.now();
+  // Un conteo que ya venció (el índice TTL tarda hasta un minuto en borrarlo) parte de cero
+  await IntentoIngresoModel.deleteOne({ clave, expira: { $lte: new Date(ahora) } });
+  const sumar = () =>
+    IntentoIngresoModel.findOneAndUpdate(
+      { clave },
+      { $inc: { intentos: 1 }, $setOnInsert: { email: email.toLowerCase().trim(), bloqueadoHasta: null, expira: new Date(ahora + BLOQUEO_MS) } },
+      { upsert: true, returnDocument: 'after' },
+    ).lean();
+  // Dos primeros intentos simultáneos pueden chocar en el índice único: el segundo reintenta y suma
+  const d = await sumar().catch((e: { code?: number }) => (e?.code === 11000 ? sumar() : Promise.reject(e)));
+  if (d && d.intentos >= MAX_INTENTOS) {
+    const hasta = new Date(ahora + BLOQUEO_MS);
+    await IntentoIngresoModel.updateOne({ clave }, { $set: { intentos: 0, bloqueadoHasta: hasta, expira: hasta } });
+  }
+}
+
+/** Borra los intentos fallidos de un correo (desde todas las IPs): al entrar bien, restablecer la clave o reactivar al usuario. */
+export async function olvidarIntentos(email: string, ip?: string) {
+  await IntentoIngresoModel.deleteMany(ip === undefined ? { email: email.toLowerCase().trim() } : { clave: claveIntento(email, ip) });
+}
+
+/** `ip`: la del cliente (req.ip); el bloqueo por intentos fallidos es por correo + IP. */
+export async function ingresar(email: string, clave: string, ip = 'sin-ip') {
+  await revisarBloqueo(email, ip);
   const u = await UsuarioModel.findOne({ email }).select('+claveHash');
   if (!u || !u.activo) {
     await bcrypt.compare(clave, HASH_FALSO);
+    await registrarFallo(email, ip);
     throw new ErrorHttp(401, 'Correo o clave incorrectos');
-  }
-  if (u.bloqueadoHasta && u.bloqueadoHasta.getTime() > Date.now()) {
-    const min = Math.ceil((u.bloqueadoHasta.getTime() - Date.now()) / 60000);
-    throw new ErrorHttp(429, `Demasiados intentos. Espera ${min} minuto${min === 1 ? '' : 's'}.`);
   }
   const ok = await bcrypt.compare(clave, u.claveHash);
   if (!ok) {
-    u.intentosFallidos = (u.intentosFallidos ?? 0) + 1;
-    if (u.intentosFallidos >= MAX_INTENTOS) {
-      u.bloqueadoHasta = new Date(Date.now() + BLOQUEO_MS);
-      u.intentosFallidos = 0;
-    }
-    await u.save();
+    await registrarFallo(email, ip);
     throw new ErrorHttp(401, 'Correo o clave incorrectos');
   }
-  u.intentosFallidos = 0;
-  u.bloqueadoHasta = null;
+  await olvidarIntentos(email, ip);
   u.ultimoIngreso = new Date();
   await u.save();
   return u;
@@ -95,24 +135,21 @@ export async function verificarSesion(token: string | undefined, secreto: string
  * Cambia la clave de quien tiene la sesión abierta. Revisa la clave actual (cuenta como intento
  * fallido si no calza) y sube la versión de sesión: las demás sesiones se cierran.
  */
-export async function cambiarClave(id: string, actual: string, nueva: string) {
+export async function cambiarClave(id: string, actual: string, nueva: string, ip = 'sin-ip') {
   const u = await UsuarioModel.findById(id).select('+claveHash');
   if (!u || !u.activo) throw noAutorizado();
+  // Mismo conteo por correo + IP que el ingreso: con una sesión robada no se deja al dueño fuera del panel
+  await revisarBloqueo(u.email, ip);
   if (!(await bcrypt.compare(actual, u.claveHash))) {
-    u.intentosFallidos = (u.intentosFallidos ?? 0) + 1;
-    if (u.intentosFallidos >= MAX_INTENTOS) {
-      u.bloqueadoHasta = new Date(Date.now() + BLOQUEO_MS);
-      u.intentosFallidos = 0;
-    }
-    await u.save();
+    await registrarFallo(u.email, ip);
     throw new ErrorHttp(400, 'La clave actual no es correcta', { actual: 'La clave actual no es correcta' });
   }
   u.claveHash = await hashClave(nueva);
-  u.intentosFallidos = 0;
   u.versionSesion = (u.versionSesion ?? 0) + 1;
   u.recuperacionHash = null;
   u.recuperacionVence = null;
   await u.save();
+  await olvidarIntentos(u.email);
   return u;
 }
 
@@ -145,5 +182,6 @@ export async function restablecerClave(token: string, clave: string) {
     { returnDocument: 'after' },
   ).lean();
   if (!u) throw new ErrorHttp(400, 'El enlace no es válido o ya venció. Pide uno nuevo.');
+  await olvidarIntentos(u.email);
   return { id: String(u._id), email: u.email };
 }

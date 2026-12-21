@@ -10,6 +10,7 @@ import { urlPedido } from '../pedidos/pedidos.service';
 import type { CorreoArmado } from './diseno';
 import { armar, type IdPlantilla } from './registro';
 import { leerDatosTienda, type DatosTienda } from './tienda';
+import { puedeRecibirAutomatico } from './tope-destinatario';
 
 /**
  * Qué correo recibe el cliente cuando el pedido pasa a cada estado (desde el panel o por vencer).
@@ -44,9 +45,14 @@ export interface OpcionesAvisos {
   /** Correos de la tienda que reciben el aviso de pedido pagado. */
   avisarA: string[];
   log?: Logger;
+  /**
+   * Revisa el tope de correos automáticos por destinatario (hallazgo M5). Por defecto, el de
+   * tope-destinatario.ts (en MongoDB); las pruebas pueden pasar otro.
+   */
+  puedeRecibir?: (email: string) => Promise<boolean>;
 }
 
-export function crearAvisosPedido({ cartero, tienda, avisarA, log }: OpcionesAvisos): AvisosPedido {
+export function crearAvisosPedido({ cartero, tienda, avisarA, log, puedeRecibir = puedeRecibirAutomatico }: OpcionesAvisos): AvisosPedido {
   /**
    * Enlace privado del pedido. El token no sale en las consultas (select: false): si el documento
    * llega sin él (por ejemplo, después de aplicar un pago), se lee aparte.
@@ -59,11 +65,22 @@ export function crearAvisosPedido({ cartero, tienda, avisarA, log }: OpcionesAvi
   const enviar = async (para: string[], c: CorreoArmado, responderA?: string) => {
     if (para.length) await cartero.enviar({ para, ...c, responderA });
   };
-  /** Lee los datos de la tienda y manda; nada de esto puede romper la respuesta al cliente. */
-  const enSegundoPlano = (d: PedidoDoc, f: (t: DatosTienda, enlace: string) => unknown) => {
+  /**
+   * Lee los datos de la tienda y manda; nada de esto puede romper la respuesta al cliente.
+   * `automatico`: correo que sale sin que nadie de la tienda revise el pedido (al crearlo o al vencer):
+   * cuenta para el tope por destinatario y, pasado el tope, no sale (queda en el registro).
+   */
+  const enSegundoPlano = (d: PedidoDoc, f: (t: DatosTienda, enlace: string) => unknown, automatico = false) => {
     if (!cartero.activo) return;
-    void Promise.all([leerDatosTienda(), enlace(d)])
-      .then(([t, e]) => f(t, e))
+    void (automatico ? puedeRecibir(d.cliente.email) : Promise.resolve(true))
+      .then(async (puede) => {
+        if (!puede) {
+          log?.warn({ numero: d.numero }, 'Correo automático del pedido no enviado: el destinatario llegó al tope de 24 horas');
+          return;
+        }
+        const [t, e] = await Promise.all([leerDatosTienda(), enlace(d)]);
+        await f(t, e);
+      })
       .catch((err) => log?.error({ err, numero: d.numero }, 'No se pudo armar el correo del pedido'));
   };
 
@@ -71,6 +88,7 @@ export function crearAvisosPedido({ cartero, tienda, avisarA, log }: OpcionesAvi
     creado: (d) =>
       enSegundoPlano(d, (t, e) =>
         enviar([d.cliente.email], d.estado === 'por-cotizar' ? armar('pedido-por-cotizar', { pedido: d, enlace: e }, t) : armar('pedido-recibido', { pedido: d, enlace: e }, t), t.email),
+        true,
       ),
     pagado: (d) =>
       enSegundoPlano(d, (t, e) => {
@@ -83,12 +101,17 @@ export function crearAvisosPedido({ cartero, tienda, avisarA, log }: OpcionesAvi
       if (!id) return;
       // Venció sin cotizar: no es "falta de pago" (lo que dice el correo de anulado por vencimiento)
       const sinCotizar = id === 'pedido-anulado' && d.historial.at(-1)?.nota === RESERVA_POR_ESTADO['por-cotizar']?.motivo;
-      enSegundoPlano(d, (t, e) =>
-        enviar(
-          [d.cliente.email],
-          sinCotizar ? armar('pedido-anulado', { pedido: d, enlace: e, vencido: false, motivo: MOTIVO_SIN_COTIZAR }, t) : armar(id, { pedido: d, enlace: e }, t),
-          t.email,
-        ),
+      // Anulado solo por vencer (sin nadie de la tienda de por medio): cuenta para el tope por destinatario
+      const automatico = d.historial.at(-1)?.por === 'sistema';
+      enSegundoPlano(
+        d,
+        (t, e) =>
+          enviar(
+            [d.cliente.email],
+            sinCotizar ? armar('pedido-anulado', { pedido: d, enlace: e, vencido: false, motivo: MOTIVO_SIN_COTIZAR }, t) : armar(id, { pedido: d, enlace: e }, t),
+            t.email,
+          ),
+        automatico,
       );
     },
   };

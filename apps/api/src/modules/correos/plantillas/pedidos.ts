@@ -5,7 +5,7 @@
  */
 import { NOMBRE_ESTADO_PEDIDO, formatearPesos } from '@motos360/shared';
 import type { IPedido } from '../../pedidos/pedido.model';
-import { armarCorreo, primerNombre, type Bloque, type Fila } from '../diseno';
+import { armarCorreo, saludoCliente, type Bloque, type Fila } from '../diseno';
 import { definirPlantilla } from '../plantilla';
 
 /** Lo que los correos leen de un pedido (un documento del modelo sirve tal cual). */
@@ -43,11 +43,26 @@ const resumen = (p: PedidoCorreo, titulo = 'Tu pedido'): Bloque => ({
   ],
 });
 
+/**
+ * Entrega sin la dirección escrita por el cliente: solo el tipo y la región (que sale de una lista).
+ * Para los correos automáticos que salen apenas se crea el pedido, antes de que alguien de la tienda
+ * lo revise (hallazgo M5): así no sirven para mandar texto libre a cualquier correo. La dirección
+ * completa se ve en el enlace privado del pedido.
+ */
+export const entregaSinDireccion = (p: PedidoCorreo) =>
+  p.despacho.tipo === 'retiro' ? 'Retiro en el local' : `Despacho a domicilio${p.despacho.region ? ` (${p.despacho.region})` : ''}`;
+
+const entregaCorta = (p: PedidoCorreo): Bloque => ({
+  tipo: 'tabla',
+  titulo: 'Entrega',
+  filas: [{ etiqueta: 'Forma', valor: entregaSinDireccion(p) }],
+});
+
 const entrega = (p: PedidoCorreo): Bloque => ({ tipo: 'tabla', titulo: 'Entrega', filas: [{ etiqueta: p.despacho.tipo === 'retiro' ? 'Forma' : 'Dirección', valor: entregaTexto(p) }] });
 
 const botonPedido = (enlace: string, texto = 'Ver mi pedido'): Bloque => ({ tipo: 'boton', texto, url: enlace });
 
-const saludo = (p: PedidoCorreo) => `Hola ${primerNombre(p.cliente.nombre)},`;
+const saludo = (p: PedidoCorreo) => saludoCliente(p.cliente.nombre);
 
 /**
  * Por qué se anuló un pedido, según su historial. "vencido" es cuando se acabó el plazo para pagar
@@ -101,7 +116,8 @@ export const pedidoRecibido = definirPlantilla<DatosPedido>({
         },
         botonPedido(enlace, 'Pagar o ver mi pedido'),
         resumen(p),
-        entrega(p),
+        entregaCorta(p),
+        { tipo: 'parrafo', texto: 'La dirección de entrega está en tu pedido.' },
         { tipo: 'parrafo', texto: 'Si ya pagaste, no tienes que hacer nada: te escribimos cuando se confirme.' },
       ],
     }),

@@ -24,6 +24,11 @@ export function crearLimites(factor = 1) {
     formularios: opciones(60 * 60 * 1000, 20 * factor, 'Recibimos muchas solicitudes desde tu conexión. Intenta en un rato o escríbenos por WhatsApp.'),
     /** Pedidos nuevos de la tienda por IP (cada uno reserva stock: hallazgo A2). */
     pedidos: opciones(60 * 60 * 1000, 6 * factor, 'Hiciste varios pedidos seguidos desde tu conexión. Intenta en un rato o escríbenos por WhatsApp.'),
+    /**
+     * Avisos de pago de Mercado Pago, por IP (hallazgo M2): cada aviso válido consulta la API de
+     * Mercado Pago. Una tienda chica recibe unos pocos por venta; con 429 Mercado Pago reintenta más tarde.
+     */
+    avisoPago: opciones(60 * 1000, 60 * factor, 'Demasiados avisos. Intenta en un minuto.'),
     /** Servidor MCP para agentes, por IP. */
     mcp: opciones(60 * 1000, 60 * factor, 'Demasiadas consultas al servidor MCP. Intenta en un minuto.'),
     /** Asistente de la tienda (docs/CHATBOT.md, sección 9): mensajes por IP cada 10 minutos y al día. */

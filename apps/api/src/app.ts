@@ -7,10 +7,11 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env';
 import { estadoMongo } from './db/conexion';
 import { crearCartero, type Cartero } from './lib/correo';
-import type { Logger } from './lib/logger';
+import { serializarSolicitud, type Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
+import { avisarProxySinConfigurar } from './middlewares/proxy';
 import { noIndexarEnStaging } from './middlewares/staging';
 import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasAsistente } from './modules/asistente/asistente.routes';
@@ -92,14 +93,17 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
   app.set('etag', 'weak');
+  // En producción con TRUST_PROXY=0, avisa en el log si llegan solicitudes por un proxy (hallazgo M6)
+  app.use(avisarProxySinConfigurar(env, log));
 
-  app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' } }));
+  // El serializador oculta el enlace privado de los pedidos (?t=) en los logs de acceso (hallazgo M1)
+  app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/salud' }, serializers: { req: serializarSolicitud } }));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   // En staging: X-Robots-Tag en todo y /robots.txt que bloquea todo (en producción no hace nada)
   app.use(noIndexarEnStaging(ambiente));
 
   // Servidor MCP para agentes de IA: solo lectura, abierto a cualquier origen, sin cookies
-  app.use(rutasMcp(limites));
+  app.use(rutasMcp(limites, cache));
   app.get('/robots.txt', (_req, res) => {
     res.type('text/plain').send('User-agent: *\nAllow: /mcp\nAllow: /.well-known/\nDisallow: /\n');
   });
@@ -129,7 +133,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   });
 
   // Avisos de pago de Mercado Pago (y el pago simulado en desarrollo): no vienen de la tienda
-  app.use('/v1/pagos', rutasAvisosPago(pagos, log));
+  app.use('/v1/pagos', rutasAvisosPago(pagos, log, limites));
 
   // Vista previa de los correos: solo en desarrollo, nunca en producción ni en pruebas
   if (env.NODE_ENV === 'development') app.use('/v1/dev/correos', rutasVistaPreviaCorreos());

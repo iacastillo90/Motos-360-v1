@@ -41,6 +41,12 @@ Los correos de solicitudes (aviso al dueño) y de recuperación de clave del pan
 plano en sus módulos (`solicitudes.routes.ts`, `auth.routes.ts`); se pueden pasar a este registro más
 adelante de la misma forma.
 
+## Protección contra abuso (hallazgo M5, 6.1)
+
+- Los correos automáticos que dispara el cliente al crear un pedido ("pedido recibido", "por cotizar" y "anulado por vencer") tienen un tope de **4 por destinatario cada 24 horas** (`modules/correos/tope-destinatario.ts`, colección `envios_correo` con el correo en hash y vencimiento automático). Pasado el tope, el pedido se crea igual pero el correo no sale.
+- Los correos que salen por una acción del panel (por ejemplo, la cotización del despacho) no cuentan ni se frenan.
+- El saludo usa el primer nombre solo si tiene letras, apóstrofo o guion (hasta 30 caracteres); si no, dice "Hola,". "Pedido recibido" y "por cotizar" no repiten la dirección ni la comuna que escribió el cliente: solo el tipo de entrega y la región.
+
 ## Ver los correos (vista previa en desarrollo)
 
 Con la API corriendo en desarrollo (`npm run dev -w @motos360/api`, con `NODE_ENV=development`):

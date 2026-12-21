@@ -2,10 +2,11 @@
  * Servidor MCP de Motos 360 (Model Context Protocol, JSON-RPC 2.0 sobre Streamable HTTP, sin sesión).
  *
  * Solo lectura: busca en el catálogo publicado y entrega los datos de contacto. No vende, no reserva
- * ni guarda nada. Lee directo de MongoDB, así que lo que el dueño cambia en el panel se ve al tiro.
+ * ni guarda nada. Lee de MongoDB a través de la caché pública (`Contexto.leer`, hallazgo M10): lo que
+ * el dueño cambia en el panel invalida la caché y se ve al tiro.
  */
 import type { Moto, Producto, Sitio } from '@motos360/shared';
-import { buscarProductos, listarFamilias, listarMotos, listarProductos } from '../catalogo/catalogo.service';
+import { filtrarPorTexto, listarFamilias, listarMotos, listarProductos } from '../catalogo/catalogo.service';
 import { obtenerSitio } from '../sitio/sitio.service';
 
 export const MCP_VERSIONES = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] as const;
@@ -24,7 +25,25 @@ export interface MensajeRpc {
 export interface Contexto {
   /** https://api.motos360.cl, según la solicitud. */
   urlApi: string;
+  /**
+   * Lectura con caché (cache-publica.ts `recordar`): el MCP lee el catálogo completo en cada
+   * herramienta. Sin ella, cada llamada consulta MongoDB.
+   */
+  leer?: <T>(clave: string, cargar: () => Promise<T>) => Promise<T>;
 }
+
+const directo = <T>(_clave: string, cargar: () => Promise<T>) => cargar();
+
+/** Lecturas del catálogo y del sitio que usa el MCP, con la caché del contexto si la hay. */
+const fuentes = (ctx?: Contexto) => {
+  const leer = ctx?.leer ?? directo;
+  return {
+    sitio: () => leer('mcp:sitio', obtenerSitio),
+    productos: () => leer('mcp:productos', () => listarProductos()),
+    motos: () => leer('mcp:motos', listarMotos),
+    familias: () => leer('mcp:familias', listarFamilias),
+  };
+};
 
 const soloLectura = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -65,8 +84,8 @@ function resumen(p: Producto, url: (r: string) => string) {
   };
 }
 
-export async function herramientas() {
-  const familias = (await listarFamilias()).map((f) => f.id);
+export async function herramientas(ctx?: Contexto) {
+  const familias = (await fuentes(ctx).familias()).map((f) => f.id);
   return [
     {
       name: 'buscar_productos',
@@ -115,16 +134,17 @@ export async function herramientas() {
 class ErrorHerramienta extends Error {}
 
 export async function ejecutar(nombre: string, args: Json, ctx: Contexto): Promise<Json> {
-  const s = datosSitio((await obtenerSitio()).contenido, ctx);
+  const f = fuentes(ctx);
+  const s = datosSitio((await f.sitio()).contenido, ctx);
   switch (nombre) {
     case 'buscar_productos': {
       const familia = typeof args.familia === 'string' ? args.familia : '';
       const limite = Math.min(30, Math.max(1, Math.trunc(Number(args.limite) || 10)));
-      const lista = await buscarProductos({ texto: String(args.texto ?? ''), familia });
+      const lista = filtrarPorTexto(await f.productos(), { texto: String(args.texto ?? ''), familia });
       return { total: lista.length, productos: lista.slice(0, limite).map((p) => resumen(p, s.url)) };
     }
     case 'ver_producto': {
-      const p = (await listarProductos()).find((x) => x.id === args.id);
+      const p = (await f.productos()).find((x) => x.id === args.id);
       if (!p) throw new ErrorHerramienta('No hay un producto con ese id. Usa buscar_productos para encontrarlo.');
       return {
         ...resumen(p, s.url),
@@ -140,7 +160,7 @@ export async function ejecutar(nombre: string, args: Json, ctx: Contexto): Promi
     }
     case 'listar_motos':
       return {
-        motos: (await listarMotos()).map((m: Moto) => ({
+        motos: (await f.motos()).map((m: Moto) => ({
           id: m.id,
           nombre: m.nombre,
           marca: m.marca,
@@ -189,7 +209,7 @@ export async function atender(msg: unknown, ctx: Contexto): Promise<Json | null>
     case 'ping':
       return { jsonrpc: '2.0', id, result: {} };
     case 'tools/list':
-      return { jsonrpc: '2.0', id, result: { tools: await herramientas() } };
+      return { jsonrpc: '2.0', id, result: { tools: await herramientas(ctx) } };
     case 'tools/call': {
       const nombre = String(params.name ?? '');
       if (!(NOMBRES_HERRAMIENTAS as readonly string[]).includes(nombre)) return error(id, -32602, `Herramienta desconocida: ${nombre}`);

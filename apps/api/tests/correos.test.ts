@@ -101,7 +101,9 @@ describe('plantillas de correo', () => {
       expect(c.html).not.toMatch(/<script|<img|<svg|<marquee|<u>|<b>tel|<i>rut|<a href="javascript/i);
       expect(c.html).not.toMatch(/href="\s*javascript:/i);
     }
-    expect(salida[0].html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    // El nombre con etiquetas no sale en el saludo al cliente (hallazgo M5); en el aviso a la tienda va escapado
+    expect(salida[0].texto).toContain('Hola,');
+    expect(salida[1].html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(salida[1].html).toContain('&lt;b&gt;tel&lt;/b&gt;');
     expect(salida[1].html).toContain('&lt;marquee&gt;');
     // En texto plano los datos van tal cual (no es HTML)
@@ -307,7 +309,7 @@ describe('avisos de pedidos', () => {
 describe('vista previa de correos', () => {
   const conEnv = (NODE_ENV: string) =>
     crearApp({
-      env: leerEnv({ NODE_ENV, MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, TIENDA_URL: 'https://motos360.cl' }),
+      env: leerEnv({ NODE_ENV, MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(64), CORS_ORIGINS: ORIGEN, TIENDA_URL: 'https://motos360.cl' }),
       log: crearLogger('silent', false),
       cartero,
     });
