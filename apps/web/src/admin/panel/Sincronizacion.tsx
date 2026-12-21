@@ -101,6 +101,8 @@ export function Sincronizacion({ onError }: { onError: (e: unknown) => void }) {
   };
 
   const sincronizar = async () => {
+    // El botón no se deshabilita (el foco no se pierde): se ignora mientras sincroniza
+    if (sincronizando || estado?.enCurso) return;
     setError('');
     setAviso('');
     setSincronizando(true);
@@ -170,8 +172,8 @@ export function Sincronizacion({ onError }: { onError: (e: unknown) => void }) {
               {ultima ? <Resumen r={ultima} /> : <p className="text-sm text-suave">Todavía no se ha sincronizado.</p>}
               <button
                 onClick={sincronizar}
-                disabled={sincronizando || estado.enCurso}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro disabled:opacity-60 sm:w-auto"
+                aria-disabled={sincronizando || estado.enCurso}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro aria-disabled:opacity-60 sm:w-auto"
               >
                 <RefreshCw className={`h-4 w-4 ${sincronizando ? 'animate-spin' : ''}`} aria-hidden />
                 {sincronizando || estado.enCurso ? 'Sincronizando…' : 'Sincronizar ahora'}

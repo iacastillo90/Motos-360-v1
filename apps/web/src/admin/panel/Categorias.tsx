@@ -14,6 +14,7 @@ function EditorFamilia({ familia, onGuardada, onError }: { familia: FamiliaAdmin
   const [aviso, setAviso] = useState('');
 
   const guardar = async () => {
+    if (guardando) return;
     setGuardando(true);
     setError('');
     setAviso('');
@@ -39,10 +40,11 @@ function EditorFamilia({ familia, onGuardada, onError }: { familia: FamiliaAdmin
         items={subs}
         onCambio={setSubs}
         nuevo={() => ({ slug: '', nombre: '', nueva: true })}
-        etiquetaAgregar="Agregar subcategoría"
-        fila={(s, cambiar) => (
+        etiquetaAgregar={`Agregar subcategoría a ${familia.nombre}`}
+        nombreFila={(s) => s.nombre}
+        fila={(s, cambiar, i) => (
           <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-[12rem] flex-1"><Texto valor={s.nombre} onCambio={(v) => cambiar({ ...s, nombre: v })} max={60} placeholder="Nombre" /></div>
+            <div className="min-w-[12rem] flex-1"><Texto valor={s.nombre} onCambio={(v) => cambiar({ ...s, nombre: v })} max={60} placeholder="Nombre" etiqueta={`Subcategoría ${i + 1} de ${familia.nombre}`} /></div>
             <span className="font-mono text-[11px] text-suave">
               {s.nueva ? `${familia.href}/${slugDe(s.nombre || 'nueva')}` : `${familia.href}/${s.slug} · ${familia.conteo[s.slug] ?? 0} productos`}
             </span>
@@ -50,7 +52,7 @@ function EditorFamilia({ familia, onGuardada, onError }: { familia: FamiliaAdmin
         )}
       />
       <Mensajes error={error} aviso={aviso} />
-      <button type="button" onClick={guardar} disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">
+      <button type="button" onClick={guardar} aria-disabled={guardando} className="rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
         {guardando ? 'Guardando…' : `Guardar ${familia.nombre}`}
       </button>
     </Bloque>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
 import { ESTADOS_SOLICITUD, ETIQUETAS_CHAT, NOMBRE_ETIQUETA, TIPOS_SOLICITUD, type EstadoSolicitud, type EtiquetaChat, type Solicitud, type TipoSolicitud } from '@motos360/shared';
@@ -55,6 +55,9 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
   const [datos, setDatos] = useState<PaginaSolicitudes | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  /** Conteo de la lista: recibe el foco cuando se borra la conversación que lo tenía (WCAG 2.4.3). */
+  const conteoRef = useRef<HTMLParagraphElement>(null);
 
   const cargar = useCallback(
     async (pagina = 1) => {
@@ -101,6 +104,8 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
     try {
       await borrarConversacion(s.numero);
       setDatos((prev) => prev && { ...prev, total: prev.total - 1, solicitudes: prev.solicitudes.filter((x) => x.id !== s.id) });
+      setAviso('Conversación borrada. Se quitó de la lista.');
+      conteoRef.current?.focus();
     } catch (e) {
       onError(e);
       setError(e instanceof Error ? e.message : 'No se pudo borrar la conversación.');
@@ -141,7 +146,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
           <select
             value={estado}
             onChange={(e) => setEstado(e.target.value as EstadoSolicitud | '')}
-            className="rounded-lg border border-linea bg-superficie px-3 py-2 text-sm text-texto outline-none focus:border-marca"
+            className="rounded-lg border borde-campo bg-superficie px-3 py-2 text-sm text-texto focus:border-marca"
           >
             <option value="">Todos</option>
             {ESTADOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
@@ -154,7 +159,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
               id="filtro-etiqueta"
               value={etiqueta}
               onChange={(e) => setEtiqueta(e.target.value as EtiquetaChat | '')}
-              className="rounded-lg border border-linea bg-superficie px-3 py-2 text-sm text-texto outline-none focus:border-marca"
+              className="rounded-lg border borde-campo bg-superficie px-3 py-2 text-sm text-texto focus:border-marca"
             >
               <option value="">Todas</option>
               {ETIQUETAS_CHAT.map((e) => <option key={e} value={e}>{NOMBRE_ETIQUETA[e]}</option>)}
@@ -163,9 +168,10 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
         )}
       </div>
 
-      {error && <p role="alert" className="mt-4 rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
+      <div role="alert">{error && <p className="mt-4 rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}</div>
+      <p role="status" className="sr-only">{aviso}</p>
 
-      <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" aria-live="polite">
+      <p ref={conteoRef} tabIndex={-1} className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" aria-live="polite">
         {cargando && !datos ? 'Cargando…' : `${datos?.total ?? 0} ${verChats ? 'conversaciones' : 'solicitudes'}`}
       </p>
 
@@ -189,7 +195,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
                 value={s.estado}
                 onChange={(e) => cambiar(s, e.target.value as EstadoSolicitud)}
                 aria-label={`Estado de ${s.numero}`}
-                className="rounded-lg border border-linea bg-fondo px-2.5 py-1.5 font-mono text-xs uppercase text-texto outline-none focus:border-marca"
+                className="rounded-lg border borde-campo bg-fondo px-2.5 py-1.5 font-mono text-xs uppercase text-texto focus:border-marca"
               >
                 {ESTADOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
               </select>
@@ -208,7 +214,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
             {s.tipo === 'newsletter' && <p className="mt-2 text-sm text-texto">{s.email}</p>}
             {s.chat && s.chat.mensajes.length > 0 && (
               <details className="mt-3 rounded-xl border border-linea bg-fondo/60 p-3">
-                <summary className="cursor-pointer text-sm text-texto">Ver conversación ({s.chat.mensajes.length} mensajes)</summary>
+                <summary className="cursor-pointer text-sm text-texto">Ver conversación ({s.chat.mensajes.length} mensajes)<span className="sr-only"> de {s.numero}</span></summary>
                 <ol className="mt-3 space-y-2 text-sm">
                   {s.chat.mensajes.map((m, i) => (
                     <li key={i} className={m.de === 'cliente' ? 'text-texto' : 'text-suave'}>
@@ -223,21 +229,21 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
             <div className="mt-3 flex flex-wrap gap-2">
               {s.chat && puedeBorrar && (
                 <button type="button" onClick={() => borrar(s)} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm text-suave hover:border-marca hover:text-marca-claro">
-                  <Trash2 className="h-4 w-4" aria-hidden /> Borrar conversación
+                  <Trash2 className="h-4 w-4" aria-hidden /> Borrar conversación<span className="sr-only"> {s.numero}</span>
                 </button>
               )}
               {s.email && (
                 <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Motos 360 · ${s.numero}`)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca">
-                  <Mail className="h-4 w-4" aria-hidden /> Responder por correo
+                  <Mail className="h-4 w-4" aria-hidden /> Responder por correo<span className="sr-only"> a {s.nombre || s.email} ({s.numero})</span>
                 </a>
               )}
               {s.telefono && (
                 <>
                   <a href={whatsappLink(`Hola ${s.nombre.split(' ')[0]}, te escribimos de Motos 360 por tu solicitud ${s.numero}.`, numeroWhatsApp(s.telefono))} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca">
-                    <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
+                    <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp<span className="sr-only"> a {s.nombre || s.numero} (abre en otra pestaña)</span>
                   </a>
                   <a href={`tel:${s.telefono.replace(/[^+\d]/g, '')}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca">
-                    <Phone className="h-4 w-4" aria-hidden /> Llamar
+                    <Phone className="h-4 w-4" aria-hidden /> Llamar<span className="sr-only"> a {s.nombre || s.numero}</span>
                   </a>
                 </>
               )}
@@ -250,7 +256,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
       </ul>
 
       {hayMas && (
-        <button onClick={() => cargar((datos?.pagina ?? 1) + 1)} disabled={cargando} className="mt-4 w-full rounded-xl border border-linea py-3 text-sm text-suave hover:text-texto disabled:opacity-50">
+        <button onClick={() => !cargando && cargar((datos?.pagina ?? 1) + 1)} aria-disabled={cargando} className="mt-4 w-full rounded-xl border border-linea py-3 text-sm text-suave hover:text-texto aria-disabled:opacity-50">
           {cargando ? 'Cargando…' : 'Ver más'}
         </button>
       )}

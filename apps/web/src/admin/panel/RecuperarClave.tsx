@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { MIN_LARGO_CLAVE } from '@motos360/shared';
 import { Logo } from '@/ui/components/atoms/Logo';
 import { ErrorApi, restablecerClave } from './api';
-import { claseInput } from './campos';
+import { Campo, Entrada, useErrorCampo } from './campos';
 
 const tokenDelEnlace = () => new URLSearchParams(window.location.hash.replace(/^#/, '')).get('t') ?? '';
 
@@ -19,11 +19,15 @@ export function RecuperarClave() {
   const [listo, setListo] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
+  const { fallar, limpiar, errorDe } = useErrorCampo();
+
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
+    if (enviando) return;
     setError('');
-    if (clave.length < MIN_LARGO_CLAVE) return setError(`La clave debe tener al menos ${MIN_LARGO_CLAVE} caracteres.`);
-    if (clave !== repetir) return setError('Las dos claves no son iguales.');
+    limpiar();
+    if (clave.length < MIN_LARGO_CLAVE) return fallar('clave-nueva', `La clave debe tener al menos ${MIN_LARGO_CLAVE} caracteres.`);
+    if (clave !== repetir) return fallar('clave-repetir', 'Las dos claves no son iguales.');
     setEnviando(true);
     try {
       await restablecerClave(token, clave);
@@ -31,7 +35,8 @@ export function RecuperarClave() {
       // El enlace ya no sirve: se saca de la barra de direcciones
       window.history.replaceState(null, '', window.location.pathname);
     } catch (err) {
-      setError(err instanceof ErrorApi ? (err.campos.token ?? err.campos.clave ?? err.message) : 'No se pudo guardar la clave.');
+      if (err instanceof ErrorApi && err.campos.clave && !err.campos.token) fallar('clave-nueva', err.campos.clave);
+      else setError(err instanceof ErrorApi ? (err.campos.token ?? err.message) : 'No se pudo guardar la clave.');
     } finally {
       setEnviando(false);
     }
@@ -56,20 +61,20 @@ export function RecuperarClave() {
         </p>
       ) : (
         <form onSubmit={enviar} className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="clave-nueva" className="mb-1.5 block text-sm text-suave">Clave nueva (mínimo {MIN_LARGO_CLAVE} caracteres)</label>
-            <input id="clave-nueva" type="password" autoComplete="new-password" minLength={MIN_LARGO_CLAVE} value={clave} onChange={(e) => setClave(e.target.value)} className={claseInput} autoFocus required />
+          <Campo id="clave-nueva" etiqueta={`Clave nueva (mínimo ${MIN_LARGO_CLAVE} caracteres)`} error={errorDe('clave-nueva')}>
+            <Entrada id="clave-nueva" type="password" autoComplete="new-password" minLength={MIN_LARGO_CLAVE} value={clave} onChange={(e) => setClave(e.target.value)} autoFocus required />
+          </Campo>
+          <Campo id="clave-repetir" etiqueta="Repite la clave nueva" error={errorDe('clave-repetir')}>
+            <Entrada id="clave-repetir" type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} required />
+          </Campo>
+          <div role="alert">
+            {error && (
+              <p className="text-sm text-marca-claro">
+                {error} {/venció|no es válido/.test(error) && <Link to="/admin" className="underline">Pedir otro enlace</Link>}
+              </p>
+            )}
           </div>
-          <div>
-            <label htmlFor="clave-repetir" className="mb-1.5 block text-sm text-suave">Repite la clave nueva</label>
-            <input id="clave-repetir" type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} className={claseInput} required />
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-marca-claro">
-              {error} {/venció|no es válido/.test(error) && <Link to="/admin" className="underline">Pedir otro enlace</Link>}
-            </p>
-          )}
-          <button type="submit" disabled={enviando || !clave || !repetir} className="w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50">
+          <button type="submit" aria-disabled={enviando} className="w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro aria-disabled:opacity-50">
             {enviando ? 'Guardando…' : 'Guardar clave'}
           </button>
         </form>

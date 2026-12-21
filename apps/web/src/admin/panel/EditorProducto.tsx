@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
-import { ArrowLeft, Check, ExternalLink, ImageUp, RotateCcw, Trash2, Undo2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, ImageUp, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { formatCLP } from '@/config/site';
 import { MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FichaMoto, type FichaProducto, type FotoSubida } from '@motos360/shared';
 import { urlImagen } from '@/lib/api';
 import { eliminarItem, guardarFicha, guardarItem, MAX_FOTO_MB, restaurarItem, subirFoto } from './api';
-import { Bloque } from './campos';
+import { Bloque, Campo, Mensajes, useAriaCampo } from './campos';
 import { FichaMotoForm, FichaProductoForm } from './Ficha';
 import { Inventario } from './Inventario';
 import { buscarItem, type ItemAdmin } from './items';
@@ -52,6 +52,10 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  /** Error de un campo al guardar: se muestra junto al campo y el foco va a él (WCAG 3.3.1). */
+  const [errorCampo, setErrorCampo] = useState<{ campo: 'nombre' | 'precio' | 'descripcion'; mensaje: string } | null>(null);
+  // Al corregir el campo, el error se va
+  useEffect(() => setErrorCampo(null), [nombre, precio, descripcion]);
   const inputFoto = useRef<HTMLInputElement>(null);
 
   // Carga los valores vigentes (lo que hoy se ve en la tienda) al abrir el producto.
@@ -138,12 +142,19 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
+    // El botón no se deshabilita mientras guarda (si no, el foco se pierde): se ignora un segundo envío
+    if (guardando || subiendo) return;
     setError('');
     setAviso('');
-    if (nombre.trim().length < MIN_NOMBRE) return setError(`El nombre debe tener al menos ${MIN_NOMBRE} caracteres.`);
-    if (nPrecio === undefined) return setError('Escribe un precio (0 = precio a consultar).');
-    if (errorOferta) return setError(errorOferta);
-    if (descripcion.length > MAX_DESCRIPCION) return setError('La descripción es muy larga.');
+    setErrorCampo(null);
+    const fallar = (campo: 'nombre' | 'precio' | 'oferta' | 'descripcion', mensaje: string) => {
+      if (campo !== 'oferta') setErrorCampo({ campo, mensaje });
+      document.getElementById(campo)?.focus();
+    };
+    if (nombre.trim().length < MIN_NOMBRE) return fallar('nombre', `El nombre debe tener al menos ${MIN_NOMBRE} caracteres.`);
+    if (nPrecio === undefined) return fallar('precio', 'Escribe un precio (0 = precio a consultar).');
+    if (errorOferta) return fallar('oferta', errorOferta);
+    if (descripcion.length > MAX_DESCRIPCION) return fallar('descripcion', 'La descripción es muy larga.');
     setGuardando(true);
     try {
       let nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
@@ -159,6 +170,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   };
 
   const restaurar = async () => {
+    if (guardando) return;
     if (!window.confirm('¿Volver este producto a sus datos originales? Se pierden los cambios guardados.')) return;
     setGuardando(true);
     setError('');
@@ -181,6 +193,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   };
 
   const eliminar = async () => {
+    if (guardando) return;
     if (!window.confirm(`¿Borrar "${item.nombre}"? Deja de verse en la tienda y en el panel. Si solo se agotó, mejor márcalo como oculto.`)) return;
     setGuardando(true);
     setError('');
@@ -206,7 +219,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
         <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
         <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
         <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
-          Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden /><span className="sr-only"> (abre en otra pestaña)</span>
         </a>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr]">
@@ -216,19 +229,21 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
             <div className="mt-3 aspect-square overflow-hidden rounded-xl bg-white">
               <img src={fotoVista} alt={`Foto de ${item.nombre}`} className="h-full w-full object-contain" />
             </div>
-            <input
-              ref={inputFoto}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              id="foto"
-              onChange={(e) => elegirFoto(e.target.files?.[0])}
-            />
             <div className="mt-3 flex flex-wrap gap-2">
+              {/* El input de archivo va oculto dentro de su etiqueta, que hace de botón y muestra el foco (WCAG 2.4.7) */}
               <label
                 htmlFor="foto"
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca ${subiendo ? 'pointer-events-none opacity-60' : ''}`}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${subiendo ? 'pointer-events-none opacity-60' : ''}`}
               >
+                <input
+                  ref={inputFoto}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  id="foto"
+                  aria-describedby="foto-ayuda"
+                  onChange={(e) => elegirFoto(e.target.files?.[0])}
+                />
                 <ImageUp className="h-4 w-4" aria-hidden /> {subiendo ? 'Subiendo…' : 'Cambiar foto'}
               </label>
               {foto && (
@@ -237,24 +252,27 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
                 </button>
               )}
             </div>
-            <p className="mt-2 text-xs text-suave">JPG, PNG o WEBP. Ideal: cuadrada y con fondo claro.</p>
+            <p id="foto-ayuda" className="mt-2 text-xs text-suave">JPG, PNG o WEBP. Ideal: cuadrada y con fondo claro.</p>
           </section>
 
           {/* Datos */}
           <section className="space-y-5 rounded-2xl border border-linea bg-superficie p-4 sm:p-6">
-            <Campo id="nombre" etiqueta="Nombre" ayuda={nombre.trim() !== original.nombre ? `Original: ${original.nombre}` : 'La dirección de la página y el SKU no cambian'}>
-              <input
-                id="nombre"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                maxLength={MAX_NOMBRE}
-                autoComplete="off"
-                className="w-full rounded-xl border border-linea bg-fondo p-3 text-base text-texto outline-none focus:border-marca"
-              />
+            <Campo
+              id="nombre"
+              etiqueta="Nombre"
+              ayuda={nombre.trim() !== original.nombre ? `Original: ${original.nombre}` : 'La dirección de la página y el SKU no cambian'}
+              error={errorCampo?.campo === 'nombre' ? errorCampo.mensaje : undefined}
+            >
+              <EntradaTexto id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={MAX_NOMBRE} autoComplete="off" />
             </Campo>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo id="precio" etiqueta="Precio (CLP)" ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(original.precio)}`}>
+              <Campo
+                id="precio"
+                etiqueta="Precio (CLP)"
+                ayuda={item.tipo === 'moto' ? '0 = "Precio a consultar"' : `Original: ${formatCLP(original.precio)}`}
+                error={errorCampo?.campo === 'precio' ? errorCampo.mensaje : undefined}
+              >
                 <PrecioInput id="precio" valor={precio} onCambio={setPrecio} />
               </Campo>
               {esProducto && (
@@ -264,15 +282,13 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
               )}
             </div>
 
-            <Campo id="descripcion" etiqueta="Descripción" ayuda={`${descripcion.length} / ${MAX_DESCRIPCION}`}>
-              <textarea
-                id="descripcion"
-                value={descripcion}
-                onChange={(e) => setDescripcion(e.target.value)}
-                rows={6}
-                maxLength={MAX_DESCRIPCION}
-                className="w-full rounded-xl border border-linea bg-fondo p-3 text-base leading-relaxed text-texto outline-none focus:border-marca"
-              />
+            <Campo
+              id="descripcion"
+              etiqueta="Descripción"
+              ayuda={`${descripcion.length} / ${MAX_DESCRIPCION}`}
+              error={errorCampo?.campo === 'descripcion' ? errorCampo.mensaje : undefined}
+            >
+              <EntradaTexto multilinea id="descripcion" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={6} maxLength={MAX_DESCRIPCION} />
             </Campo>
 
             <label className="flex items-start gap-3 rounded-xl border border-linea bg-fondo p-3">
@@ -283,20 +299,13 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
               </span>
             </label>
 
-            <div role="status" aria-live="polite">
-              {error && <p className="rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}
-              {aviso && !error && (
-                <p className="flex items-center gap-2 rounded-lg border border-exito/50 bg-exito/10 p-3 text-sm text-exito">
-                  <Check className="h-4 w-4" aria-hidden /> {aviso}
-                </p>
-              )}
-            </div>
+            <Mensajes error={error} aviso={aviso} />
 
             <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-linea bg-fondo/95 p-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0">
               <button
                 type="submit"
-                disabled={guardando || subiendo}
-                className="flex-1 rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro disabled:opacity-50 sm:flex-none sm:px-8"
+                aria-disabled={guardando || subiendo}
+                className="flex-1 rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white transition hover:bg-marca-claro aria-disabled:opacity-50 sm:flex-none sm:px-8"
               >
                 {guardando ? 'Guardando…' : 'Guardar cambios'}
               </button>
@@ -304,8 +313,8 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
                 <button
                   type="button"
                   onClick={restaurar}
-                  disabled={guardando}
-                  className="inline-flex items-center gap-2 rounded-xl border border-linea px-4 text-sm text-suave hover:text-texto disabled:opacity-50"
+                  aria-disabled={guardando}
+                  className="inline-flex items-center gap-2 rounded-xl border border-linea px-4 text-sm text-suave hover:text-texto aria-disabled:opacity-50"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden /> Restaurar original
                 </button>
@@ -340,7 +349,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
       )}
 
       <div className="mt-6 flex justify-end">
-        <button type="button" onClick={eliminar} disabled={guardando} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm text-suave hover:text-marca-claro disabled:opacity-50">
+        <button type="button" onClick={eliminar} aria-disabled={guardando} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm text-suave hover:text-marca-claro aria-disabled:opacity-50">
           <Trash2 className="h-4 w-4" aria-hidden /> Borrar {esProducto ? 'producto' : 'moto'}
         </button>
       </div>
@@ -358,28 +367,29 @@ function sinStockIgual(ficha: FichaProducto | FichaMoto, antes: ItemAdmin['ficha
   return resto;
 }
 
-function Campo({ id, etiqueta, ayuda, error, children }: { id: string; etiqueta: string; ayuda?: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm text-suave">{etiqueta}</label>
-      {children}
-      {error ? <p className="mt-1 text-xs text-marca-claro">{error}</p> : ayuda && <p className="mt-1 font-mono text-[11px] text-suave">{ayuda}</p>}
-    </div>
-  );
+/** Campo de texto del editor, con la ayuda o el error de su `Campo` unidos (aria-describedby, aria-invalid). */
+function EntradaTexto({ multilinea, id, ...props }: { multilinea?: boolean; id: string } & React.InputHTMLAttributes<HTMLInputElement> & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const aria = useAriaCampo(id);
+  const clase = 'w-full rounded-xl border borde-campo bg-fondo p-3 text-base text-texto focus:border-marca';
+  return multilinea
+    ? <textarea id={id} {...props} {...aria} className={`${clase} leading-relaxed`} />
+    : <input id={id} {...props} {...aria} className={clase} />;
 }
 
 /** Campo de precio: solo números, muestra el valor formateado al lado. */
 function PrecioInput({ id, valor, onCambio }: { id: string; valor: string; onCambio: (v: string) => void }) {
+  const aria = useAriaCampo(id);
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-suave">$</span>
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-suave" aria-hidden>$</span>
       <input
         id={id}
         inputMode="numeric"
         autoComplete="off"
         value={valor ? Number(valor).toLocaleString('es-CL') : ''}
         onChange={(e) => onCambio(soloDigitos(e.target.value))}
-        className="w-full rounded-xl border border-linea bg-fondo py-3 pl-7 pr-3 font-mono text-base text-texto outline-none focus:border-marca"
+        {...aria}
+        className="w-full rounded-xl border borde-campo bg-fondo py-3 pl-7 pr-3 font-mono text-base text-texto focus:border-marca"
       />
     </div>
   );
