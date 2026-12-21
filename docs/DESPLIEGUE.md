@@ -188,6 +188,110 @@ Si se cambia un `<script>` en línea de `index.html`, la prueba falla y muestra 
 - [ ] Las cabeceras de seguridad salen en `/`, `/admin` y `/pedido/x` ([5.1](#51-cabeceras-de-seguridad)) y la consola del navegador no muestra avisos de CSP.
 - [ ] `https://api.motos360.cl/v1/catalogo` responde y `https://otro-sitio` no puede usarla (CORS).
 
+## 7. Despliegue automático con aprobación (8.5)
+
+Cuando todo lo anterior ya funciona a mano, `.github/workflows/deploy.yml` publica solo: **cada merge a `main` se publica en producción, pero solo después de que un revisor lo apruebe en GitHub.** También se puede lanzar a mano para staging o producción (Actions → **Despliegue** → *Run workflow*, rama `main`).
+
+**El primer despliegue automático necesita el "sí" explícito del dueño** (y de Andres en el chat, como cualquier publicación). Hasta entonces no se crean los environments: sin ellos el workflow falla en "Revisar configuración del environment" sin conectarse a nada.
+
+### 7.1 Qué hace
+
+| Paso | Job | Qué pasa |
+|---|---|---|
+| 1 | `verificar` | Lint, pruebas (con MongoDB), build con páginas dibujadas, tamaño del JS, `npm audit` y el paquete de la API (lo mismo que `empaquetar-api.sh` más `node_modules` de producción instalados en Linux x64 con Node 22). No usa ningún secreto. |
+| 2 | `desplegar` | Espera la **aprobación** del environment (`produccion` o `staging`). Nunca hay dos despliegues al mismo ambiente a la vez. |
+| 3 | API | Revisa que estén todos los secrets y vars (si falta uno, falla con su nombre), prepara SSH con la huella fijada, **respalda** `package.json`, `dist/` y `node_modules/` de la app en el servidor, sube los nuevos (no toca nada más de la carpeta) y reinicia con `HOSTINGER_API_REINICIO`. |
+| 4 | `/salud` | Pide `VITE_API_URL/salud` hasta 20 veces (cada 6 s). **Si no responde `ok`, vuelve la API al respaldo, la reinicia, no publica la tienda y el job falla.** |
+| 5 | Tienda | Compila contra la API recién publicada (staging con `build-staging.sh`, producción como `deploy-hostinger.sh`), **respalda la carpeta actual** con fecha y la sube con `deploy-hostinger.sh --sin-build` (sin `--limpiar`: no borra nada del servidor). |
+
+Las variables de entorno de la API (`MONGODB_URI`, `JWT_SECRET`, Mercado Pago, SMTP…) **siguen en hPanel** (§3.2): el workflow solo sube código y reinicia. No corre en PR, en `integracion` ni en `chore/deploy-hostinger`, y solo publica desde `main`.
+
+Los respaldos quedan en el servidor, **fuera de `public_html`**, en `~/respaldos-despliegue/<ambiente>/` (`tienda-AAAA-MM-DD_HHMMSS` y `api-…`, hora UTC). Se guardan los últimos 5 de cada uno. Son copias con enlaces duros: no duplican espacio y el despliegue nunca cambia un archivo en su lugar, así que el respaldo conserva la versión anterior. (Un archivo editado a mano en el Administrador de archivos de hPanel sí puede cambiar también en el respaldo.)
+
+### 7.2 Qué crear en GitHub (una vez) **[Dueño o administrador del repo]**
+
+En el repositorio → **Settings → Environments → New environment**, dos environments: `produccion` y `staging` (escritos así, sin tilde). En cada uno:
+
+1. **Required reviewers:** el dueño y Andres (o quien deba aprobar). Marca *Prevent self-review* si se quiere que quien hizo el merge no pueda aprobar solo.
+2. **Deployment branches and tags:** *Selected branches and tags* → agrega solo **`main`**.
+3. **Environment secrets** (todos obligatorios):
+
+   | Secret | Valor |
+   |---|---|
+   | `HOSTINGER_SSH_HOST` | Servidor SSH de hPanel → *SSH Access* (hoy `br-asc-web806.main-hosting.eu`), sin usuario ni puerto |
+   | `HOSTINGER_SSH_PORT` | Puerto SSH de hPanel (hoy `65002`) |
+   | `HOSTINGER_SSH_USER` | Usuario SSH de hPanel (hoy `u126572341`) |
+   | `HOSTINGER_SSH_KEY` | Clave **privada** de una clave nueva solo para GitHub (ver abajo), completa con las líneas `-----BEGIN…` y `-----END…` |
+   | `HOSTINGER_KNOWN_HOSTS` | La huella del servidor, en el formato de `ssh-keyscan` (ver abajo) |
+
+4. **Environment variables:**
+
+   | Variable | `produccion` | `staging` |
+   |---|---|---|
+   | `VITE_API_URL` | `https://api.motos360.cl` | `https://api-staging.motos360.cl` |
+   | `HOSTINGER_WEB_DIR` | `/home/u126572341/domains/motos360.cl/public_html` | `/home/u126572341/domains/staging.motos360.cl/public_html` |
+   | `HOSTINGER_API_DIR` | Carpeta de la app Node.js de `api.motos360.cl` (la que tiene `package.json` y `dist/`; **confirmar por SSH**, ver abajo) | La de `api-staging.motos360.cl` (tiene que contener `staging`) |
+   | `HOSTINGER_API_REINICIO` | Comando que reinicia la app, corrido dentro de `HOSTINGER_API_DIR` (**confirmar con Hostinger**, ver abajo) | El mismo de staging |
+   | `HOSTINGER_RESPALDOS_DIR` | Opcional. Carpeta de respaldos (por defecto `respaldos-despliegue`, en el home). Nunca dentro de `public_html` | Igual |
+
+   El workflow revisa que en `staging` las carpetas y la URL contengan `staging` y que en `produccion` no, para que un environment mal llenado no publique en el sitio equivocado.
+
+**Clave SSH solo para GitHub** (no uses tu clave personal), en tu computador:
+
+```bash
+ssh-keygen -t ed25519 -N '' -C "github-despliegue motos360" -f ./motos360-github
+cat ./motos360-github.pub    # pégala en hPanel → SSH Access → SSH keys
+cat ./motos360-github        # pégala en el secret HOSTINGER_SSH_KEY y después borra los dos archivos
+```
+
+**Huella del servidor (`HOSTINGER_KNOWN_HOSTS`):**
+
+```bash
+ssh-keyscan -p 65002 br-asc-web806.main-hosting.eu 2>/dev/null   # copia TODAS las líneas que salen
+ssh-keygen -lf <(ssh-keyscan -p 65002 br-asc-web806.main-hosting.eu 2>/dev/null)   # muestra las huellas SHA256
+```
+
+Antes de pegarla, compara la huella SHA256 con la que ya aceptaste en tu `~/.ssh/known_hosts` al conectarte (`ssh-keygen -lF '[br-asc-web806.main-hosting.eu]:65002'`) o con la que muestre el soporte de Hostinger. El workflow usa `StrictHostKeyChecking yes`: si la huella cambia, no se conecta (si Hostinger cambia de servidor, hay que actualizar este secret).
+
+**Carpeta de la API y comando de reinicio.** Hostinger no los documenta para conexiones por SSH, así que hay que confirmarlos antes del primer despliegue:
+
+1. Por SSH, busca la carpeta: `ls -d ~/domains/api.motos360.cl/*/ ; find ~/domains/api.motos360.cl -maxdepth 3 -name server.js -path '*dist*'`. `HOSTINGER_API_DIR` es la que contiene `dist/server.js` y `package.json`.
+2. Pregunta al soporte de Hostinger cómo reiniciar esa app Node.js por SSH. Si la app corre con LiteSpeed/Passenger, suele bastar `mkdir -p tmp && touch tmp/restart.txt`. Si no hay forma por SSH, no se puede automatizar el reinicio: el despliegue de la API se sigue haciendo desde hPanel (§3.1).
+3. Prueba el comando a mano una vez (con el "sí" para tocar producción, o primero en staging) y mira que `curl https://api.motos360.cl/salud` vuelva a responder.
+
+### 7.3 Aprobar un despliegue
+
+1. Al hacer merge a `main` (o al lanzar *Run workflow*), GitHub corre `verificar`. Si falla, no se pide aprobación ni se publica nada.
+2. Los revisores reciben un aviso (correo o en GitHub): **Actions → Despliegue → el run → Review deployments**, marcan el environment y **Approve and deploy** (o *Reject*). Antes de aprobar, revisa qué commit es (resumen del run) y que no haya otro despliegue en curso.
+3. Al terminar, el resumen del run muestra el commit, la API y la carpeta del respaldo de la tienda. Revisa la lista del §6.
+
+Para staging: *Run workflow* → rama `main` → `ambiente: staging`. Staging recibe lo que está en `main`; para probar `integracion` en staging antes del merge, se sigue usando `build-staging.sh` a mano ([STAGING.md](STAGING.md) §7).
+
+### 7.4 Volver atrás
+
+**Tienda** (lo más rápido, un minuto), por SSH con tu clave:
+
+```bash
+ssh -p 65002 u126572341@br-asc-web806.main-hosting.eu
+ls -1 ~/respaldos-despliegue/produccion/            # elige el tienda-… anterior al despliegue malo
+rsync -a --delete --filter='protect .well-known/' \
+  ~/respaldos-despliegue/produccion/tienda-AAAA-MM-DD_HHMMSS/ ~/domains/motos360.cl/public_html/
+```
+
+(Ojo con la `/` al final de la carpeta del respaldo.) Sin terminal: en el Administrador de archivos de hPanel, renombra `public_html` y copia el respaldo como `public_html`.
+
+**API:** si `/salud` falla durante el despliegue, el workflow ya la vuelve al respaldo solo. Si el problema aparece después:
+
+```bash
+cd <HOSTINGER_API_DIR>
+R=~/respaldos-despliegue/produccion/api-AAAA-MM-DD_HHMMSS
+rm -rf dist node_modules package.json package-lock.json
+cp -a "$R"/. .
+<HOSTINGER_API_REINICIO>                           # y revisa curl https://api.motos360.cl/salud
+```
+
+**La forma definitiva** es revertir el commit malo en `main` con un PR (`git revert`) y aprobar el despliegue que eso dispara: el workflow publica siempre lo que está en `main`, no un commit elegido a mano.
+
 ## Volver atrás
 
 La tienda anterior sigue en la rama `claude/project-thread-rpsr7o` y sus datos en `motos360-privado/`. Para volver: compila esa rama y súbela a `public_html` como antes. La API y Atlas pueden quedarse encendidas sin molestar a nadie.
@@ -196,8 +300,8 @@ La tienda anterior sigue en la rama `claude/project-thread-rpsr7o` y sus datos e
 
 - **Cambiar la clave del panel:** cada usuario la cambia en Panel → Mi cuenta, o la recupera por correo con "¿Olvidaste tu clave?" (necesita SMTP y `TIENDA_URL`). Sin SMTP, en el servidor: `npm run crear-admin -w @motos360/api -- correo nueva-clave` (cierra las sesiones abiertas; a un usuario existente no le cambia el rol).
 - **Usuarios y roles:** el dueño crea a los vendedores en Panel → Usuarios. Ver [PANEL.md](PANEL.md).
-- **Respaldos:** Atlas M0 no tiene respaldos automáticos. Una vez por semana: `mongodump --uri "$MONGODB_URI" --out respaldo-$(date +%F)`. En planes pagados, activa *Cloud Backup*.
-- **Actualizar la API:** vuelve a generar el zip (`./scripts/empaquetar-api.sh`) y súbelo, o haz *Redeploy* si está conectada a GitHub.
+- **Respaldos:** ver [RESPALDOS.md](RESPALDOS.md) (respaldo diario con `scripts/respaldo-mongo.sh`, retención de 30 días, prueba de restauración mensual). No uses `mongodump --uri` directo: deja la clave visible en `ps`.
+- **Actualizar la API:** con el despliegue automático ([§7](#7-despliegue-automático-con-aprobación-85)), al aprobar el despliegue de `main`. A mano: vuelve a generar el zip (`./scripts/empaquetar-api.sh`) y súbelo, o haz *Redeploy* si está conectada a GitHub.
 - **Caché del catálogo:** la API guarda en memoria `/v1/catalogo` y `/v1/sitio` y la invalida con cada cambio del panel, de un pedido o de la sincronización. Un cambio hecho a mano en Atlas (o con un script) tarda hasta 30 s en verse. Con **más de una instancia** de la API, lo que cambia en una tarda hasta 30 s en verse en las otras. Ver [PANEL.md](PANEL.md#caché-del-catálogo-público).
 - **Índices de MongoDB:** la API crea los índices nuevos al arrancar. Tras actualizar a la versión con `{ producto, en, _id }` en `movimientos_inventario`, el índice viejo `producto_1_en_-1` queda de más: se puede borrar desde Atlas (no es obligatorio).
 - **Logs:** hPanel → la app Node.js → Logs. La API escribe una línea JSON por solicitud.
