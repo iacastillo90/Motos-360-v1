@@ -100,14 +100,18 @@ if [[ "$N_EXISTENTES" -gt 0 || "$ES_LOCAL" -eq 0 ]]; then
 fi
 
 elegir_herramientas mongorestore
-trap limpiar_config EXIT
+REGISTRO="$(mktemp "${TMPDIR:-/tmp}/restaurar-mongo-log.XXXXXX")"
+trap 'limpiar_config; rm -f "$REGISTRO"' EXIT
 preparar_config "$URI_DESTINO"
 
 info "▶ Restaurando '$BASE_ORIGEN' → '$BASE_DESTINO' en $URI_VISIBLE ($HERRAMIENTA_MODO)…"
-correr_herramienta mongorestore --archive --gzip --stopOnError "${DROP[@]}" \
-  --nsInclude "${BASE_ORIGEN}.*" --nsFrom "${BASE_ORIGEN}.*" --nsTo "${BASE_DESTINO}.*" <"$ARCHIVO" \
-  || falla "mongorestore falló."
+if ! correr_herramienta mongorestore --archive --gzip --stopOnError "${DROP[@]}" \
+  --nsInclude "${BASE_ORIGEN}.*" --nsFrom "${BASE_ORIGEN}.*" --nsTo "${BASE_DESTINO}.*" <"$ARCHIVO" 2>"$REGISTRO"; then
+  tail -n 20 "$REGISTRO" >&2
+  falla "mongorestore falló."
+fi
 limpiar_config
+grep -E 'document\(s\) restored' "$REGISTRO" | sed 's/^[^ \t]*[ \t]*/  /' >&2 || true
 
 info "▶ Comparando conteos con el manifiesto…"
 node "$DIR_SCRIPTS/mongo-conteos.mjs" comparar "$MANIFIESTO" "$BASE_DESTINO" || falla "La restauración no cuadra con el manifiesto."
