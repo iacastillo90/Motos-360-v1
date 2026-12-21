@@ -85,3 +85,48 @@ jobs:
 
       - name: Vulnerabilidades críticas
         run: npm audit --audit-level=critical --omit=dev
+
+  # Pruebas de punta a punta (6.5): la API y la tienda compiladas, juntas, en Chromium (ver e2e/README.md).
+  # Job aparte para no tocar el check obligatorio "Lint, pruebas y build".
+  e2e:
+    name: Pruebas de punta a punta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Instalar Chromium para Playwright
+        run: npx -w @motos360/e2e playwright install --with-deps chromium
+
+      - name: Pruebas de punta a punta
+        run: npm run e2e
+
+      - name: Reporte HTML (solo si fallan)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-e2e
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7

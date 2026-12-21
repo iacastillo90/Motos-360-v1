@@ -11,3 +11,8 @@ coverage/
 # API
 apps/api/deploy/
 motos360-api.zip
+
+# Pruebas de punta a punta (e2e/)
+e2e/.web-dist/
+e2e/test-results/
+e2e/playwright-report/

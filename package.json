@@ -4,7 +4,8 @@
   "description": "Motos 360: tienda (apps/web) y API (apps/api) en un solo repositorio",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "e2e"
   ],
   "engines": {
     "node": ">=22.9"
@@ -18,6 +19,7 @@
     "test": "npm run test --workspaces --if-present",
     "seed": "npm run seed -w @motos360/api",
     "docker:up": "docker compose up --build -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "e2e": "npm run e2e -w @motos360/e2e --"
   }
 }
