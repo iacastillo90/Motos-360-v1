@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { MIN_LARGO_CLAVE, NOMBRE_ROL, PERMISOS_POR_ROL, PERMISOS, ROLES, type Rol, type UsuarioPanel } from '@motos360/shared';
 import { cambiarUsuario, crearUsuario, ErrorApi, listarUsuarios } from './api';
-import { Bloque, Campo, Mensajes, Seleccion, Texto, claseInput } from './campos';
+import { Bloque, Campo, Mensajes, Seleccion, Texto, Entrada, useErrorCampo } from './campos';
 
 const opcionesRol = ROLES.map((r) => ({ valor: r, etiqueta: NOMBRE_ROL[r] }));
 const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'nunca');
@@ -77,7 +77,7 @@ export function Usuarios({ yo, onError }: { yo: string; onError: (e: unknown) =>
                     value={u.rol}
                     disabled={!u.activo}
                     onChange={(e) => cambiar(u, { rol: e.target.value as Rol })}
-                    className="rounded-lg border border-linea bg-fondo px-2 py-2 text-sm text-texto disabled:opacity-50"
+                    className="rounded-lg border borde-campo bg-fondo px-2 py-2 text-sm text-texto disabled:opacity-50"
                   >
                     {opcionesRol.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
                   </select>
@@ -87,7 +87,7 @@ export function Usuarios({ yo, onError }: { yo: string; onError: (e: unknown) =>
                       onClick={() => cambiar(u, { activo: !u.activo })}
                       className="rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"
                     >
-                      {u.activo ? 'Desactivar' : 'Reactivar'}
+                      {u.activo ? 'Desactivar' : 'Reactivar'}<span className="sr-only"> a {u.email}</span>
                     </button>
                   )}
                 </div>
@@ -129,11 +129,15 @@ function NuevoUsuario({ onCreado, onError }: { onCreado: (u: UsuarioPanel) => vo
   const [clave, setClave] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const { fallar, limpiar, errorDe } = useErrorCampo();
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
+    if (guardando) return;
     setError('');
-    if (clave.length < MIN_LARGO_CLAVE) return setError(`La clave debe tener al menos ${MIN_LARGO_CLAVE} caracteres.`);
+    limpiar();
+    if (!email.trim()) return fallar('nuevo-email', 'Escribe el correo.');
+    if (clave.length < MIN_LARGO_CLAVE) return fallar('nuevo-clave', `La clave debe tener al menos ${MIN_LARGO_CLAVE} caracteres.`);
     setGuardando(true);
     try {
       const u = await crearUsuario({ email: email.trim(), nombre: nombre.trim(), rol, clave });
@@ -153,8 +157,8 @@ function NuevoUsuario({ onCreado, onError }: { onCreado: (u: UsuarioPanel) => vo
   return (
     <Bloque titulo="Nuevo usuario" descripcion="Tú defines la clave inicial; la persona puede cambiarla después o pedir una nueva por correo.">
       <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2">
-        <Campo id="nuevo-email" etiqueta="Correo">
-          <input id="nuevo-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} className={claseInput} required />
+        <Campo id="nuevo-email" etiqueta="Correo" error={errorDe('nuevo-email')}>
+          <Entrada id="nuevo-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} required />
         </Campo>
         <Campo id="nuevo-nombre" etiqueta="Nombre (opcional)">
           <Texto id="nuevo-nombre" valor={nombre} onCambio={setNombre} max={80} />
@@ -162,12 +166,12 @@ function NuevoUsuario({ onCreado, onError }: { onCreado: (u: UsuarioPanel) => vo
         <Campo id="nuevo-rol" etiqueta="Rol">
           <Seleccion id="nuevo-rol" valor={rol} onCambio={(v) => setRol(v as Rol)} opciones={opcionesRol} />
         </Campo>
-        <Campo id="nuevo-clave" etiqueta={`Clave inicial (mínimo ${MIN_LARGO_CLAVE} caracteres)`}>
-          <input id="nuevo-clave" type="password" autoComplete="new-password" minLength={MIN_LARGO_CLAVE} value={clave} onChange={(e) => setClave(e.target.value)} className={claseInput} required />
+        <Campo id="nuevo-clave" etiqueta={`Clave inicial (mínimo ${MIN_LARGO_CLAVE} caracteres)`} error={errorDe('nuevo-clave')}>
+          <Entrada id="nuevo-clave" type="password" autoComplete="new-password" minLength={MIN_LARGO_CLAVE} value={clave} onChange={(e) => setClave(e.target.value)} required />
         </Campo>
         <div className="sm:col-span-2">
           <Mensajes error={error} />
-          <button type="submit" disabled={guardando || !email || !clave} className="mt-3 rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50">
+          <button type="submit" aria-disabled={guardando} className="mt-3 rounded-xl bg-marca px-6 py-2.5 font-titulo text-base font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
             {guardando ? 'Creando…' : 'Crear usuario'}
           </button>
         </div>

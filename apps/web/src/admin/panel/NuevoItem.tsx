@@ -6,7 +6,7 @@ import { TIPOS_MOTO, type FamiliaId, type TipoMoto } from '@motos360/shared';
 import { FAMILIAS } from '@/data/categorias';
 import { crearMoto, crearProducto } from './api';
 import type { ItemAdmin } from './items';
-import { Bloque, Campo, Mensajes, Numero, PrecioInput, Seleccion, Texto } from './campos';
+import { Bloque, Campo, Mensajes, Numero, PrecioInput, Seleccion, Texto, enfocarPrimerError } from './campos';
 
 const NOMBRE_TIPO: Record<TipoMoto, string> = { calle: 'Calle', deportiva: 'Deportiva', touring: 'Touring', enduro: 'Enduro', custom: 'Custom', atv: 'ATV' };
 
@@ -33,6 +33,13 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
 
   const crear = async (e: FormEvent) => {
     e.preventDefault();
+    // El botón no se deshabilita (el foco no se pierde): se ignora un segundo envío y el nombre corto se marca en su campo
+    if (guardando) return;
+    if (nombre.trim().length < 3) {
+      setCampos({ nombre: 'El nombre debe tener al menos 3 caracteres.' });
+      document.getElementById('nombre')?.focus();
+      return;
+    }
     setGuardando(true);
     setError('');
     setCampos({});
@@ -46,7 +53,9 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
     } catch (err) {
       onError(err);
       setError(err instanceof Error ? err.message : 'No se pudo crear.');
-      setCampos((err as { campos?: Record<string, string> }).campos ?? {});
+      const errores = (err as { campos?: Record<string, string> }).campos ?? {};
+      setCampos(errores);
+      enfocarPrimerError(errores, [['nombre', 'nombre'], ['tipo', 'tipo'], ['marca', 'marca'], ['modelo', 'modelo'], ['anio', 'anio'], ['cilindrada', 'cc'], ['subcategoria', 'subcategoria'], ['precio', 'precio']]);
     } finally {
       setGuardando(false);
     }
@@ -97,7 +106,7 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
       </Bloque>
 
       <Mensajes error={error} />
-      <button type="submit" disabled={guardando || nombre.trim().length < 3} className="w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white hover:bg-marca-claro disabled:opacity-50 sm:w-auto sm:px-8">
+      <button type="submit" aria-disabled={guardando} className="w-full rounded-xl bg-marca py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50 sm:w-auto sm:px-8">
         {guardando ? 'Creando…' : esMoto ? 'Crear moto' : 'Crear producto'}
       </button>
     </form>
