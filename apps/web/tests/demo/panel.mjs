@@ -28,6 +28,8 @@ setValor(document.querySelector('#clave'), ADMIN.clave);
 await enviar(document.querySelector('form'));
 await esperar(() => text().includes('Editar productos'));
 check('panel: con la clave entra a la lista', text().includes('Editar productos'));
+await esperar(() => document.activeElement === document.querySelector('main h1'));
+check('accesibilidad: al entrar, el foco pasa del formulario al título de la pantalla', document.activeElement === document.querySelector('main h1'), document.activeElement?.tagName);
 check('panel: las llamadas que cambian datos llevan la cabecera anti-CSRF', llamadas.filter((l) => l.metodo !== 'GET').every((l) => l.headers['X-Motos360'] === '1'));
 check('panel: lista los 172 productos y motos', /172 resultados/.test(text()), (text().match(/\d+ resultados/) || [])[0]);
 // Cabecera: en móvil el texto de Ver sitio, Salir y Mi cuenta queda solo para lectores de pantalla (sr-only), nunca sin nombre

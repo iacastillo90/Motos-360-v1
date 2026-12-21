@@ -79,15 +79,23 @@ export default function PanelApp() {
   usePageMeta({ title: tituloPanel(pathname, estado.fase === 'dentro'), noindex: true });
 
   // Al cambiar de sección, el foco va al título de la pantalla nueva (WCAG 2.4.3 y 4.1.3), como en la tienda.
-  // No se mueve en la primera carga ni cuando solo cambian los filtros (?estado=...).
+  // No se mueve en la primera carga ni cuando solo cambian los filtros (?estado=...). Sí se mueve al entrar
+  // desde el login: el formulario desaparece y el foco quedaría en <body>.
   const mainRef = useRef<HTMLElement>(null);
   const rutaAnterior = useRef<string | null>(null);
+  const estuvoFuera = useRef(false);
   const dentro = estado.fase === 'dentro';
   useEffect(() => {
-    if (!dentro) return;
+    if (!dentro) {
+      rutaAnterior.current = null;
+      if (estado.fase === 'fuera') estuvoFuera.current = true;
+      return;
+    }
     const antes = rutaAnterior.current;
     rutaAnterior.current = pathname;
-    if (antes === null || antes === pathname) return;
+    const recienEntro = antes === null && estuvoFuera.current;
+    estuvoFuera.current = false;
+    if (!recienEntro && (antes === null || antes === pathname)) return;
     let intentos = 0;
     let t: ReturnType<typeof setTimeout>;
     // La pantalla puede dibujar su h1 después de cargar sus datos: se espera un poco antes de usar <main>
@@ -105,7 +113,7 @@ export default function PanelApp() {
     };
     t = setTimeout(enfocar, 0);
     return () => clearTimeout(t);
-  }, [pathname, dentro]);
+  }, [pathname, dentro, estado.fase]);
 
   const revisar = useCallback(async () => {
     try {
