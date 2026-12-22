@@ -5,7 +5,7 @@ import { SITE } from '../../config/site';
 export const META_DEFAULT = {
   title: `${SITE.nombreCompleto} — Motos, repuestos y accesorios`,
   description:
-    'Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor. Lira 683, Santiago Centro.',
+    'Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle. Lira 683, Santiago Centro.',
 };
 
 export interface PageMeta {

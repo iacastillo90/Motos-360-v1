@@ -68,7 +68,7 @@ export const CatalogPage: React.FC = () => {
   const queBusca = (sub?.nombre ?? familia.nombre).toLowerCase();
 
   return (
-    <PageLayout title={sub ? `${sub.nombre} · ${familia.nombre}` : familia.nombre} description={`${sub?.nombre ?? familia.nombre} para tu moto en Motos 360: ${DESC_FAMILIA[familia.id]} Despacho a todo Chile y venta por mayor.`}>
+    <PageLayout title={sub ? `${sub.nombre} · ${familia.nombre}` : familia.nombre} description={`${sub?.nombre ?? familia.nombre} para tu moto en Motos 360: ${DESC_FAMILIA[familia.id]} Despacho a todo Chile.`}>
       <div className="flex flex-col lg:flex-row">
         <CatalogSidebar
           familia={familia}

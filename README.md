@@ -1,6 +1,6 @@
 # Motos 360 Importadora: sitio web
 
-Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle y por mayor.
+Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle.
 
 Versión unificada a partir de los prototipos del equipo.
 
@@ -82,7 +82,7 @@ Ejecuta `npm run build`, comprime el **contenido** de `dist/` (incluido el archi
 - `/motos` y `/motos/:id`: showroom con filtros por tipo y marca, ficha con galería, cotización por WhatsApp y reserva
 - `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías (ej. `/repuestos/baterias`), con el filtro `?moto=` del buscador
 - `/producto/:id`: ficha de producto
-- `/mayoristas`, `/nosotros`, `/contacto`, `/login`, `/cuenta`, `/checkout` (pago simulado con Webpay Plus, Mercado Pago o transferencia)
+- `/nosotros`, `/contacto`, `/login`, `/cuenta`, `/checkout` (pago simulado con Webpay Plus, Mercado Pago o transferencia)
 - `/terminos`, `/privacidad`, `/cambios-y-devoluciones`: borradores para revisión legal
 - `/admin`: panel del dueño (inventario, productos con fotos y precios, ventas web y del local, clientes, campañas, configuración)
 

@@ -118,11 +118,7 @@ export const HeroSection: React.FC = () => {
               className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-marca rounded-full transition-opacity shadow-[0_0_8px_var(--color-marca)]"
               style={{ opacity: intensity }}
             />
-            <span className="hidden sm:inline">IMPORTADORA DIRECTA · SANTIAGO</span>
-            <span className="sm:hidden">IMPORTADORA</span>
-            <span aria-hidden="true" className="text-texto/40 mx-1">·</span>
-            <span className="text-neutral-300 hidden sm:inline">DETALLE Y MAYORISTA</span>
-            <span className="sm:hidden">DETALLE · MAYOR</span>
+            <span>IMPORTADORA DIRECTA · SANTIAGO</span>
           </motion.div>
 
           {/* Main High-Impact Headline */}

@@ -21,7 +21,7 @@ check('home: testimonios de Chile, sin Madrid/Navarra', /Maipú/.test(t) && !/Ma
 check('home: 8 secciones (hero h1 + beneficios + 6 con título)', $$('h1').length === 1 && h2.length === 6, h2.join(' | '));
 const iClientes = h2.findIndex((x) => /nuestros clientes/i.test(x));
 check('home: los testimonios van justo antes de "Comprar un repuesto sin apostar"', iClientes >= 0 && /sin apostar/i.test(h2[iClientes + 1] ?? ''), h2.join(' | '));
-check('home: sin venta por mayor en el encabezado ni en las secciones', !/Compra por mayor/i.test(h2.join(' ')) && $$('a[href="/mayoristas"]').every((a) => a.closest('footer')));
+check('home: sin venta por mayor en el encabezado ni en las secciones', !/Compra por mayor/i.test(h2.join(' ')) && !$$('a[href="/mayoristas"]').length && !/por mayor|mayorista/i.test(t));
 check('home: tarjeta de moto con precio', /1\.690\.000/.test(t));
 check('home: "Cotizar por WhatsApp" en tarjetas de moto', $$('a').filter((a) => /Cotizar por WhatsApp/.test(a.textContent)).length >= 4);
 check('home: sin rutas de imagen borradas', !$$('img').some((i) => /img\/brand\/|fachada|logo\.png/.test(i.getAttribute('src'))));
@@ -88,7 +88,9 @@ if (FUNCIONES.tiendaOnline) {
   check('checkout: muestra el producto del carrito', /Revisa tu carrito/.test(t) && /Batería/.test(t));
 }
 
-for (const [pth, re] of [['/mayoristas', /mayor/i], ['/contacto', /CENTRO DE OPERACIONES|Contacto/i], ['/no-existe', /404|no encontrada|no existe/i]]) {
+await go('/mayoristas'); check('/mayoristas: en pausa, lleva a /contacto', window.location.pathname === '/contacto');
+await go('/nosotros'); check('/nosotros: sin venta por mayor', !/por mayor|mayorista/i.test(text()));
+for (const [pth, re] of [['/contacto', /CENTRO DE OPERACIONES|Contacto/i], ['/no-existe', /404|no encontrada|no existe/i]]) {
   await go(pth); check(`${pth}: carga`, re.test(text()));
 }
 // Funciones apagadas en src/config/site.ts: su ruta debe dar 404 y no debe haber enlaces a ellas

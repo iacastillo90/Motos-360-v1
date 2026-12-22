@@ -113,9 +113,8 @@ export const AccountPage: React.FC = () => {
               {tab === 'garage' && <MiGarage email={usuario.email} garage={garage} onAviso={showToast} />}
               {tab === 'cotizaciones' && (
                 cotizaciones.length === 0 ? (
-                  <Vacio texto="Aún no tienes cotizaciones. Aquí verás tus reservas de motos y solicitudes de venta por mayor.">
+                  <Vacio texto="Aún no tienes cotizaciones. Aquí verás tus reservas de motos.">
                     <Link to="/motos" className="text-marca-claro hover:underline">Ver motos</Link>
-                    <Link to="/mayoristas" className="text-marca-claro hover:underline">Venta por mayor</Link>
                   </Vacio>
                 ) : (
                   <ul className="space-y-3">
