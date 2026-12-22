@@ -9,7 +9,6 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
-| A | Footer con imagen de moto (pedido por Andres) | `claude/project-thread-zzajav` | `Footer.tsx`, `index.css` (solo el pie), `public/img/footer/`, pruebas `recorridos.mjs` y `tema.mjs` | — | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
@@ -29,6 +28,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Footer con imagen de moto, igual en claro y oscuro (pedido por Andres) | #85 | 22-dic |
 | A | Modo claro y oscuro de la tienda, claro por defecto (pedido por Andres) | #83 | 22-dic |
 | A | Hero sin buscador por moto, párrafo ni botones (pedido del dueño) | directo a `integracion`, pedido por Andres | 22-dic |
 | A | 8.5 C despliegue con aprobación (preparado, sin ejecutar) | #79 | 21-dic |
