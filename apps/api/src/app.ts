@@ -82,6 +82,12 @@ export function rutasDelPanel(
   ];
 }
 
+/** `Cache-Control: no-store` para todo lo privado del panel (hallazgo B5): ni el navegador ni un proxy lo guardan. */
+const sinCache: express.RequestHandler = (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+};
+
 export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, inventarioExterno = inventarioDesdeEnv(env), ambiente = process.env.AMBIENTE, cachePublica = env.NODE_ENV !== 'test' }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
@@ -174,11 +180,12 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/auth', rutasAuth(env, limites, cartero));
   // Errores del navegador que manda la tienda (6.6): solo se registran en el log
   v1.use('/errores-cliente', rutasErroresCliente(limites));
-  // Panel: todo exige sesión, y cada ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
-  v1.use('/admin', exigirSesion(env.JWT_SECRET));
+  // Panel: nada se guarda en cachés (hallazgo B5, también los 401 y 403), todo exige sesión y cada
+  // ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
+  v1.use('/admin', sinCache, exigirSesion(env.JWT_SECRET));
   for (const [prefijo, rutas] of rutasDelPanel(pagos, inventarioExterno)) v1.use(`/admin${prefijo}`, rutas);
   // PDF de los documentos tributarios (3.5A): no son públicos, piden sesión del panel y pedidos.ver
-  v1.use('/documentos', exigirSesion(env.JWT_SECRET), rutasDocumentosPdf());
+  v1.use('/documentos', sinCache, exigirSesion(env.JWT_SECRET), rutasDocumentosPdf());
   app.use('/v1', v1);
 
   app.use(rutaNoEncontrada);
