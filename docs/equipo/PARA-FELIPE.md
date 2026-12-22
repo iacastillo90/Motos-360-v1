@@ -26,6 +26,7 @@ La importación y exportación de productos con Excel (2.2) también la hizo el 
 - Para saber a qué estado puede pasar un pedido usa `siguientesEstados(pedido)`, no `SIGUIENTES_ESTADOS` directo: con el pago devuelto o en contracargo solo se puede anular.
 - `pago.estado` sigue en `approved` aunque el dinero se haya devuelto. Lo devuelto se mira en `pago.reversa`.
 - Las ventas del resumen no cuentan los pedidos devueltos y descuentan los reembolsos parciales. Si haces otro reporte, usa la misma regla.
+- 3.1e: antes de cada barrido de vencidos la API busca en Mercado Pago los pagos que se quedaron sin aviso (`pagos-perdidos.ts`). Toda pasarela implementa ahora `buscarPagos`, y `crearApp` acepta `pagos` ya armado.
 - Para probar pagos reutiliza `apps/api/tests/mercadopago-falso.ts`.
 
 **Qué falta:** la 3.1d (prueba manual con credenciales TEST), que espera staging (8.1). La lista de lo que hay que mirar está al final de `docs/MERCADOPAGO.md`.
