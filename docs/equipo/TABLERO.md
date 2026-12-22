@@ -8,6 +8,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
+| A | 4.9 modo claro y oscuro de la tienda (claro por defecto) | `claude/project-thread-51rcrp` | `apps/web/src/index.css`, `apps/web/src/lib/tema.ts`, `apps/web/public/tema.js`, `apps/web/index.html`, clases de color en `apps/web/src/ui/**` (sin cambiar lógica) | — | 22-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
