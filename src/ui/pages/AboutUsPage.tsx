@@ -40,7 +40,7 @@ export const AboutUsPage: React.FC = () => (
           </p>
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {stats().map((s) => (
-              <div key={s.label} className="rounded-lg border border-white/10 bg-black/50 p-4 backdrop-blur-sm">
+              <div key={s.label} className="rounded-lg border border-white/10 bg-hundido/50 p-4 backdrop-blur-sm">
                 <p className="font-racing text-3xl font-extrabold text-texto">{s.value}</p>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{s.label}</p>
               </div>
@@ -75,7 +75,7 @@ export const AboutUsPage: React.FC = () => (
       </div>
     </section>
 
-    <section className="py-16 sm:py-20 bg-[#0b0b0d] border-y border-white/5">
+    <section className="py-16 sm:py-20 bg-alterno border-y border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeader eyebrow="Lo que nos mueve" title="Una vuelta" highlight="completa" description="Por eso nos llamamos 360: desde el contenedor hasta tu moto, nos hacemos cargo de todo el recorrido." />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

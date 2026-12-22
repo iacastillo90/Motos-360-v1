@@ -114,7 +114,7 @@ export const CatalogPage: React.FC = () => {
             ) : (
               <div className="mb-6 rounded-lg border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-4 sm:flex sm:items-center sm:justify-between sm:gap-4" role="status">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-[#25D366]">Mi moto: {motoTexto(moto)}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-whatsapp-texto">Mi moto: {motoTexto(moto)}</p>
                   <p className="mt-1 text-sm text-texto">Sin datos de compatibilidad para tu moto: consúltanos por WhatsApp.</p>
                   <button onClick={quitarMoto} className="mt-1 font-mono text-[11px] uppercase text-neutral-400 hover:text-texto">Ver todo sin filtro ✕</button>
                 </div>

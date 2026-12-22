@@ -84,7 +84,7 @@ export const Footer: React.FC = () => {
                 <p className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} /> ¡Listo! Te avisaremos.</p>
               ) : (
                 <div className="flex">
-                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border border-white/15 bg-black/50 px-3 py-2 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border border-white/15 bg-hundido/50 px-3 py-2 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
                   <button type="submit" aria-label="Suscribirme" className="rounded-r-md bg-marca px-3 text-texto hover:bg-marca-claro"><Send size={16} /></button>
                 </div>
               )}

@@ -96,7 +96,7 @@ const CANALES = [
     luz: 'bg-[#dd2a7b]',
     linea: 'bg-gradient-to-r from-[#dd2a7b] to-transparent',
     borde: 'hover:border-[#dd2a7b]/60',
-    boton: 'bg-white/5 border border-white/20 text-texto group-hover:bg-gradient-to-r group-hover:from-[#f58529] group-hover:via-[#dd2a7b] group-hover:to-[#8134af] group-hover:border-transparent',
+    boton: 'bg-white/5 border border-white/20 text-texto group-hover:bg-gradient-to-r group-hover:from-[#f58529] group-hover:via-[#dd2a7b] group-hover:to-[#8134af] group-hover:border-transparent group-hover:text-sobre-marca',
   },
 ];
 
@@ -154,14 +154,14 @@ export const ContactPage: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className={`group relative flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie p-6 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1.5 ${c.borde}`}
+                className={`group relative flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie p-6 shadow-[0_12px_32px_rgb(0_0_0/calc(0.45*var(--sombra)))] transition-all duration-300 hover:-translate-y-1.5 ${c.borde}`}
               >
                 {/* Luz de color en la esquina y línea superior */}
                 <span className={`pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full blur-3xl opacity-40 transition-opacity duration-300 group-hover:opacity-80 ${c.luz}`} />
                 <span className={`absolute inset-x-0 top-0 h-[3px] ${c.linea}`} />
 
                 <div className="relative flex items-center justify-between">
-                  <span className={`flex h-14 w-14 items-center justify-center rounded-xl text-texto shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${c.icono}`}>
+                  <span className={`zona-oscura flex h-14 w-14 items-center justify-center rounded-xl text-texto shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${c.icono}`}>
                     {c.icon}
                   </span>
                   <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-suave">{c.etiqueta}</span>

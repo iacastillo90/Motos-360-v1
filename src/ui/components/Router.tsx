@@ -1,9 +1,10 @@
-import React, { useEffect, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useLayoutEffect, useState, lazy, Suspense } from 'react';
 import { EVENTO_INVENTARIO } from '../../data/inventario-admin';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
 import { sesionRecienCerrada, useUsuario } from '../../core/application/cuenta';
+import { aplicarTema } from '../../lib/tema';
 import { ADMIN, CUENTAS, TIENDA_ONLINE } from '../../config/site';
 
 // El resto de las páginas se descarga al entrar a ellas, para que la home cargue más rápido
@@ -55,6 +56,13 @@ function ScrollToTop() {
   return null;
 }
 
+/** El panel va siempre en oscuro y la tienda en el modo elegido: se revisa al pasar de uno a otra sin recargar. */
+function TemaDeRuta() {
+  const enPanel = /^\/admin(\/|$)/.test(useLocation().pathname);
+  useLayoutEffect(aplicarTema, [enPanel]);
+  return null;
+}
+
 /** Si el dueño edita el inventario en otra pestaña, la tienda se vuelve a dibujar con los datos nuevos. */
 function useVersionInventario() {
   const [version, setVersion] = useState(0);
@@ -70,6 +78,7 @@ export const AppRouter: React.FC = () => {
   const version = useVersionInventario();
   return (
     <BrowserRouter>
+      <TemaDeRuta />
       <ScrollToTop />
       <StoreProvider>
         <Suspense fallback={<div className="min-h-screen bg-fondo" />}>

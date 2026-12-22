@@ -57,8 +57,8 @@ export const MotosPage: React.FC = () => {
 
   return (
     <PageLayout title="Motos nuevas" description={`Showroom de ${MOTOS_DATA.length} motos nuevas de calle, deportivas y touring. Revisa la ficha técnica, cotiza por WhatsApp o reserva la tuya.`}>
-      <section className="relative overflow-hidden border-b border-white/10 bg-[#0b0b0d]">
-        <img src="/img/bento/bento-motos.webp" alt="" className="absolute right-0 top-0 h-full w-1/2 object-contain opacity-30 hidden md:block" />
+      <section className="relative overflow-hidden border-b border-white/10 bg-alterno">
+        <img src="/img/bento/bento-motos.webp" alt="" className="absolute right-0 top-0 h-full w-1/2 object-contain opacity-20 dark:opacity-30 hidden md:block" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <SectionHeader as="h1" eyebrow="Showroom oficial · Lira 683" title="Motos" highlight="0 km" description="Importación directa con papeles al día, garantía y entrega inmediata. Cotiza por WhatsApp o visítanos para una prueba en el local." />
         </div>

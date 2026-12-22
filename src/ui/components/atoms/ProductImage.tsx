@@ -14,7 +14,7 @@ export const ProductImage: React.FC<{
   className?: string;
   children?: React.ReactNode;
 }> = ({ src, alt, ratio = '1/1', pad = 'md', lazy = true, zoom = false, className = '', children }) => (
-  <div className={`relative overflow-hidden bg-[#17171b] ${ratio === '1/1' ? 'aspect-square' : 'aspect-[4/3]'} ${className}`}>
+  <div className={`relative overflow-hidden bg-foto ${ratio === '1/1' ? 'aspect-square' : 'aspect-[4/3]'} ${className}`}>
     <img
       src={src}
       alt={alt}

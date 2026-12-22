@@ -9,7 +9,7 @@ export interface BadgeProps {
 
 const VARIANTS = {
   accent: 'bg-marca text-texto',
-  dark: 'bg-black/60 text-neutral-300 border border-white/10',
+  dark: 'zona-oscura bg-black/60 text-neutral-300 border border-white/10',
   outline: 'bg-marca/10 text-marca-claro border border-marca/40',
   success: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
 };

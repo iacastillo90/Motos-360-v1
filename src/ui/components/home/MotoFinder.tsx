@@ -14,7 +14,7 @@ const PIEZAS = [
 ];
 
 const selectCls =
-  'w-full appearance-none rounded-md border border-white/15 bg-black/60 py-2.5 lg:py-2 pl-3 pr-9 text-sm font-semibold text-texto focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+  'w-full appearance-none rounded-md border border-white/15 bg-hundido/60 py-2.5 lg:py-2 pl-3 pr-9 text-sm font-semibold text-texto focus:border-marca focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
 
 /** Buscador por moto (demo 1 + datos de compatibilidad del demo 2). */
 export const MotoFinder: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
