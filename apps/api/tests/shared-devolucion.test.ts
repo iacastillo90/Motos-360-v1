@@ -4,7 +4,7 @@
  * el dinero en Mercado Pago. Aquí: el esquema en packages/shared, la regla, el modelo y la vista del panel.
  */
 import { describe, expect, it } from 'vitest';
-import { REVERSAS_SIN_DINERO, SITUACIONES_REVERSA, devolucionPendiente, pagoRevertido, registroDevolucionSchema, type SituacionReversa } from '@motos360/shared';
+import { REVERSAS_SIN_DINERO, SITUACIONES_REVERSA, devolucionPendiente, pagoRevertido, registroDevolucionSchema, siguientesEstados, type EstadoPedido, type SituacionReversa } from '@motos360/shared';
 import { PedidoModel } from '../src/modules/pedidos/pedido.model';
 import { aAdmin } from '../src/modules/pedidos/pedidos.service';
 
@@ -73,5 +73,14 @@ describe('reversas del pago (3.1c)', () => {
     const pendiente = (s: SituacionReversa) => devolucionPendiente({ estado: 'cancelado', pago: pagoCon(s) });
     expect(SITUACIONES_REVERSA.filter((s) => !pendiente(s))).toEqual([...REVERSAS_SIN_DINERO]);
     expect(pagoRevertido({ pago: {} })).toBe(false);
+  });
+
+  it('sin el dinero solo se puede anular, salvo un despacho que ya salió', () => {
+    const de = (estado: EstadoPedido, tipo: 'retiro' | 'despacho', s: SituacionReversa = 'contracargo') => siguientesEstados({ estado, despacho: { tipo }, pago: pagoCon(s) });
+    expect(de('pagado', 'despacho')).toEqual(['cancelado']);
+    expect(de('despachado', 'retiro')).toEqual(['cancelado']);
+    expect(de('despachado', 'despacho')).toEqual(['entregado']);
+    expect(de('entregado', 'retiro')).toEqual([]);
+    expect(de('despachado', 'retiro', 'resuelta')).toEqual(['entregado']);
   });
 });
