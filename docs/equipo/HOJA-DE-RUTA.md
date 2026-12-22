@@ -65,7 +65,7 @@
 | 2.3e | Cargar la compatibilidad real (con la importación 2.2) | ⬜ ⛔ datos del dueño | B + D | datos | |
 | 2.4 | Cargar los datos reales en staging y revisarlos con el dueño | ⬜ ⛔ 8.1 | B + D | datos | |
 | 2.5a | Interfaz del conector, proveedor falso, marca "manual", pantalla "Sistema local" | ✅ #42 | — | | |
-| 2.5b | Integración real con el sistema del local | ⛔ falta saber qué sistema es | B | `modules/inventario-externo` | |
+| 2.5b | Integración real con Bsale (futura): leer stock por SKU y sucursal, e informar las ventas web | ⛔ espera token de la API y sucursal del dueño | por decidir | `modules/inventario-externo` | |
 
 ## H3. Compra en línea, despacho y boleta
 
@@ -79,7 +79,7 @@
 | 3.3 | Correos transaccionales | ✅ #50 | — | | |
 | 3.4 | Checkout mixto con despacho cotizado | ✅ #51 #55 | — | | |
 | 3.5A | Documento tributario manual y devoluciones | ✅ #55 #57 #60 | — | | |
-| 3.5B | Documento tributario automático | ⛔ igual que 2.5b | B | conector | |
+| 3.5B | Documento tributario automático (boletas desde Bsale, opcional) | ⛔ después de la 2.5b | por decidir | conector | |
 | 3.6 | Interruptor de venta en línea y botones de contacto del panel | ✅ #43 | — | | |
 | 3.7 | Modelos de mayorista y factura en `shared` | ✅ #46 | — | | |
 | 3.8 | Encender la venta en línea | ⬜ 👤 decisión del dueño tras 3.1 | D | panel | |
