@@ -6,7 +6,7 @@ import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { COOKIE_SESION, exigirSesion } from './auth.middleware';
-import { RECUPERACION_MS, cambiarClave, firmarSesion, hayAdmins, ingresar, pedirRecuperacion, restablecerClave, verificarSesion } from './auth.service';
+import { RECUPERACION_MS, cambiarClave, cerrarSesion, firmarSesion, hayAdmins, ingresar, pedirRecuperacion, restablecerClave, verificarSesion } from './auth.service';
 import { UsuarioModel } from './usuario.model';
 
 /** Respuesta de /recuperar: siempre la misma, exista o no el correo. */
@@ -57,7 +57,10 @@ export function rutasAuth(env: Env, limites: Limites, cartero: Cartero) {
     res.json({ autenticado: true, usuario: datosUsuario(u) });
   });
 
-  r.post('/logout', (_req, res) => {
+  /** Borra la cookie y además invalida el token en el servidor (hallazgo B2): una copia de la cookie ya no sirve. */
+  r.post('/logout', async (req, res) => {
+    const s = await cerrarSesion(req.cookies?.[COOKIE_SESION], env.JWT_SECRET);
+    if (s) req.log.info({ usuario: s.email }, 'Salida del panel');
     res.clearCookie(COOKIE_SESION, cookie);
     res.json({ autenticado: false });
   });
