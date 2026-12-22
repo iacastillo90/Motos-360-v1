@@ -24,7 +24,7 @@ import { CampoTrampa, leerTrampa, useEnvio } from '../../lib/solicitudes';
 import { ErrorApi } from '../../lib/api';
 
 const input =
-  'w-full rounded-md border borde-campo bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
+  'w-full rounded-md border borde-campo bg-hundido/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
 const tituloPagina = 'font-racing text-4xl sm:text-5xl font-extrabold uppercase text-texto leading-none';
 
 function SinVenta() {

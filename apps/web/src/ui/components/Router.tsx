@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react';
 import { EVENTO_CATALOGO } from '../../data/catalogo';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
+import { aplicarTema } from '../../lib/tema';
 import { ADMIN } from '../../config/site';
 import { BurbujaAsistente } from './asistente/BurbujaAsistente';
 
@@ -60,6 +61,13 @@ function ScrollToTop() {
   return <p className="sr-only" aria-live="polite">{anuncio}</p>;
 }
 
+/** El panel va siempre en oscuro y la tienda en el modo elegido: se revisa al pasar de uno a otra sin recargar. */
+function TemaDeRuta() {
+  const enPanel = /^\/admin(\/|$)/.test(useLocation().pathname);
+  useLayoutEffect(aplicarTema, [enPanel]);
+  return null;
+}
+
 /** Cuando el catálogo se vuelve a descargar (por ejemplo, al guardar en el panel), la tienda se redibuja. */
 function useVersionCatalogo() {
   const [version, setVersion] = useState(0);
@@ -75,6 +83,7 @@ export const AppRouter: React.FC = () => {
   const version = useVersionCatalogo();
   return (
     <BrowserRouter>
+      <TemaDeRuta />
       <ScrollToTop />
       <StoreProvider>
         <Suspense fallback={<div className="min-h-screen bg-fondo" />}>

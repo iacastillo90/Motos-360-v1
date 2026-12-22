@@ -49,7 +49,7 @@ export function MapaDiferido({ titulo, className = '', claseMapa = '', abajo = f
       className={`relative flex h-full w-full flex-col items-center gap-3 overflow-hidden bg-superficie p-4 text-center ${abajo ? 'justify-end pb-6' : 'justify-center'} ${className}`}
       style={{
         backgroundImage:
-          'linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px)',
+          'linear-gradient(var(--linea-grilla) 1px, transparent 1px), linear-gradient(90deg, var(--linea-grilla) 1px, transparent 1px)',
         backgroundSize: '28px 28px',
       }}
     >

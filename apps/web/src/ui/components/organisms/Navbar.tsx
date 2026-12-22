@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
 import { Logo } from '../atoms/Logo';
+import { BotonTema } from '../atoms/BotonTema';
 import { FAMILIAS } from '../../../data/categorias';
 import { useCarro, ventaEnLinea } from '../../../data/carro';
 import { useDialogo } from '../../hooks/useDialogo';
@@ -167,6 +168,7 @@ export const Navbar: React.FC = () => {
 
           {/* Zona 3: menú del celular */}
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
+            <BotonTema />
             <BotonCarro />
 
             {/* Mobile Hamburger toggle */}

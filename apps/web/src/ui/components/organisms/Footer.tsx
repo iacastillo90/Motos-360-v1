@@ -110,7 +110,7 @@ export const Footer: React.FC = () => {
                 <p ref={aviso} tabIndex={-1} role="status" className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} aria-hidden /> ¡Listo! Te avisaremos.</p>
               ) : (
                 <div className="flex">
-                  <input id="newsletter-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border borde-campo bg-black/50 px-3 py-2 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
+                  <input id="newsletter-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.cl" className="min-w-0 flex-1 rounded-l-md border borde-campo bg-hundido/50 px-3 py-2 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none" />
                   {/* aria-disabled en vez de disabled: el botón no suelta el foco mientras se envía */}
                   <button type="submit" aria-disabled={envio.enviando} aria-label="Suscribirme" className="rounded-r-md bg-marca px-3 text-texto hover:bg-marca-oscuro aria-disabled:opacity-50"><Send size={16} /></button>
                 </div>

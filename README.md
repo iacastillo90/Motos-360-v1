@@ -125,6 +125,7 @@ Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (
 | Contacto, horarios, redes, condiciones, cifras, textos de Inicio y Nosotros, testimonios, marcas, medios de pago, buscador por moto y páginas legales | Panel `/admin` → Sitio |
 | Contenido de partida (lo que trae una base nueva) | `apps/api/src/seed/datos/*.json` y luego `npm run seed` (solo agrega lo que falta, nunca pisa lo editado) |
 | Colores de marca | `apps/web/src/index.css`, bloque «COLORES DE MARCA» |
+| Modo claro y oscuro | `apps/web/src/index.css`, bloque «MODO CLARO Y OSCURO» (colores); `apps/web/src/lib/tema.ts` y `apps/web/public/tema.js` (cuál se muestra) |
 | Logo e íconos | `apps/web/src/config/marca.ts` y `apps/web/public/brand/` |
 
 Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` y reunido en [docs/DATOS-POR-CONFIRMAR.md](docs/DATOS-POR-CONFIRMAR.md).
