@@ -306,6 +306,18 @@
   --color-emerald-400: #00d492;
 }
 
+/* Pie de página: tinta crema y el mismo negro del cielo de /img/footer, para que no se note la unión */
+.pie-pista {
+  --color-fondo: #0a0a0c;
+  --color-texto: #f3e9d6;
+  --color-suave: #ddd4c3;
+  --borde-campo: 60%;
+}
+.pie-pista-img {
+  -webkit-mask-image: linear-gradient(transparent, #000 6%);
+  mask-image: linear-gradient(transparent, #000 6%);
+}
+
 /* Sobre el rojo de marca el texto es claro en los dos modos */
 .bg-marca,
 .focus\:bg-marca:focus,

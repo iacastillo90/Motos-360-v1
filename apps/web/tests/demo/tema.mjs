@@ -12,18 +12,19 @@ const CLAVE = 'motos360:tema';
 const html = document.documentElement;
 const oscuro = () => html.classList.contains('dark');
 const boton = () => document.querySelector('header button[role="switch"][aria-label="Modo oscuro"]');
-const emblema = () => $$('footer img').map((i) => i.getAttribute('src')).find((s) => s.includes('emblema'));
+const emblema = (zona) => $$(`${zona} img`).map((i) => i.getAttribute('src')).find((s) => s.includes('emblema'));
 
 await go('/');
 check('sin elección: la tienda abre en claro', !oscuro());
 check('el menú tiene un solo botón de modo, apagado', await hasta(() => $$('header button[role="switch"]').length === 1 && boton()?.getAttribute('aria-checked') === 'false'));
-check('en claro el pie usa el logo para fondo claro', /fondo-claro/.test(emblema() ?? ''), emblema());
-
+check('en claro el pie sigue oscuro, con el logo para fondo oscuro', !!document.querySelector('footer.zona-oscura') && /fondo-oscuro/.test(emblema('footer') ?? ''), emblema('footer'));
 check('familias del inicio: el degradado sobre la foto es solo del modo oscuro (en claro la lavaría)', $$('[data-velo]').length === 6 && $$('[data-velo]').every((e) => e.classList.contains('hidden') && e.classList.contains('dark:block')));
+await go('/nosotros');
+check('en claro Nosotros usa el logo para fondo claro', await hasta(() => /fondo-claro/.test(emblema('main') ?? '')), emblema('main'));
 
 await click(boton());
 check('al tocarlo pasa a oscuro y queda guardado', await hasta(() => oscuro() && w.localStorage.getItem(CLAVE) === 'oscuro' && boton().getAttribute('aria-checked') === 'true'));
-check('en oscuro el pie usa el logo para fondo oscuro', await hasta(() => /fondo-oscuro/.test(emblema() ?? '')), emblema());
+check('en oscuro Nosotros usa el logo para fondo oscuro', await hasta(() => /fondo-oscuro/.test(emblema('main') ?? '')), emblema('main'));
 await go('/contacto');
 check('el modo se mantiene al cambiar de página', await hasta(() => /Contacta con/i.test(document.querySelector('main')?.textContent ?? '') && oscuro() && boton()?.getAttribute('aria-checked') === 'true'));
 await click(boton());
