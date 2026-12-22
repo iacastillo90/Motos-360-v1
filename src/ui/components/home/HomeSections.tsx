@@ -330,7 +330,7 @@ export const BrandsStrip: React.FC = () => (
 /* 7 · Por qué Motos 360: cómo comprar + calidad + marcas               */
 /* ------------------------------------------------------------------ */
 const PASOS = [
-  { icon: Search, title: 'Elige tu repuesto o moto', text: 'Navega el catálogo o usa el buscador por moto para ver solo lo compatible.' },
+  { icon: Search, title: 'Elige tu repuesto o moto', text: 'Navega el catálogo por categoría y usa los filtros para encontrar lo que buscas.' },
   { icon: MessageCircle, title: 'Confirma compatibilidad', text: 'Escríbenos por WhatsApp con tu modelo y año: un técnico valida la pieza antes de pagar.' },
   { icon: Store, title: 'Retira o recibe', text: `Retira en Lira 683 o recibe en tu casa o taller en ${CIFRAS.despacho}.` },
 ];

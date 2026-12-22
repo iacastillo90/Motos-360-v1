@@ -1,16 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, type Variants } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '../atoms/Button';
 import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
-import { MotoFinder } from '../home/MotoFinder';
-
-export interface HeroSectionProps {
-  onExploreCatalog: () => void;
-  onOpenCompatibility: () => void;
-}
 
 // Letras del título: entran desde la izquierda, una tras otra
 const titleContainerVariants: Variants = {
@@ -43,47 +35,11 @@ const fallingLetterVariants: Variants = {
   },
 };
 
-// Bloques que entran desde la izquierda (buscador, texto y botones)
-const slideLeftVariants: Variants = {
-  hidden: { opacity: 0, x: -60 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: {
-      duration: 0.6,
-      ease: [0.16, 1, 0.3, 1],
-    },
-  },
-};
-
-// true en pantallas de computador (lg, 1024 px o más). Sin matchMedia se asume computador.
-const ESCRITORIO = '(min-width: 1024px)';
-const useEsEscritorio = () => {
-  const [es, setEs] = useState(() =>
-    typeof window === 'undefined' || !window.matchMedia ? true : window.matchMedia(ESCRITORIO).matches,
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia(ESCRITORIO);
-    const alCambiar = () => setEs(mq.matches);
-    alCambiar();
-    mq.addEventListener('change', alCambiar);
-    return () => mq.removeEventListener('change', alCambiar);
-  }, []);
-  return es;
-};
-
-export const HeroSection: React.FC<HeroSectionProps> = ({
-  onExploreCatalog,
-  onOpenCompatibility,
-}) => {
+export const HeroSection: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const navigate = useNavigate();
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const { intensity, triggerBurst } = useNeonFlicker({ baseIntervalMs: 4000 });
-  // En celular el buscador va fuera del hero, justo debajo, para que el video se vea al abrir
-  const esEscritorio = useEsEscritorio();
 
   const toggleSound = () => {
     if (videoRef.current) {
@@ -116,7 +72,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const headlineHighlight = "360°";
 
   return (
-    <>
     <section className="relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] flex items-center justify-center overflow-hidden bg-black">
       {/* Background Video Player */}
       <div className="absolute inset-0 w-full h-full overflow-hidden">
@@ -147,9 +102,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         />
       </div>
 
-      {/* Contenido. En escritorio todo va en una columna angosta a la izquierda:
-          título, buscador debajo y luego el texto con los botones. Así el centro
-          queda libre para el texto "Motos 360" que aparece en el video. */}
+      {/* Contenido: solo la etiqueta y el título, a la izquierda. Así el centro queda libre
+          para el texto "Motos 360" que aparece en el video. */}
       <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-8 sm:py-12 lg:py-6 flex flex-col gap-5 sm:gap-6 lg:gap-4 min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] justify-between lg:justify-center">
         <div className="min-w-0">
           {/* Engineering Subtitle Pill */}
@@ -209,81 +163,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </span>
           </motion.h1>
         </div>
-
-        {/* Buscador por moto (computador): a la izquierda, justo debajo del título */}
-        {esEscritorio && (
-          <motion.div
-            initial={{ opacity: 0, x: -80 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full lg:max-w-[330px]"
-          >
-            <MotoFinder />
-          </motion.div>
-        )}
-
-        <div className="min-w-0 max-w-3xl lg:max-w-[330px]">
-          {/* Concrete Proposition Text */}
-          <motion.p
-            variants={slideLeftVariants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 0.4 }}
-            className="text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-4 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm"
-          >
-            Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en Lira 683.
-          </motion.p>
-
-          {/* Action CTAs - Responsive wrapping */}
-          <motion.div
-            variants={slideLeftVariants}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 0.55 }}
-            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3"
-          >
-            <Button
-              variant="primary"
-              size="md"
-              rightIcon={<Icon name="arrowRight" size={14} />}
-              onClick={() => {
-                triggerBurst();
-                onExploreCatalog();
-              }}
-              className="w-full sm:w-auto"
-            >
-              Ver Catálogo
-            </Button>
-
-            <Button
-              variant="secondary"
-              size="md"
-              leftIcon={<Icon name="wrench" size={14} />}
-              onClick={() => navigate('/mayoristas')}
-              className="w-full sm:w-auto backdrop-blur-md"
-            >
-              Soy Mayorista
-            </Button>
-          </motion.div>
-        </div>
-
       </div>
     </section>
-
-    {/* Buscador por moto (celular): fuera del hero, justo debajo */}
-    {!esEscritorio && (
-      <section className="relative z-10 bg-fondo px-4 sm:px-6 pt-2 pb-6">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto w-full max-w-xl"
-        >
-          <MotoFinder />
-        </motion.div>
-      </section>
-    )}
-    </>
   );
 };
