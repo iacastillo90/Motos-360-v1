@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import type { EstadoSolicitud, EtiquetaChat, Solicitud, TipoSolicitud } from '@motos360/shared';
 import { noEncontrado } from '../../lib/errores';
+import { hmacIp } from '../../lib/hash-ip';
 import { MotoModel } from '../catalogo/moto.model';
 import { ContadorModel, SolicitudModel, type SolicitudDoc } from './solicitud.model';
 
@@ -13,7 +13,8 @@ export async function siguienteNumero(tipo: TipoSolicitud, ahora = new Date()) {
   return `${clave}-${String(c.seq).padStart(4, '0')}`;
 }
 
-export const hashIp = (ip?: string) => createHash('sha256').update(ip ?? 'desconocida').digest('hex').slice(0, 32);
+/** Hash de la IP que se guarda en solicitudes y pedidos: HMAC con IP_HASH_SECRET (hallazgo B6), nunca la IP. */
+export const hashIp = (ip?: string) => hmacIp(ip ?? 'desconocida').slice(0, 32);
 
 export function aSolicitud(d: SolicitudDoc): Solicitud {
   return {

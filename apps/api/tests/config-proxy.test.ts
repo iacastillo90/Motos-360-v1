@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { advertenciasConfig, leerEnv } from '../src/config/env';
 import { avisarProxySinConfigurar, MENSAJE_PROXY_SIN_CONFIGURAR } from '../src/middlewares/proxy';
 
-const prod = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'a1'.repeat(32), CORS_ORIGINS: 'https://motos360.cl', TRUST_PROXY: '1' };
+const prod = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'a1'.repeat(32), IP_HASH_SECRET: 'b2'.repeat(32), CORS_ORIGINS: 'https://motos360.cl', TRUST_PROXY: '1' };
 
 describe('TRUST_PROXY en producción (M6)', () => {
   it('con TRUST_PROXY=0 en producción hay una advertencia para el log de inicio', () => {

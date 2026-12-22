@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env';
 import { estadoMongo } from './db/conexion';
 import { crearCartero, type Cartero } from './lib/correo';
+import { usarSecretoIp } from './lib/hash-ip';
 import { generarIdSolicitud } from './lib/id-solicitud';
 import { serializarSolicitud, type Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
@@ -93,6 +94,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   const limites = crearLimites(factorLimites);
   const pagos = crearPagos(env, cartero, log, pasarela);
   const cache = crearCachePublica({ activa: cachePublica });
+  // Las IP se guardan como HMAC con este secreto (hallazgo B6)
+  usarSecretoIp(env.IP_HASH_SECRET);
   // El catálogo público y los pedidos leen de aquí el margen de seguridad y a quién avisar las ventas
   usarInventarioExterno(inventarioExterno);
   // Un pedido que vence (barrido o consulta) se avisa al cliente como cualquier anulación

@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import mongoose from 'mongoose';
-import sharp, { type Metadata } from 'sharp';
+import sharp, { type Metadata, type OutputInfo } from 'sharp';
 import type { FotoSubida } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 
@@ -67,7 +67,7 @@ export async function procesarYGuardar(buf: Buffer, subidaPor?: string): Promise
   }
   const { grande, chica } = await enFila(async () => {
     // Se decodifica una sola vez: el original baja a 1200 px (sin comprimir) y de ahí salen los dos tamaños
-    let plano: { data: Buffer; info: sharp.OutputInfo };
+    let plano: { data: Buffer; info: OutputInfo };
     try {
       plano = await sharp(buf, OPCIONES_SHARP)
         .rotate()

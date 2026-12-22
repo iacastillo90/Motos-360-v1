@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { MIN_LARGO_CLAVE, rolDe, type Rol } from '@motos360/shared';
 import { ErrorHttp, noAutorizado } from '../../lib/errores';
+import { hmacIp } from '../../lib/hash-ip';
 import { IntentoIngresoModel } from './intento-ingreso.model';
 import { UsuarioModel } from './usuario.model';
 
@@ -63,8 +64,9 @@ export const hayAdmins = async () => (await UsuarioModel.countDocuments({ activo
  * del panel con 5 claves malas. Ahora el bloqueo solo afecta a la conexión que se equivocó; el límite
  * por IP de /login (middlewares/limites.ts) y bcrypt costo 12 frenan probar claves desde muchas IPs.
  * También cuenta correos que no existen, así el 429 no delata qué correos tienen cuenta.
+ * La clave es un HMAC con IP_HASH_SECRET (hallazgo B6): sin el secreto no se puede revertir la IP.
  */
-const claveIntento = (email: string, ip: string) => createHash('sha256').update(`motos360-ingreso|${email.toLowerCase().trim()}|${ip}`).digest('hex');
+const claveIntento = (email: string, ip: string) => hmacIp(`motos360-ingreso|${email.toLowerCase().trim()}|${ip}`);
 
 /** Si la pareja correo + IP está bloqueada, responde 429 con los minutos que faltan. */
 async function revisarBloqueo(email: string, ip: string) {

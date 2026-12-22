@@ -63,6 +63,7 @@ En producción no se define ninguna de las dos variables y nada de lo anterior a
    - `NODE_ENV=production` y `AMBIENTE=staging`.
    - `MONGODB_URI` de la base de staging (paso 3). Nunca la de producción.
    - `JWT_SECRET` nuevo (`openssl rand -hex 32`), distinto del de producción.
+   - `IP_HASH_SECRET` nuevo (`openssl rand -hex 32`), distinto del de producción (sin él, con `NODE_ENV=production` la API no arranca).
    - `CORS_ORIGINS=https://staging.motos360.cl`, `TIENDA_URL=https://staging.motos360.cl`, `API_PUBLIC_URL=https://api-staging.motos360.cl`.
    - `MP_ACCESS_TOKEN` (`TEST-…`) y `MP_WEBHOOK_SECRET` del paso 4. `PAGO_SIMULADO=false`.
    - `SMTP_HOST` vacío (o el buzón de pruebas del paso 1.4).

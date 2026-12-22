@@ -65,6 +65,7 @@ Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). N
 | `PORT` | El que indique hPanel (si no indica, `4000`; Hostinger lo pasa solo en muchos planes) |
 | `MONGODB_URI` | La cadena de Atlas del paso 1 |
 | `JWT_SECRET` | 64 caracteres al azar: `openssl rand -hex 32` |
+| `IP_HASH_SECRET` | **Obligatoria.** Otros 64 caracteres al azar (`openssl rand -hex 32`), distintos de `JWT_SECRET`. Con ella se guardan las IP como HMAC (pedidos, solicitudes, intentos de ingreso). Si se cambia, los límites por IP (pedidos pendientes por IP, bloqueo de ingreso) parten de cero y las IP ya guardadas no se pueden comparar con las nuevas |
 | `SESION_HORAS` | `8` |
 | `CORS_ORIGINS` | `https://motos360.cl,https://www.motos360.cl` |
 | `COOKIE_SECURE` | `true` |
