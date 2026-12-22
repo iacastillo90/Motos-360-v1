@@ -20,6 +20,7 @@ import { EditorProducto } from './EditorProducto';
 import { InventarioProducto } from './Inventario';
 import { Solicitudes } from './Solicitudes';
 import { Resumen } from './Resumen';
+import { Planilla } from './Planilla';
 import { NuevoItem } from './NuevoItem';
 import { Categorias } from './Categorias';
 import { SitioEditor } from './SitioEditor';
@@ -42,6 +43,7 @@ type Estado =
 const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin$/, 'Resumen | Panel'],
   [/^\/admin\/productos$/, 'Productos | Panel'],
+  [/^\/admin\/planilla$/, 'Excel de productos | Panel'],
   [/^\/admin\/editar\/moto\//, 'Editar moto | Panel'],
   [/^\/admin\/editar\//, 'Editar producto | Panel'],
   [/^\/admin\/nuevo\/moto/, 'Nueva moto | Panel'],
@@ -157,6 +159,9 @@ export default function PanelApp() {
     setItems((prev) => prev.filter((i) => !(i.tipo === x.tipo && i.id === x.id)));
   }, []);
 
+  /** Después de importar una planilla cambian muchos productos: se baja la lista completa. */
+  const recargarItems = useCallback(() => listarItems().then(setItems), []);
+
   const cerrarSesion = async () => {
     try {
       await salir();
@@ -259,6 +264,7 @@ export default function PanelApp() {
               element={puede('pedidos.ver') ? <Resumen onError={alFallar} /> : <Navigate to={puede('catalogo.ver') ? '/admin/productos' : '/admin/cuenta'} replace />}
             />
             {puede('catalogo.ver') && <Route path="productos" element={<ListaProductos items={items} editable={puede('catalogo.editar')} />} />}
+            {puede('catalogo.ver') && <Route path="planilla" element={<Planilla editable={puede('catalogo.editar')} onAplicada={recargarItems} onError={alFallar} />} />}
             {puede('catalogo.ver') && <Route path="inventario/:id" element={<InventarioProducto items={items} onError={alFallar} />} />}
             {puede('catalogo.editar') && (
               <>

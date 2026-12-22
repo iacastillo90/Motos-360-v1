@@ -1,0 +1,118 @@
+/**
+ * Planilla de productos (tarea 2.2): columnas del Excel que se descarga y se sube en el panel, y lo
+ * que responde la API al revisar o aplicar una importación.
+ *
+ * Para calzar con el formato del local se edita solo COLUMNAS_PLANILLA: el orden de la lista es el
+ * orden del Excel descargado y `alias` son los otros títulos que se aceptan al subirlo.
+ */
+import { z } from 'zod';
+
+/** Lo que una importación puede cambiar de un producto. */
+export const CAMPOS_PLANILLA = ['sku', 'precio', 'precioOferta', 'stock', 'visible'] as const;
+export type CampoPlanilla = (typeof CAMPOS_PLANILLA)[number];
+
+export const NOMBRE_CAMPO_PLANILLA: Record<CampoPlanilla, string> = {
+  sku: 'SKU',
+  precio: 'Precio',
+  precioOferta: 'Precio oferta',
+  stock: 'Stock',
+  visible: 'Visible',
+};
+
+export type ClaveColumna = CampoPlanilla | 'codigo' | 'nombre' | 'familia' | 'subcategoria' | 'marca';
+
+export interface ColumnaPlanilla {
+  clave: ClaveColumna;
+  titulo: string;
+  /** Otros títulos aceptados al subir. No importan mayúsculas, tildes ni signos. */
+  alias: string[];
+  /** Ancho en el Excel descargado, en caracteres. */
+  ancho: number;
+}
+
+export const COLUMNAS_PLANILLA: ColumnaPlanilla[] = [
+  { clave: 'sku', titulo: 'SKU', alias: ['Código SKU', 'SKU variante'], ancho: 18 },
+  { clave: 'nombre', titulo: 'Nombre', alias: ['Producto', 'Nombre producto', 'Nombre del producto'], ancho: 48 },
+  { clave: 'precio', titulo: 'Precio', alias: ['Precio normal', 'Precio venta', 'Precio de venta', 'Precio con IVA'], ancho: 12 },
+  { clave: 'precioOferta', titulo: 'Precio oferta', alias: ['Oferta', 'Precio de oferta'], ancho: 14 },
+  { clave: 'stock', titulo: 'Stock', alias: ['Stock disponible', 'Cantidad disponible'], ancho: 9 },
+  { clave: 'visible', titulo: 'Visible', alias: ['Visible en la tienda', 'Publicado'], ancho: 9 },
+  { clave: 'familia', titulo: 'Familia', alias: [], ancho: 14 },
+  { clave: 'subcategoria', titulo: 'Subcategoría', alias: [], ancho: 20 },
+  { clave: 'marca', titulo: 'Marca', alias: [], ancho: 16 },
+  /** Dirección del producto en la tienda: nunca cambia y sirve para ponerle el SKU la primera vez. */
+  { clave: 'codigo', titulo: 'Código web', alias: [], ancho: 34 },
+];
+
+export const MAX_PLANILLA_MB = 5;
+export const MAX_FILAS_PLANILLA = 20_000;
+
+/** Motivo del movimiento de inventario cuando el stock viene de una planilla. */
+export const MOTIVO_PLANILLA = 'Importado desde Excel';
+
+export type ValorPlanilla = string | number | boolean | null;
+
+export interface CambioCampo {
+  campo: CampoPlanilla;
+  antes: ValorPlanilla;
+  despues: ValorPlanilla;
+}
+
+/** Fila con cambios válidos para un producto de la tienda. */
+export interface FilaConCambios {
+  /** Número de fila en el Excel. */
+  fila: number;
+  id: string;
+  nombre: string;
+  sku?: string;
+  cambios: CambioCampo[];
+  /** No impiden aplicar, pero conviene mirarlos (precio en 0, cambio muy grande...). */
+  avisos: string[];
+}
+
+export interface FilaConError {
+  fila: number;
+  /** SKU, código o nombre que trae la fila, para ubicarla. */
+  referencia: string;
+  errores: string[];
+}
+
+export interface FilaSinProducto {
+  fila: number;
+  sku: string;
+  nombre?: string;
+}
+
+/** Resultado de revisar una planilla. Revisar nunca cambia nada. */
+export interface RevisionPlanilla {
+  archivo: string;
+  /** Filas con datos, sin contar los títulos. */
+  filas: number;
+  sinCambios: number;
+  cambios: FilaConCambios[];
+  /** Las listas van recortadas a 500; los totales, completos. */
+  errores: FilaConError[];
+  totalErrores: number;
+  sinProducto: FilaSinProducto[];
+  totalSinProducto: number;
+  /** Campos que trae el archivo. */
+  campos: CampoPlanilla[];
+  /** Identifica esta revisión: al aplicar se comprueba que nada cambió desde entonces. */
+  huella: string;
+}
+
+/** Va junto al archivo al aplicar (formulario multipart: la lista de campos llega separada por comas). */
+export const aplicarPlanillaSchema = z.object({
+  huella: z.string().regex(/^[a-f0-9]{64}$/, 'Revisa el archivo antes de aplicarlo'),
+  campos: z
+    .string()
+    .transform((s) => s.split(',').filter(Boolean))
+    .pipe(z.array(z.enum(CAMPOS_PLANILLA, { error: 'Campo no válido' })).min(1, 'Elige al menos un dato para aplicar')),
+});
+
+export interface ResultadoPlanilla {
+  /** Productos con al menos un cambio aplicado. */
+  aplicados: number;
+  /** Productos que no se pudieron actualizar (completos o en parte), con el motivo. */
+  fallidos: FilaConError[];
+}
