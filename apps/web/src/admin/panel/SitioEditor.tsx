@@ -225,7 +225,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
           <Campo etiqueta="Franja de beneficios (5)"><Tarjetas items={s.inicio.beneficios} onCambio={(l) => set('inicio', { ...s.inicio, beneficios: l })} /></Campo>
           <Campo etiqueta="Cómo comprar (3 pasos)"><Tarjetas items={s.inicio.pasos} onCambio={(l) => set('inicio', { ...s.inicio, pasos: l })} /></Campo>
           <Campo etiqueta="Calidad (3)"><Tarjetas items={s.inicio.calidad} onCambio={(l) => set('inicio', { ...s.inicio, calidad: l })} /></Campo>
-          <Campo etiqueta="Ventajas mayoristas (4, también en /mayoristas)"><Tarjetas items={s.inicio.mayoristas} onCambio={(l) => set('inicio', { ...s.inicio, mayoristas: l })} /></Campo>
+          <Campo etiqueta="Ventajas mayoristas (4, solo en /mayoristas)"><Tarjetas items={s.inicio.mayoristas} onCambio={(l) => set('inicio', { ...s.inicio, mayoristas: l })} /></Campo>
         </Bloque>
       </div>
 
