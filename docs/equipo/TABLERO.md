@@ -11,6 +11,7 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A | 3.1e buscar pagos de Mercado Pago que se quedaron sin aviso | `feat/3.1e-pagos-perdidos` | `modules/pedidos`, `apps/api/src/server.ts`, `docs/MERCADOPAGO.md` | `apps/api/src/app.ts` (una opción nueva) | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
