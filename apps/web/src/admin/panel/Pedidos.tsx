@@ -17,17 +17,22 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Copy, FileText, Mail, MessageCircle, Phone, Search } from 'lucide-react';
 import {
   NOMBRE_ESTADO_PEDIDO,
+  NOMBRE_REVERSA,
   NOMBRE_TIPO_DOCUMENTO,
-  SIGUIENTES_ESTADOS,
+  REVERSAS_SIN_DINERO,
+  siguientesEstados,
   cotizacionSchema,
   ESTADOS_PEDIDO,
   formatearRut,
+  pagoRevertido,
   registroDevolucionSchema,
   registroDocumentoSchema,
   type DocumentoTributario,
   type EstadoPedido,
   type PedidoAdmin,
   type RegistroDocumento,
+  type ReversaPago,
+  type SituacionReversa,
   type TipoDocumentoTributario,
 } from '@motos360/shared';
 import { formatCLP, whatsappLink } from '@/config/site';
@@ -68,6 +73,32 @@ const conteoFiltro = (d: PaginaPedidos | null, f: Filtro) =>
 /** Etiqueta "Devolución pendiente" (pagado y anulado sin la devolución registrada). */
 function EtiquetaDevolucion() {
   return <span className="inline-flex rounded-full border border-red-400/70 bg-red-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-red-200">Devolución pendiente</span>;
+}
+
+/** Reembolso, reclamo o contracargo que informó Mercado Pago (3.1c). */
+function EtiquetaReversa({ s }: { s: SituacionReversa }) {
+  const grave = REVERSAS_SIN_DINERO.includes(s);
+  return (
+    <span className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${grave ? 'border-red-400/70 bg-red-500/10 text-red-200' : 'border-amber-500/60 text-amber-300'}`}>{NOMBRE_REVERSA[s]}</span>
+  );
+}
+
+const TEXTO_REVERSA: Record<SituacionReversa, string> = {
+  'reembolso-total': 'El dinero volvió al cliente. El pedido no puede avanzar: anúlalo para que el stock vuelva a la venta.',
+  'reembolso-parcial': 'Se devolvió una parte al cliente. El pedido puede seguir.',
+  mediacion: 'El comprador abrió un reclamo. Respóndelo en Mercado Pago antes de entregar.',
+  contracargo: 'El comprador desconoció el pago con su banco. El pedido no puede avanzar. Presenta la documentación de la venta en Mercado Pago antes del plazo.',
+  resuelta: 'El reclamo o contracargo se cerró. Confirma en Mercado Pago que el dinero está en la cuenta antes de seguir.',
+};
+
+function ReversaBloque({ r }: { r: ReversaPago }) {
+  const grave = REVERSAS_SIN_DINERO.includes(r.situacion);
+  return (
+    <div className={`rounded-lg border p-3 text-sm ${grave ? 'border-red-400/70 bg-red-500/10 text-red-100' : 'border-amber-500/60 bg-amber-500/10 text-amber-100'}`}>
+      <p><strong>{NOMBRE_REVERSA[r.situacion]}{r.monto ? `: ${formatCLP(r.monto)}` : ''}.</strong> {r.situacion === 'contracargo' && r.detalle === 'settled' ? 'El contracargo se cerró y el dinero quedó retenido. El pedido no puede avanzar. Confírmalo en Mercado Pago.' : TEXTO_REVERSA[r.situacion]}</p>
+      <p className="mt-1 text-xs opacity-80">Informado por Mercado Pago: {fecha(r.en)}</p>
+    </div>
+  );
 }
 
 const TONO: Record<EstadoPedido, string> = {
@@ -484,6 +515,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   <Estado e={p.estado} />
                   {p.documentoPendiente && <span className="inline-flex rounded-full border border-amber-500/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">{NOMBRE_TIPO_DOCUMENTO[p.documentoPendiente]} pendiente</span>}
+                  {p.pago.reversa && <EtiquetaReversa s={p.pago.reversa.situacion} />}
                   {p.devolucionPendiente && <EtiquetaDevolucion />}
                 </div>
               </div>
@@ -538,7 +570,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
 
   if (!p) return <Mensajes error={error} aviso={error ? undefined : 'Cargando…'} />;
 
-  const siguientes = SIGUIENTES_ESTADOS[p.estado].filter((s) => s !== 'cancelado' || puedeAnular);
+  const siguientes = siguientesEstados(p).filter((s) => s !== 'cancelado' || puedeAnular);
   const activos = vigentes(p.documentos ?? []);
   const pideNotaCredito = estado === 'cancelado' && p.pago.estado === 'approved' && activos.length > 0;
   const refNc = ncRef || (activos[0] ? `${activos[0].tipo}:${activos[0].folio}` : '');
@@ -547,7 +579,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
     e.preventDefault();
     // El botón no se deshabilita mientras guarda (el foco no se pierde): se ignora un segundo envío
     if (guardando) return;
-    if (estado === 'cancelado' && !window.confirm(`¿Anular el pedido ${p.numero}? El stock vuelve a la venta y se avisa al cliente.${p.pago.estado === 'approved' ? ' La devolución del pago se hace en Mercado Pago.' : ''}`)) return;
+    if (estado === 'cancelado' && !window.confirm(`¿Anular el pedido ${p.numero}? El stock vuelve a la venta y se avisa al cliente.${p.pago.estado === 'approved' && !pagoRevertido(p) ? ' La devolución del pago se hace en Mercado Pago.' : ''}`)) return;
     setGuardando(true);
     setError('');
     setAviso('');
@@ -575,8 +607,9 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
       <Link to="/admin/pedidos" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto"><ArrowLeft className="h-4 w-4" aria-hidden /> Pedidos</Link>
       <div>
         <h1 className="font-titulo text-3xl font-extrabold uppercase leading-none sm:text-4xl">{p.numero}</h1>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-suave"><Estado e={p.estado} />{p.devolucionPendiente && <EtiquetaDevolucion />} {fecha(p.creadoEn)} · {formatCLP(p.total)}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-suave"><Estado e={p.estado} />{p.pago.reversa && <EtiquetaReversa s={p.pago.reversa.situacion} />}{p.devolucionPendiente && <EtiquetaDevolucion />} {fecha(p.creadoEn)} · {formatCLP(p.total)}</p>
       </div>
+      {p.pago.reversa && <ReversaBloque r={p.pago.reversa} />}
       {p.nota && /revisar/i.test(p.nota) && <Mensajes error={p.nota} />}
 
       <Bloque titulo="Productos">
@@ -627,7 +660,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
             </Campo>
           ) : (
             <p className="text-sm text-suave">
-              {SIGUIENTES_ESTADOS[p.estado].length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
+              {siguientesEstados(p).length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
             </p>
           )}
           {p.documentoPendiente && siguientes.some((x) => x === 'despachado' || x === 'entregado') && (

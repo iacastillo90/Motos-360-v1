@@ -110,11 +110,26 @@ export async function crearEscenario() {
         .set('x-request-id', `req-${id}`)
         .send({ type: 'payment', data: { id } });
     },
+    /** Aviso del tema Contracargos: lo firma con el id del contracargo y trae el pago en el cuerpo. */
+    avisarContracargo(idPago: string, id = 'CB-0001ab') {
+      const ts = String(Math.floor(Date.now() / 1000));
+      const v1 = createHmac('sha256', SECRETO).update(`id:${id.toLowerCase()};request-id:req-cb;ts:${ts};`).digest('hex');
+      return supertest(app)
+        .post(`/v1/pagos/mercadopago/aviso?type=topic_chargebacks_wh&data.id=${id}`)
+        .set('x-signature', `ts=${ts},v1=${v1}`)
+        .set('x-request-id', 'req-cb')
+        .send({ type: 'topic_chargebacks_wh', actions: ['changed_case_status'], data: { id, payment_id: Number(idPago) } });
+    },
     verificar: (numero: string, token: string, idPago: string) => tienda(supertest(app).post(`/v1/pedidos/${numero}/verificar?t=${token}`)).send({ idPago }),
     /** Correos de "pago recibido" (cliente) y "pedido pagado" (tienda) de un pedido. */
     async correosDePago(numero: string) {
       await correosListos();
       return correos.filter((c) => c.asunto.includes(numero) && /^(Pago recibido|Pedido pagado)/.test(c.asunto)).length;
+    },
+    /** Correos "Revisar el pago" que recibió la tienda por un pedido. */
+    async correosDeRevision(numero: string) {
+      await correosListos();
+      return correos.filter((c) => c.asunto === `Revisar el pago del pedido ${numero}`);
     },
     consultas: () => consultas,
     fallar: (si: boolean) => void (falla = si),

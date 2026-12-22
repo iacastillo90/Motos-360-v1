@@ -3,7 +3,7 @@
  *
  * Todos llevan el enlace privado del pedido (el cliente ve ahí el estado y, si falta, el botón para pagar).
  */
-import { NOMBRE_ESTADO_PEDIDO, formatearPesos } from '@motos360/shared';
+import { NOMBRE_ESTADO_PEDIDO, formatearPesos, pagoRevertido } from '@motos360/shared';
 import type { IPedido } from '../../pedidos/pedido.model';
 import { armarCorreo, saludoCliente, type Bloque, type Fila } from '../diseno';
 import { definirPlantilla } from '../plantilla';
@@ -12,7 +12,7 @@ import { definirPlantilla } from '../plantilla';
 export type PedidoCorreo = Pick<
   IPedido,
   'numero' | 'estado' | 'lineas' | 'subtotal' | 'costoDespacho' | 'despachoPorPagar' | 'total' | 'cliente' | 'despacho' | 'seguimiento' | 'venceEn' | 'historial' | 'nota'
-> & { pago: Pick<IPedido['pago'], 'estado' | 'idPago'> };
+> & { pago: Pick<IPedido['pago'], 'estado' | 'idPago' | 'reversa'> };
 
 export interface DatosPedido {
   pedido: PedidoCorreo;
@@ -250,6 +250,33 @@ export const pedidoEntregado = definirPlantilla<DatosPedido>({
     }),
 });
 
+export const pedidoRevisarTienda = definirPlantilla<DatosPedidoTienda & { motivo: string }>({
+  descripcion: 'Aviso a la tienda (AVISO_SOLICITUDES_A) cuando un pago necesita revisión: reembolso, reclamo, contracargo, segundo pago o monto distinto.',
+  para: 'tienda',
+  ejemplo: () => ({
+    pedido: pedidoEjemplo({ estado: 'preparando', pago: { estado: 'approved', idPago: '1234567890' }, venceEn: undefined }),
+    enlacePanel: 'https://motos360.cl/admin/pedidos/P-2612-0042',
+    motivo: 'Contracargo ($59.980), pago 1234567890. No lo entregues. Presenta la documentación de la venta en Mercado Pago antes del plazo.',
+  }),
+  armar: ({ pedido: p, enlacePanel, motivo }, t) =>
+    armarCorreo(t, `Revisar el pago del pedido ${p.numero}`, {
+      titulo: `Revisar el pago de ${p.numero}`,
+      preencabezado: motivo,
+      bloques: [
+        { tipo: 'aviso', texto: motivo },
+        {
+          tipo: 'tabla',
+          filas: [
+            { etiqueta: 'Estado del pedido', valor: NOMBRE_ESTADO_PEDIDO[p.estado] },
+            { etiqueta: 'Cliente', valor: p.cliente.nombre },
+            { etiqueta: 'Total', valor: formatearPesos(p.total), fuerte: true },
+          ],
+        },
+        { tipo: 'boton', texto: 'Ver en el panel', url: enlacePanel },
+      ],
+    }),
+});
+
 export interface DatosPedidoAnulado extends DatosPedido {
   /** true si se anuló solo porque venció el plazo para pagar. Si no viene, se deduce del historial. */
   vencido?: boolean;
@@ -278,7 +305,8 @@ export const pedidoAnulado = definirPlantilla<DatosPedidoAnulado>({
           { tipo: 'parrafo', texto: `Tu pedido ${p.numero} fue anulado.` },
           ...(motivo ? [{ tipo: 'tabla', filas: [{ etiqueta: 'Motivo', valor: motivo }] } as Bloque] : []),
         ];
-    if (pagado) bloques.push({ tipo: 'aviso', texto: 'Como ya habías pagado, te contactamos para devolverte el dinero.' });
+    if (p.pago.reversa?.situacion === 'reembolso-total') bloques.push({ tipo: 'aviso', texto: 'El pago ya fue devuelto por Mercado Pago. Según tu banco, puede tardar unos días en aparecer.' });
+    else if (pagado && !pagoRevertido(p)) bloques.push({ tipo: 'aviso', texto: 'Como ya habías pagado, te contactamos para devolverte el dinero.' });
     bloques.push(resumen(p), botonPedido(enlace));
     return armarCorreo(t, `Pedido ${p.numero}: anulado${vencido ? ' por falta de pago' : ''}`, {
       titulo: vencido ? 'Tu pedido venció sin pago' : 'Tu pedido fue anulado',

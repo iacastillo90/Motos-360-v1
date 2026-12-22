@@ -4,12 +4,13 @@
 >
 > Además de este tablero, cada tarea en curso tiene un **PR en borrador** abierto hacia `integracion` con el título `[A] …` o `[B] …`. Si hay un PR abierto que no figura aquí, igual cuenta como trabajo en curso.
 
+> **Felipe:** el frente A tomó tareas del tuyo el 22-dic. Qué cambió y qué revisar: [`PARA-FELIPE.md`](PARA-FELIPE.md).
+
 ## En curso
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
-| A (tomada del frente B, decisión de Andres) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | `claude/project-thread-qrmubb` (3.1a), `test/3.1b-mercadopago`, `feat/3.1c-contrato-reversas`, `feat/3.1c-reembolsos` | `docs/MERCADOPAGO.md`, `apps/api/src/modules/pedidos/`, `modules/correos`, `modules/resumen`, `apps/api/tests/mercadopago-*.test.ts`, `Pedidos.tsx` del panel | `packages/shared/src/pedidos.ts` y `pedido.model.ts` (solo un campo nuevo opcional) | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
@@ -31,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A (era B) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | #97, #99, #100 y #101 | 22-dic |
 | A | 2.2 descargar y subir productos con Excel (era de B; Andres la tomó el 22-dic) | #98 | 22-dic |
 | A | 8.6 plan de corte (preparado, sin ejecutar) | este PR | 22-dic |
 | A | 6.1 hallazgos bajos de la API | #95 | 22-dic |
@@ -41,4 +43,3 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | A | Modo claro y oscuro de la tienda, claro por defecto (pedido por Andres) | #83 | 22-dic |
 | A | Hero sin buscador por moto, párrafo ni botones (pedido del dueño) | directo a `integracion`, pedido por Andres | 22-dic |
 | A | 8.5 C despliegue con aprobación (preparado, sin ejecutar) | #79 | 21-dic |
-| A | 8.3 B respaldos de MongoDB | #78 | 21-dic |

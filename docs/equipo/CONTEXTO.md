@@ -80,7 +80,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 | Sin staging | Configuración lista (#49), falta crear el ambiente | 8.1 (frente A) |
 | Datos de demostración | Precios, stock y fichas de motos son de demo; marcas `CONFIRMAR` en el código | 2.1 / 2.4 (dueño + frente B) |
 | Compatibilidad vacía | Los 162 productos no tienen compatibilidad cargada: el buscador "por moto" no filtra. Falta cilindrada, edición masiva y filtro en la API | 2.3 (frente B) |
-| Mercado Pago sin matriz de pruebas | No existe la matriz de la 3.1 en el repo; reembolsos y contracargos no se reflejan en el pedido (B10) | 3.1 (frente B) |
+| Mercado Pago sin prueba real | Matriz, pruebas simuladas y reembolsos listos (`docs/MERCADOPAGO.md`); falta probar con credenciales TEST en staging | 3.1d |
 | Inventario externo | Solo interfaz y proveedor falso (#42) | 2.5 (frente B, bloqueada) |
 | Migración desde el PHP | `migrar-hostinger` pisa ediciones (M8); el panel PHP antiguo seguirá publicado en el mismo origen (M9) | 8.6 (frente A) |
 | Commit huérfano en hostinger | "Panel /admin: cambiar el título…" está solo en `chore/deploy-hostinger`; en el MERN ya se edita el nombre | Confirmar en 8.6 |

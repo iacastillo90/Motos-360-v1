@@ -83,6 +83,11 @@ después. La API responde 409 si el pedido no está pagado y anulado, si ya tien
 supera el total pagado; si dos personas la registran a la vez, solo una queda guardada. El vendedor ve la
 etiqueta, pero no el formulario. Filtro propio en Panel → Pedidos ("Devolución pendiente").
 
+**Reembolsos y contracargos (3.1c).** Si Mercado Pago informa que un pago se devolvió, está en reclamo o tiene
+un contracargo, el pedido lo muestra en la lista y en el detalle, y la tienda recibe un correo. Con el pago
+devuelto o en contracargo el pedido no puede avanzar, solo anularse, y no pide registrar la devolución a mano.
+Detalle en [MERCADOPAGO.md](MERCADOPAGO.md).
+
 ## Resumen (página de entrada, 4.1)
 
 Al entrar al panel (`/admin`), quien tiene `pedidos.ver` llega al **Resumen**; la lista de productos está en

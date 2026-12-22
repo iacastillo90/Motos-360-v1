@@ -34,6 +34,8 @@ export interface AvisosPedido {
   creado(d: PedidoDoc): void;
   /** Pedido recién pagado: al cliente y a la tienda. */
   pagado(d: PedidoDoc): void;
+  /** Un pago para revisar (reembolso, reclamo, contracargo, segundo pago o monto distinto): a la tienda. */
+  revisar(d: PedidoDoc, motivo: string): void;
   /** El pedido cambió de estado: al cliente, si ese estado tiene correo (CORREO_POR_ESTADO). */
   cambio(d: PedidoDoc): void;
 }
@@ -96,6 +98,8 @@ export function crearAvisosPedido({ cartero, tienda, avisarA, log, puedeRecibir 
         const panel = `${tienda().replace(/\/$/, '')}/admin/pedidos/${d.numero}`;
         void enviar(avisarA, armar('pedido-pagado-tienda', { pedido: d, enlacePanel: panel }, t), d.cliente.email);
       }),
+    revisar: (d, motivo) =>
+      enSegundoPlano(d, (t) => enviar(avisarA, armar('pedido-revisar-tienda', { pedido: d, motivo, enlacePanel: `${tienda().replace(/\/$/, '')}/admin/pedidos/${d.numero}` }, t))),
     cambio: (d) => {
       const id = CORREO_POR_ESTADO[d.estado];
       if (!id) return;

@@ -12,7 +12,7 @@ y **texto plano** (algunos programas de correo solo muestran esta).
 | `plantillas/pedidos.ts` | Correos de los pedidos. |
 | `plantillas/cotizacion.ts` | Correos del despacho cotizado (3.4): `pedido-por-cotizar` y `pedido-cotizado`. |
 | `registro.ts` | Registro `id → plantilla` (`PLANTILLAS`) y `armar(id, datos, tienda)`. |
-| `avisos-pedidos.ts` | Cuándo sale cada correo de pedido (`creado`, `pagado`, `cambio`) y `CORREO_POR_ESTADO`. |
+| `avisos-pedidos.ts` | Cuándo sale cada correo de pedido (`creado`, `pagado`, `revisar`, `cambio`) y `CORREO_POR_ESTADO`. |
 | `vista-previa.routes.ts` | Vista previa en desarrollo. |
 
 El envío lo hace `apps/api/src/lib/correo.ts` (`Cartero`, SMTP con nodemailer). Si no hay `SMTP_HOST`,
@@ -25,6 +25,7 @@ no se envía nada. Un correo que falla nunca hace fallar la respuesta al cliente
 | `pedido-recibido` | cliente | Al crear el pedido: lo recibimos y falta el pago (con la hora a la que vence la reserva). |
 | `pedido-pagado` | cliente | Mercado Pago confirma el pago. |
 | `pedido-pagado-tienda` | tienda (`AVISO_SOLICITUDES_A`) | Mismo momento, con los datos del cliente y el enlace al panel. |
+| `pedido-revisar-tienda` | tienda (`AVISO_SOLICITUDES_A`) | Un pago necesita revisión: reembolso, reclamo, contracargo, segundo pago o monto distinto (3.1c). Una vez por novedad. |
 | `pedido-preparando` | cliente | El panel lo pasa a "En preparación". |
 | `pedido-despachado` | cliente | El panel lo pasa a "Despachado": empresa, código de seguimiento y botón "Seguir mi envío" si hay enlace. Si es retiro, "listo para retirar" con la dirección y el horario del local. |
 | `pedido-entregado` | cliente | El panel lo pasa a "Entregado". |

@@ -29,12 +29,14 @@ export interface Cobro {
 /** Estado de un pago, tal como lo informa la pasarela. */
 export interface EstadoPago {
   idPago: string;
-  /** approved, pending, in_process, rejected, cancelled, refunded, charged_back */
+  /** approved, pending, in_process, in_mediation, rejected, cancelled, refunded, charged_back */
   estado: string;
   detalle?: string;
   /** Número de pedido al que corresponde (external_reference). */
   numero: string;
   monto: number;
+  /** Pesos devueltos hasta ahora (reembolsos totales o parciales). */
+  reembolsado?: number;
   moneda: string;
   pagadoEn?: Date;
 }
@@ -112,6 +114,7 @@ export function crearMercadoPago(env: Env, f: FetchLike = fetch): Pasarela {
         status_detail?: string;
         external_reference?: string;
         transaction_amount: number;
+        transaction_amount_refunded?: number | null;
         currency_id: string;
         date_approved?: string | null;
       }>(`/v1/payments/${encodeURIComponent(idPago)}`);
@@ -121,6 +124,7 @@ export function crearMercadoPago(env: Env, f: FetchLike = fetch): Pasarela {
         detalle: p.status_detail,
         numero: p.external_reference ?? '',
         monto: p.transaction_amount,
+        ...(p.transaction_amount_refunded ? { reembolsado: p.transaction_amount_refunded } : {}),
         moneda: p.currency_id,
         pagadoEn: p.date_approved ? new Date(p.date_approved) : undefined,
       };

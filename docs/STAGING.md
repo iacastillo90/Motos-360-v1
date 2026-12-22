@@ -52,7 +52,7 @@ En producción no se define ninguna de las dos variables y nada de lo anterior a
 ## 4. Mercado Pago de prueba **[Dueño]**
 
 1. [Mercado Pago Developers](https://www.mercadopago.cl/developers) → *Tus integraciones* → la aplicación de staging (paso 1.3) → **Credenciales de prueba** → *Access Token* `TEST-…`. Ese va en `MP_ACCESS_TOKEN` de staging. **Nunca** un `APP_USR-…` en staging.
-2. *Webhooks* → **modo de prueba** → URL `https://api-staging.motos360.cl/v1/pagos/mercadopago/aviso`, evento **Pagos**. Copia la clave secreta a `MP_WEBHOOK_SECRET` (con `NODE_ENV=production` es obligatoria: sin ella la API no arranca).
+2. *Webhooks* → **modo de prueba** → URL `https://api-staging.motos360.cl/v1/pagos/mercadopago/aviso`, eventos **Pagos** y **Contracargos**. Copia la clave secreta a `MP_WEBHOOK_SECRET` (con `NODE_ENV=production` es obligatoria: sin ella la API no arranca).
 3. *Cuentas de prueba* → crea un **vendedor** y un **comprador** de prueba. Con credenciales de prueba, Checkout Pro solo acepta pagar con el comprador de prueba y las tarjetas de prueba que publica Mercado Pago Developers (el nombre del titular decide el resultado: `APRO` aprobado, `OTHE` rechazado, etc.). Guarda usuario y clave del comprador en el gestor de claves del equipo, no en el repo.
 
 ## 5. La API de staging **[Equipo]** con acceso a hPanel **[Dueño]**
