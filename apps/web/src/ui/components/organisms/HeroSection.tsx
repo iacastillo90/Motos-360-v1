@@ -164,8 +164,9 @@ export const HeroSection: React.FC = () => {
       </div>
 
       {/* Contenido: solo la etiqueta y el título, a la izquierda. Así el centro queda libre
-          para el texto "Motos 360" que aparece en el video. */}
-      <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-8 sm:py-12 lg:py-6 flex flex-col gap-5 sm:gap-6 lg:gap-4 min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] justify-between lg:justify-center">
+          para el texto "Motos 360" que aparece en el video. En escritorio el título va arriba: el
+          margen superior lo deja a la misma altura que tenía cuando el buscador iba debajo. */}
+      <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-8 sm:py-12 lg:pb-6 lg:pt-[max(1.5rem,calc(50vh-25.7rem))] flex flex-col gap-5 sm:gap-6 lg:gap-4 min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] justify-start">
         <div className="min-w-0">
           {/* Engineering Subtitle Pill */}
           <div
