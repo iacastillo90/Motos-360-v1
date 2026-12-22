@@ -12,16 +12,19 @@ const CLAVE = 'motos360:tema';
 const html = document.documentElement;
 const oscuro = () => html.classList.contains('dark');
 const boton = () => document.querySelector('header button[role="switch"][aria-label="Modo oscuro"]');
-const emblema = () => $$('footer img').map((i) => i.getAttribute('src')).find((s) => s.includes('emblema'));
+const emblema = (zona) => $$(`${zona} img`).map((i) => i.getAttribute('src')).find((s) => s.includes('emblema'));
 
 await go('/');
 check('sin elección: la tienda abre en claro', !oscuro());
 check('el menú tiene un solo botón de modo, apagado', $$('header button[role="switch"]').length === 1 && boton()?.getAttribute('aria-checked') === 'false');
-check('en claro el pie usa el logo para fondo claro', /fondo-claro/.test(emblema() ?? ''), emblema());
+check('en claro el pie sigue oscuro, con el logo para fondo oscuro', !!document.querySelector('footer.zona-oscura') && /fondo-oscuro/.test(emblema('footer') ?? ''), emblema('footer'));
+await go('/nosotros');
+await hasta(() => !!emblema('main'));
+check('en claro Nosotros usa el logo para fondo claro', /fondo-claro/.test(emblema('main') ?? ''), emblema('main'));
 
 await click(boton());
 check('al tocarlo pasa a oscuro y queda guardado', oscuro() && w.localStorage.getItem(CLAVE) === 'oscuro' && boton().getAttribute('aria-checked') === 'true');
-check('en oscuro el pie usa el logo para fondo oscuro', /fondo-oscuro/.test(emblema() ?? ''), emblema());
+check('en oscuro Nosotros usa el logo para fondo oscuro', /fondo-oscuro/.test(emblema('main') ?? ''), emblema('main'));
 await go('/contacto');
 check('el modo se mantiene al cambiar de página', oscuro() && boton()?.getAttribute('aria-checked') === 'true');
 await click(boton());
