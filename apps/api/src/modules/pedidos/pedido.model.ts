@@ -1,15 +1,17 @@
 /**
- * Pedido guardado en MongoDB. Los campos de la 3.4 (cotizacion) y de la 3.5A (factura, documentos) son
+ * Pedido guardado en MongoDB. Los campos de la 3.4 (cotizacion), 3.5A (factura, documentos) y 3.1c (pago.reversa) son
  * opcionales: los pedidos anteriores se leen tal cual, sin migración (documentos queda como lista vacía).
  */
 import { Schema, model, type HydratedDocument } from 'mongoose';
 import {
   ESTADOS_PEDIDO,
   REGIONES_CHILE,
+  SITUACIONES_REVERSA,
   TIPOS_DESPACHO,
   TIPOS_DOCUMENTO_TRIBUTARIO,
   type DatosFactura,
   type EstadoPedido,
+  type ReversaPago,
   type TipoDespacho,
   type TipoDocumentoTributario,
 } from '@motos360/shared';
@@ -67,6 +69,8 @@ export interface IPedido {
     idPago?: string;
     detalle?: string;
     pagadoEn?: Date;
+    /** Reembolso, reclamo o contracargo que informó Mercado Pago después de aprobar el pago (3.1c). */
+    reversa?: IReversa;
   };
   seguimiento?: { empresa: string; codigo: string; url?: string };
   /** Cotización del despacho (pedidos que pasaron por por-cotizar). */
@@ -160,6 +164,18 @@ const devolucionSchema = new Schema<IDevolucion>(
   { _id: false },
 );
 
+export type IReversa = Omit<ReversaPago, 'en'> & { en: Date };
+
+const reversaSchema = new Schema<IReversa>(
+  {
+    situacion: { type: String, enum: SITUACIONES_REVERSA, required: true },
+    monto: { type: Number, required: true, min: 0 },
+    detalle: String,
+    en: { type: Date, required: true },
+  },
+  { _id: false },
+);
+
 const pedidoSchema = new Schema<IPedido>(
   {
     numero: { type: String, required: true, unique: true },
@@ -191,6 +207,7 @@ const pedidoSchema = new Schema<IPedido>(
       idPago: { type: String, index: true, sparse: true },
       detalle: String,
       pagadoEn: Date,
+      reversa: { type: reversaSchema, default: undefined },
     },
     seguimiento: { empresa: String, codigo: String, url: String },
     cotizacion: { type: cotizacionSchema, default: undefined },

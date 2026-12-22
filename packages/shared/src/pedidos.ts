@@ -193,7 +193,7 @@ export interface PedidoAdmin extends PedidoPublico {
   id: string;
   cliente: { nombre: string; email: string; telefono: string; rut?: string };
   despacho: PedidoPublico['despacho'] & { notas?: string };
-  pago: PedidoPublico['pago'] & { idPago?: string; detalle?: string };
+  pago: PedidoPublico['pago'] & { idPago?: string; detalle?: string; reversa?: ReversaPago };
   historial: { estado: EstadoPedido; en: string; por: string; nota?: string }[];
   nota?: string;
   cotizacion?: CotizacionDespacho;
@@ -210,6 +210,39 @@ export interface PedidoAdmin extends PedidoPublico {
   /** true si el pedido está pagado y anulado y todavía no se registra la devolución del dinero. */
   devolucionPendiente?: boolean;
 }
+
+/* ---------- Reembolsos y contracargos que informa Mercado Pago (3.1c) ---------- */
+
+export const SITUACIONES_REVERSA = ['reembolso-total', 'reembolso-parcial', 'mediacion', 'contracargo', 'resuelta'] as const;
+export type SituacionReversa = (typeof SITUACIONES_REVERSA)[number];
+
+/** Cómo se lee cada situación en el panel y en los avisos a la tienda. */
+export const NOMBRE_REVERSA: Record<SituacionReversa, string> = {
+  'reembolso-total': 'Pago devuelto',
+  'reembolso-parcial': 'Devuelto en parte',
+  mediacion: 'Pago en reclamo',
+  contracargo: 'Contracargo',
+  resuelta: 'Reclamo resuelto',
+};
+
+/**
+ * Lo último que informó Mercado Pago sobre un pago ya aprobado. `pago.estado` sigue en `approved` (el
+ * pedido se pagó): de eso dependen la boleta y la nota de crédito.
+ */
+export interface ReversaPago {
+  situacion: SituacionReversa;
+  /** Pesos devueltos o retenidos hasta ahora (0 si se resolvió). */
+  monto: number;
+  /** status_detail de Mercado Pago. */
+  detalle?: string;
+  /** Fecha y hora ISO en que lo supimos. */
+  en: string;
+}
+
+/** Situaciones en que la tienda ya no tiene el dinero del pedido. */
+export const REVERSAS_SIN_DINERO: readonly SituacionReversa[] = ['reembolso-total', 'contracargo'];
+
+export const pagoRevertido = (p: { pago: { reversa?: { situacion: SituacionReversa } } }) => !!p.pago.reversa && REVERSAS_SIN_DINERO.includes(p.pago.reversa.situacion);
 
 /** Nota de crédito al anular un pedido pagado (3.5A). */
 const notaCreditoSchema = registroDocumentoSchema.refine((d) => d.tipo === 'nota-credito', {
@@ -277,10 +310,11 @@ export interface DevolucionRegistrada extends RegistroDevolucion {
 
 /**
  * "Devolución pendiente": el pedido se pagó, se anuló y nadie ha registrado que el dinero se devolvió.
- * Se muestra en el pedido y en el dashboard (4.1) hasta que el dueño registra monto y fecha.
+ * Se muestra en el pedido y en el dashboard (4.1) hasta que el dueño registra monto y fecha. Si Mercado
+ * Pago informó que el dinero ya salió de la tienda (3.1c), no queda nada por devolver.
  */
-export function devolucionPendiente(p: { estado: EstadoPedido; pago: { estado: string }; devolucion?: unknown }): boolean {
-  return p.estado === 'cancelado' && p.pago.estado === 'approved' && !p.devolucion;
+export function devolucionPendiente(p: { estado: EstadoPedido; pago: { estado: string; reversa?: { situacion: SituacionReversa } }; devolucion?: unknown }): boolean {
+  return p.estado === 'cancelado' && p.pago.estado === 'approved' && !p.devolucion && !pagoRevertido(p);
 }
 
 /* ---------- Documento tributario del pedido (3.5A) ---------- */
