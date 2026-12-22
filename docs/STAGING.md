@@ -100,8 +100,8 @@ Todo se hace desde tu computador contra la base de staging. Antes de cada comand
 4. Opcional, para que staging se parezca a la tienda de hoy: traer lo que el dueño editó en el panel PHP. Solo **lee** la lista pública de motos360.cl y escribe en la base cargada en el paso 2:
 
    ```bash
-   npm run migrar-hostinger -w @motos360/api -- --probar   # muestra qué haría
-   npm run migrar-hostinger -w @motos360/api
+   npm run migrar-hostinger -w @motos360/api                # muestra qué haría (prueba en seco)
+   npm run migrar-hostinger -w @motos360/api -- --confirmar # escribe en la base de staging
    ```
 
 5. **No** copies la base de producción a staging con `mongodump`/`mongorestore`: trae pedidos, solicitudes y usuarios con datos personales de clientes. Si algún día hace falta, se decide con el dueño y se anonimiza antes.
