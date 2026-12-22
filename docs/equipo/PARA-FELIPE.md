@@ -4,6 +4,8 @@
 
 **Antes de seguir trabajando:** trae los cambios a tu rama con `git fetch origin && git merge origin/integracion`.
 
+La importación y exportación de productos con Excel (2.2) también la hizo el frente A: está en [`REPARTO.md`](REPARTO.md#cambios-al-reparto-22-dic-2026).
+
 ## Pagos de Mercado Pago (3.1a, 3.1b y 3.1c)
 
 **Qué ya está hecho, no lo tomes:**

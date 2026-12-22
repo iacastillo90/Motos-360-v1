@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { EyeOff, Plus, Search, TriangleAlert } from 'lucide-react';
+import { EyeOff, FileSpreadsheet, Plus, Search, TriangleAlert } from 'lucide-react';
 import { stockBajo } from '@motos360/shared';
 import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
@@ -46,16 +46,21 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
       <p className="mt-2 text-sm text-suave">
         {editable ? 'Toca un producto para cambiar su nombre, precio, stock, ficha o foto, ver su inventario o borrarlo.' : 'Precios y stock publicados. Tu usuario puede consultarlos, pero no editarlos. Toca un producto para ver su historial de inventario.'}
       </p>
-      {editable && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/admin/nuevo/producto" className="inline-flex items-center gap-1.5 rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro">
-            <Plus className="h-4 w-4" aria-hidden /> Nuevo producto
-          </Link>
-          <Link to="/admin/nuevo/moto" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
-            <Plus className="h-4 w-4" aria-hidden /> Nueva moto
-          </Link>
-        </div>
-      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {editable && (
+          <>
+            <Link to="/admin/nuevo/producto" className="inline-flex items-center gap-1.5 rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro">
+              <Plus className="h-4 w-4" aria-hidden /> Nuevo producto
+            </Link>
+            <Link to="/admin/nuevo/moto" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+              <Plus className="h-4 w-4" aria-hidden /> Nueva moto
+            </Link>
+          </>
+        )}
+        <Link to="/admin/planilla" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+          <FileSpreadsheet className="h-4 w-4" aria-hidden /> {editable ? 'Descargar o subir Excel' : 'Descargar Excel'}
+        </Link>
+      </div>
 
       {nStockBajo > 0 && (
         <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-amber-500/60 bg-amber-500/10 p-3 text-sm text-amber-300">
