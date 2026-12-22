@@ -7,6 +7,7 @@ Qué cubren (`tests/`):
 - `compra.spec.ts`: compra con retiro en el local (carro, checkout, pago simulado, pedido pagado) y despacho por cotizar (el cliente pide, el dueño cotiza en el panel, el cliente paga con el enlace).
 - `formularios.spec.ts`: contacto, primero con un error y luego bien.
 - `panel.spec.ts`: entrar al panel, crear un producto, editarlo, ocultarlo y comprobar que sale de la tienda.
+- `planilla.spec.ts`: descargar el Excel de productos, revisar una planilla con errores y aplicar solo los datos elegidos.
 - `asistente.spec.ts`: abrir el asistente, una pregunta frecuente y buscar un producto.
 
 ## Correrlas en local
