@@ -38,7 +38,6 @@ const NAV_ITEMS: NavItem[] = [
   familiaItem('repuestos', 'Ver todos los repuestos'),
   familiaItem('lubricantes', 'Ver todos los lubricantes'),
   familiaItem('accesorios', 'Ver todos los accesorios'),
-  { label: 'Mayoristas', href: '/mayoristas' },
   { label: 'Nosotros', href: '/nosotros' },
   { label: 'Contacto', href: '/contacto' },
 ];
