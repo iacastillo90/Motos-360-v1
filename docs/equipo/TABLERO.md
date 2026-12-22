@@ -14,7 +14,7 @@
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo, luego 3.1a y 2.2a | Ver `REPARTO.md`. La 2.2 pasó al frente A el 22-dic |
+| B | B1 diagnóstico del repo, luego 3.1a y 2.3a | Ver `REPARTO.md`. La 2.2 la hizo el frente A (22-dic, decisión de Andres) |
 
 ## Hallazgos para el otro frente
 
@@ -24,6 +24,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 |---|---|---|---|
 | B | El dueño pidió sacar el buscador por moto del inicio (22-dic). `MotoFinder.tsx` queda en el repo sin usarse: definir en 2.3d si va en el catálogo o se borra | A | 22-dic |
 | B | El dueño por ahora no vende por mayor (22-dic): se quitó de toda la tienda y `/mayoristas` lleva a `/contacto`. La página y el formulario quedan en el código sin usarse, y el asistente responde que solo hay venta al detalle (`packages/shared/src/asistente.ts`). Confirmar con Andres antes de partir la fase 8B | A | 22-dic |
+| B | La 2.2 (Excel de productos) ya está hecha y tocó archivos compartidos y de `catalogo`. Qué cambió y qué te afecta: `REPARTO.md`, "Cambios al reparto" | A | 22-dic |
 
 ## Terminado (últimas 10)
 

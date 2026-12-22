@@ -55,9 +55,9 @@
 | # | Ítem | Estado | Frente | Zona principal | Choca con |
 |---|---|---|---|---|---|
 | 2.1 | Recolectar con el dueño los datos de `DATOS-POR-CONFIRMAR.md` | ⬜ 👤 | D (Andres) | — | |
-| 2.2a | Exportar el catálogo a Excel/CSV desde el panel (adelantada el 21-dic como respaldo de la 2.5) | 🟨 en revisión #98 | A | `modules/catalogo` (nuevo archivo), panel | 2.3c (mismo listado del panel) |
-| 2.2b | Importar: leer el archivo, validar fila por fila y mostrar vista previa sin aplicar | 🟨 en revisión #98 | A | idem | 2.2a |
-| 2.2c | Importar: aplicar lo confirmado, reporte de errores, movimientos de inventario de tipo ajuste | 🟨 en revisión #98 | A | idem + `modules/inventario` | 2.2b |
+| 2.2a | Exportar el catálogo a Excel/CSV desde el panel (adelantada el 21-dic como respaldo de la 2.5) | ✅ #98 | A (era B) | `modules/catalogo` (nuevo archivo), panel | 2.3c (mismo listado del panel) |
+| 2.2b | Importar: leer el archivo, validar fila por fila y mostrar vista previa sin aplicar | ✅ #98 | A (era B) | idem | 2.2a |
+| 2.2c | Importar: aplicar lo confirmado, reporte de errores, movimientos de inventario de tipo ajuste | ✅ #98 | A (era B) | idem + `modules/inventario` | 2.2b |
 | 2.3a | Compatibilidad: sumar cilindrada al modelo y al esquema en `packages/shared` | ⬜ | B | **zona compartida** | todo lo que toque `shared` o `producto.model.ts` |
 | 2.3b | Filtro en la API `/v1/catalogo?moto=` (y que el asistente y el MCP usen la misma función) | ⬜ | B | `modules/catalogo` | 5.x si cambia la firma del buscador por moto (avisar a A) |
 | 2.3c | Edición masiva de compatibilidad en el panel | ⬜ | B | panel `ListaProductos`, `EditorProducto` | 2.2a |

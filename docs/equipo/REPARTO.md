@@ -44,9 +44,9 @@
 |---|---|---|---|
 | B1 | Leer el repo y entregar un diagnóstico propio (sin cambiar código) | — | |
 | B2 | Matriz de casos de Mercado Pago en `docs/` | 3.1a | |
-| B3 | Exportar el catálogo a Excel/CSV | 2.2a | Si suma una librería, `package.json` es zona compartida: avisar |
-| B4 | Importar con vista previa y validación por fila | 2.2b | |
-| B5 | Aplicar la importación con reporte y movimientos de inventario | 2.2c | |
+| B3 | Exportar el catálogo a Excel/CSV | 2.2a | La tomó el frente A (22-dic), ver el final |
+| B4 | Importar con vista previa y validación por fila | 2.2b | La tomó el frente A (22-dic) |
+| B5 | Aplicar la importación con reporte y movimientos de inventario | 2.2c | La tomó el frente A (22-dic) |
 | B6 | Cilindrada en el modelo y en `packages/shared` | 2.3a | **Zona compartida**: aviso previo y PR chico, primero |
 | B7 | Filtro por moto en la API, usado también por el asistente y el MCP | 2.3b | Avisar al frente A si cambia la firma de la función |
 | B8 | Edición masiva de compatibilidad en el panel | 2.3c | Esperar que A7 (accesibilidad del panel) esté integrado |
@@ -84,3 +84,29 @@
 ## Si el reparto cambia
 
 Se edita este archivo en un PR propio, aprobado por ambos. Si un frente se queda sin trabajo desbloqueado, toma tareas del otro **solo después de acordarlo** y de dejarlo en el tablero.
+
+## Cambios al reparto (22-dic-2026)
+
+**Para Felipe.** Andres decidió que el frente A hiciera la **2.2, exportar e importar productos con Excel** (pasos B3, B4 y B5), y pidió integrarla dejando este aviso. Ya está en `integracion` con el PR #98. No hay que hacerla de nuevo: el frente B sigue con la 2.3 (paso B6). El módulo `catalogo` sigue siendo tuyo.
+
+**Qué hace:** Panel → Productos → "Descargar o subir Excel". Las reglas completas están en [`docs/PANEL.md`](../PANEL.md#excel-de-productos-22).
+
+**Archivos compartidos o tuyos que cambiaron:**
+
+| Archivo | Cambio |
+|---|---|
+| `packages/shared/src/planilla.ts` (nuevo) y una línea en `index.ts` | Columnas del Excel y tipos de la revisión |
+| `apps/api/package.json` y `package-lock.json` | Dos librerías nuevas: `fflate` y `saxen`. Corre `npm ci` al actualizarte |
+| `apps/api/src/app.ts` | Rutas `/v1/admin/catalogo/…` |
+| `apps/api/src/modules/catalogo/planilla.routes.ts` y `planilla.service.ts` (nuevos) | Exportar, revisar y aplicar |
+| `apps/web/src/admin/panel/PanelApp.tsx` | Ruta `/admin/planilla` |
+| `apps/web/src/admin/panel/ListaProductos.tsx` | Botón que lleva a la planilla |
+
+No cambió ningún modelo de MongoDB ni ningún permiso.
+
+**Lo que te afecta más adelante:**
+- **2.3 (compatibilidad por moto):** la planilla no la trae. Si la carga va a ser por Excel, se agrega como columna en `COLUMNAS_PLANILLA` y se valida en `planilla.service.ts`.
+- **SKU:** los productos del catálogo inicial no tienen. La primera vez se asignan con la columna "Código web".
+- **Formato del dueño:** cuando llegue su archivo, el frente A ajusta los títulos en `packages/shared/src/planilla.ts`.
+
+Si algo no te calza, anótalo en la sección de hallazgos del [tablero](TABLERO.md) o coméntalo en el PR #98.
