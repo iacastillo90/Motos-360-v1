@@ -16,16 +16,18 @@ const emblema = () => $$('footer img').map((i) => i.getAttribute('src')).find((s
 
 await go('/');
 check('sin elección: la tienda abre en claro', !oscuro());
-check('el menú tiene un solo botón de modo, apagado', $$('header button[role="switch"]').length === 1 && boton()?.getAttribute('aria-checked') === 'false');
+check('el menú tiene un solo botón de modo, apagado', await hasta(() => $$('header button[role="switch"]').length === 1 && boton()?.getAttribute('aria-checked') === 'false'));
 check('en claro el pie usa el logo para fondo claro', /fondo-claro/.test(emblema() ?? ''), emblema());
 
+check('familias del inicio: el degradado sobre la foto es solo del modo oscuro (en claro la lavaría)', $$('[data-velo]').length === 6 && $$('[data-velo]').every((e) => e.classList.contains('hidden') && e.classList.contains('dark:block')));
+
 await click(boton());
-check('al tocarlo pasa a oscuro y queda guardado', oscuro() && w.localStorage.getItem(CLAVE) === 'oscuro' && boton().getAttribute('aria-checked') === 'true');
-check('en oscuro el pie usa el logo para fondo oscuro', /fondo-oscuro/.test(emblema() ?? ''), emblema());
+check('al tocarlo pasa a oscuro y queda guardado', await hasta(() => oscuro() && w.localStorage.getItem(CLAVE) === 'oscuro' && boton().getAttribute('aria-checked') === 'true'));
+check('en oscuro el pie usa el logo para fondo oscuro', await hasta(() => /fondo-oscuro/.test(emblema() ?? '')), emblema());
 await go('/contacto');
-check('el modo se mantiene al cambiar de página', oscuro() && boton()?.getAttribute('aria-checked') === 'true');
+check('el modo se mantiene al cambiar de página', await hasta(() => /Contacta con/i.test(document.querySelector('main')?.textContent ?? '') && oscuro() && boton()?.getAttribute('aria-checked') === 'true'));
 await click(boton());
-check('al tocarlo de nuevo vuelve a claro', !oscuro() && w.localStorage.getItem(CLAVE) === 'claro');
+check('al tocarlo de nuevo vuelve a claro', (await hasta(() => !oscuro())) && w.localStorage.getItem(CLAVE) === 'claro');
 
 await go('/admin');
 check('el panel va en oscuro aunque la tienda esté en claro', (await hasta(oscuro)) && w.localStorage.getItem(CLAVE) === 'claro');
@@ -34,8 +36,7 @@ check('al volver del panel la tienda sigue en claro', (await hasta(() => !oscuro
 
 w.localStorage.setItem(CLAVE, 'oscuro');
 w.dispatchEvent(new w.StorageEvent('storage', { key: CLAVE }));
-await sleep(50);
-check('si se cambia en otra pestaña, esta también cambia', oscuro() && boton().getAttribute('aria-checked') === 'true');
+check('si se cambia en otra pestaña, esta también cambia', await hasta(() => oscuro() && boton()?.getAttribute('aria-checked') === 'true'));
 
 // --- Antes de que cargue la app ---
 const leer = (r) => readFileSync(new URL(`../../${r}`, import.meta.url), 'utf8');
