@@ -115,7 +115,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   app.use(noIndexarEnStaging(ambiente));
 
   // Servidor MCP para agentes de IA: solo lectura, abierto a cualquier origen, sin cookies
-  app.use(rutasMcp(limites, cache));
+  app.use(rutasMcp(limites, cache, env.API_PUBLIC_URL));
   app.get('/robots.txt', (_req, res) => {
     res.type('text/plain').send('User-agent: *\nAllow: /mcp\nAllow: /.well-known/\nDisallow: /\n');
   });

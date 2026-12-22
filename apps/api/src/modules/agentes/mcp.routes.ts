@@ -17,11 +17,18 @@ import { atender, fichaServidor, type Contexto } from './mcp.service';
 /** Mensajes por lote (hallazgo M10: antes 20, y cada uno podía leer todo el catálogo). */
 export const LOTE_MAXIMO = 5;
 
-/** Dirección pública de la API según la solicitud (para armar enlaces de imágenes). También la usa el asistente. */
-export const contexto = (req: Request): Contexto => ({ urlApi: `${req.protocol}://${req.get('host')}` });
+/**
+ * Dirección pública de la API (para armar enlaces de imágenes). Con `urlPublica` (API_PUBLIC_URL)
+ * se usa esa; sin ella, la de la solicitud. También la usa el asistente.
+ */
+export const contexto = (req: Request, urlPublica?: string): Contexto => ({ urlApi: urlPublica?.replace(/\/$/, '') ?? `${req.protocol}://${req.get('host')}` });
 
-/** `cache`: la caché pública de la app; sin ella, cada herramienta lee de MongoDB. */
-export function rutasMcp(limites: Limites, cache?: Pick<CachePublica, 'recordar'>) {
+/**
+ * `cache`: la caché pública de la app; sin ella, cada herramienta lee de MongoDB.
+ * `urlPublica`: API_PUBLIC_URL. La ficha del servidor se guarda una hora en cachés compartidas, así
+ * que su dirección sale de aquí y no de la cabecera Host, que la elige quien pide (hallazgo B9).
+ */
+export function rutasMcp(limites: Limites, cache?: Pick<CachePublica, 'recordar'>, urlPublica?: string) {
   const leer: Contexto['leer'] = cache ? (clave, cargar) => cache.recordar(clave, cargar) : undefined;
   const r = Router();
   const abierto = cors({
@@ -41,8 +48,9 @@ export function rutasMcp(limites: Limites, cache?: Pick<CachePublica, 'recordar'
 
   r.get('/.well-known/mcp/server-card.json', async (req, res) => {
     const { contenido } = await (leer ?? ((_c, f) => f()))('mcp:sitio', obtenerSitio);
-    res.set('Cache-Control', 'public, max-age=3600');
-    res.json(fichaServidor(`${contexto(req).urlApi}/mcp`, contenido.marca.url.replace(/\/$/, ''), contenido.marca.nombreCompleto));
+    // Sin API_PUBLIC_URL (desarrollo) la dirección sale del Host: entonces no se deja guardar en cachés compartidas
+    res.set('Cache-Control', urlPublica ? 'public, max-age=3600' : 'private, no-store');
+    res.json(fichaServidor(`${contexto(req, urlPublica).urlApi}/mcp`, contenido.marca.url.replace(/\/$/, ''), contenido.marca.nombreCompleto));
   });
 
   r.all('/mcp', (req, res, next) => {
@@ -52,7 +60,7 @@ export function rutasMcp(limites: Limites, cache?: Pick<CachePublica, 'recordar'
 
   r.post('/mcp', express.json({ limit: '64kb' }), async (req, res) => {
     const cuerpo: unknown = req.body;
-    const ctx: Contexto = { ...contexto(req), leer };
+    const ctx: Contexto = { ...contexto(req, urlPublica), leer };
     const esLote = Array.isArray(cuerpo);
     if (esLote && cuerpo.length === 0) {
       res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Lote vacío' } });
