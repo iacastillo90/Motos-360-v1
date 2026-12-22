@@ -12,7 +12,7 @@
   --color-dark-surface-2: #18181d;
 
   /* Texto */
-  --color-text-main: #ffffff;
+  --color-text-main: var(--color-white);
   --color-text-muted: var(--color-suave);
   --color-text-secondary: #c9ced6;
 
@@ -50,7 +50,7 @@
   --shadow-neon: 0 0 20px color-mix(in srgb, var(--color-marca) 40%, transparent);
 }
 
-/* Tema oscuro por defecto */
+/* Base del body (los modos claro y oscuro están en index.css) */
 body {
   background-color: var(--color-dark-bg);
   color: var(--color-text-main);

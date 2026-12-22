@@ -88,7 +88,7 @@
 
   ::selection {
     background: var(--color-marca);
-    color: var(--color-texto);
+    color: var(--color-sobre-marca);
   }
 
   h1, h2, h3, .font-racing {
@@ -142,8 +142,8 @@
 .racing-grid-pattern {
   background-size: 32px 32px;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--color-white) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-white) 3%, transparent) 1px, transparent 1px);
 }
 
 /* Texto rojo: sobre fondo oscuro se usa el rojo brillo del logo, que se lee mejor
@@ -171,5 +171,99 @@
   }
   .safe-right {
     padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* ================================================================
+   MODO CLARO Y OSCURO
+   El claro es el modo por defecto. El oscuro (los colores de @theme, arriba) se activa con la clase
+   `dark` en <html>: la ponen public/tema.js al abrir la página y src/lib/tema.ts al usar el botón del
+   menú. El panel (/admin) siempre va en oscuro.
+   Aquí solo se cambia el valor de los colores; los componentes usan las mismas clases en los dos modos.
+   En claro, `white` pasa a ser tinta: así border-white/10 o bg-white/5 siguen siendo un tono suave
+   sobre el fondo.
+   ================================================================ */
+@theme {
+  --color-alterno: #0b0b0d;           /* secciones alternadas de la página */
+  --color-hundido: #000000;           /* campos y recuadros hundidos: bg-hundido/40 */
+  --color-velo: #000000;              /* degradado bajo el texto que va sobre una foto */
+  --color-foto: #17171b;              /* marco de las fotos de productos y motos */
+  --color-marca-fondo: #1a0709;       /* bloque teñido de rojo */
+  --color-whatsapp-texto: #25d366;    /* verde de WhatsApp en textos e íconos sin fondo */
+  --color-sobre-marca: #f2f3f5;       /* texto sobre el rojo de marca, igual en los dos modos */
+}
+
+:root {
+  --sombra: 1;                                 /* fuerza de las sombras negras */
+}
+
+:root:not(.dark) {
+  --color-marca-claro: #b8141c;  /* texto rojo sobre fondo claro (AA) */
+  --color-acento: #4a505c;
+  --color-fondo: #f5f6f8;
+  --color-superficie: #ffffff;
+  --color-tarjeta: #eceef2;
+  --color-suave: #555a66;
+  --color-texto: #15161a;
+  --color-white: #15161a;
+  --color-neutral-200: #2a2d34;
+  --color-neutral-300: #3a3e47;
+  --color-neutral-400: #555a66;
+  --color-neutral-500: #666b78;
+  --color-emerald-400: #047857;
+  --color-emerald-950: #d1fae5;
+  --color-green-400: #15803d;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-950: #fef3c7;
+  --color-yellow-500: #a16207;
+
+  --color-alterno: #eaecf0;
+  --color-hundido: #dde1e8;
+  --color-velo: #ffffff;
+  --color-foto: #ffffff;         /* las fotos del catálogo traen fondo blanco */
+  --color-marca-fondo: #fdeaea;
+  --color-whatsapp-texto: #0f7a3a;
+
+  --sombra: 0.22;
+}
+
+/* Zonas que se ven oscuras en los dos modos porque llevan video o foto oscura detrás */
+.zona-oscura {
+  --color-marca-claro: #ff3b30;
+  --color-acento: #c9ced6;
+  --color-fondo: #0b0b0e;
+  --color-superficie: #131317;
+  --color-tarjeta: #1c1c22;
+  --color-suave: #a3a7b3;
+  --color-texto: #f2f3f5;
+  --color-white: #ffffff;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a1a1a1;
+  --color-neutral-500: #737373;
+  --color-emerald-400: #00d492;
+}
+
+/* Sobre el rojo de marca el texto es claro en los dos modos */
+.bg-marca,
+.focus\:bg-marca:focus,
+.hover\:bg-marca:hover,
+.group:hover .group-hover\:bg-marca {
+  --color-texto: var(--color-sobre-marca);
+  --color-white: #ffffff;
+}
+
+/* En claro el resplandor neón ensucia el texto y las fotos no necesitan más brillo */
+:root:not(.dark) .neon-text-glow { text-shadow: none; }
+
+/* Cambio suave de colores: src/lib/tema.ts pone la clase solo mientras cambia el modo */
+@media (prefers-reduced-motion: no-preference) {
+  .cambiando-tema *,
+  .cambiando-tema *::before,
+  .cambiando-tema *::after {
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, translate 0.25s ease !important;
   }
 }

@@ -97,6 +97,7 @@ Ejecuta `npm run build`, comprime el **contenido** de `dist/` (incluido el archi
 | Familias y subcategorías | `src/data/categorias.ts` (la tienda y el panel usan la misma lista) |
 | Tarifas de despacho por región | `src/config/envios.ts` |
 | Colores de marca | `src/index.css`, bloque «COLORES DE MARCA» (9 colores; el resto del sitio los toma de ahí) |
+| Modo claro y oscuro | `src/index.css`, bloque «MODO CLARO Y OSCURO» (colores); `src/lib/tema.ts` y `public/tema.js` (cuál se muestra) |
 | Logo e íconos | `src/config/marca.ts` (rutas) y `public/brand/` (archivos) |
 
 Lo que falta confirmar con el dueño está marcado con `CONFIRMAR` en el código y reunido en [docs/DATOS-POR-CONFIRMAR.md](docs/DATOS-POR-CONFIRMAR.md).

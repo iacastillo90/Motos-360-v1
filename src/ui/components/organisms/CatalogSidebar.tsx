@@ -63,7 +63,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
               {FAMILIAS.map((f) => (
                 <Link key={f.id} to={f.href} className={linkCls(f.id === familia.id)} onClick={onClose} aria-current={f.id === familia.id && !subcategoria ? 'page' : undefined}>
                   <span>{f.nombre}</span>
-                  <span className="opacity-70">{contarPorFamilia(f.id)}</span>
+                  <span className="dark:opacity-70">{contarPorFamilia(f.id)}</span>
                 </Link>
               ))}
             </div>
@@ -87,7 +87,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                     className={`flex justify-between px-2 py-1.5 text-xs font-mono rounded-xs ${subcategoria === s.slug ? 'text-marca-claro bg-marca/10' : 'text-neutral-300 hover:text-texto'}`}
                   >
                     <span>{s.nombre}</span>
-                    <span className="opacity-60">{contarPorFamilia(familia.id, [s.slug])}</span>
+                    <span className="dark:opacity-60">{contarPorFamilia(familia.id, [s.slug])}</span>
                   </Link>
                 </li>
               ))}

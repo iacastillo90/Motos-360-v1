@@ -91,7 +91,7 @@ export const CategoryBento: React.FC = () => (
               loading="lazy"
               className={`pointer-events-none absolute inset-x-0 top-0 mx-auto w-full object-contain opacity-95 transition-transform duration-500 group-hover:scale-105 ${b.imgClass}`}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-velo via-velo/45 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">
               <span className="inline-block mb-2 rounded-sm bg-marca/15 border border-marca/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-marca-claro">{b.count}</span>
               <h3 className={`font-racing font-extrabold uppercase text-texto leading-none ${b.big ? 'text-4xl' : 'text-2xl'}`}>{b.title}</h3>
@@ -123,7 +123,7 @@ export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
       <h3 className="mt-1 font-racing text-xl font-bold uppercase leading-tight text-texto">
         <Link to={`/motos/${moto.id}`} className="hover:text-marca-claro">{moto.nombre}</Link>
       </h3>
-      <div className="mt-3 grid grid-cols-3 gap-2 rounded-md border border-white/10 bg-black/40 p-2 font-mono text-[10px] text-neutral-300">
+      <div className="mt-3 grid grid-cols-3 gap-2 rounded-md border border-white/10 bg-hundido/40 p-2 font-mono text-[10px] text-neutral-300">
         <span className="flex items-center gap-1"><Gauge size={12} className="text-marca" />{moto.cilindrada} cc</span>
         <span className="flex items-center gap-1 truncate"><Zap size={12} className="text-marca" />{moto.potencia.split('@')[0].trim()}</span>
         <span className="flex items-center gap-1"><Weight size={12} className="text-marca" />{moto.peso}</span>
@@ -147,7 +147,7 @@ export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
 );
 
 export const MotoShowroom: React.FC = () => (
-  <section className="py-16 sm:py-20 bg-[#0b0b0d] border-y border-white/5">
+  <section className="py-16 sm:py-20 bg-alterno border-y border-white/5">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader
         eyebrow="Showroom 2025"
@@ -249,14 +249,14 @@ export const WholesaleSection: React.FC = () => (
         </p>
         <div className="mt-7 flex flex-col sm:flex-row gap-3">
           <Button size="lg" to="/mayoristas" rightIcon={<ArrowRight size={17} />}>Solicitar lista mayorista</Button>
-          <Button size="lg" variant="secondary" href={whatsappLink('Hola Motos 360, quiero información de venta por mayor')} leftIcon={<WhatsAppIcon size={17} className="text-[#25D366]" />}>
+          <Button size="lg" variant="secondary" href={whatsappLink('Hola Motos 360, quiero información de venta por mayor')} leftIcon={<WhatsAppIcon size={17} className="text-whatsapp-texto" />}>
             Hablar con un ejecutivo
           </Button>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {WHOLESALE_POINTS.map(({ icon: I, title, text }) => (
-          <div key={title} className="rounded-xl border border-white/10 bg-black/40 p-5">
+          <div key={title} className="rounded-xl border border-white/10 bg-hundido/40 p-5">
             <I size={22} className="text-marca" />
             <h3 className="mt-3 font-racing text-xl font-bold uppercase text-texto">{title}</h3>
             <p className="mt-1 text-xs text-suave leading-relaxed">{text}</p>
@@ -282,7 +282,7 @@ const MARCAS: { nombre: string; Logo: React.FC<BrandLogoProps>; logoClass: strin
 const MarcaTile: React.FC<{ marca: (typeof MARCAS)[number] }> = ({ marca: { nombre, Logo, logoClass } }) => (
   <div
     title={nombre}
-    className="group relative flex h-22 sm:h-24 w-52 sm:w-60 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie px-5 shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_28%,transparent)]"
+    className="group relative flex h-22 sm:h-24 w-52 sm:w-60 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie px-5 shadow-[0_8px_24px_rgb(0_0_0/calc(0.4*var(--sombra)))] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_28%,transparent)]"
   >
     <span className="sr-only">{nombre}</span>
     <Logo className={`${logoClass} text-acento/85 transition-all duration-300 group-hover:text-texto group-hover:drop-shadow-[0_0_12px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]`} />
@@ -342,7 +342,7 @@ const CALIDAD = [
 ];
 
 export const WhyMotos360: React.FC = () => (
-  <section className="py-16 sm:py-20 bg-[#0b0b0d]">
+  <section className="py-16 sm:py-20 bg-alterno">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader eyebrow="Por qué Motos 360" title="Comprar un repuesto" highlight="sin apostar" align="center" description="Importamos directo, revisamos cada partida y te acompañamos en cada paso de la compra." />
       <div className="grid gap-5 md:grid-cols-3">
@@ -421,10 +421,10 @@ export const VisitUs: React.FC = () => (
           ))}
         </div>
         <div className="mt-5 overflow-hidden rounded-xl border border-white/10 h-56 bg-superficie">
-          <iframe title="Mapa Motos 360" src={SITE.mapsEmbed} className="h-full w-full grayscale invert-[0.9] contrast-[0.9]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          <iframe title="Mapa Motos 360" src={SITE.mapsEmbed} className="h-full w-full grayscale dark:invert-[0.9] dark:contrast-[0.9]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
         </div>
       </div>
-      <div className="flex flex-col justify-center rounded-2xl border border-marca/40 bg-gradient-to-br from-[#1a0709] to-fondo p-6 sm:p-10 neon-border">
+      <div className="flex flex-col justify-center rounded-2xl border border-marca/40 bg-gradient-to-br from-marca-fondo to-fondo p-6 sm:p-10 neon-border">
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-marca/40 bg-marca/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-marca-claro">
           <Wrench size={12} /> Servicio técnico personalizado
         </span>
@@ -435,7 +435,7 @@ export const VisitUs: React.FC = () => (
         <Button variant="whatsapp" size="lg" className="mt-6" href={whatsappLink('Hola Motos 360, les envío la foto de mi repuesto para cotizar')} leftIcon={<WhatsAppIcon size={18} />}>
           Consultar por WhatsApp ahora
         </Button>
-        <a href={`tel:${CONTACTO.telefono}`} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-black/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto hover:border-marca">
+        <a href={`tel:${CONTACTO.telefono}`} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-hundido/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto hover:border-marca">
           <Phone size={16} className="text-marca" /> Llamar al local
         </a>
       </div>

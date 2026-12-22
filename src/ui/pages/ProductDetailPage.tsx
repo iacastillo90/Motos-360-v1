@@ -129,7 +129,7 @@ export const ProductDetailPage: React.FC = () => {
               size="lg"
               className="mt-3 h-12"
               href={whatsappLink(`Hola Motos 360, ¿el producto "${producto.nombre}" (${sku}) le sirve a mi moto? Mi moto es: `)}
-              leftIcon={<WhatsAppIcon size={18} className="text-[#25D366]" />}
+              leftIcon={<WhatsAppIcon size={18} className="text-whatsapp-texto" />}
             >
               ¿Le sirve a mi moto? Pregúntanos
             </Button>

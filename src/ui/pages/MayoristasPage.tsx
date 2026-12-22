@@ -11,7 +11,7 @@ const TIPOS_NEGOCIO = ['Taller mecánico', 'Tienda de repuestos', 'Flota / deliv
 const INTERESES = ['Repuestos', 'Motor y encendido', 'Lubricantes', 'Neumáticos', 'Cascos y accesorios', 'Motos 0 km'];
 
 const input =
-  'w-full rounded-md border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
+  'w-full rounded-md border border-white/15 bg-hundido/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
 
 export const MayoristasPage: React.FC = () => {
   const [sent, setSent] = useState<Cotizacion | null>(null);
@@ -34,7 +34,7 @@ export const MayoristasPage: React.FC = () => {
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {WHOLESALE_POINTS.map(({ icon: I, title, text }) => (
-              <div key={title} className="rounded-xl border border-white/10 bg-black/40 p-5">
+              <div key={title} className="rounded-xl border border-white/10 bg-hundido/40 p-5">
                 <I size={22} className="text-marca" />
                 <h3 className="mt-3 font-racing text-xl font-bold uppercase text-texto">{title}</h3>
                 <p className="mt-1 text-xs text-suave leading-relaxed">{text}</p>
