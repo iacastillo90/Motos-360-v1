@@ -39,7 +39,3 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | A | 6.6 O observabilidad (sin herramienta elegida) | #77 | 21-dic |
 | A | 6.5 E pruebas de punta a punta con Playwright | #75 | 21-dic |
 | A | 6.4 A7 accesibilidad del panel | #74 | 21-dic |
-| A | 6.2 S2 cabeceras de seguridad | #73 | 21-dic |
-| A | 6.1 S1 hallazgos medios de la API | #71 | 21-dic |
-| A | 8.2 hosting de la API decidido (Hostinger Node.js) | #67 | 21-dic |
-| A | 7.1 propuesta de despacho para el abogado | #66 | 20-dic |

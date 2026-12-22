@@ -46,7 +46,7 @@ Todo marcado **antes** de pedir el "sí". Responsable entre corchetes.
 - [ ] **[Andres]** Variables de producción cargadas en hPanel ([DESPLIEGUE §3.2](DESPLIEGUE.md#32-variables-de-entorno-de-la-api)), en especial:
   - `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=1`, `CORS_ORIGINS=https://motos360.cl,https://www.motos360.cl`, `TIENDA_URL`, `API_PUBLIC_URL`.
   - `JWT_SECRET` de **64 caracteres o más** al azar (`openssl rand -hex 32`); con menos, la API no arranca en producción (hallazgo M7).
-  - `IP_HASH_SECRET` (al azar, distinto de `JWT_SECRET`), en cuanto esté integrado el cambio que la agrega.
+  - `IP_HASH_SECRET` (al azar, distinto de `JWT_SECRET`; agregada en #95, sin ella la API no arranca en producción).
   - `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` solo si se corta con venta en línea (§0, punto 5).
 - [ ] **[Andres]** Base de Atlas de producción cargada (`seed`) y usuario del dueño creado (`crear-admin`). Respaldo diario configurado y una restauración probada (8.3, [RESPALDOS.md](RESPALDOS.md)).
 - [ ] **[Andres]** La lista de 8.7 que se puede probar antes (formularios, correos, sitemap, `/salud`, cabeceras) pasó en staging.

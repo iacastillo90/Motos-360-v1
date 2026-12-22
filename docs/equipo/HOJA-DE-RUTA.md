@@ -117,7 +117,7 @@
 
 | # | Ítem | Estado | Frente | Zona principal | Choca con |
 |---|---|---|---|---|---|
-| 6.1 | Seguridad de la API: hallazgos medios y bajos (S1) | 🟨 medios ✅ #71, faltan los bajos | A | `app.ts`, `config/env.ts`, `middlewares`, `auth`, `fotos`, `pedidos.routes.ts`, `agentes` | 3.1b, 4.4a (registro en `app.ts`) |
+| 6.1 | Seguridad de la API: hallazgos medios y bajos (S1) | ✅ medios #71, bajos #95 | A | `app.ts`, `config/env.ts`, `middlewares`, `auth`, `fotos`, `pedidos.routes.ts`, `agentes` | 3.1b, 4.4a (registro en `app.ts`) |
 | 6.2 | Cabeceras de seguridad de la tienda: CSP, HSTS (S2) | ✅ #73 | A | `public/.htaccess`, `nginx.conf` | 7.3c (la CSP debe permitir la analítica) |
 | 6.3 | Rendimiento (bundle 120 kB, imágenes, fuentes, caché) | ✅ T1–T7 | — | | |
 | 6.4 | Accesibilidad: falta el panel (A7) | ✅ #74 | A | `apps/web/src/admin/panel/**` | 2.2, 2.3c, 4.4b (panel) |
@@ -144,7 +144,7 @@
 | 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 (falta prueba en staging) | A | `scripts/`, docs | |
 | 8.4 | SPF, DKIM y DMARC del dominio | ⬜ 👤 | A | DNS | |
 | 8.5 | Despliegue con aprobación manual (GitHub Environments) | ✅ #79 preparado, sin ejecutar | A | `.github/workflows` | 6.5 (mismo directorio) |
-| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ⬜ | A | `docs/`, `migrar-hostinger` | |
+| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`); falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |
 | 8.7 | Checklist de salida y merge de `integracion` a `main` (con "sí") | ⬜ 👤 | A | | |
 
 ## H8B. Mayoristas en línea (después del lanzamiento)
