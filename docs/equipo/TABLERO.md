@@ -29,6 +29,9 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.6 plan de corte (preparado, sin ejecutar) | este PR | 22-dic |
+| A | 6.1 hallazgos bajos de la API | #95 | 22-dic |
+| A | 2.5b Bsale en el plan (futura) | #81 | 22-dic |
 | A | Tienda y asistente sin venta por mayor (decisión de Andres) | #94 | 22-dic |
 | A | Inicio y menú sin venta por mayor, testimonios antes de "Por qué Motos 360" (pedido del dueño) | #91 | 22-dic |
 | A | Footer con imagen de moto, igual en claro y oscuro (pedido por Andres) | #85 | 22-dic |
@@ -36,6 +39,3 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | A | Hero sin buscador por moto, párrafo ni botones (pedido del dueño) | directo a `integracion`, pedido por Andres | 22-dic |
 | A | 8.5 C despliegue con aprobación (preparado, sin ejecutar) | #79 | 21-dic |
 | A | 8.3 B respaldos de MongoDB | #78 | 21-dic |
-| A | 6.6 O observabilidad (sin herramienta elegida) | #77 | 21-dic |
-| A | 6.5 E pruebas de punta a punta con Playwright | #75 | 21-dic |
-| A | 6.4 A7 accesibilidad del panel | #74 | 21-dic |
