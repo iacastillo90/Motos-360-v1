@@ -122,7 +122,9 @@ export function rutasPedidos(pagos: Pagos, limites: Limites, maxPendientes = MAX
   r.post('/:numero/verificar', limites.formularios, async (req, res) => {
     const d = await pedidos.obtenerConToken(NUMERO.parse(req.params.numero), TOKEN.catch('').parse(req.query.t));
     const idPago = z.string().regex(/^[\w-]{1,40}$/).safeParse(req.body?.idPago);
-    if (idPago.success && d.estado === 'pendiente-pago') {
+    // También un pedido anulado sin pagar: la reserva pudo vencer mientras el cliente pagaba (pago tardío)
+    const puedePagarse = d.estado === 'pendiente-pago' || (d.estado === 'cancelado' && d.pago.estado !== 'approved');
+    if (idPago.success && puedePagarse) {
       const p = await pagos.pasarela.consultarPago(idPago.data);
       // El pago tiene que ser de este mismo pedido
       if (p.numero === d.numero) {

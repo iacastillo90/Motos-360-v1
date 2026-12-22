@@ -9,12 +9,13 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A (tomada del frente B, decisión de Andres) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | `claude/project-thread-qrmubb` (3.1a), `test/3.1b-mercadopago`, `feat/3.1c-contrato-reversas`, `feat/3.1c-reembolsos` | `docs/MERCADOPAGO.md`, `apps/api/src/modules/pedidos/`, `modules/correos`, `modules/resumen`, `apps/api/tests/mercadopago-*.test.ts`, `Pedidos.tsx` del panel | `packages/shared/src/pedidos.ts` y `pedido.model.ts` (solo un campo nuevo opcional) | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo, luego 3.1a y 2.3a | Ver `REPARTO.md`. La 2.2 la hizo el frente A (22-dic, decisión de Andres) |
+| B | B1 diagnóstico del repo, luego 2.3a | Ver `REPARTO.md`. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres) |
 
 ## Hallazgos para el otro frente
 

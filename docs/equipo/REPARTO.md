@@ -43,7 +43,7 @@
 | Paso | Problema chico | Tarea | Ojo con |
 |---|---|---|---|
 | B1 | Leer el repo y entregar un diagnóstico propio (sin cambiar código) | — | |
-| B2 | Matriz de casos de Mercado Pago en `docs/` | 3.1a | |
+| B2 | Matriz de casos de Mercado Pago en `docs/` | 3.1a | La tomó el frente A (22-dic) |
 | B3 | Exportar el catálogo a Excel/CSV | 2.2a | La tomó el frente A (22-dic), ver el final |
 | B4 | Importar con vista previa y validación por fila | 2.2b | La tomó el frente A (22-dic) |
 | B5 | Aplicar la importación con reporte y movimientos de inventario | 2.2c | La tomó el frente A (22-dic) |
@@ -51,8 +51,8 @@
 | B7 | Filtro por moto en la API, usado también por el asistente y el MCP | 2.3b | Avisar al frente A si cambia la firma de la función |
 | B8 | Edición masiva de compatibilidad en el panel | 2.3c | Esperar que A7 (accesibilidad del panel) esté integrado |
 | B9 | Buscador por moto del inicio y del catálogo contra la API | 2.3d | |
-| B10 | Pruebas automáticas de la matriz de Mercado Pago | 3.1b | Esperar que S1 (6.1) esté integrado: toca `pedidos.routes.ts` |
-| B11 | Reembolsos y contracargos en el pedido | 3.1c | |
+| B10 | Pruebas automáticas de la matriz de Mercado Pago | 3.1b | La tomó el frente A (22-dic) |
+| B11 | Reembolsos y contracargos en el pedido | 3.1c | La tomó el frente A (22-dic) |
 | B12 | Clientes y mayoristas: API, pantalla y exportación | 4.4a–c | `app.ts`, `PanelApp.tsx` y `permisos.ts` son zona compartida |
 | B12b | Familias, limpieza de fotos sin uso y archivo de solicitudes | 4.6, 4.7, 4.8 | 4.7 toca `modules/fotos` (frente A): esperar S1 y pedir revisión de A |
 | B13 | Analítica conectada y eventos del embudo (cuando el dueño elija herramienta) | 7.3a–b | |
