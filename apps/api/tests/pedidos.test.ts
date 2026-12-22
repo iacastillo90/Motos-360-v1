@@ -437,7 +437,7 @@ describe('pago simulado en desarrollo', () => {
   });
 
   it('en producción sin Mercado Pago no se crea el pedido ni se toca el stock', async () => {
-    const prod = crearApp({ env: leerEnv({ NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(64), CORS_ORIGINS: ORIGEN }), log: crearLogger('silent', false), factorLimites: 100 });
+    const prod = crearApp({ env: leerEnv({ NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(64), IP_HASH_SECRET: 'q'.repeat(64), CORS_ORIGINS: ORIGEN }), log: crearLogger('silent', false), factorLimites: 100 });
     const antes = await stock('motor-baterias-02');
     const r = await supertest(prod).post('/v1/pedidos').set('Origin', ORIGEN).set('X-Motos360', '1').send(pedidoBase()).expect(503);
     expect(r.body.error).toMatch(/WhatsApp/);
