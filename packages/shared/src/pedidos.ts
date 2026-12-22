@@ -244,6 +244,17 @@ export const REVERSAS_SIN_DINERO: readonly SituacionReversa[] = ['reembolso-tota
 
 export const pagoRevertido = (p: { pago: { reversa?: { situacion: SituacionReversa } } }) => !!p.pago.reversa && REVERSAS_SIN_DINERO.includes(p.pago.reversa.situacion);
 
+/**
+ * Estados a los que puede pasar este pedido desde el panel: los de SIGUIENTES_ESTADOS y, si la tienda ya no
+ * tiene el dinero (3.1c), solo anularlo mientras los productos sigan en el local (también un retiro "listo
+ * para retirar"). Un despacho que ya salió se puede marcar entregado.
+ */
+export function siguientesEstados(p: { estado: EstadoPedido; despacho: { tipo: TipoDespacho }; pago: { reversa?: { situacion: SituacionReversa } } }): EstadoPedido[] {
+  const siguientes = SIGUIENTES_ESTADOS[p.estado];
+  if (!pagoRevertido(p) || !siguientes.length || (p.estado === 'despachado' && esDespacho(p.despacho.tipo))) return siguientes;
+  return ['cancelado'];
+}
+
 /** Nota de crédito al anular un pedido pagado (3.5A). */
 const notaCreditoSchema = registroDocumentoSchema.refine((d) => d.tipo === 'nota-credito', {
   path: ['tipo'],
