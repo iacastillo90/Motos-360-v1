@@ -52,19 +52,19 @@ export function elegirTema(tema: Tema) {
   aplicarTema();
 }
 
-function suscribir(cb: () => void) {
-  // Si lo cambian en otra pestaña, esta también cambia
-  const alGuardar = (e: StorageEvent) => {
+// Si lo cambian en otra pestaña, esta también cambia. Se escucha desde que carga el archivo, y no al montar
+// el botón, para no perder un cambio que llegue mientras la página se está dibujando.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
     if (e.key !== CLAVE_TEMA) return;
     elegido = leer();
     aplicarTema();
-  };
+  });
+}
+
+function suscribir(cb: () => void) {
   window.addEventListener(EVENTO, cb);
-  window.addEventListener('storage', alGuardar);
-  return () => {
-    window.removeEventListener(EVENTO, cb);
-    window.removeEventListener('storage', alGuardar);
-  };
+  return () => window.removeEventListener(EVENTO, cb);
 }
 
 const actual = (): Tema => (document.documentElement.classList.contains('dark') ? 'oscuro' : 'claro');
