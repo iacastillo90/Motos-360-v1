@@ -59,6 +59,11 @@ En los casos 19 a 23 **el pedido no se anula solo**: puede haber salido del loca
 - Un pedido devuelto o en contracargo no suma en las ventas del resumen, y un reembolso parcial descuenta lo devuelto.
 - Si Mercado Pago ya informó la devolución total, el pedido anulado no queda con "Devolución pendiente".
 
+## Lo que todavía no está cubierto
+
+- **El aviso se pierde y el cliente tampoco vuelve a la tienda:** el pedido vence y queda cobrado y anulado sin que nadie se entere. Se resuelve con una tarea programada que busque en Mercado Pago los pagos de los pedidos sin pagar (`GET /v1/payments/search` por `external_reference`) y los aplique con `aplicarPago`. Sin programar todavía.
+- **Devolver el dinero desde el panel:** hoy se hace en Mercado Pago y el pedido lo refleja.
+
 ## Estados que informa Mercado Pago
 
 | `status` | `status_detail` | Significado |
