@@ -29,7 +29,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
-| A | Tienda y asistente sin venta por mayor (decisión de Andres) | PRNUM | 22-dic |
+| A | Tienda y asistente sin venta por mayor (decisión de Andres) | #94 | 22-dic |
 | A | Inicio y menú sin venta por mayor, testimonios antes de "Por qué Motos 360" (pedido del dueño) | #91 | 22-dic |
 | A | Footer con imagen de moto, igual en claro y oscuro (pedido por Andres) | #85 | 22-dic |
 | A | Modo claro y oscuro de la tienda, claro por defecto (pedido por Andres) | #83 | 22-dic |
