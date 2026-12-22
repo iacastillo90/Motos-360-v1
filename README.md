@@ -106,7 +106,7 @@ Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (
 
 ## Páginas de la tienda
 
-- `/`: inicio (hero con buscador por moto, beneficios, familias, ofertas, motos, mayoristas, testimonios, local)
+- `/`: inicio (hero, beneficios, familias, ofertas, motos, testimonios, por qué Motos 360, local)
 - `/motos` y `/motos/:id`: showroom con filtros, ficha, cotización por WhatsApp y reserva (queda en la API)
 - `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías, con el filtro `?moto=` del buscador
 - `/producto/:id`: ficha de producto; se agrega al carro o se cotiza por WhatsApp

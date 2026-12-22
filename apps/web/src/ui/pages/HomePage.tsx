@@ -3,13 +3,13 @@ import { PageLayout } from '../components/templates/PageLayout';
 import { HeroSection } from '../components/organisms/HeroSection';
 import {
   BenefitsStrip, CategoryBento, WeeklyDeals, MotoShowroom,
-  WholesaleSection, WhyMotos360, Testimonios, VisitUs,
+  Testimonios, WhyMotos360, VisitUs,
 } from '../components/home/HomeSections';
 
 /**
- * Home en 9 secciones:
+ * Home en 8 secciones:
  * 1 hero · 2 beneficios · 3 bento de familias · 4 ofertas
- * 5 motos · 6 mayoristas · 7 por qué Motos 360 · 8 testimonios · 9 local
+ * 5 motos · 6 testimonios · 7 por qué Motos 360 · 8 local
  */
 export const HomePage: React.FC = () => {
   return (
@@ -19,9 +19,8 @@ export const HomePage: React.FC = () => {
       <CategoryBento />
       <WeeklyDeals />
       <MotoShowroom />
-      <WholesaleSection />
-      <WhyMotos360 />
       <Testimonios />
+      <WhyMotos360 />
       <VisitUs />
     </PageLayout>
   );

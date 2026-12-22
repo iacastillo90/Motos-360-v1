@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Truck, Timer, ShieldCheck, Lock, CreditCard, ArrowRight, Gauge, Weight, Zap,
-  Search, MessageCircle, Store, MapPin, Clock, Phone, Building2, PackageCheck, BadgePercent,
+  Search, MessageCircle, Store, MapPin, Clock, Phone, PackageCheck, BadgePercent,
   Headphones, Wrench, Star, ClipboardCheck, Pause, Play,
 } from 'lucide-react';
 import { SectionHeader } from './shared';
@@ -248,45 +248,11 @@ export const WeeklyDeals: React.FC = () => {
 };
 
 /* ------------------------------------------------------------------ */
-/* 6 · Venta por mayor                                                  */
+/* Ventajas mayoristas (solo en /mayoristas)                            */
 /* ------------------------------------------------------------------ */
 const ICONOS_MAYORISTAS = [BadgePercent, PackageCheck, Truck, Headphones];
-/** Ventajas del programa mayorista (panel → Sitio → Inicio). También se usan en /mayoristas. */
+/** Ventajas del programa mayorista (panel → Sitio → Inicio). Se usan en /mayoristas. */
 export const puntosMayoristas = () => conIconos(contenido().inicio.mayoristas, ICONOS_MAYORISTAS);
-
-export const WholesaleSection: React.FC = () => (
-  <section className="relative overflow-hidden py-16 sm:py-24 bg-superficie border-y border-marca/20">
-    <div className="absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full bg-marca/10 blur-3xl pointer-events-none" />
-    <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-2 items-center">
-      <div>
-        <div className="flex items-center gap-2 text-xs font-mono text-marca uppercase tracking-widest mb-3">
-          <Building2 size={14} /> Talleres · Tiendas · Flotas
-        </div>
-        <h2 className="text-4xl sm:text-6xl font-extrabold uppercase tracking-tight text-texto font-racing leading-[0.92]">
-          ¿Tienes taller o tienda? <span className="text-marca neon-text-glow">Compra por mayor</span>
-        </h2>
-        <p className="mt-4 text-sm sm:text-base text-neutral-300 max-w-xl">
-          Como importadora trabajamos con precio directo. Regístrate como cliente mayorista y recibe la lista de precios por volumen, condiciones de pago y despacho a todo Chile.
-        </p>
-        <div className="mt-7 flex flex-col sm:flex-row gap-3">
-          <Button size="lg" to="/mayoristas" rightIcon={<ArrowRight size={17} />}>Solicitar lista mayorista</Button>
-          <Button size="lg" variant="secondary" href={whatsappLink(`${saludo()}, quiero información de venta por mayor`)} leftIcon={<WhatsAppIcon size={17} className="text-whatsapp-texto" />}>
-            Hablar con un ejecutivo
-          </Button>
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {puntosMayoristas().map(({ icon: I, title, text }) => (
-          <div key={title} className="rounded-xl border border-white/10 bg-hundido/40 p-5">
-            <I size={22} className="text-marca" />
-            <h3 className="mt-3 font-racing text-xl font-bold uppercase text-texto">{title}</h3>
-            <p className="mt-1 text-xs text-suave leading-relaxed">{text}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-);
 
 /* ------------------------------------------------------------------ */
 /* Marcas (también en Nosotros)                                         */
@@ -375,6 +341,31 @@ export const BrandsStrip: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
+/* 6 · Testimonios                                                      */
+/* ------------------------------------------------------------------ */
+export const Testimonios: React.FC = () => TESTIMONIOS.length === 0 ? null : (
+  <section id="testimonios" className="py-16 sm:py-20 bg-fondo border-t border-white/5">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <SectionHeader eyebrow="Clientes" title="Lo que dicen" highlight="nuestros clientes" align="center" description="Talleres, repartidores y motoristas que ya compran en Motos 360." />
+      <div className="grid gap-5 md:grid-cols-3">
+        {TESTIMONIOS.map((t) => (
+          <figure key={t.nombre} className="flex flex-col rounded-xl border border-white/10 bg-superficie p-6">
+            <div className="flex gap-0.5 text-marca" role="img" aria-label="5 de 5 estrellas">
+              {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}
+            </div>
+            <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-neutral-200">“{t.texto}”</blockquote>
+            <figcaption className="mt-5 border-t border-white/10 pt-4">
+              <p className="font-racing text-lg font-bold uppercase text-texto">{t.nombre}</p>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{t.detalle} · {t.producto}</p>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+/* ------------------------------------------------------------------ */
 /* 7 · Por qué Motos 360: cómo comprar + calidad + marcas               */
 /* ------------------------------------------------------------------ */
 const ICONOS_PASOS = [Search, MessageCircle, Store];
@@ -413,32 +404,7 @@ export const WhyMotos360: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
-/* 8 · Testimonios                                                      */
-/* ------------------------------------------------------------------ */
-export const Testimonios: React.FC = () => TESTIMONIOS.length === 0 ? null : (
-  <section id="testimonios" className="py-16 sm:py-20 bg-fondo border-t border-white/5">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <SectionHeader eyebrow="Clientes" title="Lo que dicen" highlight="nuestros clientes" align="center" description="Talleres, repartidores y motoristas que ya compran en Motos 360." />
-      <div className="grid gap-5 md:grid-cols-3">
-        {TESTIMONIOS.map((t) => (
-          <figure key={t.nombre} className="flex flex-col rounded-xl border border-white/10 bg-superficie p-6">
-            <div className="flex gap-0.5 text-marca" role="img" aria-label="5 de 5 estrellas">
-              {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}
-            </div>
-            <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-neutral-200">“{t.texto}”</blockquote>
-            <figcaption className="mt-5 border-t border-white/10 pt-4">
-              <p className="font-racing text-lg font-bold uppercase text-texto">{t.nombre}</p>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{t.detalle} · {t.producto}</p>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    </div>
-  </section>
-);
-
-/* ------------------------------------------------------------------ */
-/* 9 · Visítanos + ¿tienes el repuesto en mano?                         */
+/* 8 · Visítanos + ¿tienes el repuesto en mano?                         */
 /* ------------------------------------------------------------------ */
 export const VisitUs: React.FC = () => (
   <section className="py-16 sm:py-20 bg-fondo border-t border-white/10">
