@@ -20,7 +20,6 @@ const ContactPage = pagina(() => import('../pages/ContactPage'), 'ContactPage');
 const CheckoutPage = TIENDA_ONLINE ? pagina(() => import('../pages/CheckoutPage'), 'CheckoutPage') : null;
 const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
 const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
-const MayoristasPage = pagina(() => import('../pages/MayoristasPage'), 'MayoristasPage');
 const NotFoundPage = pagina(() => import('../pages/MayoristasPage'), 'NotFoundPage');
 const TerminosPage = pagina(() => import('../pages/LegalPages'), 'TerminosPage');
 const PrivacidadPage = pagina(() => import('../pages/LegalPages'), 'PrivacidadPage');
@@ -87,7 +86,8 @@ export const AppRouter: React.FC = () => {
           <Route path="/nosotros" element={<AboutUsPage />} />
           <Route path="/quienes-somos" element={<Navigate to="/nosotros" replace />} />
           <Route path="/contacto" element={<ContactPage />} />
-          <Route path="/mayoristas" element={<MayoristasPage />} />
+          {/* En pausa: el dueño por ahora no vende por mayor (22-dic-2026) */}
+          <Route path="/mayoristas" element={<Navigate to="/contacto" replace />} />
           <Route path="/producto/:id" element={<ProductDetailPage />} />
 
           {/* Motos: showroom con ficha técnica */}
