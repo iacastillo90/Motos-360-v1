@@ -7,7 +7,7 @@ const STAGING = import.meta.env.VITE_AMBIENTE?.trim().toLowerCase() === 'staging
 /** Título y descripción por defecto. Es una función: el nombre y la dirección llegan de la API al abrir el sitio. */
 export const metaDefault = () => ({
   title: `${SITE.nombreCompleto} — Motos, repuestos y accesorios`,
-  description: `Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor. ${CONTACTO.direccion}.`,
+  description: `Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle. ${CONTACTO.direccion}.`,
 });
 
 export interface PageMeta {

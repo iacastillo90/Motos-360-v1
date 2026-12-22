@@ -35,7 +35,7 @@ export const AboutUsPage: React.FC = () => (
             Somos <span className="text-marca neon-text-glow">Motos 360</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-neutral-300 max-w-2xl leading-relaxed">
-            Somos Importadora Asia Pacífico SpA, dedicada a la comercialización y distribución de repuestos, accesorios y motocicletas al por mayor y al detalle en todo Chile. Motos 360 es nuestra marca: todo lo que tu moto necesita, en una vuelta completa.
+            Somos Importadora Asia Pacífico SpA, dedicada a la comercialización y distribución de repuestos, accesorios y motocicletas en todo Chile. Motos 360 es nuestra marca: todo lo que tu moto necesita, en una vuelta completa.
           </p>
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {stats().map((s) => (
@@ -88,7 +88,7 @@ export const AboutUsPage: React.FC = () => (
         </div>
         <div className="mt-10 flex flex-col sm:flex-row gap-3">
           <Button size="lg" to="/repuestos" rightIcon={<ArrowRight size={16} />}>Ver catálogo</Button>
-          <Button size="lg" variant="secondary" to="/mayoristas">Programa mayorista</Button>
+          <Button size="lg" variant="secondary" to="/contacto">Contacto y local</Button>
         </div>
       </div>
     </section>

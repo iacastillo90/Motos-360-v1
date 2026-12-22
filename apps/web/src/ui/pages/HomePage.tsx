@@ -13,7 +13,7 @@ import {
  */
 export const HomePage: React.FC = () => {
   return (
-    <PageLayout description="Motos 360 Importadora: motos nuevas, repuestos, lubricantes y accesorios con despacho a todo Chile. Venta al detalle y por mayor en Lira 683, Santiago Centro.">
+    <PageLayout description="Motos 360 Importadora: motos nuevas, repuestos, lubricantes y accesorios con despacho a todo Chile. Venta al detalle en Lira 683, Santiago Centro.">
       <HeroSection />
       <BenefitsStrip />
       <CategoryBento />

@@ -1,6 +1,6 @@
 # Motos 360 Importadora: tienda y API (MERN)
 
-Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle y por mayor, y el panel del dueño en `/admin`.
+Sitio de **Motos 360 Importadora** (Lira 683, Santiago): motos 0 km, repuestos, lubricantes y accesorios, con venta al detalle, y el panel del dueño en `/admin`.
 
 Para contribuir (ramas, PR, reglas y cómo correr las pruebas) lee **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
@@ -111,7 +111,7 @@ Al conectar la primera vez, acepta solo si la huella coincide con la de hPanel (
 - `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías, con el filtro `?moto=` del buscador
 - `/producto/:id`: ficha de producto; se agrega al carro o se cotiza por WhatsApp
 - `/carro`, `/checkout` y `/pedido/:numero`: compra en línea con pago en Mercado Pago (se apaga en Panel → Sitio → Venta en línea)
-- `/mayoristas`, `/nosotros`, `/contacto` (los formularios guardan en la API)
+- `/nosotros`, `/contacto` (los formularios guardan en la API). `/mayoristas` está en pausa y lleva a `/contacto`
 - `/terminos`, `/privacidad`, `/cambios-y-devoluciones`: borradores para revisión legal
 - `/admin`: panel del dueño (productos y motos, pedidos, categorías, contenido del sitio, solicitudes, usuarios y registro de cambios). Cada usuario tiene un rol, dueño o vendedor: ver [docs/PANEL.md](docs/PANEL.md)
 

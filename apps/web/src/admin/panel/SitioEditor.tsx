@@ -201,7 +201,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
       </div>
 
       <div id="sitio-cifras">
-        <Bloque titulo="Cifras" descripcion="Se usan en Inicio, Nosotros y Mayoristas.">
+        <Bloque titulo="Cifras" descripcion="Se usan en Inicio y Nosotros.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo id="c-stock" etiqueta="Repuestos en stock"><Texto id="c-stock" valor={s.cifras.repuestosEnStock} onCambio={(v) => set('cifras', { ...s.cifras, repuestosEnStock: v })} max={20} placeholder="+5.000" /></Campo>
             <Campo id="c-desp" etiqueta="Plazo de despacho"><Texto id="c-desp" valor={s.cifras.despacho} onCambio={(v) => set('cifras', { ...s.cifras, despacho: v })} max={20} placeholder="24-48 h" /></Campo>
@@ -209,7 +209,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             <Campo id="c-anios" etiqueta="Años en el rubro"><Texto id="c-anios" valor={s.cifras.aniosEnRubro} onCambio={(v) => set('cifras', { ...s.cifras, aniosEnRubro: v })} max={20} placeholder="20+" /></Campo>
             <Campo id="c-reg" etiqueta="Regiones con despacho"><Numero id="c-reg" valor={s.cifras.regionesDespacho} onCambio={(v) => set('cifras', { ...s.cifras, regionesDespacho: v ?? 0 })} max={16} /></Campo>
             <Campo id="c-cuo" etiqueta="Cuotas sin interés"><Numero id="c-cuo" valor={s.cifras.cuotasSinInteres} onCambio={(v) => set('cifras', { ...s.cifras, cuotasSinInteres: v ?? 0 })} max={48} /></Campo>
-            <Campo id="c-resp" etiqueta="Respuesta a mayoristas"><Texto id="c-resp" valor={s.cifras.respuestaMayorista} onCambio={(v) => set('cifras', { ...s.cifras, respuestaMayorista: v })} max={20} placeholder="24 h" /></Campo>
+            <Campo id="c-resp" etiqueta="Respuesta a mayoristas (en pausa, no se muestra)"><Texto id="c-resp" valor={s.cifras.respuestaMayorista} onCambio={(v) => set('cifras', { ...s.cifras, respuestaMayorista: v })} max={20} placeholder="24 h" /></Campo>
           </div>
         </Bloque>
       </div>
@@ -225,7 +225,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
           <Campo etiqueta="Franja de beneficios (5)"><Tarjetas items={s.inicio.beneficios} onCambio={(l) => set('inicio', { ...s.inicio, beneficios: l })} /></Campo>
           <Campo etiqueta="Cómo comprar (3 pasos)"><Tarjetas items={s.inicio.pasos} onCambio={(l) => set('inicio', { ...s.inicio, pasos: l })} /></Campo>
           <Campo etiqueta="Calidad (3)"><Tarjetas items={s.inicio.calidad} onCambio={(l) => set('inicio', { ...s.inicio, calidad: l })} /></Campo>
-          <Campo etiqueta="Ventajas mayoristas (4, solo en /mayoristas)"><Tarjetas items={s.inicio.mayoristas} onCambio={(l) => set('inicio', { ...s.inicio, mayoristas: l })} /></Campo>
+          <Campo etiqueta="Ventajas mayoristas (4, en pausa: no se muestran)"><Tarjetas items={s.inicio.mayoristas} onCambio={(l) => set('inicio', { ...s.inicio, mayoristas: l })} /></Campo>
         </Bloque>
       </div>
 

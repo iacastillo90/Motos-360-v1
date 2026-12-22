@@ -1,6 +1,6 @@
 // Accesibilidad de la tienda (tarea 6.4, docs/AUDITORIA-ACCESIBILIDAD.md): lo que se puede revisar en jsdom.
 // Estado ARIA del menú, foco de los diálogos, enlace "Saltar al contenido", foco al cambiar de página
-// y errores del checkout, contacto, mayoristas y reserva enlazados a sus campos. Contraste, foco visible y Lighthouse se miden en un navegador real.
+// y errores del checkout, contacto y reserva enlazados a sus campos. Contraste, foco visible y Lighthouse se miden en un navegador real.
 import { go, $$, click, close, sleep, w, esperar, setValor, enviar, recargar, mongoose } from './harness.mjs';
 
 let ok = 0, fail = 0;
@@ -180,30 +180,6 @@ await esperar(() => !!document.getElementById('contacto-enviado'), 5000);
 check('contacto enviado: el foco pasa al título del aviso (no se pierde en <body>)', activo()?.id === 'contacto-enviado', activo()?.outerHTML.slice(0, 80));
 await click($$('main button').find((b) => b.textContent.trim() === 'Escribir otro mensaje'));
 check('contacto: "Escribir otro mensaje" lleva el foco al primer campo', activo()?.id === 'contacto-nombre', activo()?.outerHTML.slice(0, 80));
-
-await go('/mayoristas');
-await esperar(() => !!document.getElementById('mayorista-razon'));
-const formM = document.getElementById('mayorista-razon').closest('form');
-const intereses = $$('main fieldset button');
-check('mayoristas: los intereses informan su estado (aria-pressed="false")', intereses.length > 0 && intereses.every((b) => b.getAttribute('aria-pressed') === 'false'));
-await click(intereses[0]);
-check('mayoristas: al elegir un interés, aria-pressed="true"', intereses[0].getAttribute('aria-pressed') === 'true');
-formM.noValidate = true;
-const enviarM = formM.querySelector('button[type="submit"]');
-enviarM.focus();
-await enviar(formM);
-await esperar(() => !!formM.querySelector('[aria-invalid="true"]'), 5000);
-check('mayoristas con error: aria-invalid y aria-describedby al mensaje de cada campo', erroresEnlazados(formM));
-check('mayoristas con error: el foco va al primer campo con error', activo() === document.getElementById('mayorista-razon'), activo()?.outerHTML.slice(0, 80));
-check('mayoristas: los mensajes de error miden text-xs (no 11 px)', $$('[id^="mayorista-error-"]').length > 0 && $$('[id^="mayorista-error-"]').every((e) => e.className.includes('text-xs')));
-check('mayoristas: el botón de enviar usa aria-disabled en vez de disabled', !enviarM.hasAttribute('disabled') && enviarM.hasAttribute('aria-disabled'));
-for (const [n, v] of [['razon', 'Taller Los Andes SpA'], ['rut', '76.123.456-7'], ['tipo', 'Taller mecánico'], ['contacto', 'Ana Pérez'], ['ciudad', 'Concepción'], ['email', 'compras@taller.cl'], ['telefono', '+56 9 1234 5678']]) setValor(formM.querySelector(`[name="${n}"]`), v);
-enviarM.focus();
-await enviar(formM);
-await esperar(() => !!document.getElementById('mayorista-enviada'), 5000);
-check('mayoristas enviado: el foco pasa al título del aviso', activo()?.id === 'mayorista-enviada', activo()?.outerHTML.slice(0, 80));
-await click($$('main button').find((b) => b.textContent.trim() === 'Enviar otra solicitud'));
-check('mayoristas: "Enviar otra solicitud" lleva el foco al primer campo', activo()?.id === 'mayorista-razon', activo()?.outerHTML.slice(0, 80));
 
 await go('/motos');
 await esperar(() => $$('main [aria-label="Tipo de moto"] button').length > 1);

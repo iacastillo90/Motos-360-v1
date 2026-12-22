@@ -251,7 +251,7 @@ export const WeeklyDeals: React.FC = () => {
 /* Ventajas mayoristas (solo en /mayoristas)                            */
 /* ------------------------------------------------------------------ */
 const ICONOS_MAYORISTAS = [BadgePercent, PackageCheck, Truck, Headphones];
-/** Ventajas del programa mayorista (panel → Sitio → Inicio). Se usan en /mayoristas. */
+/** Ventajas del programa mayorista (panel → Sitio → Inicio). Se usan en /mayoristas, en pausa. */
 export const puntosMayoristas = () => conIconos(contenido().inicio.mayoristas, ICONOS_MAYORISTAS);
 
 /* ------------------------------------------------------------------ */

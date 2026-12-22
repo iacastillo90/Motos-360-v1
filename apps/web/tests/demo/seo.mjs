@@ -1,7 +1,7 @@
 import { go, close } from './harness.mjs';
 const meta = (n, a = 'name') => document.head.querySelector(`meta[${a}="${n}"]`)?.getAttribute('content') ?? '';
 const rutas = ['/', '/motos', '/motos/motorrad-zx250r', '/motos/no-existe', '/repuestos', '/repuestos/baterias', '/lubricantes', '/accesorios/cascos',
-  '/producto/__primero__', '/producto/no-existe', '/mayoristas', '/contacto', '/nosotros', '/checkout', '/login', '/ruta-inexistente'];
+  '/producto/__primero__', '/producto/no-existe', '/contacto', '/nosotros', '/checkout', '/login', '/ruta-inexistente'];
 let ok = 0, fail = 0;
 const titulos = new Set();
 for (let r of rutas) {

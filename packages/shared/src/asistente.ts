@@ -150,8 +150,9 @@ export const PREGUNTAS_INICIALES = [
   P({
     id: 'mayoristas', titulo: '¿Venden por mayor?', accion: 'cotizacion',
     palabras: ['mayorista', 'mayoristas', 'por mayor', 'al por mayor', 'distribuidor', 'talleres', 'precio por volumen', 'revender', 'lista de precios'],
-    respuesta: 'Sí, tenemos lista mayorista para talleres, tiendas y flotas: {{mayoristas}}. Te respondemos en menos de {{respuestaMayorista}}.',
-    enlaces: [{ texto: 'Formulario de mayoristas', ruta: '/mayoristas' }],
+    // En pausa (22-dic-2026): el dueño por ahora no vende por mayor
+    respuesta: 'Por ahora no tenemos venta por mayor, solo al detalle. Si necesitas varios productos, escríbenos por WhatsApp ({{whatsapp}}).',
+    enlaces: [{ texto: 'Página de contacto', ruta: '/contacto' }],
   }),
   P({
     id: 'quienes', titulo: '¿Quiénes son?',

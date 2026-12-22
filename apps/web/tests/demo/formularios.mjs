@@ -1,4 +1,4 @@
-// Los formularios del sitio guardan en la API (contacto, mayoristas, reserva de moto y newsletter).
+// Los formularios del sitio guardan en la API (contacto, reserva de moto y newsletter).
 import { go, text, $$, close, sleep, esperar, setValor, enviar, mongoose } from './harness.mjs';
 
 let ok = 0, fail = 0;
@@ -19,29 +19,6 @@ check('contacto: confirma con número de consulta', text().includes('Mensaje env
 let s = await solicitudes().findOne({ tipo: 'contacto' });
 check('contacto: quedó guardado con motivo y mensaje', s?.email === 'pedro@correo.cl' && s.datos.Motivo === 'Ventas y pedidos' && /10 cascos/.test(s.datos.Mensaje));
 check('contacto: ya no dice que queda solo en el navegador', !/solo en este navegador/i.test(text()));
-
-// MAYORISTAS (con un RUT mal escrito primero)
-await go('/mayoristas');
-await esperar(() => !!document.querySelector('input[name="razon"]'));
-const form = document.querySelector('input[name="razon"]').closest('form');
-const campo = (n) => form.querySelector(`[name="${n}"]`);
-setValor(campo('razon'), 'Taller Los Andes SpA');
-setValor(campo('rut'), '761234567');
-setValor(campo('tipo'), 'Taller mecánico');
-setValor(campo('contacto'), 'Juan Soto');
-setValor(campo('ciudad'), 'Concepción, Biobío');
-setValor(campo('email'), 'compras@taller.cl');
-setValor(campo('telefono'), '+56 9 1234 5678');
-await enviar(form);
-await esperar(() => /guion/.test(text()));
-check('mayoristas: avisa el RUT mal escrito junto al campo', /Escribe el RUT con guion/.test(text()));
-check('mayoristas: no guardó nada con el RUT malo', (await solicitudes().countDocuments({ tipo: 'mayorista' })) === 0);
-setValor(campo('rut'), '76.123.456-7');
-await enviar(form);
-await esperar(() => text().includes('Solicitud recibida'));
-check('mayoristas: confirma con número de solicitud', text().includes('Solicitud recibida') && new RegExp(`C-${yymm}-0001`).test(text()));
-s = await solicitudes().findOne({ tipo: 'mayorista' });
-check('mayoristas: quedó guardada la empresa', s?.datos['Razón social'] === 'Taller Los Andes SpA' && s.datos.RUT === '76.123.456-7');
 
 // RESERVA DE MOTO
 await go('/motos/motorrad-zx250r');
