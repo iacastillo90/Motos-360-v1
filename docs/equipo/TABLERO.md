@@ -4,6 +4,8 @@
 >
 > Además de este tablero, cada tarea en curso tiene un **PR en borrador** abierto hacia `integracion` con el título `[A] …` o `[B] …`. Si hay un PR abierto que no figura aquí, igual cuenta como trabajo en curso.
 
+> **Felipe:** el frente A tomó tareas del tuyo el 22-dic. Qué cambió y qué revisar: [`PARA-FELIPE.md`](PARA-FELIPE.md).
+
 ## En curso
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
