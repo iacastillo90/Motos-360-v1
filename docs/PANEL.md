@@ -188,7 +188,7 @@ Pagar un pedido no cambia stock ni precios (el stock se descontó al crearlo), a
 
 ## Usuarios
 
-- **El primer dueño** se crea en el servidor con `npm run crear-admin -w @motos360/api -- correo "clave larga"` (o con `ADMIN_EMAIL` y `ADMIN_PASSWORD` en el primer arranque). Ver [DESPLIEGUE.md](DESPLIEGUE.md).
+- **El primer dueño** se crea en el servidor con `npm run crear-admin -w @motos360/api -- correo` (pide la clave sin mostrarla; también puede venir en `ADMIN_PASSWORD`) (o con `ADMIN_EMAIL` y `ADMIN_PASSWORD` en el primer arranque). Ver [DESPLIEGUE.md](DESPLIEGUE.md).
 - **Los demás** los crea el dueño en **Panel → Usuarios**: correo, nombre, rol y una clave inicial (mínimo 10 caracteres) que se le pasa a la persona por un canal seguro. Después la cambia en **Mi cuenta**.
 - Los usuarios **no se borran**: se desactivan (no pueden entrar y su sesión se cierra al tiro) y se pueden reactivar.
 - Siempre queda **al menos un dueño activo**: la API no deja pasar a vendedor ni desactivar al último dueño, y nadie se puede desactivar a sí mismo.

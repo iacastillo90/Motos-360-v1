@@ -35,6 +35,9 @@ await cargarCatalogoInicial();
 const productos = mongoose.connection.collection('productos');
 await productos.updateOne({ slug: 'motor-baterias-02' }, { $set: { precio: 45990, editadoEn: new Date() } });
 await productos.updateOne({ slug: 'motor-baterias-01' }, { $set: { oculto: true } });
+// Hallazgo B8: patrones especiales de String.replace escritos en el panel no deben romper el prerender
+const NOMBRE_RARO = "Batería $& $1 $` $' $$ prueba";
+await productos.updateOne({ slug: 'motor-baterias-03' }, { $set: { nombre: NOMBRE_RARO, editadoEn: new Date() } });
 const visibles = await productos.countDocuments({ oculto: { $ne: true }, eliminadoEn: null });
 
 const env = leerEnv({ NODE_ENV: 'test', MONGODB_URI: URI, JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: 'https://motos360.cl' });
@@ -110,6 +113,15 @@ check('inicio: JSON-LD del negocio con el contacto de la API', inicio.includes('
 const bateria = leer('_paginas/producto/motor-baterias-02.html');
 check('producto: muestra el precio que dejó el dueño', bateria.includes('$45.990') && bateria.includes('"price":45990'), bateria.length ? '' : 'no existe');
 check('producto: canónica y versión Markdown', bateria.includes('rel="canonical" href="https://motos360.cl/producto/motor-baterias-02"') && bateria.includes('type="text/markdown"'));
+{
+  const raro = leer('_paginas/producto/motor-baterias-03.html');
+  const esperado = NOMBRE_RARO.replace(/&/g, '&amp;');
+  const titulo = raro.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+  const ogTitulo = raro.match(/<meta property="og:title" content="([^"]*)"/)?.[1] ?? '';
+  check('producto con "$&", "$1", "$`", "$\'" y "$$" en el nombre: título, og:title y cuerpo quedan tal cual (B8)',
+    titulo.includes(esperado) && ogTitulo.includes(esperado) && raro.includes(`>${esperado}<`) && (raro.match(/<\/head>/g) ?? []).length === 1,
+    `${titulo} | ${ogTitulo}`);
+}
 check('producto oculto: no se dibuja', !existsSync(join(DIST, '_paginas/producto/motor-baterias-01.html')));
 const md = leer('_paginas/contacto.md');
 check('Markdown de contacto: trae teléfono y correo', md.includes('ventas@motos360.cl') && /\[\+56 2 2665 6175\]\(tel:/.test(md));

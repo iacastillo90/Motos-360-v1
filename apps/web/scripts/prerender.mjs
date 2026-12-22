@@ -55,7 +55,7 @@ if (STAGING) {
   // Se hace antes de consultar la API: aunque el dibujo no corra, lo publicado ya queda sin indexar
   writeFileSync(join(DIST, 'robots.txt'), '# Motos 360 · ambiente de pruebas (staging): no indexar nada\nUser-agent: *\nDisallow: /\n');
   rmSync(join(DIST, 'sitemap.xml'), { force: true });
-  writeFileSync(join(DIST, 'index.html'), plantilla.replace('<head>', `<head>\n    ${metaNoindex}`));
+  writeFileSync(join(DIST, 'index.html'), plantilla.replace('<head>', () => `<head>\n    ${metaNoindex}`));
   // Encabezado en todo lo que sirve Apache (también los .md, las fotos y llms.txt)
   const rutaHt = join(DIST, '.htaccess');
   const ht = readFileSync(rutaHt, 'utf8').replace(/, <\/sitemap\.xml>; rel=\\"sitemap\\"; type=\\"application\/xml\\"/, '');
@@ -450,7 +450,7 @@ function precargarPoster(cuerpo) {
 }
 
 // ---------- Plantilla ----------
-writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', `<head>\n    ${metaNoindex}`));
+writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', () => `<head>\n    ${metaNoindex}`));
 
 /**
  * Los íconos SVG se dejan vacíos en el HTML dibujado: pesan más de la mitad de la página y no
@@ -470,13 +470,15 @@ function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld,
     STAGING ? '' : '<link rel="sitemap" type="application/xml" href="/sitemap.xml" />',
     ld ? jsonLd(ld) : '',
   ].filter(Boolean).join('\n    ');
+  // Siempre con funciones de reemplazo (hallazgo B8): con un texto, "$&", "$1" o "$'" escritos en el
+  // panel (un nombre, una descripción) se reemplazarían por pedazos de la plantilla y romperían la página
   const html = plantilla
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(titulo)}</title>`)
-    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(descripcion)}$2`)
-    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(titulo)}$2`)
-    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(descripcion)}$2`)
-    .replace('</head>', `    ${cabeza}\n  </head>`)
-    .replace('<div id="root"></div>', `<div id="root">${cuerpo}</div>`);
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(titulo)}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, (_, a, b) => `${a}${esc(descripcion)}${b}`)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, (_, a, b) => `${a}${esc(titulo)}${b}`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, (_, a, b) => `${a}${esc(descripcion)}${b}`)
+    .replace('</head>', () => `    ${cabeza}\n  </head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${cuerpo}</div>`);
   if (!html.includes(cuerpo.slice(0, 50))) throw new Error(`prerender: no se pudo insertar el contenido de ${ruta}`);
   return html;
 }
@@ -598,11 +600,11 @@ for (const marca of ['# @alias-subcategorias', '# @mcp', '# @fotos-php']) {
   if (!ht.includes(marca)) throw new Error(`prerender: falta la marca ${marca} en public/.htaccess`);
 }
 ht = ht
-  .replace('  # @alias-subcategorias', `  # Subcategorías con nombre antiguo (generado por scripts/prerender.mjs)\n${alias.join('\n')}`)
+  .replace('  # @alias-subcategorias', () => `  # Subcategorías con nombre antiguo (generado por scripts/prerender.mjs)\n${alias.join('\n')}`)
   // 308 conserva el POST: los agentes que tenían la dirección anterior siguen funcionando
-  .replace('  # @mcp', `  RewriteRule ^api/mcp/?$ ${URL_MCP} [R=308,L]`)
+  .replace('  # @mcp', () => `  RewriteRule ^api/mcp/?$ ${URL_MCP} [R=308,L]`)
   // Fotos del panel PHP antiguo (corte 8.6): /api/foto.php?f=<nombre> → <API>/v1/fotos/<nombre> (el "?" final quita la consulta)
-  .replace('  # @fotos-php', `  RewriteCond %{QUERY_STRING} (^|&)f=([a-f0-9]{24}(-480)?\\.(webp|jpg))(&|$)\n  RewriteRule ^api/foto\\.php$ ${API_PUBLICA}/v1/fotos/%2? [R=301,L]`);
+  .replace('  # @fotos-php', () => `  RewriteCond %{QUERY_STRING} (^|&)f=([a-f0-9]{24}(-480)?\\.(webp|jpg))(&|$)\n  RewriteRule ^api/foto\\.php$ ${API_PUBLICA}/v1/fotos/%2? [R=301,L]`);
 writeFileSync(htaccess, ht);
 
 // ---------- Resumen ----------
