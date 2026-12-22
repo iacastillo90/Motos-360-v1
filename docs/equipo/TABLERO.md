@@ -9,6 +9,7 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A | Footer con imagen de moto (pedido por Andres) | `claude/project-thread-zzajav` | `Footer.tsx`, `index.css` (solo el pie), `public/img/footer/`, pruebas `recorridos.mjs` y `tema.mjs` | — | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
