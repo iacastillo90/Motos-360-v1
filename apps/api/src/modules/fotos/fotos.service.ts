@@ -33,24 +33,58 @@ export async function guardarArchivo(nombre: string, datos: Buffer, tipo: string
   });
 }
 
+/** Lado máximo aceptado (hallazgo B1: antes 10.000 px, y `sharp` podía usar ~800 MB por subida). */
+export const MAX_LADO = 8000;
+export const MIN_LADO = 200;
+/** Tope de píxeles que `sharp` acepta decodificar: corta antes de reservar memoria aunque el encabezado mienta. */
+export const MAX_PIXELES = MAX_LADO * MAX_LADO;
+const OPCIONES_SHARP = { limitInputPixels: MAX_PIXELES } as const;
+
+/**
+ * Fila de procesamiento: una foto a la vez en todo el proceso (hallazgo B1). Dos subidas
+ * simultáneas no suman su memoria; la segunda espera a que termine la primera.
+ */
+let fila: Promise<unknown> = Promise.resolve();
+export function enFila<T>(tarea: () => Promise<T>): Promise<T> {
+  const r = fila.then(tarea, tarea);
+  fila = r.catch(() => undefined);
+  return r;
+}
+
 /** Revisa la imagen, la vuelve a dibujar (descarta metadatos y cualquier contenido extra) y la guarda en 1200 y 480 px. */
 export async function procesarYGuardar(buf: Buffer, subidaPor?: string): Promise<FotoSubida> {
   if (buf.length > MAX_FOTO_BYTES) throw new ErrorHttp(400, 'La foto pesa más de 5 MB');
   let meta: Metadata;
   try {
-    meta = await sharp(buf).metadata();
+    meta = await sharp(buf, OPCIONES_SHARP).metadata();
   } catch {
     throw new ErrorHttp(400, 'Formato no válido. Usa JPG, PNG o WEBP.');
   }
   if (!meta.format || !FORMATOS.has(meta.format)) throw new ErrorHttp(400, 'Formato no válido. Usa JPG, PNG o WEBP.');
   const { width = 0, height = 0 } = meta;
-  if (width < 200 || height < 200 || width > 10000 || height > 10000) {
-    throw new ErrorHttp(400, 'La foto debe medir entre 200 y 10.000 píxeles por lado');
+  if (width < MIN_LADO || height < MIN_LADO || width > MAX_LADO || height > MAX_LADO) {
+    throw new ErrorHttp(400, `La foto debe medir entre ${MIN_LADO} y ${MAX_LADO.toLocaleString('es-CL')} píxeles por lado`);
   }
+  const { grande, chica } = await enFila(async () => {
+    // Se decodifica una sola vez: el original baja a 1200 px (sin comprimir) y de ahí salen los dos tamaños
+    let plano: { data: Buffer; info: sharp.OutputInfo };
+    try {
+      plano = await sharp(buf, OPCIONES_SHARP)
+        .rotate()
+        .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+    } catch {
+      throw new ErrorHttp(400, 'No se pudo leer la foto. Prueba con otro archivo JPG, PNG o WEBP.');
+    }
+    const { data, info } = plano;
+    const desdePlano = () => sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
+    return {
+      grande: await desdePlano().webp({ quality: 82 }).toBuffer(),
+      chica: await desdePlano().resize({ width: 480, height: 480, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(),
+    };
+  });
   const base = randomBytes(12).toString('hex');
-  const hacer = (max: number) =>
-    sharp(buf).rotate().resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
-  const [grande, chica] = await Promise.all([hacer(1200), hacer(480)]);
   await guardarArchivo(`${base}.webp`, grande, 'image/webp', { subidaPor });
   await guardarArchivo(`${base}-480.webp`, chica, 'image/webp', { subidaPor });
   return { grande: rutaFoto(`${base}.webp`), chica: rutaFoto(`${base}-480.webp`) };
