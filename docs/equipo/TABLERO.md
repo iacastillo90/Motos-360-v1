@@ -28,6 +28,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Footer con imagen de moto, igual en claro y oscuro (pedido por Andres) | #85 | 22-dic |
 | A | Modo claro y oscuro de la tienda, claro por defecto (pedido por Andres) | #83 | 22-dic |
 | A | Hero sin buscador por moto, párrafo ni botones (pedido del dueño) | directo a `integracion`, pedido por Andres | 22-dic |
 | A | 8.5 C despliegue con aprobación (preparado, sin ejecutar) | #79 | 21-dic |

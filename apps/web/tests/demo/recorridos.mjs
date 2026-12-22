@@ -33,7 +33,9 @@ check('home: 6 fotos bento con srcset, sizes y medida', bentoImgs.length === 6 &
 const logoMenu = document.querySelector('header img');
 check('home: logo del menú con versiones 1x/2x y medida', /motos360-logo-128\.webp 128w/.test(logoMenu?.getAttribute('srcset')) && /-256\.webp 256w/.test(logoMenu?.getAttribute('srcset')) && conMedida(logoMenu) && logoMenu.getAttribute('loading') === 'eager');
 const emblema = document.querySelector('footer img');
-check('home: emblema del pie con versiones 225/450, medida y lazy', /emblema-fondo-claro-225\.webp 225w/.test(emblema?.getAttribute('srcset')) && conMedida(emblema) && emblema.getAttribute('loading') === 'lazy');
+check('home: emblema del pie con versiones 225/450, medida y lazy', /emblema-fondo-oscuro-225\.webp 225w/.test(emblema?.getAttribute('srcset')) && conMedida(emblema) && emblema.getAttribute('loading') === 'lazy');
+const pista = document.querySelector('footer picture img');
+check('home: imagen del pie decorativa, lazy, con medida y recorte para celular', pista?.getAttribute('alt') === '' && pista.getAttribute('loading') === 'lazy' && conMedida(pista) && /pista-celular\.webp/.test(document.querySelector('footer picture source')?.getAttribute('srcset')));
 const sinMedida = $$('img').filter((i) => !conMedida(i)).map((i) => i.getAttribute('src'));
 check('home: fotos de producto, moto, bento y marca con width/height', !sinMedida.some((u) => /\/img\/(bento|repuestos|lubricantes|accesorios|motos)\/|\/brand\//.test(u)), sinMedida.join(','));
 check('home: src y srcset apuntan a archivos que existen', !imagenesFaltantes().length, imagenesFaltantes().join(','));
