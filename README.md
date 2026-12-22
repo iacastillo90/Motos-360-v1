@@ -45,7 +45,7 @@ npm run lint                 # tipos de shared, api y web
 npm test                     # pruebas de la API (vitest) y de la tienda contra la API real; necesitan MongoDB
 npm run build                # compila api (apps/api/dist) y tienda (apps/web/dist)
 npm run seed                 # carga o actualiza el catálogo inicial sin pisar lo editado en el panel
-npm run crear-admin -w @motos360/api -- correo@dominio.cl "clave larga"
+npm run crear-admin -w @motos360/api -- correo@dominio.cl   # pide la clave sin mostrarla (o usa ADMIN_PASSWORD)
 npm run migrar-hostinger -w @motos360/api -- --probar   # trae lo guardado en el panel PHP anterior
 ```
 

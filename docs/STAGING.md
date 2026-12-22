@@ -93,7 +93,7 @@ Todo se hace desde tu computador contra la base de staging. Antes de cada comand
 
    ```bash
    npm run seed -w @motos360/api
-   npm run crear-admin -w @motos360/api -- pruebas@motos360.cl "clave-larga-solo-para-staging"
+   npm run crear-admin -w @motos360/api -- pruebas@motos360.cl   # pide la clave sin mostrarla
    ```
 
    (Si `SEED_ON_START=true`, la API de staging ya carga el catálogo de ejemplo al arrancar con la base vacía.)
