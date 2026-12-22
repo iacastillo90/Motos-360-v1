@@ -29,7 +29,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
-| A (era B) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | #97, #99 y los dos PR de la 3.1c | 22-dic |
+| A (era B) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | #97, #99, #100 y #101 | 22-dic |
 | A | 8.6 plan de corte (preparado, sin ejecutar) | este PR | 22-dic |
 | A | 6.1 hallazgos bajos de la API | #95 | 22-dic |
 | A | 2.5b Bsale en el plan (futura) | #81 | 22-dic |
