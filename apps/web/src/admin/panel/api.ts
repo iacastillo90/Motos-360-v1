@@ -6,9 +6,10 @@ import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, P
 import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
+import type { CampoPlanilla, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
-import { ErrorApi, pedir } from '@/lib/api';
+import { API_URL, ErrorApi, pedir } from '@/lib/api';
 
 export { ErrorApi };
 export type { TipoItem };
@@ -238,6 +239,42 @@ export const registrarMovimiento = (id: string, m: MovimientoManual) =>
   pedir<{ movimiento: MovimientoInventario; item: ItemAdmin }>(`/v1/admin/inventario/${id}/movimientos`, { method: 'POST', json: m }).then(refrescarTienda);
 
 export const listarStockBajo = () => pedir<ProductoStockBajo[]>('/v1/admin/inventario/stock-bajo');
+
+/* ---------- Planilla de productos (tarea 2.2) ---------- */
+
+/** Descarga el Excel con todos los productos. */
+export async function descargarPlanilla() {
+  let r: Response;
+  try {
+    r = await fetch(`${API_URL}/v1/admin/catalogo/exportar`, { credentials: 'include', signal: AbortSignal.timeout(60000) });
+  } catch {
+    throw new ErrorApi('No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.', 0);
+  }
+  if (!r.ok) throw new ErrorApi(((await r.json().catch(() => ({}))) as { error?: string }).error ?? 'No se pudo descargar el Excel.', r.status);
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  // Fecha de Chile, igual que el nombre que propone la API
+  a.download = `motos360-productos-${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' })}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Vista previa de una planilla: no cambia nada. */
+export function revisarPlanilla(archivo: File) {
+  const fd = new FormData();
+  fd.append('archivo', archivo);
+  return pedir<RevisionPlanilla>('/v1/admin/catalogo/importar/revisar', { method: 'POST', body: fd, timeoutMs: 60000 });
+}
+
+/** Aplica la planilla ya revisada, solo con los datos elegidos. */
+export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlanilla[]) {
+  const fd = new FormData();
+  fd.append('huella', huella);
+  fd.append('campos', campos.join(','));
+  fd.append('archivo', archivo);
+  return pedir<ResultadoPlanilla>('/v1/admin/catalogo/importar/aplicar', { method: 'POST', body: fd, timeoutMs: 120000 }).then(refrescarTienda);
+}
 
 /* ---------- Sistema de inventario del local (tarea 2.5) ---------- */
 
