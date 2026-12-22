@@ -171,7 +171,6 @@ const rutas = [
     ...f.subcategorias.map((s) => ({ ruta: `${f.href}/${s.slug}`, tipo: 'familia', familia: f, sub: s, prioridad: '0.7' })),
   ]),
   ...PRODUCTOS.map((p) => ({ ruta: `/producto/${p.id}`, tipo: 'producto', item: p, prioridad: '0.6' })),
-  { ruta: '/mayoristas', tipo: 'pagina', prioridad: '0.7' },
   { ruta: '/nosotros', tipo: 'nosotros', prioridad: '0.6' },
   { ruta: '/contacto', tipo: 'contacto', prioridad: '0.7' },
   { ruta: '/terminos', tipo: 'pagina', prioridad: '0.3' },
@@ -395,7 +394,7 @@ const pieMarkdown = [
 const PAGINA_DE = {
   motos: 'MotosPages', moto: 'MotosPages', familia: 'CatalogPage', producto: 'ProductDetailPage',
   nosotros: 'AboutUsPage', contacto: 'ContactPage',
-  '/mayoristas': 'MayoristasPage', '/404': 'MayoristasPage',
+  '/404': 'MayoristasPage',
   '/terminos': 'LegalPages', '/privacidad': 'LegalPages', '/cambios-y-devoluciones': 'LegalPages',
 };
 if (!manifiesto) throw new Error('prerender: falta dist/.vite/manifest.json (build.manifest en vite.config.ts)');
@@ -558,7 +557,7 @@ const llms = [
   'Cada página del sitio tiene una versión en Markdown: agrega .md a la URL (el inicio es /index.md) o pide la página con la cabecera Accept: text/markdown.',
   '',
   '## Páginas principales',
-  ...['/', '/motos', ...FAMILIAS.map((f) => f.href), '/mayoristas', '/nosotros', '/contacto'].filter((x) => porRuta[x]).map((x) => enlace(porRuta[x])),
+  ...['/', '/motos', ...FAMILIAS.map((f) => f.href), '/nosotros', '/contacto'].filter((x) => porRuta[x]).map((x) => enlace(porRuta[x])),
   '',
   '## Motos 0 km',
   ...MOTOS.map((m) => `- [${m.nombre}](${WEB}/motos/${m.id}.md): ${m.anio}, ${m.cilindrada} cc, ${m.precio ? `$${m.precio.toLocaleString('es-CL')} CLP` : 'precio a consultar'}`),

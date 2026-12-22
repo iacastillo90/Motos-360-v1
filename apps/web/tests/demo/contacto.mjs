@@ -64,7 +64,7 @@ function revisarPagina(ruta) {
   return { wa, tel };
 }
 
-// 1. Inicio: barra superior, tarjetas de motos, mayoristas, "¿tienes el repuesto en mano?", pie y botón flotante
+// 1. Inicio: barra superior, tarjetas de motos, "¿tienes el repuesto en mano?", pie y botón flotante
 await go('/');
 await esperar(() => $$('a[href^="https://wa.me/"]').length > 3);
 const inicio = revisarPagina('inicio');
@@ -117,9 +117,7 @@ const moto = await mongoose.connection.collection('motos').findOne({ slug: 'moto
 const fichaMoto = revisarPagina('ficha de moto');
 check('ficha de moto: el mensaje nombra la moto', fichaMoto.wa.map(mensajeWa).some((m) => m.includes(moto?.nombre ?? '¿?')), fichaMoto.wa.map(mensajeWa).join(' | '));
 
-// 5. Mayoristas, contacto y carro (venta apagada)
-await go('/mayoristas');
-revisarPagina('mayoristas');
+// 5. Contacto y carro (venta apagada)
 await go('/contacto');
 const contacto = revisarPagina('contacto');
 check('contacto: botón para llamar al teléfono del panel', contacto.tel.includes(`tel:${PRUEBA.telefono}`) && text().includes(`Llamar al ${PRUEBA.telefonoTexto}`));

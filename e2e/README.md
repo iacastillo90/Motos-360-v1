@@ -5,7 +5,7 @@ Playwright con Chromium contra la tienda y la API compiladas, juntas, y un Mongo
 Qué cubren (`tests/`):
 
 - `compra.spec.ts`: compra con retiro en el local (carro, checkout, pago simulado, pedido pagado) y despacho por cotizar (el cliente pide, el dueño cotiza en el panel, el cliente paga con el enlace).
-- `formularios.spec.ts`: contacto y mayoristas, primero con un error y luego bien.
+- `formularios.spec.ts`: contacto, primero con un error y luego bien.
 - `panel.spec.ts`: entrar al panel, crear un producto, editarlo, ocultarlo y comprobar que sale de la tienda.
 - `asistente.spec.ts`: abrir el asistente, una pregunta frecuente y buscar un producto.
 

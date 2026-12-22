@@ -28,6 +28,8 @@ ErrorDocument 404 /404.php
   # Direcciones en inglés que buscan los revisores de agentes y buscadores
   RewriteRule ^(about|about-us)/?$ /nosotros [R=301,L]
   RewriteRule ^contact/?$ /contacto [R=301,L]
+  # Venta por mayor en pausa (22-dic-2026): 302 porque puede volver
+  RewriteRule ^mayoristas/?$ /contacto [R=302,L]
   RewriteRule ^(terms|terms-of-service|legal)/?$ /terminos [R=301,L]
   RewriteRule ^(privacy|privacy-policy)/?$ /privacidad [R=301,L]
   # @alias-subcategorias

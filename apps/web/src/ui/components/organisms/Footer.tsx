@@ -24,7 +24,6 @@ const COLS = [
     title: 'Motos 360',
     links: [
       { label: 'Quiénes somos', href: '/nosotros' },
-      { label: 'Venta por mayor', href: '/mayoristas' },
       { label: 'Contacto y local', href: '/contacto' },
     ],
   },
@@ -54,7 +53,7 @@ export const Footer: React.FC = () => {
               <Logo emblem variant="dark" className="h-32 w-auto" />
             </Link>
             <p className="text-sm text-suave leading-relaxed max-w-xs">
-              Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle y por mayor desde el corazón del barrio Lira.
+              Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle desde el corazón del barrio Lira.
             </p>
             <div className="flex gap-2.5">
               <a href={CONTACTO.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram (abre en otra pestaña)" className="flex h-10 w-10 items-center justify-center rounded-md border border-texto/50 hover:border-marca-claro">

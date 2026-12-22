@@ -178,7 +178,7 @@ Ninguna respuesta se escribe en el código. Cada pregunta frecuente es una **pla
 | ¿Se puede comprar en la web? | comprar en línea, carro, pagar en la web | `tienda.ventaEnLinea`, `tienda.horasParaPagar` | Alcanza (con venta apagada, explica que se cotiza por WhatsApp). |
 | ¿Tienen garantía? | garantía, falla de fábrica, viene malo | `comercial.garantia`, `cifras.garantiaMeses` + enlace a `/cambios` | Alcanza (resumen + enlace). |
 | ¿Hacen cambios o devoluciones? | cambio, devolución, devolver, retracto | `legales.cambios` (títulos y primer párrafo de la sección que calce) + enlace | Alcanza. |
-| ¿Venden por mayor? | mayor, mayorista, al por mayor, taller, distribuidor, factura | `inicio.mayoristas`, `cifras.respuestaMayorista` + enlace al formulario de mayoristas | Alcanza. Suma puntaje como "pedir cotización". |
+| ¿Venden por mayor? | mayor, mayorista, al por mayor, taller, distribuidor, factura | Texto fijo: por ahora solo al detalle (venta por mayor en pausa desde el 22-dic-2026) + enlace a contacto | Alcanza. Suma puntaje como "pedir cotización". |
 | ¿Dan factura? | factura, boleta, RUT empresa | — | Falta (llega con la 3.5A). |
 | ¿Quiénes son? ¿Son confiables? | quiénes son, empresa, años, confiable | `nosotros.mision`, `cifras.aniosEnRubro`, `marca.nombreCompleto` | Alcanza. |
 | ¿Qué marcas trabajan? | marcas, trabajan con, originales | `marcas[].nombre` | Alcanza. |

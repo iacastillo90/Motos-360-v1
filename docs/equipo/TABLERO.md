@@ -23,12 +23,13 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | Para | Hallazgo | Quién lo anotó | Fecha |
 |---|---|---|---|
 | B | El dueño pidió sacar el buscador por moto del inicio (22-dic). `MotoFinder.tsx` queda en el repo sin usarse: definir en 2.3d si va en el catálogo o se borra | A | 22-dic |
-| B | El dueño por ahora no vende por mayor (22-dic): se quitó del inicio y del menú. `/mayoristas` sigue existiendo. Confirmar con Andres antes de partir la fase 8B | A | 22-dic |
+| B | El dueño por ahora no vende por mayor (22-dic): se quitó de toda la tienda y `/mayoristas` lleva a `/contacto`. La página y el formulario quedan en el código sin usarse, y el asistente responde que solo hay venta al detalle (`packages/shared/src/asistente.ts`). Confirmar con Andres antes de partir la fase 8B | A | 22-dic |
 
 ## Terminado (últimas 10)
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Tienda y asistente sin venta por mayor (decisión de Andres) | PRNUM | 22-dic |
 | A | Inicio y menú sin venta por mayor, testimonios antes de "Por qué Motos 360" (pedido del dueño) | #91 | 22-dic |
 | A | Footer con imagen de moto, igual en claro y oscuro (pedido por Andres) | #85 | 22-dic |
 | A | Modo claro y oscuro de la tienda, claro por defecto (pedido por Andres) | #83 | 22-dic |

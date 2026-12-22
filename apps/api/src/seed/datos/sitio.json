@@ -45,7 +45,7 @@
     "respuestaMayorista": "24 h"
   },
   "inicio": {
-    "etiqueta": "Importadora directa · Santiago · Detalle y mayorista",
+    "etiqueta": "Importadora directa · Santiago",
     "titulo": "Todo para tu moto, en",
     "destacado": "360°",
     "texto": "Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en {{direccion}}.",
@@ -135,8 +135,8 @@
         "texto": "Seis meses de garantía y cambio directo en el local cuando algo falla."
       },
       {
-        "titulo": "Detalle y mayorista",
-        "texto": "Atendemos al piloto que necesita una pieza y al taller que compra por caja."
+        "titulo": "Venta al detalle",
+        "texto": "Atendemos al piloto que necesita una pieza, en el local o por WhatsApp."
       }
     ]
   },

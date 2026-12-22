@@ -14,6 +14,10 @@ const INTERESES = ['Repuestos', 'Motor y encendido', 'Lubricantes', 'Neumáticos
 const input =
   'w-full rounded-md border borde-campo bg-hundido/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
 
+/**
+ * EN PAUSA (22-dic-2026): el dueño por ahora no vende por mayor. /mayoristas lleva a /contacto (Router.tsx).
+ * Para reactivarla: volver a usar esta página en su ruta y reponer los enlaces del menú y del pie.
+ */
 export const MayoristasPage: React.FC = () => {
   const [sent, setSent] = useState<{ numero: string; datos: DatosMayorista } | null>(null);
   const [intereses, setIntereses] = useState<string[]>([]);

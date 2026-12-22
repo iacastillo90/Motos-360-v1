@@ -28,7 +28,7 @@ check('home: testimonios de Chile, sin Madrid/Navarra', /Maipú/.test(t) && !/Ma
 check('home: 8 secciones (hero h1 + beneficios + 6 con título)', $$('h1').length === 1 && h2.length === 6, h2.join(' | '));
 const iClientes = h2.findIndex((x) => /nuestros clientes/i.test(x));
 check('home: los testimonios van justo antes de "Comprar un repuesto sin apostar"', iClientes >= 0 && /sin apostar/i.test(h2[iClientes + 1] ?? ''), h2.join(' | '));
-check('home: sin venta por mayor en el encabezado ni en las secciones', !/Compra por mayor/i.test(h2.join(' ')) && $$('a[href="/mayoristas"]').every((a) => a.closest('footer')));
+check('home: sin venta por mayor en el encabezado ni en las secciones', !/Compra por mayor/i.test(h2.join(' ')) && !$$('a[href="/mayoristas"]').length && !/por mayor|mayorista/i.test(t));
 check('home: tarjeta de moto con precio', /1\.690\.000/.test(t));
 check('home: "Cotizar por WhatsApp" en tarjetas de moto', $$('a').filter((a) => /Cotizar por WhatsApp/.test(a.textContent)).length >= 4);
 const bentoImgs = $$('section img').filter((i) => /\/img\/bento\//.test(i.getAttribute('src')));
@@ -114,7 +114,9 @@ check('ficha producto: relacionados sin prioridad y lazy', $$('main article img'
 check('ficha producto: precio y "Cotizar por WhatsApp"', /Cotizar por WhatsApp/.test(t) && !/Agregar al carrito/.test(t) && /\$/.test(t));
 check('ficha producto: WhatsApp "¿Le sirve a mi moto?"', $$('a').some((a) => /Le sirve a mi moto/.test(a.textContent) && /wa\.me|whatsapp/.test(a.href)));
 
-for (const [pth, re] of [['/mayoristas', /mayor/i], ['/contacto', /CENTRO DE OPERACIONES|Contacto/i], ['/no-existe', /404|no encontrada|no existe/i]]) {
+await go('/mayoristas'); check('/mayoristas: en pausa, lleva a /contacto', window.location.pathname === '/contacto');
+await go('/nosotros'); check('/nosotros: sin venta por mayor', !/por mayor|mayorista/i.test(text()));
+for (const [pth, re] of [['/contacto', /CENTRO DE OPERACIONES|Contacto/i], ['/no-existe', /404|no encontrada|no existe/i]]) {
   await go(pth); check(`${pth}: carga`, re.test(text()));
 }
 // Páginas de demostración que se quitaron (cuentas simuladas): dan 404 y no hay enlaces a ellas. El carro y el checkout ahora son reales (ver compra.mjs)
