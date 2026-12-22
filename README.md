@@ -78,7 +78,7 @@ Ejecuta `npm run build`, comprime el **contenido** de `dist/` (incluido el archi
 
 ## Páginas
 
-- `/`: inicio en 9 secciones (hero con buscador por moto, beneficios, familias, ofertas, motos, mayoristas, por qué Motos 360, testimonios, local)
+- `/`: inicio en 8 secciones (hero, beneficios, familias, ofertas, motos, testimonios, por qué Motos 360, local)
 - `/motos` y `/motos/:id`: showroom con filtros por tipo y marca, ficha con galería, cotización por WhatsApp y reserva
 - `/repuestos`, `/lubricantes`, `/accesorios` y sus subcategorías (ej. `/repuestos/baterias`), con el filtro `?moto=` del buscador
 - `/producto/:id`: ficha de producto

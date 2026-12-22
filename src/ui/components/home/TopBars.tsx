@@ -1,6 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Truck, MapPin, CreditCard, Building2, Clock } from 'lucide-react';
+import { Truck, MapPin, CreditCard, Clock } from 'lucide-react';
 import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../../config/site';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 
@@ -40,10 +39,6 @@ export const TopBars: React.FC = () => (
             <CreditCard size={13} className="text-marca" />
             {SITE.cuotas}
           </span>
-          <Link to="/mayoristas" className="flex items-center gap-1.5 text-marca-claro hover:text-texto transition-colors font-bold">
-            <Building2 size={13} />
-            Venta por mayor
-          </Link>
         </div>
       </div>
     </div>
