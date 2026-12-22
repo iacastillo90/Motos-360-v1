@@ -58,7 +58,7 @@
 | B13 | Analítica conectada y eventos del embudo (cuando el dueño elija herramienta) | 7.3a–b | |
 | B14 | Dominio de la analítica en la CSP | 7.3c | Esperar que S2 (6.2) esté integrado |
 | B15 | Cargar datos reales en staging con el dueño | 2.3e, 2.4 | Necesita staging (A5) y los datos del dueño |
-| B16 | Integración real del inventario y documentos automáticos | 2.5b, 3.5B | Bloqueadas hasta saber qué sistema usa el local |
+| B16 | Integración real del inventario (Bsale) y documentos automáticos | 2.5b, 3.5B | El sistema es Bsale (22-dic). Futura: espera token y sucursal del dueño. Frente por confirmar |
 | B17 | Mayoristas en línea (después del lanzamiento) | 8B.1–8B.5 | 8B.5: el frente A revisa el MCP |
 
 ## Puntos de contacto entre frentes
