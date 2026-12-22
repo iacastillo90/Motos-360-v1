@@ -46,7 +46,7 @@ npm test                     # pruebas de la API (vitest) y de la tienda contra 
 npm run build                # compila api (apps/api/dist) y tienda (apps/web/dist)
 npm run seed                 # carga o actualiza el catálogo inicial sin pisar lo editado en el panel
 npm run crear-admin -w @motos360/api -- correo@dominio.cl "clave larga"
-npm run migrar-hostinger -w @motos360/api -- --probar   # trae lo guardado en el panel PHP anterior
+npm run migrar-hostinger -w @motos360/api   # prueba: qué traería del panel PHP anterior (--confirmar para guardar; docs/PLAN-CORTE.md)
 ```
 
 El CI (`.github/workflows/ci.yml`) corre `npm ci`, lint, build y pruebas con un servicio `mongo:7` en cada PR a `integracion` y `main`, y en cada push a `integracion`.

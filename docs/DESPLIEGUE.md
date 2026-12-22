@@ -10,6 +10,8 @@ Esta guía deja en producción la versión MERN de la rama `integracion`:
 
 Para un ambiente de pruebas (`staging.motos360.cl` y `api-staging.motos360.cl`, con su propia base, Mercado Pago de prueba y `noindex`), ver [STAGING.md](STAGING.md).
 
+El paso del sitio estático actual a esta versión (respaldo, migración del panel PHP, redirecciones 301, cronograma del día y vuelta atrás en menos de 15 minutos) está en **[PLAN-CORTE.md](PLAN-CORTE.md)** (tarea 8.6). El corte se hace siguiendo ese plan, no solo esta guía.
+
 El orden importa: **primero la base y la API, después se migra lo que el dueño ya guardó en el panel PHP, y al final se cambia la tienda.** Mientras no se cambie la tienda, motos360.cl sigue funcionando como hoy.
 
 ---
@@ -110,18 +112,19 @@ Las credenciales van solo en las variables del hosting, nunca en el repositorio 
 El panel actual (PHP) guarda precios, títulos, ofertas, descripciones, fotos y productos ocultos en `motos360-privado/` del hosting. La lista es pública en `https://motos360.cl/api/cambios.php`, así que la migración se hace desde tu computador sin tocar el servidor:
 
 ```bash
-# 1) Ver qué haría, sin guardar nada
-npm run migrar-hostinger -w @motos360/api -- --probar
-# 2) Migrar de verdad (copia también las fotos a MongoDB)
+# 1) Ver qué haría, sin guardar nada (es lo que hace sin opciones)
 npm run migrar-hostinger -w @motos360/api
+# 2) Migrar de verdad (copia también las fotos a MongoDB). Respalda la base antes (RESPALDOS.md)
+npm run migrar-hostinger -w @motos360/api -- --confirmar
 ```
 
-Al terminar muestra cuántos productos aplicó, cuántas fotos copió, cuántos ocultos hay y si algún id ya no existe en el catálogo. Se puede repetir sin problema: deja cada producto exactamente como está en el panel PHP.
+Al terminar muestra cuántos productos aplicó, cuántas fotos copió, cuántos ocultos hay, qué cambia en cada uno y si algún id ya no existe en el catálogo. Se puede repetir sin problema: deja cada producto como está en el panel PHP, **salvo los que el dueño ya editó en el panel nuevo después** (salen en `saltados`; con `--forzar` se pisan igual). El orden y las comprobaciones del día del corte están en [PLAN-CORTE.md §4](PLAN-CORTE.md#4-ediciones-del-panel-php--mongodb-solo-si-el-panel-php-está-en-uso).
 
 Alternativa sin internet hacia motos360.cl: descarga desde el Administrador de archivos `motos360-privado/cambios.json` y la carpeta `motos360-privado/fotos/`, y corre:
 
 ```bash
-npm run migrar-hostinger -w @motos360/api -- --archivo ./cambios.json --fotos ./fotos
+npm run migrar-hostinger -w @motos360/api -- --archivo ./cambios.json --fotos ./fotos              # prueba
+npm run migrar-hostinger -w @motos360/api -- --archivo ./cambios.json --fotos ./fotos --confirmar  # migra
 ```
 
 **Avísale al dueño que no edite en el panel desde que corres la migración hasta que la tienda nueva esté publicada (paso 5).** Si alcanzó a editar, vuelve a correr la migración justo antes del paso 5.
@@ -141,7 +144,7 @@ El script sube `apps/web/dist/` a `public_html` por SSH (las instrucciones de la
 
 Lo que el dueño cambia en el panel se ve al tiro en la tienda y en el servidor MCP. Las páginas para buscadores se ponen al día cada vez que se vuelve a publicar la tienda, así que conviene publicar de nuevo después de cambios grandes en el catálogo.
 
-La carpeta vieja `public_html/api/` (el PHP) ya no se usa. Bórrala una semana después, cuando todo esté bien, o con `./scripts/deploy-hostinger.sh --limpiar`.
+La carpeta vieja `public_html/api/` (el PHP) ya no se usa: el `.htaccess` nuevo responde 410 a `/api/*.php` y redirige las fotos del panel PHP a la API ([PLAN-CORTE.md §5](PLAN-CORTE.md#5-mapa-de-redirecciones)). Bórrala a los 14 días, con el visto bueno del dueño. **No uses `--limpiar` el día del corte**: borraría el PHP y el sitio anterior, que sirven para volver atrás.
 
 ### 5.1 Cabeceras de seguridad
 
@@ -294,7 +297,9 @@ cp -a "$R"/. .
 
 ## Volver atrás
 
-La tienda anterior sigue en la rama `claude/project-thread-rpsr7o` y sus datos en `motos360-privado/`. Para volver: compila esa rama y súbela a `public_html` como antes. La API y Atlas pueden quedarse encendidas sin molestar a nadie.
+Del sitio nuevo al sitio estático (el día del corte): [PLAN-CORTE.md §9](PLAN-CORTE.md#9-vuelta-atrás-objetivo-menos-de-15-minutos). El sitio estático vive en la rama `chore/deploy-hostinger` y sus datos en `motos360-privado/`; antes del corte se respalda la carpeta `public_html` completa en el servidor y volver atrás es restaurarla con un `rsync`. La API y Atlas pueden quedarse encendidas sin molestar a nadie.
+
+Entre versiones del sitio nuevo: [§7.4](#74-volver-atrás).
 
 ## Mantenimiento
 

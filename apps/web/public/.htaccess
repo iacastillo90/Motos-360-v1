@@ -34,6 +34,21 @@ ErrorDocument 404 /404.php
   RewriteRule ^(privacy|privacy-policy)/?$ /privacidad [R=301,L]
   # @alias-subcategorias
 
+  # 4b) Corte del sitio estático al sitio nuevo (tarea 8.6, docs/PLAN-CORTE.md). Las fichas, el catálogo y las
+  #     páginas conservan su dirección; esto cubre lo que cambió. tests/redirecciones-corte.mjs revisa que cada
+  #     URL del sitio estático tenga destino válido (y que nginx.conf haga lo mismo).
+  #     Catálogo antiguo /catalog/... (lo resolvía la app; ahora 301 desde el servidor, conserva ?moto=)
+  RewriteRule ^catalog$ /repuestos [R=301,L]
+  RewriteRule ^catalog/motos(/.*)?$ /motos [R=301,L]
+  RewriteRule ^catalog/(repuestos|lubricantes|accesorios)$ /$1 [R=301,L]
+  RewriteRule ^catalog/(repuestos|lubricantes|accesorios)/([^/]+)(/[^/]+)?$ /$1/$2 [R=301,L]
+  RewriteRule ^catalog/[^/]+(/[^/]+)?(/[^/]+)?$ /repuestos [R=301,L]
+  #     Panel PHP del sitio estático (hallazgo M9): sus fotos ahora las sirve la API (las copió migrar-hostinger
+  #     con el mismo nombre) y el resto deja de existir (410). La carpeta public_html/api/ queda como respaldo.
+  #     (la línea de las fotos la escribe scripts/prerender.mjs con la dirección de la API)
+  # @fotos-php
+  RewriteRule ^api/.*\.php$ - [G]
+
   # 5) El servidor MCP vive en la API (api.motos360.cl/mcp): la dirección anterior se redirige
   #    (la línea la escribe scripts/prerender.mjs con la dirección de la API)
   # @mcp

@@ -594,13 +594,15 @@ const htaccess = join(DIST, '.htaccess');
 const alias = Object.entries(SUBCATEGORIA_ALIAS).flatMap(([fam, m]) =>
   Object.entries(m).map(([viejo, nuevo]) => `  RewriteRule ^${fam}/${viejo}/?$ /${fam}/${nuevo} [R=301,L]`));
 let ht = readFileSync(htaccess, 'utf8');
-for (const marca of ['# @alias-subcategorias', '# @mcp']) {
+for (const marca of ['# @alias-subcategorias', '# @mcp', '# @fotos-php']) {
   if (!ht.includes(marca)) throw new Error(`prerender: falta la marca ${marca} en public/.htaccess`);
 }
 ht = ht
   .replace('  # @alias-subcategorias', `  # Subcategorías con nombre antiguo (generado por scripts/prerender.mjs)\n${alias.join('\n')}`)
   // 308 conserva el POST: los agentes que tenían la dirección anterior siguen funcionando
-  .replace('  # @mcp', `  RewriteRule ^api/mcp/?$ ${URL_MCP} [R=308,L]`);
+  .replace('  # @mcp', `  RewriteRule ^api/mcp/?$ ${URL_MCP} [R=308,L]`)
+  // Fotos del panel PHP antiguo (corte 8.6): /api/foto.php?f=<nombre> → <API>/v1/fotos/<nombre> (el "?" final quita la consulta)
+  .replace('  # @fotos-php', `  RewriteCond %{QUERY_STRING} (^|&)f=([a-f0-9]{24}(-480)?\\.(webp|jpg))(&|$)\n  RewriteRule ^api/foto\\.php$ ${API_PUBLICA}/v1/fotos/%2? [R=301,L]`);
 writeFileSync(htaccess, ht);
 
 // ---------- Resumen ----------
