@@ -62,6 +62,8 @@
 .animate-fade-in { animation: fade-in .25s ease-out both; }
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Solo en modo claro: claro:h-40, claro:p-0… */
+@custom-variant claro (&:where(:root:not(.dark) *));
 
 @layer base {
   :root {
@@ -186,7 +188,6 @@
 @theme {
   --color-alterno: #0b0b0d;           /* secciones alternadas de la página */
   --color-hundido: #000000;           /* campos y recuadros hundidos: bg-hundido/40 */
-  --color-velo: #000000;              /* degradado bajo el texto que va sobre una foto */
   --color-foto: #17171b;              /* marco de las fotos de productos y motos */
   --color-marca-fondo: #1a0709;       /* bloque teñido de rojo */
   --color-whatsapp-texto: #25d366;    /* verde de WhatsApp en textos e íconos sin fondo */
@@ -222,7 +223,6 @@
 
   --color-alterno: #eaecf0;
   --color-hundido: #dde1e8;
-  --color-velo: #ffffff;
   --color-foto: #ffffff;         /* las fotos del catálogo traen fondo blanco */
   --color-marca-fondo: #fdeaea;
   --color-whatsapp-texto: #0f7a3a;
