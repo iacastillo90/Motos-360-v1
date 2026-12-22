@@ -173,6 +173,10 @@ describe('reclamos y contracargos', () => {
     }
     await pasar(enviado.numero, 'entregado').expect(200);
     await pasar(retiro.numero, 'entregado').expect(409);
+    // El retiro no queda trabado: se anula con su nota de crédito y el stock vuelve
+    const nc = { tipo: 'nota-credito', folio: 91, fecha: '2026-12-22', referencia: { tipo: 'boleta', folio: folio - 1 } };
+    await dueno.patch(`/v1/admin/pedidos/${retiro.numero}`).send({ estado: 'cancelado', notaCredito: nc }).expect(200);
+    expect((await leer(retiro.numero)).stockDevuelto).toBe(true);
   });
 
   it('casos 22 y 23: el reclamo se avisa sin frenar, y se cierra cuando el pago vuelve a aprobado', async () => {

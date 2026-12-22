@@ -14,6 +14,7 @@ import {
   REVERSAS_SIN_DINERO,
   RESERVA_POR_ESTADO,
   SIGUIENTES_ESTADOS,
+  siguientesEstados,
   estadosConReserva,
   formatearPesos,
   topeUnidadesPorLinea,
@@ -88,7 +89,8 @@ export function aAdmin(d: PedidoDoc, tiendaUrl?: string): PedidoAdmin {
     despacho: { ...p.despacho, ...(d.despacho.notas ? { notas: d.despacho.notas } : {}) },
     pago: {
       ...p.pago,
-      ...(d.pago.idPago ? { idPago: d.pago.idPago } : {}), ...(d.pago.detalle ? { detalle: d.pago.detalle } : {}),
+      ...(d.pago.idPago ? { idPago: d.pago.idPago } : {}),
+      ...(d.pago.detalle ? { detalle: d.pago.detalle } : {}),
       ...(d.pago.reversa
         ? { reversa: { situacion: d.pago.reversa.situacion, monto: d.pago.reversa.monto, ...(d.pago.reversa.detalle ? { detalle: d.pago.reversa.detalle } : {}), en: d.pago.reversa.en.toISOString() } }
         : {}),
@@ -689,13 +691,12 @@ export async function cambiarPedido(numero: string, c: CambioPedido, por: string
   const anterior = d.estado;
   let notaCredito: IDocumento | undefined;
   if (c.estado && c.estado !== d.estado) {
-    if (!SIGUIENTES_ESTADOS[d.estado].includes(c.estado)) {
+    if (!siguientesEstados(d).includes(c.estado)) {
+      // 3.1c: la tienda ya no tiene el dinero del pedido
+      if (pagoRevertido(d) && SIGUIENTES_ESTADOS[d.estado].includes(c.estado)) {
+        throw new ErrorHttp(409, `${NOMBRE_REVERSA[d.pago.reversa!.situacion]}: Mercado Pago informa que la tienda no tiene el dinero de este pedido, así que solo se puede anular.`, { estado: 'Pago devuelto o en contracargo' });
+      }
       throw new ErrorHttp(409, `Un pedido "${NOMBRE_ESTADO_PEDIDO[d.estado]}" no puede pasar a "${NOMBRE_ESTADO_PEDIDO[c.estado]}".`, { estado: 'Cambio no permitido' });
-    }
-    // 3.1c: la tienda ya no tiene el dinero (un despacho que ya salió sí se puede marcar entregado)
-    const yaSalio = d.estado === 'despachado' && d.despacho.tipo !== 'retiro';
-    if (c.estado !== 'cancelado' && pagoRevertido(d) && !yaSalio) {
-      throw new ErrorHttp(409, `${NOMBRE_REVERSA[d.pago.reversa!.situacion]}: Mercado Pago informa que la tienda no tiene el dinero de este pedido, así que no puede avanzar.`, { estado: 'Pago devuelto o en contracargo' });
     }
     // 3.5A: no sale (ni se entrega) sin su boleta o factura registrada
     const falta = documentoPendiente(d);

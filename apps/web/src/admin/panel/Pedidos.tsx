@@ -20,7 +20,7 @@ import {
   NOMBRE_REVERSA,
   NOMBRE_TIPO_DOCUMENTO,
   REVERSAS_SIN_DINERO,
-  SIGUIENTES_ESTADOS,
+  siguientesEstados,
   cotizacionSchema,
   ESTADOS_PEDIDO,
   formatearRut,
@@ -570,7 +570,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
 
   if (!p) return <Mensajes error={error} aviso={error ? undefined : 'Cargando…'} />;
 
-  const siguientes = SIGUIENTES_ESTADOS[p.estado].filter((s) => s !== 'cancelado' || puedeAnular);
+  const siguientes = siguientesEstados(p).filter((s) => s !== 'cancelado' || puedeAnular);
   const activos = vigentes(p.documentos ?? []);
   const pideNotaCredito = estado === 'cancelado' && p.pago.estado === 'approved' && activos.length > 0;
   const refNc = ncRef || (activos[0] ? `${activos[0].tipo}:${activos[0].folio}` : '');
@@ -660,7 +660,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
             </Campo>
           ) : (
             <p className="text-sm text-suave">
-              {SIGUIENTES_ESTADOS[p.estado].length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
+              {siguientesEstados(p).length ? 'Solo un usuario con permiso para anular puede cambiar este pedido.' : `Este pedido ya está ${NOMBRE_ESTADO_PEDIDO[p.estado].toLowerCase()}.`}
             </p>
           )}
           {p.documentoPendiente && siguientes.some((x) => x === 'despachado' || x === 'entregado') && (
