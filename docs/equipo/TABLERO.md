@@ -9,12 +9,13 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A | 2.2 exportar e importar productos con Excel (era de B; Andres la tomó el 22-dic) | `claude/project-thread-59j2i1` | `apps/api/src/modules/catalogo/planilla*` (nuevos), `apps/web/src/admin/panel/Planilla.tsx` (nuevo), enlace en `ListaProductos.tsx`, `docs/PANEL.md` | `packages/shared/src/planilla.ts` (nuevo), `package.json` y `package-lock.json` (2 librerías en la API), una línea en `app.ts` y la ruta en `PanelApp.tsx`. No toca modelos ni pedidos | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo, luego 3.1a y 2.2a | Ver `REPARTO.md` |
+| B | B1 diagnóstico del repo, luego 3.1a y 2.2a | Ver `REPARTO.md`. La 2.2 pasó al frente A el 22-dic |
 
 ## Hallazgos para el otro frente
 
