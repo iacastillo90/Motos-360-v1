@@ -63,7 +63,7 @@ function destino(url: string): { ruta: string } | { externo: string } | null {
 const foto = (src: string) => (/^https?:\/\//.test(src) ? src : '');
 
 const claseBoton =
-  'min-h-11 rounded-full border border-white/20 bg-black/30 px-3 py-2 text-left text-sm text-texto hover:border-marca focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca';
+  'min-h-11 rounded-full border border-white/20 bg-hundido/30 px-3 py-2 text-left text-sm text-texto hover:border-marca focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca';
 const claseEnlace = 'text-sm font-semibold text-marca-claro underline underline-offset-2 hover:text-texto';
 
 function Enlace({ url, children, cerrar, className = claseEnlace }: { url: string; children: ReactNode; cerrar: () => void; className?: string }) {
@@ -122,7 +122,7 @@ const textoStock = (p: TarjetaProductoAsistente) =>
 
 function Tarjeta({ titulo, subtitulo, imagen, url, cerrar, children }: { titulo: string; subtitulo: string; imagen: string; url: string; cerrar: () => void; children: ReactNode }) {
   return (
-    <li className="flex gap-3 rounded-lg border border-white/10 bg-black/30 p-2">
+    <li className="flex gap-3 rounded-lg border border-white/10 bg-hundido/30 p-2">
       {foto(imagen) ? (
         <img src={foto(imagen)} alt="" width={64} height={64} loading="lazy" decoding="async" className="h-16 w-16 shrink-0 rounded object-cover bg-white/5" />
       ) : (
@@ -222,10 +222,10 @@ function FormContacto({ b, enviar }: { b: Extract<BloqueAsistente, { tipo: 'cont
 
   const campo = (n: string) => ({ 'aria-invalid': errores[n] ? (true as const) : undefined, 'aria-describedby': errores[n] ? `asistente-err-${n}` : undefined });
   const msg = (n: string) => errores[n] && <p id={`asistente-err-${n}`} className="mt-1 text-xs text-red-300">{errores[n]}</p>;
-  const claseInput = 'mt-1 block w-full min-h-11 rounded-md border border-white/20 bg-black/40 px-3 text-sm text-texto focus:border-marca';
+  const claseInput = 'mt-1 block w-full min-h-11 rounded-md border border-white/20 bg-hundido/40 px-3 text-sm text-texto focus:border-marca';
 
   return (
-    <form ref={form} onSubmit={alEnviar} noValidate className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3">
+    <form ref={form} onSubmit={alEnviar} noValidate className="space-y-2 rounded-lg border border-white/10 bg-hundido/30 p-3">
       <p className="text-sm text-texto">{b.texto}</p>
       <div>
         <label htmlFor="asistente-nombre" className="text-xs text-suave">Nombre</label>
@@ -409,7 +409,7 @@ export default function WidgetAsistente({ cerrar }: { cerrar: () => void }) {
         aria-labelledby="asistente-titulo"
         aria-describedby="asistente-aviso"
         tabIndex={-1}
-        className="flex max-h-[85vh] w-full flex-col rounded-t-2xl border border-white/15 bg-superficie text-texto shadow-[0_8px_40px_rgba(0,0,0,0.6)] sm:max-h-[min(640px,85vh)] sm:w-[380px] sm:rounded-2xl"
+        className="flex max-h-[85vh] w-full flex-col rounded-t-2xl border border-white/15 bg-superficie text-texto shadow-[0_8px_40px_rgb(0_0_0/calc(0.6*var(--sombra)))] sm:max-h-[min(640px,85vh)] sm:w-[380px] sm:rounded-2xl"
       >
         <header className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
           <div>
@@ -425,7 +425,7 @@ export default function WidgetAsistente({ cerrar }: { cerrar: () => void }) {
 
         <div ref={lista} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
           <div className="space-y-2">
-            <p id="asistente-aviso" className="rounded-md bg-black/30 p-2 text-xs text-neutral-300">
+            <p id="asistente-aviso" className="rounded-md bg-hundido/30 p-2 text-xs text-neutral-300">
               {txt(asistente?.avisoPrivacidad ?? 'Soy un asistente automático, no una persona.')}{' '}
               <Link to="/privacidad" onClick={cerrar} className="underline">Política de privacidad</Link>
             </p>
@@ -470,7 +470,7 @@ export default function WidgetAsistente({ cerrar }: { cerrar: () => void }) {
             maxLength={MAX_TEXTO}
             autoComplete="off"
             placeholder="Ej.: pastillas de freno CB 190R"
-            className="min-h-11 min-w-0 flex-1 rounded-md border border-white/20 bg-black/40 px-3 text-sm text-texto placeholder:text-suave focus:border-marca"
+            className="min-h-11 min-w-0 flex-1 rounded-md border border-white/20 bg-hundido/40 px-3 text-sm text-texto placeholder:text-suave focus:border-marca"
           />
           <button type="submit" aria-disabled={enviando || !texto.trim()} className="min-h-11 rounded-md bg-marca px-4 text-sm font-bold text-white hover:bg-marca-oscuro">
             Enviar

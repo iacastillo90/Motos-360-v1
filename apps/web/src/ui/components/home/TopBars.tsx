@@ -25,7 +25,7 @@ export const TopBars: React.FC = () => (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between text-[11px] font-mono text-neutral-400">
         <div className="flex items-center gap-5">
           <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-texto transition-colors">
-            <WhatsAppIcon size={13} className="text-[#25D366]" />
+            <WhatsAppIcon size={13} className="text-whatsapp-texto" />
             Asesoría técnica: <span className="text-texto">{CONTACTO.whatsappTexto}</span>
           </a>
           <a href={SITE.mapsLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-texto transition-colors">

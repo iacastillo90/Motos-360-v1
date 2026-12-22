@@ -134,7 +134,7 @@ export const ProductDetailPage: React.FC = () => {
               size="lg"
               className="mt-3 h-12"
               href={whatsappLink(`${saludo()}, ¿el producto "${producto.nombre}" (${sku}) le sirve a mi moto? Mi moto es: `)}
-              leftIcon={<WhatsAppIcon size={18} className="text-[#25D366]" />}
+              leftIcon={<WhatsAppIcon size={18} className="text-whatsapp-texto" />}
             >
               ¿Le sirve a mi moto? Pregúntanos
             </Button>
@@ -182,7 +182,7 @@ function AgregarAlCarro({ id, nombre, stock, visible }: { id: string; nombre: st
     <>
       <div className="mt-6 flex gap-3">
         <label className="sr-only" htmlFor="cantidad">Cantidad</label>
-        <select id="cantidad" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} className="h-12 rounded-md border border-white/15 bg-black/50 px-3 font-mono text-texto">
+        <select id="cantidad" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} className="h-12 rounded-md border border-white/15 bg-hundido/50 px-3 font-mono text-texto">
           {Array.from({ length: tope }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
         <Button

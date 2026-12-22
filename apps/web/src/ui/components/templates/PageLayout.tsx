@@ -18,7 +18,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, className = ''
   usePageMeta({ title, description, noindex });
 
   return (
-    <div className={`min-h-screen bg-fondo text-texto flex flex-col selection:bg-marca selection:text-texto overflow-x-hidden ${className}`}>
+    <div className={`min-h-screen bg-fondo text-texto flex flex-col selection:bg-marca selection:text-sobre-marca overflow-x-hidden ${className}`}>
       {/* Saltar al contenido (WCAG 2.4.1): primer elemento con Tab, solo se ve con el foco */}
       <a
         href="#contenido"

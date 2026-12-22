@@ -4,7 +4,7 @@
 :root {
   /* Fondo y texto del body */
   --color-dark-bg: var(--color-fondo);
-  --color-text-main: #ffffff;
+  --color-text-main: var(--color-white);
 
   /* Tipografía (--font-mono y las demás se definen en index.css) */
   --font-body: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', sans-serif;
@@ -15,7 +15,7 @@
   --radius-lg: 12px;
 }
 
-/* Tema oscuro por defecto */
+/* Base del body (los modos claro y oscuro están en index.css) */
 body {
   background-color: var(--color-dark-bg);
   color: var(--color-text-main);

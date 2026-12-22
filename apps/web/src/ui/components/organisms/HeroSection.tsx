@@ -112,7 +112,7 @@ export const HeroSection: React.FC = () => {
       : envolver(palabra);
 
   return (
-    <section className="relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] flex items-center justify-center overflow-hidden bg-black">
+    <section className="zona-oscura relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] flex items-center justify-center overflow-hidden bg-black">
       {/* Fondo: póster (imagen) y encima el video, que se carga después */}
       <div className="absolute inset-0 w-full h-full overflow-hidden">
         <picture>

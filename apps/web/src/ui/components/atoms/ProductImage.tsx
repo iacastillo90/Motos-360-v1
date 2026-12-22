@@ -31,7 +31,7 @@ export const ProductImage: React.FC<{
 }> = ({ src, alt, srcSm, srcLg, sizes = SIZES_TARJETA, ratio = '1/1', pad = 'md', lazy = true, prioridad = false, zoom = false, className = '', children }) => {
   const srcSet = srcSm && srcLg && srcSm !== srcLg ? `${srcSm} ${ANCHO_SM}w, ${srcLg} ${ANCHO_LG}w` : undefined;
   return (
-    <div className={`relative overflow-hidden bg-[#17171b] ${ratio === '1/1' ? 'aspect-square' : 'aspect-[4/3]'} ${className}`}>
+    <div className={`relative overflow-hidden bg-foto ${ratio === '1/1' ? 'aspect-square' : 'aspect-[4/3]'} ${className}`}>
       <img
         src={src}
         srcSet={srcSet}

@@ -42,7 +42,7 @@ export function BurbujaAsistente() {
         aria-haspopup="dialog"
         aria-expanded={abierto}
         aria-label={aviso ? 'Abrir asistente (tienes un mensaje nuevo)' : hayConversacion ? 'Volver al asistente' : 'Abrir asistente: busca repuestos y resuelve dudas'}
-        className="fixed bottom-[5.5rem] right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-superficie text-texto shadow-[0_8px_30px_rgba(0,0,0,0.5)] hover:border-marca focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca"
+        className="fixed bottom-[5.5rem] right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-superficie text-texto shadow-[0_8px_30px_rgb(0_0_0/calc(0.5*var(--sombra)))] hover:border-marca focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5.1A8 8 0 1 1 21 12z" />

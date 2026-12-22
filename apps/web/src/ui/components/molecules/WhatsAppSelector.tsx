@@ -89,7 +89,7 @@ export const WhatsAppSelector: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-3 pr-10">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#25D366] to-[#128C7E] text-white">
+          <span className="zona-oscura flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#25D366] to-[#128C7E] text-white">
             <WhatsAppIcon size={24} />
           </span>
           <div>
