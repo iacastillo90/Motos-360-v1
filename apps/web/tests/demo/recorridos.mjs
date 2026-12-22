@@ -16,6 +16,7 @@ await go('/'); await sleep(500);
 let t = text();
 // Secciones de la página: los h2 del pie (Catálogo, Motos 360, Contacto oficial) no cuentan
 const h2 = $$('main h2').map((h) => h.textContent.trim());
+check('home: hero solo con etiqueta y título (sin buscador por moto, párrafo ni botones de catálogo y mayorista)', !$$('form#buscador').length && !/Buscador por moto|Importamos motos 0 km/i.test($$('main')[0]?.textContent ?? t) && !/Ver catálogo|Soy mayorista/i.test($$('section')[0]?.textContent));
 check('home: hero sin franja de cifras', !$$('section')[0]?.textContent.match(/Repuestos en stock/i));
 check('home: tarjeta "10 modelos" de Motos 0 km', $$('a[href="/motos"]').some((a) => /10 modelos/i.test(a.textContent) && /Motos 0 km/.test(a.textContent)));
 check('home: sin cinta de categorías ni "Explora todo el catálogo"', !/EXPLORA TODO EL/i.test(t) && !$$('.animate-marquee').length);

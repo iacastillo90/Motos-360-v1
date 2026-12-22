@@ -221,7 +221,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
             <Campo id="i-tit" etiqueta="Título"><Texto id="i-tit" valor={s.inicio.titulo} onCambio={(v) => set('inicio', { ...s.inicio, titulo: v })} max={60} /></Campo>
             <Campo id="i-dest" etiqueta="Palabra destacada"><Texto id="i-dest" valor={s.inicio.destacado} onCambio={(v) => set('inicio', { ...s.inicio, destacado: v })} max={12} /></Campo>
           </div>
-          <Campo id="i-txt" etiqueta="Texto bajo el título"><Texto id="i-txt" multilinea filas={3} valor={s.inicio.texto} onCambio={(v) => set('inicio', { ...s.inicio, texto: v })} max={300} /></Campo>
+          <Campo id="i-txt" etiqueta="Resumen del negocio (para Google y asistentes de IA; no se ve en Inicio)"><Texto id="i-txt" multilinea filas={3} valor={s.inicio.texto} onCambio={(v) => set('inicio', { ...s.inicio, texto: v })} max={300} /></Campo>
           <Campo etiqueta="Franja de beneficios (5)"><Tarjetas items={s.inicio.beneficios} onCambio={(l) => set('inicio', { ...s.inicio, beneficios: l })} /></Campo>
           <Campo etiqueta="Cómo comprar (3 pasos)"><Tarjetas items={s.inicio.pasos} onCambio={(l) => set('inicio', { ...s.inicio, pasos: l })} /></Campo>
           <Campo etiqueta="Calidad (3)"><Tarjetas items={s.inicio.calidad} onCambio={(l) => set('inicio', { ...s.inicio, calidad: l })} /></Campo>
@@ -328,7 +328,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
       </div>
 
       <div id="sitio-buscador">
-        <Bloque titulo="Buscador por moto" descripcion="Marcas, modelos y años que aparecen en el buscador de Inicio. Escribe los años separados por coma; un rango se escribe 2019-2024.">
+        <Bloque titulo="Buscador por moto" descripcion="Marcas, modelos y años que reconoce el asistente de la tienda. Escribe los años separados por coma; un rango se escribe 2019-2024.">
           <ListaEditable
             items={s.buscador}
             onCambio={(l) => set('buscador', l)}

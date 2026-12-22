@@ -123,8 +123,7 @@ check('checkout: el botón de pagar usa aria-disabled en vez de disabled', !paga
 
 // ---------- Inicio y catálogo (X8, X12, X13, X17, X18, X19, X25) ----------
 await go('/');
-await esperar(() => !!document.querySelector('form#buscador'));
-check('buscador por moto: los select toman el nombre de su texto visible (sin aria-label)', $$('form#buscador select').every((sel) => !sel.hasAttribute('aria-label') && sel.closest('label')?.textContent.trim().length > 0));
+await esperar(() => $$('[aria-label="5 de 5 estrellas"]').length > 0);
 check('testimonios: las estrellas son role="img" con su texto', $$('[aria-label="5 de 5 estrellas"]').every((el) => el.getAttribute('role') === 'img'));
 const pausaMarcas = $$('button[aria-label="Pausar carrusel de marcas"]')[0];
 check('marcas: hay un botón para pausar el carrusel (aria-pressed)', pausaMarcas?.getAttribute('aria-pressed') === 'false');

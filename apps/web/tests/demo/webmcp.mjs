@@ -57,8 +57,6 @@ for (const [desde, hasta] of [['/about', '/nosotros'], ['/contact', '/contacto']
 }
 check('pie: términos con rel="terms-of-service"', $$('footer a[rel="terms-of-service"]').some((a) => a.getAttribute('href') === '/terminos'));
 check('pie: privacidad con rel="privacy-policy"', $$('footer a[rel="privacy-policy"]').some((a) => a.getAttribute('href') === '/privacidad'));
-await go('/');
-check('buscador por moto marcado como herramienta declarativa', $$('form[toolname="buscar_repuestos_por_moto"]').length > 0);
 
 console.log(`\n${ok} OK, ${fail} FAIL`);
 await close();

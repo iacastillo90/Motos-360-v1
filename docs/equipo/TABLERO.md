@@ -22,12 +22,13 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Para | Hallazgo | Quién lo anotó | Fecha |
 |---|---|---|---|
-| | | | |
+| B | El dueño pidió sacar el buscador por moto del inicio (22-dic). `MotoFinder.tsx` queda en el repo sin usarse: definir en 2.3d si va en el catálogo o se borra | A | 22-dic |
 
 ## Terminado (últimas 10)
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Hero sin buscador por moto, párrafo ni botones (pedido del dueño) | directo a `integracion`, pedido por Andres | 22-dic |
 | A | 8.5 C despliegue con aprobación (preparado, sin ejecutar) | #79 | 21-dic |
 | A | 8.3 B respaldos de MongoDB | #78 | 21-dic |
 | A | 6.6 O observabilidad (sin herramienta elegida) | #77 | 21-dic |
@@ -37,4 +38,3 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | A | 6.1 S1 hallazgos medios de la API | #71 | 21-dic |
 | A | 8.2 hosting de la API decidido (Hostinger Node.js) | #67 | 21-dic |
 | A | 7.1 propuesta de despacho para el abogado | #66 | 20-dic |
-| A | 6.3 T6 zod fuera del JS inicial (120 kB) | #65 | 20-dic |

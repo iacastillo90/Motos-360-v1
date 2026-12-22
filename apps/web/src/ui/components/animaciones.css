@@ -18,7 +18,7 @@
   }
 }
 
-/* Bloques del hero (etiqueta, buscador, texto y botones) */
+/* Etiqueta del hero */
 .anim-entra-izq {
   animation: anim-entra-izq var(--anim-duracion, 0.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--anim-retraso, 0s) backwards;
 }
@@ -29,7 +29,7 @@
   animation: anim-entra-izq 0.55s cubic-bezier(0.22, 1.25, 0.36, 1) calc(0.15s + var(--i, 0) * 0.035s) backwards;
 }
 
-/* ---------- Aparecer al entrar en pantalla (buscador en celular y Contacto) ----------
+/* ---------- Aparecer al entrar en pantalla (Contacto) ----------
  * Usa scroll-driven animations donde existen (Chrome, Edge, Safari 26). En los demás navegadores
  * el elemento simplemente se ve, sin animación. Lo que ya está en pantalla al cargar se ve completo. */
 @keyframes anim-aparece {

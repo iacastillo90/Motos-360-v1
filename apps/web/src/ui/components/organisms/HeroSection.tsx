@@ -1,17 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '../atoms/Button';
 import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
-import { MotoFinder } from '../home/MotoFinder';
 import { contenido, txt } from '../../../data/sitio';
 import '../animaciones.css';
-
-export interface HeroSectionProps {
-  onExploreCatalog: () => void;
-  onOpenCompatibility: () => void;
-}
 
 // Póster del video: es el elemento más grande del inicio en celular (LCP). Va como <img> con
 // prioridad alta y en AVIF/WebP, con una versión de 828 px para celular. Si el dueño cambia
@@ -39,35 +31,13 @@ let animarAlMontar = !inicioYaDibujado && !enJsdom;
 
 const coincide = (q: string) => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches;
 
-// true en pantallas de computador (lg, 1024 px o más). Sin matchMedia se asume computador.
-const ESCRITORIO = '(min-width: 1024px)';
-const useEsEscritorio = () => {
-  const [es, setEs] = useState(() =>
-    typeof window === 'undefined' || !window.matchMedia ? true : window.matchMedia(ESCRITORIO).matches,
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia(ESCRITORIO);
-    const alCambiar = () => setEs(mq.matches);
-    alCambiar();
-    mq.addEventListener('change', alCambiar);
-    return () => mq.removeEventListener('change', alCambiar);
-  }, []);
-  return es;
-};
-
 /** Estilo de entrada desde la izquierda (variables de animaciones.css). */
 const entrada = (retraso: number, desde = -60, duracion = 0.6) =>
   ({ '--anim-retraso': `${retraso}s`, '--anim-desde': `${desde}px`, '--anim-duracion': `${duracion}s` }) as React.CSSProperties;
 
-export const HeroSection: React.FC<HeroSectionProps> = ({
-  onExploreCatalog,
-}) => {
+export const HeroSection: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const navigate = useNavigate();
-  const { neonRef, triggerBurst } = useNeonFlicker();
-  // En celular el buscador va fuera del hero, justo debajo, para que el video se vea al abrir
-  const esEscritorio = useEsEscritorio();
+  const { neonRef } = useNeonFlicker();
   const [animar] = useState(() => animarAlMontar);
   const [reproduciendo, setReproduciendo] = useState(false);
   // El video se muestra encima del póster recién cuando tiene un cuadro para dibujar
@@ -142,7 +112,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       : envolver(palabra);
 
   return (
-    <>
     <section className="relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] flex items-center justify-center overflow-hidden bg-black">
       {/* Fondo: póster (imagen) y encima el video, que se carga después */}
       <div className="absolute inset-0 w-full h-full overflow-hidden">
@@ -194,9 +163,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         />
       </div>
 
-      {/* Contenido. En escritorio todo va en una columna angosta a la izquierda:
-          título, buscador debajo y luego el texto con los botones. Así el centro
-          queda libre para el texto "Motos 360" que aparece en el video. */}
+      {/* Contenido: solo la etiqueta y el título, a la izquierda. Así el centro queda libre
+          para el texto "Motos 360" que aparece en el video. */}
       <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-8 sm:py-12 lg:py-6 flex flex-col gap-5 sm:gap-6 lg:gap-4 min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] justify-between lg:justify-center">
         <div className="min-w-0">
           {/* Engineering Subtitle Pill */}
@@ -230,61 +198,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </span>
           </h1>
         </div>
-
-        {/* Buscador por moto (computador): a la izquierda, justo debajo del título.
-            El HTML del build se dibuja en escritorio: "hidden lg:block" evita que en un celular
-            se vea aquí (y salte) antes de que React lo mueva debajo del hero. */}
-        {esEscritorio && (
-          <div
-            className={`${animar ? 'anim-entra-izq ' : ''}hidden lg:block w-full lg:max-w-[330px]`}
-            style={animar ? entrada(0.5, -80, 0.7) : undefined}
-          >
-            <MotoFinder />
-          </div>
-        )}
-
-        <div className="min-w-0 max-w-3xl lg:max-w-[330px]">
-          {/* Concrete Proposition Text */}
-          <p
-            className={`${animar ? 'anim-entra-izq ' : ''}text-sm sm:text-base text-neutral-200 max-w-2xl leading-relaxed mb-4 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] font-medium text-xs sm:text-sm`}
-            style={animar ? entrada(0.4) : undefined}
-          >
-            {txt(inicio.texto)}
-          </p>
-
-          {/* Action CTAs - Responsive wrapping */}
-          <div
-            className={`${animar ? 'anim-entra-izq ' : ''}flex flex-col sm:flex-row items-center gap-2 sm:gap-3`}
-            style={animar ? entrada(0.55) : undefined}
-          >
-            <Button
-              variant="primary"
-              size="md"
-              rightIcon={<Icon name="arrowRight" size={14} />}
-              onClick={() => {
-                triggerBurst();
-                onExploreCatalog();
-              }}
-              className="w-full sm:w-auto"
-            >
-              Ver Catálogo
-            </Button>
-
-            <Button
-              variant="secondary"
-              size="md"
-              leftIcon={<Icon name="wrench" size={14} />}
-              onClick={() => navigate('/mayoristas')}
-              className="w-full sm:w-auto backdrop-blur-md"
-            >
-              Soy Mayorista
-            </Button>
-          </div>
-        </div>
       </div>
 
       {/* Pausar o reproducir el video de fondo (WCAG 2.2.2). Arriba a la derecha: abajo choca con
-          los botones en celular y con el botón flotante de WhatsApp en computador. */}
+          el botón flotante de WhatsApp en computador. */}
       <button
         type="button"
         onClick={alternarVideo}
@@ -296,15 +213,5 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <Icon name={reproduciendo ? 'pause' : 'play'} size={16} />
       </button>
     </section>
-
-    {/* Buscador por moto (celular): fuera del hero, justo debajo */}
-    {!esEscritorio && (
-      <section className="lg:hidden relative z-10 bg-fondo px-4 sm:px-6 pt-2 pb-6">
-        <div className="anim-al-ver mx-auto w-full max-w-xl">
-          <MotoFinder />
-        </div>
-      </section>
-    )}
-    </>
   );
 };
