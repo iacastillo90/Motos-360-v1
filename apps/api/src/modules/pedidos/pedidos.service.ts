@@ -6,9 +6,12 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   ESTADOS_QUE_EXIGEN_DOCUMENTO,
   NOMBRE_ESTADO_PEDIDO,
+  NOMBRE_REVERSA,
   NOMBRE_TIPO_DOCUMENTO,
   documentoPendiente,
   devolucionPendiente,
+  pagoRevertido,
+  REVERSAS_SIN_DINERO,
   RESERVA_POR_ESTADO,
   SIGUIENTES_ESTADOS,
   estadosConReserva,
@@ -23,6 +26,7 @@ import {
   type PedidoPublico,
   type RegistroDevolucion,
   type RegistroDocumento,
+  type SituacionReversa,
 } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
@@ -82,7 +86,13 @@ export function aAdmin(d: PedidoDoc, tiendaUrl?: string): PedidoAdmin {
     id: String(d._id),
     cliente: { nombre: d.cliente.nombre, email: d.cliente.email, telefono: d.cliente.telefono, ...(d.cliente.rut ? { rut: d.cliente.rut } : {}) },
     despacho: { ...p.despacho, ...(d.despacho.notas ? { notas: d.despacho.notas } : {}) },
-    pago: { ...p.pago, ...(d.pago.idPago ? { idPago: d.pago.idPago } : {}), ...(d.pago.detalle ? { detalle: d.pago.detalle } : {}) },
+    pago: {
+      ...p.pago,
+      ...(d.pago.idPago ? { idPago: d.pago.idPago } : {}), ...(d.pago.detalle ? { detalle: d.pago.detalle } : {}),
+      ...(d.pago.reversa
+        ? { reversa: { situacion: d.pago.reversa.situacion, monto: d.pago.reversa.monto, ...(d.pago.reversa.detalle ? { detalle: d.pago.reversa.detalle } : {}), en: d.pago.reversa.en.toISOString() } }
+        : {}),
+    },
     historial: d.historial.map((h) => ({ estado: h.estado, en: h.en.toISOString(), por: h.por, ...(h.nota ? { nota: h.nota } : {}) })),
     ...(d.nota ? { nota: d.nota } : {}),
     ...(cotizacion && d.cotizacion ? { cotizacion: { ...cotizacion, por: d.cotizacion.por, en: d.cotizacion.en.toISOString() } } : {}),
@@ -380,6 +390,8 @@ export interface ResultadoPago {
   pedido: PedidoDoc;
   /** true si este aviso dejó el pedido como pagado (para mandar los correos una sola vez). */
   recienPagado: boolean;
+  /** Algo nuevo que la tienda tiene que revisar (se le avisa por correo una sola vez). */
+  revisar?: string;
 }
 
 /**
@@ -397,6 +409,59 @@ async function anotarRevision(d: PedidoDoc, nota: string): Promise<boolean> {
   return r.modifiedCount === 1;
 }
 
+/** Qué dice la pasarela de un pago que ya se había aprobado (null: sigue aprobado, sin novedad). */
+function situacionDe(p: EstadoPago): SituacionReversa | null {
+  if (p.estado === 'refunded') return 'reembolso-total';
+  // La documentación no aclara a quién se devolvió el dinero en "reimbursed": se pide confirmarlo
+  if (p.estado === 'charged_back') return p.detalle === 'reimbursed' ? 'resuelta' : 'contracargo';
+  if (p.estado === 'in_mediation') return 'mediacion';
+  if (p.estado === 'approved' && p.reembolsado) return p.reembolsado >= p.monto ? 'reembolso-total' : 'reembolso-parcial';
+  return null;
+}
+
+const QUE_HACER: Record<SituacionReversa, string> = {
+  'reembolso-total': 'No lo entregues. Si ya no corresponde, anúlalo en el panel para que el stock vuelva a la venta.',
+  'reembolso-parcial': 'El pedido sigue su curso.',
+  mediacion: 'El comprador abrió un reclamo: respóndelo en Mercado Pago antes de entregar.',
+  contracargo: 'No lo entregues. Presenta la documentación de la venta en Mercado Pago antes del plazo.',
+  resuelta: 'Confirma en Mercado Pago que el dinero está en la cuenta antes de seguir.',
+};
+
+/**
+ * Anota un reembolso, reclamo o contracargo del pago del pedido (3.1c). El pedido no cambia de estado:
+ * puede haber salido del local y, con boleta, anularlo exige la nota de crédito. Decide la tienda.
+ * Los avisos se repiten y pueden llegar juntos: solo se escribe si nadie anotó otra cosa mientras tanto.
+ */
+async function anotarReversa(id: unknown, p: EstadoPago): Promise<ResultadoPago> {
+  for (let intento = 0; intento < 5; intento++) {
+    const d = (await PedidoModel.findById(id))!;
+    const antes = d.pago.reversa;
+    const abierta = antes?.situacion === 'mediacion' || antes?.situacion === 'contracargo';
+    // Un pago que vuelve a estar aprobado cierra el reclamo que estaba abierto
+    const situacion = situacionDe(p) ?? (p.estado === 'approved' && abierta ? 'resuelta' : null);
+    const monto = situacion === 'resuelta' ? 0 : Math.round(situacion?.startsWith('reembolso') ? (p.reembolsado ?? p.monto) : p.monto);
+    const igual = antes?.situacion === situacion && antes?.monto === monto && antes?.detalle === p.detalle;
+    // Lo devuelto nunca baja: un monto menor es una respuesta atrasada
+    const atrasado = situacion === 'reembolso-parcial' && !!antes?.situacion.startsWith('reembolso') && monto < antes.monto;
+    if (!situacion || igual || atrasado) return { pedido: d, recienPagado: false };
+
+    const ahora = new Date();
+    const queHacer = situacion === 'contracargo' && p.detalle === 'settled' ? 'Se cerró y el dinero quedó retenido. Confírmalo en Mercado Pago.' : QUE_HACER[situacion];
+    const revisar = `${NOMBRE_REVERSA[situacion]}${monto ? ` (${formatearPesos(monto)})` : ''}, pago ${p.idPago}. ${queHacer}`;
+    const listo = await PedidoModel.findOneAndUpdate(
+      { _id: d._id, 'pago.reversa.en': antes?.en ?? { $exists: false } },
+      {
+        $set: { 'pago.reversa': { situacion, monto, ...(p.detalle ? { detalle: p.detalle } : {}), en: ahora } },
+        $push: { historial: { estado: d.estado, en: ahora, por: 'mercadopago', nota: revisar } },
+      },
+      { returnDocument: 'after' },
+    );
+    if (listo) return { pedido: listo, recienPagado: false, revisar };
+  }
+  // El aviso responde 500 y Mercado Pago lo reintenta
+  throw new Error('No se pudo anotar el reembolso o contracargo: demasiados avisos a la vez');
+}
+
 /**
  * Aplica lo que la pasarela dice de un pago. Solo un pago aprobado, del mismo pedido, en pesos y por
  * el total exacto deja el pedido como pagado.
@@ -405,6 +470,9 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
   const d = await PedidoModel.findOne({ numero: p.numero });
   if (!d) return null;
   const montoOk = p.moneda === 'CLP' && Math.round(p.monto) === d.total;
+
+  // El pago con que se pagó el pedido: solo puede traer un reembolso, un reclamo o un contracargo
+  if (d.pago.estado === 'approved' && d.pago.idPago === p.idPago) return anotarReversa(d._id, p);
 
   if (p.estado === 'approved' && montoOk) {
     // Solo un aviso pasa el pedido a pagado (los repetidos no hacen nada). Es una sola operación
@@ -424,7 +492,8 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
       const actual = (await PedidoModel.findById(d._id))!;
       // Otro pago aprobado del mismo pedido: el cliente pagó dos veces y hay que devolverle uno
       if (actual.pago.estado === 'approved' && actual.pago.idPago !== p.idPago) {
-        await anotarRevision(actual, `Hay un segundo pago aprobado (${p.idPago}) por ${formatearPesos(d.total)}, además del ${actual.pago.idPago}. Revisar en Mercado Pago y devolver el que sobra.`);
+        const revisar = `Hay un segundo pago aprobado (${p.idPago}) por ${formatearPesos(d.total)}, además del ${actual.pago.idPago}. Revisar en Mercado Pago y devolver el que sobra.`;
+        if (await anotarRevision(actual, revisar)) return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: false, revisar };
       }
       return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: false };
     }
@@ -439,12 +508,15 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
     }
     // Si el sistema de inventario del local recibe ventas, se le avisa (si falla, el pedido sigue igual y queda registrado)
     await informarVenta(d);
-    return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: true };
+    // El primer aviso que llega puede traer ya un reembolso parcial
+    const { pedido, revisar } = await anotarReversa(d._id, p);
+    return { pedido, recienPagado: true, revisar };
   }
 
   if (p.estado === 'approved' && !montoOk) {
-    await anotarRevision(d, `El pago ${p.idPago} (${p.moneda} ${p.monto}) no coincide con el total del pedido. Revisar en Mercado Pago antes de despachar.`);
-    return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: false };
+    const revisar = `El pago ${p.idPago} (${p.moneda} ${p.monto}) no coincide con el total del pedido. Revisar en Mercado Pago antes de despachar.`;
+    const nuevo = await anotarRevision(d, revisar);
+    return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: false, ...(nuevo ? { revisar } : {}) };
   }
 
   // Pendiente, rechazado, etc.: se informa, el pedido sigue esperando el pago hasta que vence. Es una sola
@@ -565,7 +637,7 @@ export function liberarVencidos(ahora = new Date()): Promise<number> {
  * Pedidos pagados y anulados sin la devolución registrada ("Devolución pendiente", ver devolucionPendiente
  * de @motos360/shared). Usa el índice { 'pago.estado': 1, estado: 1 }.
  */
-export const FILTRO_DEVOLUCION_PENDIENTE = { estado: 'cancelado' as const, 'pago.estado': 'approved', devolucion: { $exists: false } };
+export const FILTRO_DEVOLUCION_PENDIENTE = { estado: 'cancelado' as const, 'pago.estado': 'approved', 'pago.reversa.situacion': { $nin: [...REVERSAS_SIN_DINERO] }, devolucion: { $exists: false } };
 
 /** Pedidos pagados, no anulados, sin boleta ni factura (ver documentoPendiente de @motos360/shared). */
 export const FILTRO_DOCUMENTO_PENDIENTE = {
@@ -619,6 +691,11 @@ export async function cambiarPedido(numero: string, c: CambioPedido, por: string
   if (c.estado && c.estado !== d.estado) {
     if (!SIGUIENTES_ESTADOS[d.estado].includes(c.estado)) {
       throw new ErrorHttp(409, `Un pedido "${NOMBRE_ESTADO_PEDIDO[d.estado]}" no puede pasar a "${NOMBRE_ESTADO_PEDIDO[c.estado]}".`, { estado: 'Cambio no permitido' });
+    }
+    // 3.1c: la tienda ya no tiene el dinero (un despacho que ya salió sí se puede marcar entregado)
+    const yaSalio = d.estado === 'despachado' && d.despacho.tipo !== 'retiro';
+    if (c.estado !== 'cancelado' && pagoRevertido(d) && !yaSalio) {
+      throw new ErrorHttp(409, `${NOMBRE_REVERSA[d.pago.reversa!.situacion]}: Mercado Pago informa que la tienda no tiene el dinero de este pedido, así que no puede avanzar.`, { estado: 'Pago devuelto o en contracargo' });
     }
     // 3.5A: no sale (ni se entrega) sin su boleta o factura registrada
     const falta = documentoPendiente(d);
@@ -748,6 +825,7 @@ export async function registrarDevolucion(numero: string, r: RegistroDevolucion,
   if (d.estado !== 'cancelado' || d.pago.estado !== 'approved') {
     throw new ErrorHttp(409, 'La devolución se registra solo en un pedido pagado y anulado.', { estado: 'No está pagado y anulado' });
   }
+  if (pagoRevertido(d)) throw new ErrorHttp(409, `${NOMBRE_REVERSA[d.pago.reversa!.situacion]}: Mercado Pago ya informó que el dinero salió de la tienda, no hay devolución que registrar.`, { monto: 'Ya informada por Mercado Pago' });
   if (d.devolucion) throw new ErrorHttp(409, `Este pedido ya tiene registrada la devolución (${formatearPesos(d.devolucion.monto)} el ${d.devolucion.fecha}).`, { monto: 'Ya registrada' });
   if (r.monto > d.total) {
     throw new ErrorHttp(409, `El monto no puede pasar del total pagado (${formatearPesos(d.total)}).`, { monto: `Máximo ${formatearPesos(d.total)}` });

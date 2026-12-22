@@ -8,13 +8,14 @@
 import type { CorreoArmado } from './diseno';
 import type { Plantilla } from './plantilla';
 import { pedidoCotizado, pedidoPorCotizar } from './plantillas/cotizacion';
-import { pedidoAnulado, pedidoDespachado, pedidoEntregado, pedidoPagado, pedidoPagadoTienda, pedidoPreparando, pedidoRecibido } from './plantillas/pedidos';
+import { pedidoAnulado, pedidoDespachado, pedidoEntregado, pedidoPagado, pedidoPagadoTienda, pedidoPreparando, pedidoRecibido, pedidoRevisarTienda } from './plantillas/pedidos';
 import type { DatosTienda } from './tienda';
 
 export const PLANTILLAS = {
   'pedido-recibido': pedidoRecibido,
   'pedido-pagado': pedidoPagado,
   'pedido-pagado-tienda': pedidoPagadoTienda,
+  'pedido-revisar-tienda': pedidoRevisarTienda,
   'pedido-preparando': pedidoPreparando,
   'pedido-despachado': pedidoDespachado,
   'pedido-entregado': pedidoEntregado,

@@ -14,7 +14,7 @@ Las dos vías terminan en `aplicarPago` (`apps/api/src/modules/pedidos/pedidos.s
 
 ## Matriz
 
-Estado: ✅ funciona y tiene prueba · 🔧 hay que corregirlo. Las pruebas están en `apps/api/tests/mercadopago-matriz.test.ts` (con el número del caso), `pedidos.test.ts` y `webhook-secreto.test.ts`, siempre contra un Mercado Pago falso.
+Estado: ✅ funciona y tiene prueba. Las pruebas están en `apps/api/tests/mercadopago-matriz.test.ts` y `mercadopago-reversas.test.ts` (con el número del caso), `pedidos.test.ts` y `webhook-secreto.test.ts`, siempre contra un Mercado Pago falso.
 
 | # | Caso | Qué debe pasar | Estado |
 |---|---|---|---|
@@ -36,12 +36,12 @@ Estado: ✅ funciona y tiene prueba · 🔧 hay que corregirlo. Las pruebas est�
 | 16 | Mercado Pago no responde al consultar el pago | 500 para que reintente; el pedido no cambia y el reintento lo deja pagado | ✅ |
 | 17 | Aviso de un pedido que no existe, o de otro tema | 200, sin efecto | ✅ |
 | 18 | Mercado Pago falla al crear el cobro | El pedido se anula y el stock vuelve | ✅ |
-| 19 | Reembolso total hecho en Mercado Pago | El pedido lo muestra, se avisa a la tienda y no se puede despachar. No pide registrar la devolución a mano | 🔧 3.1c |
-| 20 | Reembolso parcial (`approved` con `partially_refunded`) | El pedido muestra el monto devuelto y se avisa a la tienda. Se puede despachar | 🔧 3.1c |
-| 21 | Contracargo (`charged_back`) | El pedido lo muestra, se avisa a la tienda y no se puede despachar mientras esté abierto o perdido | 🔧 3.1c |
-| 22 | Mediación (`in_mediation`) | El pedido lo muestra y se avisa a la tienda | 🔧 3.1c |
-| 23 | Contracargo resuelto (`reimbursed`) o pago que vuelve a `approved` | El pedido deja de estar bloqueado y se pide confirmarlo en Mercado Pago | 🔧 3.1c |
-| 24 | Reembolso del pago duplicado (caso 12) | No marca el pedido como devuelto | 🔧 3.1c |
+| 19 | Reembolso total hecho en Mercado Pago | El pedido lo muestra, se avisa a la tienda y no se puede despachar. No pide registrar la devolución a mano | ✅ |
+| 20 | Reembolso parcial (`approved` con `partially_refunded`) | El pedido muestra el monto devuelto y se avisa a la tienda. Se puede despachar | ✅ |
+| 21 | Contracargo (`charged_back`) | El pedido lo muestra, se avisa a la tienda y no se puede despachar mientras esté abierto o perdido | ✅ |
+| 22 | Mediación (`in_mediation`) | El pedido lo muestra y se avisa a la tienda | ✅ |
+| 23 | Contracargo resuelto (`reimbursed`) o pago que vuelve a `approved` | El pedido deja de estar bloqueado y se pide confirmarlo en Mercado Pago | ✅ |
+| 24 | Reembolso del pago duplicado (caso 12) | No marca el pedido como devuelto | ✅ |
 
 La 3.1b corrigió tres fallas que encontraron estas pruebas:
 
@@ -50,6 +50,14 @@ La 3.1b corrigió tres fallas que encontraron estas pruebas:
 - **Caso 12:** un segundo pago del mismo pedido se ignoraba sin avisar a nadie.
 
 En los casos 19 a 23 **el pedido no se anula solo**: puede haber salido del local y, si tiene boleta, anularlo exige la nota de crédito (3.5A). La tienda decide.
+
+## Reembolsos y contracargos (3.1c)
+
+- Se guardan en `pago.reversa` (situación, monto, detalle y fecha). `pago.estado` sigue en `approved`, porque el pedido sí se pagó: de eso dependen la boleta y la nota de crédito.
+- La tienda recibe el correo `pedido-revisar-tienda` una vez por novedad. También sale con un segundo pago (caso 12) o un monto distinto (caso 11).
+- Con **Pago devuelto** o **Contracargo**, el pedido solo se puede anular. Un despacho que ya salió sí se puede marcar entregado.
+- Un pedido devuelto o en contracargo no suma en las ventas del resumen, y un reembolso parcial descuenta lo devuelto.
+- Si Mercado Pago ya informó la devolución total, el pedido anulado no queda con "Devolución pendiente".
 
 ## Estados que informa Mercado Pago
 

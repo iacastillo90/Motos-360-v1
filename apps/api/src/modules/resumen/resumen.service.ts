@@ -4,7 +4,7 @@
  * responder y chats "listos para comprar". Cada cifra es un conteo o una agregación que usa índices
  * existentes: nada se carga entero en memoria.
  */
-import { ESTADOS_PEDIDO, type EstadoPedido, type ProductoStockBajo } from '@motos360/shared';
+import { ESTADOS_PEDIDO, REVERSAS_SIN_DINERO, type EstadoPedido, type ProductoStockBajo } from '@motos360/shared';
 import { iniciosDePeriodo, ZONA_CHILE } from '../../lib/zona-horaria';
 import { listarStockBajo } from '../inventario/inventario.service';
 import { PedidoModel } from '../pedidos/pedido.model';
@@ -56,21 +56,23 @@ export async function resumenPanel(alcance: Alcance, ahora = new Date()): Promis
   const inicio = iniciosDePeriodo(ahora);
   const desde = new Date(Math.min(inicio.semana.getTime(), inicio.mes.getTime()));
   const en = (d: Date) => ({ $gte: ['$pago.pagadoEn', d] });
-  const suma = (d: Date, campo: 1 | '$total') => ({ $sum: { $cond: [en(d), campo, 0] } });
+  // Lo que quedó en la tienda: el total menos lo reembolsado en parte (3.1c)
+  const neto = { $subtract: ['$total', { $cond: [{ $eq: ['$pago.reversa.situacion', 'reembolso-parcial'] }, '$pago.reversa.monto', 0] }] };
+  const suma = (d: Date, campo: 1 | typeof neto) => ({ $sum: { $cond: [en(d), campo, 0] } });
 
   const [ventas, porEstado, documentos, devoluciones, stockBajo, solicitudes, chats] = await Promise.all([
     // Índice { 'pago.estado': 1, estado: 1 }; el rango de fechas se filtra sobre esos pedidos
     PedidoModel.aggregate<FilaVentas>([
-      { $match: { 'pago.estado': 'approved', estado: { $ne: 'cancelado' }, 'pago.pagadoEn': { $gte: desde, $lte: ahora } } },
+      { $match: { 'pago.estado': 'approved', estado: { $ne: 'cancelado' }, 'pago.reversa.situacion': { $nin: [...REVERSAS_SIN_DINERO] }, 'pago.pagadoEn': { $gte: desde, $lte: ahora } } },
       {
         $group: {
           _id: null,
           dia: suma(inicio.dia, 1),
           semana: suma(inicio.semana, 1),
           mes: suma(inicio.mes, 1),
-          montoDia: suma(inicio.dia, '$total'),
-          montoSemana: suma(inicio.semana, '$total'),
-          montoMes: suma(inicio.mes, '$total'),
+          montoDia: suma(inicio.dia, neto),
+          montoSemana: suma(inicio.semana, neto),
+          montoMes: suma(inicio.mes, neto),
         },
       },
     ]),
@@ -79,7 +81,7 @@ export async function resumenPanel(alcance: Alcance, ahora = new Date()): Promis
     PedidoModel.countDocuments(FILTRO_DOCUMENTO_PENDIENTE),
     PedidoModel.aggregate<{ total: number; monto: number }>([
       { $match: FILTRO_DEVOLUCION_PENDIENTE },
-      { $group: { _id: null, total: { $sum: 1 }, monto: { $sum: '$total' } } },
+      { $group: { _id: null, total: { $sum: 1 }, monto: { $sum: neto } } },
     ]),
     alcance.verCatalogo ? listarStockBajo() : Promise.resolve(null),
     // Índices { estado: 1 } y { tipo: 1, 'chat.etiqueta': 1, creadaEn: -1 }

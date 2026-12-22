@@ -130,6 +130,7 @@ export function rutasPedidos(pagos: Pagos, limites: Limites, maxPendientes = MAX
       if (p.numero === d.numero) {
         const resultado = await pedidos.aplicarPago(p);
         if (resultado?.recienPagado) pagos.avisar.pagado(resultado.pedido);
+        if (resultado?.revisar) pagos.avisar.revisar(resultado.pedido, resultado.revisar);
       }
     }
     res.set('Cache-Control', 'no-store');
@@ -145,10 +146,14 @@ export function rutasAvisosPago(pagos: Pagos, log: Logger, limites: Limites) {
   r.post('/mercadopago/aviso', limites.avisoPago, express.json({ limit: '16kb' }), async (req, res) => {
     // Formatos: ?type=payment&data.id=123 (Webhooks) o ?topic=payment&id=123 (IPN), o en el cuerpo
     const q = req.query as Record<string, string | undefined>;
-    const cuerpo = (req.body ?? {}) as { type?: string; action?: string; data?: { id?: string | number } };
+    const cuerpo = (req.body ?? {}) as { type?: string; action?: string; data?: { id?: string | number; payment_id?: string | number } };
     const tipo = q.type ?? q.topic ?? cuerpo.type ?? '';
     const id = String(q['data.id'] ?? q.id ?? cuerpo.data?.id ?? '');
-    if (!/payment/.test(tipo) || !/^\d{1,30}$/.test(id)) {
+    // Contracargos (topic_chargebacks_wh): el id es el del contracargo (con él se firma) y el pago viene en
+    // el cuerpo. Que el cuerpo no vaya firmado no importa: el pago se consulta igual a Mercado Pago.
+    const contracargo = /chargeback/.test(tipo);
+    const idPago = contracargo ? String(cuerpo.data?.payment_id ?? '') : id;
+    if (!(contracargo || /payment/.test(tipo)) || !/^\d{1,30}$/.test(idPago) || !/^[\w-]{1,64}$/.test(id)) {
       res.status(200).json({ ok: true, ignorado: true });
       return;
     }
@@ -158,11 +163,15 @@ export function rutasAvisosPago(pagos: Pagos, log: Logger, limites: Limites) {
       return;
     }
     try {
-      const p = await pagos.pasarela.consultarPago(id);
+      const p = await pagos.pasarela.consultarPago(idPago);
       const resultado = await pedidos.aplicarPago(p);
       if (resultado?.recienPagado) {
         log.info({ numero: p.numero, idPago: p.idPago }, 'Pedido pagado');
         pagos.avisar.pagado(resultado.pedido);
+      }
+      if (resultado?.revisar) {
+        log.warn({ numero: p.numero, idPago: p.idPago, estado: p.estado, detalle: p.detalle }, 'Pago para revisar');
+        pagos.avisar.revisar(resultado.pedido, resultado.revisar);
       }
       res.status(200).json({ ok: true });
     } catch (err) {
