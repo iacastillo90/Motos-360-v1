@@ -23,6 +23,7 @@ const ACCIONES: Record<string, string> = {
   'item.editado': 'editó',
   'item.restaurado': 'restauró el original de',
   'item.ficha': 'editó la ficha de',
+  'item.importado': 'actualizó desde Excel',
   'item.creado': 'creó',
   'item.borrado': 'borró',
   'inventario.entrada': 'registró una entrada de stock de',
