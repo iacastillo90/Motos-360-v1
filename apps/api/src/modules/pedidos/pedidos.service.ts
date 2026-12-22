@@ -383,6 +383,21 @@ export interface ResultadoPago {
 }
 
 /**
+ * Deja en el pedido algo que la tienda tiene que revisar: la nota (el panel la destaca) y una entrada en el
+ * historial. Los avisos se repiten: la misma nota se anota una sola vez, aunque después la borren en el panel.
+ */
+async function anotarRevision(d: PedidoDoc, nota: string): Promise<boolean> {
+  const r = await PedidoModel.updateOne(
+    { _id: d._id, 'historial.nota': { $ne: nota } },
+    {
+      $set: { nota: d.nota && d.nota !== nota ? `${nota}\n${d.nota}`.slice(0, 1000) : nota },
+      $push: { historial: { estado: d.estado, en: new Date(), por: 'mercadopago', nota } },
+    },
+  );
+  return r.modifiedCount === 1;
+}
+
+/**
  * Aplica lo que la pasarela dice de un pago. Solo un pago aprobado, del mismo pedido, en pesos y por
  * el total exacto deja el pedido como pagado.
  */
@@ -405,7 +420,14 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
       },
       { returnDocument: 'before' },
     );
-    if (!antes) return { pedido: d, recienPagado: false };
+    if (!antes) {
+      const actual = (await PedidoModel.findById(d._id))!;
+      // Otro pago aprobado del mismo pedido: el cliente pagó dos veces y hay que devolverle uno
+      if (actual.pago.estado === 'approved' && actual.pago.idPago !== p.idPago) {
+        await anotarRevision(actual, `Hay un segundo pago aprobado (${p.idPago}) por ${formatearPesos(d.total)}, además del ${actual.pago.idPago}. Revisar en Mercado Pago y devolver el que sobra.`);
+      }
+      return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: false };
+    }
     if (antes.estado === 'cancelado' && antes.stockDevuelto) {
       // Pagó después de que el pedido venció: se intenta volver a guardar el stock
       try {
@@ -421,20 +443,18 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
   }
 
   if (p.estado === 'approved' && !montoOk) {
-    d.pago.detalle = `Pago ${p.idPago} aprobado por ${p.moneda} ${p.monto}, distinto del total: revisar`;
-    d.nota = `El pago ${p.idPago} no coincide con el total del pedido. Revisar en Mercado Pago antes de despachar.`;
-    await d.save();
-    return { pedido: d, recienPagado: false };
+    await anotarRevision(d, `El pago ${p.idPago} (${p.moneda} ${p.monto}) no coincide con el total del pedido. Revisar en Mercado Pago antes de despachar.`);
+    return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: false };
   }
 
-  // Pendiente, rechazado, etc.: se informa, el pedido sigue esperando el pago hasta que vence
-  if (d.estado === 'pendiente-pago') {
-    d.pago.estado = p.estado;
-    d.pago.idPago = p.idPago;
-    d.pago.detalle = p.detalle;
-    await d.save();
-  }
-  return { pedido: d, recienPagado: false };
+  // Pendiente, rechazado, etc.: se informa, el pedido sigue esperando el pago hasta que vence. Es una sola
+  // operación condicional: si otro aviso aprobó el pago mientras tanto, este no lo pisa.
+  const informado = await PedidoModel.findOneAndUpdate(
+    { _id: d._id, estado: 'pendiente-pago', 'pago.estado': { $ne: 'approved' } },
+    { $set: { 'pago.estado': p.estado, 'pago.idPago': p.idPago, 'pago.detalle': p.detalle } },
+    { returnDocument: 'after' },
+  );
+  return { pedido: informado ?? (await PedidoModel.findById(d._id))!, recienPagado: false };
 }
 
 /* ---------- Anular y vencer ---------- */

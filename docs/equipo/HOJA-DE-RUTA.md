@@ -72,7 +72,7 @@
 | # | Ítem | Estado | Frente | Zona principal | Choca con |
 |---|---|---|---|---|---|
 | 3.1a | Matriz de casos de Mercado Pago documentada (aprobado, rechazado, pendiente, webhook repetido, vuelta sin webhook, pago tardío, `por-cotizar`) | ✅ `docs/MERCADOPAGO.md` | A (era B) | `docs/` | |
-| 3.1b | Pruebas automáticas de la matriz con Mercado Pago simulado | 🟨 en curso | A (era B) | `apps/api/tests`, `modules/pedidos` | 6.1 (S1 toca `pedidos.routes.ts`: esperar su merge) |
+| 3.1b | Pruebas automáticas de la matriz con Mercado Pago simulado | ✅ `mercadopago-matriz.test.ts` | A (era B) | `apps/api/tests`, `modules/pedidos` | 6.1 (S1 toca `pedidos.routes.ts`: esperar su merge) |
 | 3.1c | Reembolsos y contracargos reflejados en el pedido (hallazgo B10) | 🟨 en curso | A (era B) | `modules/pedidos` | 3.1b |
 | 3.1d | Prueba manual con credenciales TEST en staging | ⬜ ⛔ 8.1 | B (+ A da el ambiente) | staging | |
 | 3.2 | Vencimiento de reservas y anti-acaparamiento | ✅ #47 | — | | |
