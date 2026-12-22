@@ -63,7 +63,7 @@ done
 
 echo "▶ Cargando datos en $ORIGEN (seed, usuario y una foto en GridFS)…"
 MONGODB_URI="$URI_LOCAL/$ORIGEN" npm run -s seed -w @motos360/api >"$TMP/seed.log" 2>&1 || { cat "$TMP/seed.log"; exit 1; }
-MONGODB_URI="$URI_LOCAL/$ORIGEN" npm run -s crear-admin -w @motos360/api -- pruebas@ejemplo.cl "clave-larga-de-prueba-123" >>"$TMP/seed.log" 2>&1 \
+MONGODB_URI="$URI_LOCAL/$ORIGEN" ADMIN_PASSWORD="clave-larga-de-prueba-123" npm run -s crear-admin -w @motos360/api -- pruebas@ejemplo.cl >>"$TMP/seed.log" 2>&1 \
   || { cat "$TMP/seed.log"; exit 1; }
 # Foto de 1,5 MB de bytes al azar: ocupa varios trozos de GridFS (fotos.chunks), como una foto real.
 MD5_ORIGEN="$(mongo_node "

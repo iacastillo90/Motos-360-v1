@@ -63,6 +63,7 @@ En producción no se define ninguna de las dos variables y nada de lo anterior a
    - `NODE_ENV=production` y `AMBIENTE=staging`.
    - `MONGODB_URI` de la base de staging (paso 3). Nunca la de producción.
    - `JWT_SECRET` nuevo (`openssl rand -hex 32`), distinto del de producción.
+   - `IP_HASH_SECRET` nuevo (`openssl rand -hex 32`), distinto del de producción (sin él, con `NODE_ENV=production` la API no arranca).
    - `CORS_ORIGINS=https://staging.motos360.cl`, `TIENDA_URL=https://staging.motos360.cl`, `API_PUBLIC_URL=https://api-staging.motos360.cl`.
    - `MP_ACCESS_TOKEN` (`TEST-…`) y `MP_WEBHOOK_SECRET` del paso 4. `PAGO_SIMULADO=false`.
    - `SMTP_HOST` vacío (o el buzón de pruebas del paso 1.4).
@@ -92,7 +93,7 @@ Todo se hace desde tu computador contra la base de staging. Antes de cada comand
 
    ```bash
    npm run seed -w @motos360/api
-   npm run crear-admin -w @motos360/api -- pruebas@motos360.cl "clave-larga-solo-para-staging"
+   npm run crear-admin -w @motos360/api -- pruebas@motos360.cl   # pide la clave sin mostrarla
    ```
 
    (Si `SEED_ON_START=true`, la API de staging ya carga el catálogo de ejemplo al arrancar con la base vacía.)

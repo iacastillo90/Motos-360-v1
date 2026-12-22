@@ -34,8 +34,10 @@ Con el repo en la rama `integracion`:
 npm install
 # En .env pon MONGODB_URI con la cadena de Atlas (no la subas al repo)
 npm run seed -w @motos360/api                         # carga productos, motos y familias
-npm run crear-admin -w @motos360/api -- correo@del-dueno.cl "clave-larga-de-al-menos-10"
+npm run crear-admin -w @motos360/api -- correo@del-dueno.cl   # pide la clave (10+ caracteres) dos veces, sin mostrarla
 ```
+
+La clave **no** va como argumento (quedaría en el historial de la terminal): el comando la pide sin mostrarla, o la toma de `ADMIN_PASSWORD` si está definida en el entorno o en el `.env`. Sin terminal (por ejemplo, desde otro script), lee la primera línea de la entrada estándar. Para darle un nombre: `-- correo@del-dueno.cl --nombre "Juan Pérez"`.
 
 `seed` se puede repetir cuando quieras: actualiza el catálogo base sin pisar lo que el dueño editó desde el panel.
 
@@ -65,6 +67,7 @@ Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). N
 | `PORT` | El que indique hPanel (si no indica, `4000`; Hostinger lo pasa solo en muchos planes) |
 | `MONGODB_URI` | La cadena de Atlas del paso 1 |
 | `JWT_SECRET` | 64 caracteres al azar: `openssl rand -hex 32` |
+| `IP_HASH_SECRET` | **Obligatoria.** Otros 64 caracteres al azar (`openssl rand -hex 32`), distintos de `JWT_SECRET`. Con ella se guardan las IP como HMAC (pedidos, solicitudes, intentos de ingreso). Si se cambia, los límites por IP (pedidos pendientes por IP, bloqueo de ingreso) parten de cero y las IP ya guardadas no se pueden comparar con las nuevas |
 | `SESION_HORAS` | `8` |
 | `CORS_ORIGINS` | `https://motos360.cl,https://www.motos360.cl` |
 | `COOKIE_SECURE` | `true` |
@@ -298,7 +301,7 @@ La tienda anterior sigue en la rama `claude/project-thread-rpsr7o` y sus datos e
 
 ## Mantenimiento
 
-- **Cambiar la clave del panel:** cada usuario la cambia en Panel → Mi cuenta, o la recupera por correo con "¿Olvidaste tu clave?" (necesita SMTP y `TIENDA_URL`). Sin SMTP, en el servidor: `npm run crear-admin -w @motos360/api -- correo nueva-clave` (cierra las sesiones abiertas; a un usuario existente no le cambia el rol).
+- **Cambiar la clave del panel:** cada usuario la cambia en Panel → Mi cuenta, o la recupera por correo con "¿Olvidaste tu clave?" (necesita SMTP y `TIENDA_URL`). Sin SMTP, en el servidor: `npm run crear-admin -w @motos360/api -- correo` (pide la clave nueva sin mostrarla) (cierra las sesiones abiertas; a un usuario existente no le cambia el rol).
 - **Usuarios y roles:** el dueño crea a los vendedores en Panel → Usuarios. Ver [PANEL.md](PANEL.md).
 - **Respaldos:** ver [RESPALDOS.md](RESPALDOS.md) (respaldo diario con `scripts/respaldo-mongo.sh`, retención de 30 días, prueba de restauración mensual). No uses `mongodump --uri` directo: deja la clave visible en `ps`.
 - **Actualizar la API:** con el despliegue automático ([§7](#7-despliegue-automático-con-aprobación-85)), al aprobar el despliegue de `main`. A mano: vuelve a generar el zip (`./scripts/empaquetar-api.sh`) y súbelo, o haz *Redeploy* si está conectada a GitHub.

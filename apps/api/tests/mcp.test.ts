@@ -2,7 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import supertest from 'supertest';
 import { cargarCatalogoInicial } from '../src/seed/seed';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
-import { admin, app } from './ayuda';
+import { crearApp } from '../src/app';
+import { leerEnv } from '../src/config/env';
+import { crearLogger } from '../src/lib/logger';
+import { ORIGEN, admin, app } from './ayuda';
 
 const rpc = (cuerpo: unknown, a = app()) => supertest(a).post('/mcp').set('Content-Type', 'application/json').send(cuerpo as object);
 const llamar = async (name: string, args: Record<string, unknown> = {}) => {
@@ -99,5 +102,32 @@ describe('servidor MCP', () => {
     expect(r.headers['access-control-allow-origin']).toBeUndefined();
     const robots = await supertest(app()).get('/robots.txt').expect(200);
     expect(robots.text).toContain('Disallow: /');
+  });
+});
+
+describe('ficha del servidor MCP con API_PUBLIC_URL (B9)', () => {
+  const conUrlPublica = () => {
+    const env = leerEnv({ NODE_ENV: 'test', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, TIENDA_URL: 'https://motos360.cl', API_PUBLIC_URL: 'https://api.motos360.cl/' });
+    return crearApp({ env, log: crearLogger('silent', false), factorLimites: 100, cachePublica: true });
+  };
+
+  it('usa API_PUBLIC_URL y no la cabecera Host, y solo entonces deja guardarla en cachés compartidas', async () => {
+    const r = await supertest(conUrlPublica()).get('/.well-known/mcp/server-card.json').set('Host', 'atacante.example').expect(200);
+    expect(r.body.endpoint).toBe('https://api.motos360.cl/mcp');
+    expect(JSON.stringify(r.body)).not.toContain('atacante.example');
+    expect(r.headers['cache-control']).toBe('public, max-age=3600');
+  });
+
+  it('sin API_PUBLIC_URL (desarrollo) usa el Host, pero la ficha no se guarda en cachés compartidas', async () => {
+    const r = await supertest(app()).get('/.well-known/mcp/server-card.json').set('Host', 'localhost:4000').expect(200);
+    expect(r.body.endpoint).toBe('http://localhost:4000/mcp');
+    expect(r.headers['cache-control']).toBe('private, no-store');
+  });
+
+  it('las imágenes de las herramientas también salen con API_PUBLIC_URL', async () => {
+    const p = await ProductoModel.findOneAndUpdate({}, { $set: { imagen: '/v1/fotos/aaaaaaaaaaaaaaaaaaaaaaaa.webp', imagenLg: '/v1/fotos/aaaaaaaaaaaaaaaaaaaaaaaa.webp' } }).lean();
+    const r = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ver_producto', arguments: { id: p!.slug } } }, conUrlPublica()).set('Host', 'atacante.example').expect(200);
+    expect(JSON.stringify(r.body)).not.toContain('atacante.example');
+    expect(JSON.stringify(r.body)).toContain('https://api.motos360.cl/v1/fotos/');
   });
 });

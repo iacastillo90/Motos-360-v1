@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { esValorDeEjemplo, leerEnv, MIN_JWT_PRODUCCION } from '../src/config/env';
 
 const JWT_BUENO = 'a1'.repeat(32);
-const prod = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: JWT_BUENO, CORS_ORIGINS: 'https://motos360.cl', TRUST_PROXY: '1' };
+const prod = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://x', JWT_SECRET: JWT_BUENO, IP_HASH_SECRET: 'b2'.repeat(32), CORS_ORIGINS: 'https://motos360.cl', TRUST_PROXY: '1' };
 
 /** Las variables de .env.example tal cual (sin comentarios). */
 function envEjemplo(): Record<string, string> {

@@ -14,7 +14,12 @@ const booleano = z
 /** Largo mínimo de JWT_SECRET con NODE_ENV=production (hallazgo M7). */
 export const MIN_JWT_PRODUCCION = 64;
 /** Variables secretas que en producción no pueden quedar con el valor de ejemplo de .env.example. */
-const SECRETOS = ['JWT_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN'] as const;
+const SECRETOS = ['JWT_SECRET', 'IP_HASH_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN'] as const;
+/**
+ * Valor de IP_HASH_SECRET en desarrollo y pruebas cuando no viene definido. En producción no se usa:
+ * ahí la variable es obligatoria (hallazgo B6).
+ */
+export const IP_HASH_SECRET_DESARROLLO = 'motos360-solo-desarrollo-y-pruebas-no-usar-en-produccion';
 /** Los valores de ejemplo de .env.example ("cambia-esto-…", "cambia-esta-clave"). */
 export const esValorDeEjemplo = (v: string) => /cambia[-_ ]?est[ao]/i.test(v);
 
@@ -36,6 +41,12 @@ const esquema = z
      * (hallazgo M7): `openssl rand -hex 32` da justo 64.
      */
     JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
+    /**
+     * Secreto para el HMAC de las IP que se guardan (pedidos, solicitudes, intentos de ingreso):
+     * sin él, el hash de una IP se puede revertir probando todas las IP (hallazgo B6). Obligatorio
+     * en producción, 32+ caracteres al azar (`openssl rand -hex 32`); en desarrollo y pruebas hay uno por defecto.
+     */
+    IP_HASH_SECRET: z.string().min(32, 'IP_HASH_SECRET debe tener al menos 32 caracteres').optional().or(z.literal('').transform(() => undefined)),
     /** Duración de la sesión del panel, en horas. */
     SESION_HORAS: z.coerce.number().positive().max(72).default(8),
     /** Orígenes que pueden llamar a la API, separados por coma. Ej: https://motos360.cl,https://www.motos360.cl */
@@ -126,6 +137,13 @@ const esquema = z
         }
       }
     }
+    if (e.NODE_ENV === 'production' && !e.IP_HASH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IP_HASH_SECRET'],
+        message: 'Falta IP_HASH_SECRET: en producción es obligatoria (32+ caracteres al azar, genera uno con: openssl rand -hex 32)',
+      });
+    }
     if (e.NODE_ENV === 'production' && e.INVENTARIO_PROVEEDOR === 'falso') {
       ctx.addIssue({
         code: 'custom',
@@ -142,7 +160,12 @@ const esquema = z
       });
     }
   })
-  .transform((e) => ({ ...e, COOKIE_SECURE: e.COOKIE_SECURE || e.NODE_ENV === 'production' }));
+  .transform((e) => ({
+    ...e,
+    COOKIE_SECURE: e.COOKIE_SECURE || e.NODE_ENV === 'production',
+    // En producción nunca llega vacío (lo exige superRefine); fuera de producción, el de desarrollo
+    IP_HASH_SECRET: e.IP_HASH_SECRET ?? IP_HASH_SECRET_DESARROLLO,
+  }));
 
 export type Env = z.infer<typeof esquema>;
 

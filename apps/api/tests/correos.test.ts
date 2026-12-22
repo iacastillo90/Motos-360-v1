@@ -309,7 +309,7 @@ describe('avisos de pedidos', () => {
 describe('vista previa de correos', () => {
   const conEnv = (NODE_ENV: string) =>
     crearApp({
-      env: leerEnv({ NODE_ENV, MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(64), CORS_ORIGINS: ORIGEN, TIENDA_URL: 'https://motos360.cl' }),
+      env: leerEnv({ NODE_ENV, MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(64), IP_HASH_SECRET: 'q'.repeat(64), CORS_ORIGINS: ORIGEN, TIENDA_URL: 'https://motos360.cl' }),
       log: crearLogger('silent', false),
       cartero,
     });

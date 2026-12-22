@@ -18,10 +18,7 @@ const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/, 'Producto no válido'
  */
 export function rutasAdmin() {
   const r = Router();
-  r.use((_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next();
-  });
+  // Cache-Control: no-store lo pone app.ts para todo /v1/admin (hallazgo B5)
 
   r.get('/items', exigirPermiso('catalogo.ver'), async (_req, res) => {
     res.json(await items.listarItems());

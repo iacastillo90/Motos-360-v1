@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { MIN_LARGO_CLAVE, rolDe, type Rol } from '@motos360/shared';
 import { ErrorHttp, noAutorizado } from '../../lib/errores';
+import { hmacIp } from '../../lib/hash-ip';
 import { IntentoIngresoModel } from './intento-ingreso.model';
 import { UsuarioModel } from './usuario.model';
 
@@ -13,8 +14,16 @@ export const BLOQUEO_MS = 15 * 60 * 1000;
 const COSTO_BCRYPT = 12;
 /** El enlace para crear una clave nueva vale una hora y sirve una sola vez. */
 export const RECUPERACION_MS = 60 * 60 * 1000;
-/** Hash fijo para comparar aunque el correo no exista (así tarda lo mismo y no revela qué correos hay). */
-const HASH_FALSO = bcrypt.hashSync('motos360-no-existe', 10);
+/**
+ * Hash fijo para comparar aunque el correo no exista o el usuario esté desactivado, así tarda lo
+ * mismo y no revela qué correos hay (hallazgo B4). Con el mismo costo que las claves reales: antes
+ * era costo 10 y respondía unas cuatro veces más rápido que una clave mala de un usuario real.
+ * Se calcula una vez, al primer uso, para no demorar el arranque.
+ */
+let hashFalsoListo: Promise<string> | undefined;
+export const hashFalso = () => (hashFalsoListo ??= bcrypt.hash('motos360-no-existe', COSTO_BCRYPT));
+// Se prepara apenas carga el módulo (sin esperar), así ni el primer ingreso fallido tarda distinto
+void hashFalso();
 
 /** Lo que va firmado en la cookie. El rol no va aquí: se lee de la base en cada solicitud. */
 export interface Sesion {
@@ -55,8 +64,9 @@ export const hayAdmins = async () => (await UsuarioModel.countDocuments({ activo
  * del panel con 5 claves malas. Ahora el bloqueo solo afecta a la conexión que se equivocó; el límite
  * por IP de /login (middlewares/limites.ts) y bcrypt costo 12 frenan probar claves desde muchas IPs.
  * También cuenta correos que no existen, así el 429 no delata qué correos tienen cuenta.
+ * La clave es un HMAC con IP_HASH_SECRET (hallazgo B6): sin el secreto no se puede revertir la IP.
  */
-const claveIntento = (email: string, ip: string) => createHash('sha256').update(`motos360-ingreso|${email.toLowerCase().trim()}|${ip}`).digest('hex');
+const claveIntento = (email: string, ip: string) => hmacIp(`motos360-ingreso|${email.toLowerCase().trim()}|${ip}`);
 
 /** Si la pareja correo + IP está bloqueada, responde 429 con los minutos que faltan. */
 async function revisarBloqueo(email: string, ip: string) {
@@ -98,7 +108,7 @@ export async function ingresar(email: string, clave: string, ip = 'sin-ip') {
   await revisarBloqueo(email, ip);
   const u = await UsuarioModel.findOne({ email }).select('+claveHash');
   if (!u || !u.activo) {
-    await bcrypt.compare(clave, HASH_FALSO);
+    await bcrypt.compare(clave, await hashFalso());
     await registrarFallo(email, ip);
     throw new ErrorHttp(401, 'Correo o clave incorrectos');
   }
@@ -129,6 +139,24 @@ export async function verificarSesion(token: string | undefined, secreto: string
   const u = await UsuarioModel.findById(s.sub).select('activo versionSesion rol email').lean();
   if (!u || !u.activo || (u.versionSesion ?? 0) !== s.v) throw noAutorizado();
   return { sub: s.sub, email: u.email, v: s.v, rol: rolDe(u.rol) };
+}
+
+/**
+ * Cierra la sesión del lado del servidor (hallazgo B2): sube la versión de sesión del usuario, así
+ * el token deja de valer aunque alguien haya copiado la cookie. Como la versión es una por usuario,
+ * cerrar sesión cierra también las que tenga abiertas en otros equipos. Si el token no es válido
+ * (o ya estaba cerrado), no hace nada.
+ */
+export async function cerrarSesion(token: string | undefined, secreto: string) {
+  let s: SesionActiva;
+  try {
+    s = await verificarSesion(token, secreto);
+  } catch {
+    return null;
+  }
+  // Solo si la versión sigue siendo la del token: dos cierres a la vez suben la versión una sola vez
+  await UsuarioModel.updateOne({ _id: s.sub, versionSesion: s.v }, { $inc: { versionSesion: 1 } });
+  return s;
 }
 
 /**
