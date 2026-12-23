@@ -16,7 +16,7 @@
 | H1 | Base de trabajo (CI, repo, vulnerabilidades) | ✅ salvo 1.4 y 1.5 | A |
 | H2 | Datos reales y catálogo | 🟨 | B (+ D) |
 | H3 | Compra en línea, despacho y boleta | 🟨 casi lista | B (3.1) |
-| H4 | Panel del dueño | 🟨 casi lista | B (4.4) |
+| H4 | Panel del dueño | 🟨 casi lista | A (4.4, 4.6 y 4.8) + B (4.7) |
 | H5 | Asistente de atención | 🟨 casi lista | A |
 | H6 | Calidad: seguridad, rendimiento, accesibilidad, pruebas, observabilidad | 🟨 en curso | A |
 | H7 | Legal, analítica y presencia | 🟨 | B (7.3) + D |
@@ -91,13 +91,13 @@
 | 4.1 | Resumen del negocio (dashboard) | ✅ #60 | — | | |
 | 4.2 | Inventario con movimientos | ✅ #36 | — | | |
 | 4.3 | Usuarios, roles y registro de cambios | ✅ #32 | — | | |
-| 4.4a | Clientes y mayoristas: armar la lista desde pedidos y solicitudes (API) | ⬜ | B | `modules/clientes` (nuevo) + registro en `app.ts` | |
-| 4.4b | Pantalla de clientes en el panel, con permiso en `permisos.ts` | ⬜ | B | panel (nuevo archivo) + `PanelApp.tsx` + `shared/permisos.ts` | 6.4 (A7 toca el panel: esperar su merge para `PanelApp.tsx`) |
-| 4.4c | Exportar clientes a Excel | ⬜ | B | idem | 4.4b |
+| 4.4a | Clientes y mayoristas: armar la lista desde pedidos y solicitudes (API) | 🟨 | A (era B) | `modules/clientes` (nuevo) + registro en `app.ts` | |
+| 4.4b | Pantalla de clientes en el panel, con permiso en `permisos.ts` | 🟨 | A (era B) | panel (nuevo archivo) + `PanelApp.tsx` + `shared/permisos.ts` | 6.4 (A7 toca el panel: esperar su merge para `PanelApp.tsx`) |
+| 4.4c | Exportar clientes a Excel | 🟨 | A (era B) | idem | 4.4b |
 | 4.5 | Ventas del local (POS) y campañas | ⬜ 👤 solo si el dueño las pide | D | | |
-| 4.6 | Crear familias y borrar las que no tengan productos | ⬜ | B | `modules/catalogo`, panel `Categorias.tsx` | 2.3a (modelos de familia y producto) |
+| 4.6 | Crear familias y borrar las que no tengan productos | 🟨 | A (era B) | `modules/catalogo`, panel `Categorias.tsx` | 2.3a (modelos de familia y producto) |
 | 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ⬜ | B (A revisa: `modules/fotos` es del frente A) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
-| 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | ⬜ | B | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
+| 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | 🟨 | A (era B) | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
 | 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |
 
 ## H5. Asistente de atención (sin IA)
