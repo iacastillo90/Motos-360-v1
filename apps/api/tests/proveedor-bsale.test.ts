@@ -5,6 +5,8 @@
  *   la lista normal con IVA y, si se configura, la oferta de la lista de oferta.
  * - Errores: un 401, una página rara o una caída lanzan error (nunca una lista a medias) y el mensaje
  *   no lleva el token.
+ * - Ids de los nodos como texto, igual que en la documentación; un precio 0 no se publica.
+ * - El stock de una venta web baja una sola vez en Bsale: con el documento (por defecto) o con un consumo.
  * - Ventas en línea como consumo de stock; boleta, factura y nota de crédito (3.5B, sin usar todavía).
  * - La sincronización con Bsale actualiza precio, oferta y stock en nuestra base.
  * - Variables de entorno: con INVENTARIO_PROVEEDOR=bsale se exigen token, sucursal y lista.
@@ -12,11 +14,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { leerEnv } from '../src/config/env';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
-import { crearConexionBsale, netoDesdeBruto } from '../src/modules/inventario-externo/bsale';
+import { crearConexionBsale, fechaBsale, netoDesdeBruto } from '../src/modules/inventario-externo/bsale';
 import { crearInventarioExterno, inventarioDesdeEnv } from '../src/modules/inventario-externo/inventario-externo';
 import { cargarCatalogoInicial } from '../src/seed/seed';
 import { CONSUMO_CREADO, DEVOLUCION_CREADA, DOCUMENTO_CREADO, DOCUMENTO_DETALLES, LISTA_NORMAL, LISTA_OFERTA, SUCURSAL, TOKEN, fetchBsale, rutasInventario } from './bsale-ejemplos';
+import { PedidoModel } from '../src/modules/pedidos/pedido.model';
 import { ORIGEN } from './ayuda';
+
+/** 23-dic-2026 como lo espera Bsale: medianoche UTC del día. */
+const DIA_23 = Date.UTC(2026, 11, 23) / 1000;
 
 const conexion = (f: typeof globalThis.fetch, extra: Partial<Parameters<typeof crearConexionBsale>[0]> = {}) =>
   crearConexionBsale({ token: TOKEN, sucursalId: SUCURSAL, listaPreciosId: LISTA_NORMAL, fetch: f, ivaId: 1, tipoNotaCreditoId: 9, ...extra });
@@ -71,15 +77,46 @@ describe('Bsale: inventario', () => {
     await expect(conexion(sinRed).listarProductos()).rejects.toThrow(/Bsale no respondió/);
   });
 
+  it('acepta los ids como texto (documentación) o como número', async () => {
+    const aNumero = (x: unknown): unknown => JSON.parse(JSON.stringify(x).replace(/"id":"(\d+)"/g, '"id":$1'));
+    const texto = fetchBsale(rutasInventario);
+    const numero = fetchBsale((m, url) => {
+      const r = rutasInventario(m, url);
+      return r && [r[0], aNumero(r[1])];
+    });
+    const filas = await conexion(texto.fetch).listarProductos();
+    expect(filas).toHaveLength(2);
+    expect(await conexion(numero.fetch).listarProductos()).toEqual(filas);
+  });
+
+  it('un precio 0 cuenta como sin precio: no se publica a $0', async () => {
+    const { fetch } = fetchBsale((m, url) => {
+      const r = rutasInventario(m, url);
+      if (!r || !url.pathname.includes(`/price_lists/${LISTA_NORMAL}/`)) return r;
+      const lista = r[1] as { items: { variant: { id: string } }[] };
+      return [200, { ...lista, items: lista.items.map((d) => (d.variant.id === '11' ? { ...d, variantValue: 0, variantValueWithTaxes: 0 } : d)) }];
+    });
+    expect((await conexion(fetch).listarProductos()).map((f) => f.sku)).toEqual(['BAT-YTX5L']);
+  });
+
+  it('si no queda ningún producto (sucursal o lista equivocada), lanza error en vez de entregar una lista vacía', async () => {
+    const { fetch } = fetchBsale((m, url) => (url.pathname === '/v1/stocks.json' ? [200, { count: 0, limit: 50, offset: 0, items: [] }] : rutasInventario(m, url)));
+    await expect(conexion(fetch).listarProductos()).rejects.toThrow(/ningún producto.*BSALE_SUCURSAL_ID/);
+  });
+
   it('sin token no se arma la conexión', () => {
     expect(() => crearConexionBsale({ token: '', sucursalId: 1, listaPreciosId: 1 })).toThrow(/BSALE_TOKEN/);
   });
 });
 
 describe('Bsale: ventas en línea y documentos (3.5B)', () => {
-  it('informa cada venta como consumo de stock en la sucursal de la web', async () => {
+  it('por defecto no informa ventas: el stock lo baja la boleta en Bsale', () => {
+    expect(conexion(fetchBsale(() => undefined).fetch).proveedor.informarVenta).toBeUndefined();
+  });
+
+  it('con descontarVentas informa cada venta como consumo de stock en la sucursal de la web', async () => {
     const { fetch, llamadas } = fetchBsale((m, url) => (m === 'POST' && url.pathname === '/v1/stocks/consumptions.json' ? [201, CONSUMO_CREADO] : undefined));
-    await conexion(fetch).proveedor.informarVenta!('BAT-12N7', 2, 'P-2612-0007');
+    await conexion(fetch, { descontarVentas: true }).proveedor.informarVenta!('BAT-12N7', 2, 'P-2612-0007');
     expect(llamadas).toHaveLength(1);
     expect(llamadas[0].cuerpo).toEqual({ note: 'Venta web P-2612-0007', officeId: SUCURSAL, details: [{ quantity: 2, code: 'BAT-12N7' }] });
   });
@@ -89,20 +126,35 @@ describe('Bsale: ventas en línea y documentos (3.5B)', () => {
     await expect(conexion(fetch).informarVenta('BAT-12N7', 2, 'P-1')).rejects.toThrow(/422.*Stock insuficiente/);
   });
 
-  it('emite la boleta de un pedido con valores netos, el IVA de la cuenta, el despacho y sin volver a descontar stock', async () => {
+  it('emite la boleta de un pedido con valores netos, el IVA de la cuenta, el despacho y el número de pedido para no repetirla', async () => {
     const { fetch, llamadas } = fetchBsale((m, url) => (m === 'POST' && url.pathname === '/v1/documents.json' ? [201, DOCUMENTO_CREADO] : undefined));
     const fecha = new Date('2026-12-23T15:00:00Z');
-    const doc = await conexion(fetch).emitirDocumento({ numero: 'P-2612-0007', fecha, lineas: [{ sku: 'BAT-12N7', cantidad: 2, precio: 24990 }], despacho: 7000 });
+    const doc = await conexion(fetch, { skuDespacho: 'DESPACHO' }).emitirDocumento({ numero: 'P-2612-0007', fecha, lineas: [{ sku: 'BAT-12N7', cantidad: 2, precio: 24990 }], despacho: 7000 });
     expect(doc).toEqual({ id: 3812, numero: 10457, total: 56980, neto: 47882, iva: 9098, urlPdf: DOCUMENTO_CREADO.urlPdf, urlPublica: DOCUMENTO_CREADO.urlPublicView });
     const c = llamadas[0].cuerpo as Record<string, unknown>;
-    expect(c).toMatchObject({ codeSii: 39, officeId: SUCURSAL, priceListId: LISTA_NORMAL, declareSii: 0, dispatch: 0, emissionDate: 1798038000 });
+    expect(c).toMatchObject({ codeSii: 39, officeId: SUCURSAL, priceListId: LISTA_NORMAL, declareSii: 0, dispatch: 1, salesId: 'P-2612-0007', emissionDate: DIA_23 });
     expect(c.details).toEqual([
       { code: 'BAT-12N7', quantity: 2, netUnitValue: netoDesdeBruto(24990), taxId: '[1]' },
-      { comment: 'Despacho', quantity: 1, netUnitValue: netoDesdeBruto(7000), taxId: '[1]' },
+      { code: 'DESPACHO', quantity: 1, netUnitValue: netoDesdeBruto(7000), taxId: '[1]' },
     ]);
-    expect(c.references).toEqual([{ number: 'P-2612-0007', referenceDate: 1798038000, reason: 'Pedido web' }]);
+    expect(c.references).toEqual([{ number: 'P-2612-0007', referenceDate: DIA_23, reason: 'Pedido web' }]);
     expect(c.client).toBeUndefined();
     expect(netoDesdeBruto(24990)).toBe(21000);
+  });
+
+  it('una venta de noche en Chile lleva la fecha de ese día, no la del día siguiente en UTC', () => {
+    expect(fechaBsale(new Date('2026-12-24T01:00:00Z'))).toBe(DIA_23); // 22:00 del 23 en Chile
+    expect(fechaBsale(new Date('2026-12-24T03:00:00Z'))).toBe(DIA_23 + 86_400); // 00:00 del 24
+  });
+
+  it('con descontarVentas el documento no vuelve a rebajar stock; sin él, un despacho sin SKU se rechaza antes de emitir', async () => {
+    const p = { numero: 'P-1', fecha: new Date(), lineas: [{ sku: 'X', cantidad: 1, precio: 1000 }], despacho: 5000 };
+    const a = fetchBsale(() => [201, DOCUMENTO_CREADO]);
+    await conexion(a.fetch, { descontarVentas: true }).emitirDocumento(p);
+    expect(a.llamadas[0].cuerpo).toMatchObject({ dispatch: 0, details: [{ code: 'X' }, { comment: 'Despacho' }] });
+    const b = fetchBsale(() => [201, DOCUMENTO_CREADO]);
+    await expect(conexion(b.fetch).emitirDocumento(p)).rejects.toThrow(/BSALE_SKU_DESPACHO/);
+    expect(b.llamadas).toHaveLength(0);
   });
 
   it('emite factura con los datos del cliente y solo declara al SII si se pide', async () => {
@@ -138,8 +190,8 @@ describe('Bsale: ventas en línea y documentos (3.5B)', () => {
     const c = llamadas[1].cuerpo as Record<string, unknown>;
     expect(c).toMatchObject({ documentTypeId: 9, officeId: SUCURSAL, referenceDocumentId: 3812, motive: 'Pedido anulado', declareSii: 0, priceAdjustment: 0, editTexts: 0, type: 0 });
     expect(c.details).toEqual([
-      { documentDetailId: 7001, quantity: 2, unitValue: 20999.16 },
-      { documentDetailId: 7002, quantity: 1, unitValue: 5882.35 },
+      { documentDetailId: 7001, quantity: 2, unitValue: 0 },
+      { documentDetailId: 7002, quantity: 1, unitValue: 0 },
     ]);
     expect((c.client as { code: string }).code).toBe('66666666-6');
   });
@@ -155,8 +207,7 @@ describe('Bsale: sincronización con la tienda', () => {
   it('actualiza precio, oferta y stock desde Bsale (gana Bsale), con la lista de oferta', async () => {
     const { fetch } = fetchBsale(rutasInventario);
     const inv = crearInventarioExterno({ proveedor: conexion(fetch, { listaOfertaId: LISTA_OFERTA }).proveedor });
-    expect(inv.informaVentas).toBe(true);
-    expect(inv.margen).toBe(0);
+    expect(inv.informaVentas).toBe(false);
     const r = await inv.sincronizar('prueba');
     expect(r.resultado).toBe('ok');
     const a = await ProductoModel.findOne({ slug: 'motor-baterias-01' }).lean();
@@ -179,6 +230,25 @@ describe('Bsale: sincronización con la tienda', () => {
     const r = await crearInventarioExterno({ proveedor: conexion(fetch).proveedor }).sincronizar('prueba');
     expect(r.resultado).toBe('ok');
     expect((await ProductoModel.findOne({ slug: 'motor-baterias-02' }).lean())!.precioOferta).toBe(28990);
+  });
+
+  it('aparta lo pagado sin boleta: sin documento se resta del stock de Bsale, y con la boleta registrada ya no', async () => {
+    const linea = { productoId: 'motor-baterias-01', nombre: 'Batería', sku: 'BAT-12N7', precioUnitario: 24990, cantidad: 3 };
+    const { _id } = await PedidoModel.create({
+      numero: 'P-2612-0099', token: 't'.repeat(32), estado: 'pagado', lineas: [linea], subtotal: 74970, total: 74970,
+      cliente: { nombre: 'Cliente de prueba', email: 'cliente@correo.cl', telefono: '+56912345678' }, despacho: { tipo: 'retiro' }, pago: { estado: 'approved' },
+    });
+    const stockTras = async (descontarVentas = false) => {
+      await crearInventarioExterno({ proveedor: conexion(fetchBsale(rutasInventario).fetch, { descontarVentas }).proveedor }).sincronizar('prueba');
+      return (await ProductoModel.findOne({ slug: 'motor-baterias-01' }).lean())!.stock;
+    };
+    expect(await stockTras()).toBe(7); // Bsale tiene 10 y todavía no conoce esta venta
+    expect(await stockTras(true)).toBe(10); // la venta ya se informó como consumo
+    await PedidoModel.updateOne({ _id }, { $push: { documentos: { tipo: 'boleta', folio: 1, fecha: '2026-12-23', registradoPor: 'v@motos360.cl', registradoEn: new Date() } } });
+    expect(await stockTras()).toBe(10); // la boleta ya lo rebajó en Bsale
+    await PedidoModel.updateOne({ _id }, { $set: { documentos: [], estado: 'cancelado', stockDevuelto: true } });
+    expect(await stockTras()).toBe(10);
+    await PedidoModel.deleteOne({ _id });
   });
 
   it('si Bsale falla, no se toca ningún producto', async () => {
@@ -206,7 +276,8 @@ describe('Bsale: variables de entorno', () => {
     expect(env.BSALE_SUCURSAL_ID).toBe(2);
     const inv = inventarioDesdeEnv(env);
     expect(inv.proveedor?.nombre).toBe('bsale');
-    expect(inv.informaVentas).toBe(true);
+    expect(inv.informaVentas).toBe(false);
+    expect(inventarioDesdeEnv({ ...env, BSALE_DESCONTAR_VENTAS: true }).informaVentas).toBe(true);
   });
 
   it('en producción no acepta el token de ejemplo', () => {

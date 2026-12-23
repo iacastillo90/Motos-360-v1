@@ -4,8 +4,9 @@
  *
  * 1. Inventario (2.5b-1): stock por SKU en la sucursal que abastece la web y precio de la lista de
  *    precios normal (y, si se configura, de la lista de oferta). Implementa `ProveedorInventario`.
- * 2. Ventas en línea (2.5b-2): cada venta pagada se informa como consumo de stock en esa sucursal,
- *    para que Bsale baje su stock y no se venda lo mismo dos veces.
+ * 2. Ventas en línea (2.5b-2): el stock baja una sola vez en Bsale. Por defecto lo baja la boleta o
+ *    factura, y la sincronización aparta lo pagado que aún no tiene documento. Con `descontarVentas`,
+ *    cada venta pagada se informa como consumo de stock y el documento ya no lo descuenta.
  * 3. Documentos tributarios (3.5B): emitir boleta o factura de un pedido y su nota de crédito.
  *    Preparado y probado, pero todavía no se llama desde los pedidos: la 3.5A (manual) sigue vigente
  *    hasta que el dueño lo decida (ver docs/INVENTARIO-EXTERNO.md, sección Bsale).
@@ -14,6 +15,7 @@
  * Probado contra respuestas de ejemplo armadas con la forma de la documentación oficial
  * (docs.bsale.dev), sin token real: lo que la documentación no muestra está marcado "verificar".
  */
+import { fechaLocal } from '../../lib/zona-horaria';
 import type { ProductoProveedor, ProveedorInventario } from './proveedor';
 
 export const BSALE_URL = 'https://api.bsale.io';
@@ -36,6 +38,13 @@ export interface OpcionesBsale {
   ivaId?: number;
   /** Tipo de documento (documentTypeId) de la nota de crédito en la cuenta Bsale. */
   tipoNotaCreditoId?: number;
+  /**
+   * true: cada venta pagada descuenta stock en Bsale con un consumo. Solo si las boletas de la web NO
+   * rebajan stock en Bsale; si no, se descontaría dos veces. Por defecto, false.
+   */
+  descontarVentas?: boolean;
+  /** SKU del servicio "Despacho" en Bsale: un documento que rebaja stock no acepta líneas con solo glosa. */
+  skuDespacho?: string;
   /** Base de la API (las pruebas pasan otra). */
   url?: string;
   /** fetch que se usa (las pruebas pasan uno con respuestas de ejemplo). */
@@ -62,18 +71,25 @@ interface Pagina<T> {
   next?: string;
 }
 
+/** En la documentación los ids de los nodos (variant, office, credit_note) vienen como texto ("351") y otros como número. */
+type IdBsale = number | string;
+const idNumero = (id: unknown): number | undefined => {
+  const n = typeof id === 'number' ? id : typeof id === 'string' && /^\d+$/.test(id.trim()) ? Number(id) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+};
+
 interface StockBsale {
   quantity?: number;
   quantityReserved?: number;
   quantityAvailable?: number;
-  variant?: { id?: number; code?: string; description?: string; product?: { name?: string } };
-  office?: { id?: number };
+  variant?: { id?: IdBsale; code?: string; description?: string; product?: { name?: string } };
+  office?: { id?: IdBsale };
 }
 
 interface DetalleListaBsale {
   variantValue?: number;
   variantValueWithTaxes?: number;
-  variant?: { id?: number; code?: string };
+  variant?: { id?: IdBsale; code?: string };
 }
 
 /** Lo que devuelve Bsale al emitir un documento (POST /v1/documents.json). */
@@ -109,15 +125,18 @@ export interface PedidoDocumento {
   numero: string;
   fecha: Date;
   lineas: LineaDocumento[];
-  /** Despacho cobrado, con IVA (va como línea sin SKU). */
+  /** Despacho cobrado, con IVA (va como una línea más). */
   despacho?: number;
   /** Si viene, se emite factura; si no, boleta. */
   factura?: ClienteFactura;
   email?: string;
 }
 
-/** Fecha que espera Bsale: entero en segundos (Unix). Solo usa el día. */
-export const fechaBsale = (d: Date) => Math.floor(d.getTime() / 1000);
+/**
+ * Fecha que espera Bsale: segundos Unix de la medianoche UTC del día, sin zona horaria. El día es el de
+ * Chile: una venta de las 22:00 lleva la fecha de hoy, aunque en UTC ya sea mañana.
+ */
+export const fechaBsale = (d: Date) => Date.parse(`${fechaLocal(d)}T00:00:00Z`) / 1000;
 /** Valor neto unitario a partir del precio con IVA (19 %). Bsale vuelve a sumar el IVA al emitir. */
 export const netoDesdeBruto = (bruto: number) => Math.round((bruto / 1.19) * 100) / 100;
 
@@ -184,10 +203,11 @@ export function crearConexionBsale(o: OpcionesBsale) {
     const detalles = await todas<DetalleListaBsale>(`/price_lists/${listaId}/details.json`);
     const porVariante = new Map<number, number>();
     for (const d of detalles) {
-      const id = d.variant?.id;
+      const id = idNumero(d.variant?.id);
       // Preferimos el valor con impuestos; si solo viene el neto, se le suma el IVA
       const valor = typeof d.variantValueWithTaxes === 'number' ? d.variantValueWithTaxes : typeof d.variantValue === 'number' ? d.variantValue * 1.19 : undefined;
-      if (typeof id === 'number' && valor !== undefined && Number.isFinite(valor)) porVariante.set(id, Math.round(valor));
+      // Un precio 0 en Bsale es una variante sin precio puesto: no se publica a $0
+      if (id !== undefined && valor !== undefined && Number.isFinite(valor) && Math.round(valor) > 0) porVariante.set(id, Math.round(valor));
     }
     return porVariante;
   }
@@ -196,7 +216,8 @@ export function crearConexionBsale(o: OpcionesBsale) {
    * Inventario completo para la sincronización: una fila por variante con SKU que tenga stock
    * registrado en la sucursal de la web o precio en la lista normal.
    * - stock = `quantityAvailable` (lo disponible, sin lo reservado en Bsale).
-   * - precio = lista normal con IVA. Una variante sin precio en la lista no se entrega (no se inventa).
+   * - precio = lista normal con IVA. Una variante sin precio (o con precio 0) en la lista no se entrega.
+   * - Si no queda ninguna fila, lanza error: es una sucursal o lista mal configurada, no un local vacío.
    * - precioOferta = lista de oferta, solo si está configurada: menor que el normal, o null (sin oferta).
    */
   async function listarProductos(): Promise<ProductoProveedor[]> {
@@ -207,9 +228,9 @@ export function crearConexionBsale(o: OpcionesBsale) {
     ]);
     const porVariante = new Map<number, { sku: string; stock: number; nombre?: string }>();
     for (const s of stocks) {
-      const id = s.variant?.id;
+      const id = idNumero(s.variant?.id);
       const sku = s.variant?.code?.trim();
-      if (typeof id !== 'number' || !sku) continue;
+      if (id === undefined || !sku) continue;
       // Una sucursal tiene una fila de stock por variante; si llegara repetida, se suman
       const disponible = typeof s.quantityAvailable === 'number' ? s.quantityAvailable : (s.quantity ?? 0) - (s.quantityReserved ?? 0);
       const previo = porVariante.get(id);
@@ -227,10 +248,15 @@ export function crearConexionBsale(o: OpcionesBsale) {
       }
       filas.push(fila);
     }
+    if (!filas.length) {
+      throw new ErrorBsale(
+        `Bsale no entregó ningún producto con SKU, stock en la sucursal ${o.sucursalId} y precio en la lista ${o.listaPreciosId} (${stocks.length} filas de stock, ${normal.size} precios). Revisa BSALE_SUCURSAL_ID y BSALE_LISTA_PRECIOS_ID`,
+      );
+    }
     return filas;
   }
 
-  /** Venta pagada en la web → consumo de stock en la sucursal de la web (POST /v1/stocks/consumptions.json). */
+  /** Solo con `descontarVentas`. Venta pagada en la web → consumo de stock en la sucursal de la web (POST /v1/stocks/consumptions.json). */
   async function informarVenta(sku: string, cantidad: number, pedido: string) {
     await pedir('/stocks/consumptions.json', {
       method: 'POST',
@@ -240,23 +266,26 @@ export function crearConexionBsale(o: OpcionesBsale) {
 
   /**
    * Emite la boleta (o la factura si el pedido la pidió) de un pedido pagado (3.5B).
-   * - Por SKU (`code`) y valor neto con el IVA de la cuenta; el despacho va como línea con glosa.
-   * - `dispatch: 0`: el stock ya se descontó al informar la venta (consumo). Si se decide que el
-   *   documento descuente el stock, hay que dejar de informar el consumo para no descontar dos veces.
+   * - Por SKU (`code`) y valor neto con el IVA de la cuenta.
+   * - `dispatch: 1`: el documento rebaja el stock. Con `descontarVentas` va en 0, porque ya lo bajó el
+   *   consumo. Con `dispatch: 1` Bsale no acepta líneas con solo glosa: el despacho necesita su SKU.
+   * - `salesId` = número del pedido: si se repite la solicitud, Bsale devuelve el mismo documento.
    * - `declareSii: 1` solo con `declarar` (por defecto no, para el ambiente de prueba).
    */
   async function emitirDocumento(p: PedidoDocumento, opciones: { declarar?: boolean } = {}): Promise<DocumentoBsale> {
     if (!o.ivaId) throw new ErrorBsale('Falta el id del IVA de la cuenta Bsale (BSALE_IVA_ID) para emitir documentos');
     if (!p.lineas.length) throw new ErrorBsale('El pedido no tiene productos');
     const impuesto = `[${o.ivaId}]`;
+    const conDespacho = !!p.despacho && p.despacho > 0;
+    if (conDespacho && !o.descontarVentas && !o.skuDespacho) throw new ErrorBsale('Falta el SKU del despacho en Bsale (BSALE_SKU_DESPACHO) para emitir un documento con despacho');
     const detalles: Record<string, unknown>[] = p.lineas.map((l) => ({
       code: l.sku,
       quantity: l.cantidad,
       netUnitValue: netoDesdeBruto(l.precio),
       taxId: impuesto,
-      ...(l.descripcion ? { comment: l.descripcion.slice(0, 100) } : {}),
+      ...(l.descripcion && o.descontarVentas ? { comment: l.descripcion.slice(0, 100) } : {}),
     }));
-    if (p.despacho && p.despacho > 0) detalles.push({ comment: 'Despacho', quantity: 1, netUnitValue: netoDesdeBruto(p.despacho), taxId: impuesto });
+    if (conDespacho) detalles.push({ ...(o.skuDespacho ? { code: o.skuDespacho } : { comment: 'Despacho' }), quantity: 1, netUnitValue: netoDesdeBruto(p.despacho!), taxId: impuesto });
     const cuerpo: Record<string, unknown> = {
       codeSii: p.factura ? CODIGO_SII.factura : CODIGO_SII.boleta,
       officeId: o.sucursalId,
@@ -264,7 +293,8 @@ export function crearConexionBsale(o: OpcionesBsale) {
       emissionDate: fechaBsale(p.fecha),
       expirationDate: fechaBsale(p.fecha),
       declareSii: opciones.declarar ? 1 : 0,
-      dispatch: 0,
+      dispatch: o.descontarVentas ? 0 : 1,
+      salesId: p.numero,
       details: detalles,
       references: [{ number: p.numero, referenceDate: fechaBsale(p.fecha), reason: 'Pedido web' }],
     };
@@ -280,13 +310,14 @@ export function crearConexionBsale(o: OpcionesBsale) {
         ...(p.factura.email || p.email ? { email: p.factura.email ?? p.email } : {}),
       };
     }
-    const r = await pedir<{ id?: number; number?: number; totalAmount?: number; netAmount?: number; taxAmount?: number; urlPdf?: string; urlPublicView?: string }>('/documents.json', {
+    const r = await pedir<{ id?: IdBsale; number?: number; totalAmount?: number; netAmount?: number; taxAmount?: number; urlPdf?: string; urlPublicView?: string }>('/documents.json', {
       method: 'POST',
       body: cuerpo,
     });
-    if (typeof r.id !== 'number' || typeof r.number !== 'number') throw new ErrorBsale('Bsale no devolvió el id y el folio del documento');
+    const id = idNumero(r.id);
+    if (id === undefined || typeof r.number !== 'number') throw new ErrorBsale('Bsale no devolvió el id y el folio del documento');
     return {
-      id: r.id,
+      id,
       numero: r.number,
       total: Math.round(r.totalAmount ?? 0),
       neto: Math.round(r.netAmount ?? 0),
@@ -298,21 +329,23 @@ export function crearConexionBsale(o: OpcionesBsale) {
 
   /**
    * Nota de crédito por la devolución completa de un documento (al anular un pedido pagado, 3.5B).
-   * Lee el detalle del documento original para tomar el id de cada línea (documentDetailId) y su valor.
+   * Lee el detalle del documento original para tomar el id de cada línea (documentDetailId). Para devolver
+   * productos, Bsale pide `unitValue` 0 (el valor lo toma del documento), sin ajuste de precio.
+   * Bsale no documenta un `salesId` para devoluciones: quien la llame debe guardar el resultado y no repetirla.
    * Verificar con la cuenta de prueba si la devolución repone el stock en la sucursal.
    */
   async function emitirNotaCredito(documentoId: number, motivo: string, cliente: ClienteFactura | null, opciones: { declarar?: boolean; fecha?: Date } = {}) {
     if (!o.tipoNotaCreditoId) throw new ErrorBsale('Falta el tipo de documento de la nota de crédito (BSALE_TIPO_NOTA_CREDITO_ID)');
-    const lineas = await todas<{ id?: number; quantity?: number; netUnitValue?: number }>(`/documents/${documentoId}/details.json`);
+    const lineas = await todas<{ id?: IdBsale; quantity?: number }>(`/documents/${documentoId}/details.json`);
     const detalles = lineas
-      .filter((l) => typeof l.id === 'number' && typeof l.quantity === 'number' && l.quantity > 0)
-      .map((l) => ({ documentDetailId: l.id, quantity: l.quantity, unitValue: l.netUnitValue ?? 0 }));
+      .map((l) => ({ documentDetailId: idNumero(l.id), quantity: l.quantity ?? 0, unitValue: 0 }))
+      .filter((l) => l.documentDetailId !== undefined && l.quantity > 0);
     if (!detalles.length) throw new ErrorBsale('El documento de Bsale no tiene líneas para devolver');
     const fecha = fechaBsale(opciones.fecha ?? new Date());
     // Bsale exige el cliente en la nota de crédito; para una boleta va el RUT genérico de consumidor
     // final del SII (66.666.666-6). Verificar con el contador del local antes de emitir en producción.
     const c = cliente ?? { rut: '66666666-6', razonSocial: 'Consumidor final', giro: 'Particular', direccion: 'Sin dirección', comuna: 'Santiago', ciudad: 'Santiago' };
-    const r = await pedir<{ id?: number; credit_note?: { id?: number | string } }>('/returns.json', {
+    const r = await pedir<{ id?: IdBsale; credit_note?: { id?: IdBsale } }>('/returns.json', {
       method: 'POST',
       body: {
         documentTypeId: o.tipoNotaCreditoId,
@@ -329,12 +362,13 @@ export function crearConexionBsale(o: OpcionesBsale) {
         details: detalles,
       },
     });
-    const notaId = Number(r.credit_note?.id);
-    if (typeof r.id !== 'number' || !Number.isFinite(notaId)) throw new ErrorBsale('Bsale no devolvió la nota de crédito');
-    return { devolucionId: r.id, notaCreditoId: notaId };
+    const devolucionId = idNumero(r.id);
+    const notaCreditoId = idNumero(r.credit_note?.id);
+    if (devolucionId === undefined || notaCreditoId === undefined) throw new ErrorBsale('Bsale no devolvió la nota de crédito');
+    return { devolucionId, notaCreditoId };
   }
 
-  const proveedor: ProveedorInventario = { nombre: 'bsale', listarProductos, informarVenta };
+  const proveedor: ProveedorInventario = { nombre: 'bsale', listarProductos, ...(o.descontarVentas ? { informarVenta } : {}) };
   return { proveedor, listarProductos, informarVenta, emitirDocumento, emitirNotaCredito };
 }
 

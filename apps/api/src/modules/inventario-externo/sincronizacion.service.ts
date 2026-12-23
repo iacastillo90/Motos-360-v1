@@ -86,12 +86,23 @@ function limpiarFilas(filas: unknown) {
 }
 
 /**
- * Unidades guardadas por pedidos en línea que esperan el pago: ya se descontaron de nuestro stock pero
- * el sistema del local no las conoce. Se restan del stock que trae el sistema para no venderlas dos veces.
+ * Unidades de pedidos en línea que ya se descontaron de nuestro stock pero el sistema del local no
+ * conoce. Se restan del stock que trae el sistema para no venderlas dos veces:
+ * - Siempre, las de pedidos que esperan el pago.
+ * - Si el sistema no recibe las ventas, también las de pedidos pagados sin boleta ni factura registrada:
+ *   el local las descuenta recién al emitir el documento.
  */
-async function reservadasPorPedidos(): Promise<Map<string, number>> {
+async function reservadasPorPedidos(recibeVentas: boolean): Promise<Map<string, number>> {
   const filas = await PedidoModel.aggregate<{ _id: string; n: number }>([
-    { $match: { estado: 'pendiente-pago', stockDevuelto: false } },
+    {
+      $match: {
+        stockDevuelto: false,
+        $or: [
+          { estado: 'pendiente-pago' },
+          ...(recibeVentas ? [] : [{ 'pago.estado': 'approved', estado: { $ne: 'cancelado' as const }, 'documentos.tipo': { $nin: ['boleta' as const, 'factura' as const] } }]),
+        ],
+      },
+    },
     { $unwind: '$lineas' },
     { $group: { _id: '$lineas.productoId', n: { $sum: '$lineas.cantidad' } } },
   ]);
@@ -118,7 +129,7 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
 
   const [productos, reservadas] = await Promise.all([
     ProductoModel.find({ eliminadoEn: null }).sort({ categoria: 1, orden: 1 }).select('slug nombre sku manual precio precioOferta stock').lean(),
-    reservadasPorPedidos(),
+    reservadasPorPedidos(!!proveedor.informarVenta),
   ]);
 
   const usados = new Set<string>();
