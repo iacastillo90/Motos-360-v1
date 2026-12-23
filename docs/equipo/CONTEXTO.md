@@ -54,6 +54,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - **Rendimiento:** Lighthouse móvil ≥ 90 y JS inicial ≤ 150 kB gzip por ruta (hoy la más pesada está en ~120 kB).
 - **Rojo de marca** `#d41a23` (aprobado por contraste).
 - **Modo claro por defecto** (22-dic-2026, vía Andres), aunque el equipo del visitante esté en oscuro. Se cambia con el botón del menú; el panel va siempre en oscuro. Los colores de los dos modos están en `apps/web/src/index.css` («MODO CLARO Y OSCURO»): en componentes nuevos usar las clases con nombre (`bg-superficie`, `text-texto`, `bg-hundido/40`…), no colores fijos.
+- **Precios con IVA:** la tienda guarda y muestra el precio final con IVA. El "Precio Venta Bruto" del Excel del dueño ya lo incluye (23-dic-2026, vía Andres), así que la importación lo toma tal cual.
 - **Hosting de la API:** Hostinger Node.js.
 - **Montos del resumen** solo para el dueño; el vendedor ve los conteos.
 

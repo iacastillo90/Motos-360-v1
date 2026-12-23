@@ -304,7 +304,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
                 <input type="checkbox" checked={crear} onChange={(e) => setCrear(e.target.checked)} className="h-4 w-4 accent-[var(--color-marca)]" />
                 Crear {cuantos(revision.totalNuevos, 'producto nuevo', 'productos nuevos')}
               </label>
-              <p className="text-sm text-suave">El precio queda tal como viene en el archivo. El stock queda como primera entrada del inventario.</p>
+              <p className="text-sm text-suave">El precio queda tal como viene en el archivo, con IVA. El stock queda como primera entrada del inventario.</p>
               <ListaCorta items={revision.nuevos}>
                 {(f) => (
                   <>
