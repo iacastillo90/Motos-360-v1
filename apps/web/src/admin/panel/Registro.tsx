@@ -30,6 +30,8 @@ const ACCIONES: Record<string, string> = {
   'inventario.entrada': 'registró una entrada de stock de',
   'inventario.merma': 'registró una merma de stock de',
   'inventario.ajuste': 'registró un ajuste de stock de',
+  'familia.creada': 'creó la categoría',
+  'familia.borrada': 'borró la categoría',
   'familia.editada': 'editó la categoría',
   'foto.subida': 'subió la foto',
   'sitio.editado': 'editó el contenido del',

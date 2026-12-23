@@ -93,6 +93,28 @@ await go('/repuestos/transmision-prueba');
 await sleep(500);
 check('tienda: la subcategoría nueva tiene su página', text().includes('Transmisión Prueba'));
 
+// 4b. Familias (4.6): crear una, verla en el menú y en su página, y borrarla
+await go('/admin/categorias');
+await esperar(() => !!document.querySelector('#familia-nueva'));
+check('familias: las de origen no se pueden borrar', !boton(/Borrar familia/));
+setValor(document.querySelector('#familia-nueva'), 'Ropa de Prueba');
+await enviar(document.querySelector('#familia-nueva').closest('form'));
+check('familias: sin subcategoría avisa en el campo', document.activeElement?.id === 'familia-nueva-sub' && text().includes('Escribe al menos una subcategoría'));
+setValor(document.querySelector('#familia-nueva-sub'), 'Chaquetas');
+await enviar(document.querySelector('#familia-nueva').closest('form'));
+await esperar(() => text().includes('Familia Ropa de Prueba creada'));
+check('base: la familia queda creada', !!(await col('familias').findOne({ _id: 'ropa-de-prueba' })));
+await recargar();
+await go('/ropa-de-prueba');
+await esperar(() => text().includes('Chaquetas'));
+check('tienda: la familia nueva tiene su página y está en el menú', path() === '/ropa-de-prueba' && document.querySelector('h1')?.textContent === 'Ropa de Prueba' && !!document.querySelector('header a[href="/ropa-de-prueba"]') && !document.querySelector('meta[name="description"]')?.content.includes('undefined'));
+await go('/admin/categorias');
+await esperar(() => !!boton(/Borrar familia/));
+w.confirm = () => true;
+await click(boton(/Borrar familia/));
+await esperar(() => text().includes('Familia Ropa de Prueba borrada'));
+check('base: la familia vacía se borra', !(await col('familias').findOne({ _id: 'ropa-de-prueba' })));
+
 // 5. Sitio: cambiar correo, anuncio y aviso legal
 await go('/admin/sitio');
 await esperar(() => !!document.querySelector('#s-email'));

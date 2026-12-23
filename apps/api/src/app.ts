@@ -169,7 +169,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id', 'PUT /v1/admin/solicitudes/:id/archivo', 'DELETE /v1/admin/solicitudes/:id',
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
         'GET /v1/admin/catalogo/exportar', 'POST /v1/admin/catalogo/importar/revisar', 'POST /v1/admin/catalogo/importar/aplicar',
-        'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
+        'GET /v1/admin/familias', 'POST /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'DELETE /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
         'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero', 'GET /v1/admin/pedidos/:numero/mensaje', 'POST /v1/admin/pedidos/:numero/cotizacion',
         'GET /v1/admin/pedidos/documentos-pendientes', 'POST /v1/admin/pedidos/:numero/documentos', 'POST /v1/admin/pedidos/:numero/documentos/pdf', 'POST /v1/admin/pedidos/:numero/devolucion', 'GET /v1/admin/resumen', 'GET /v1/documentos/:nombre',
         'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria',
