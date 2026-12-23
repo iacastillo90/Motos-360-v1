@@ -37,6 +37,9 @@ export interface CambioSincronizado {
   sku: string;
   precioAntes?: number;
   precioDespues?: number;
+  /** Oferta antes y después (null = sin oferta). Solo si el sistema entrega una lista de oferta. */
+  ofertaAntes?: number | null;
+  ofertaDespues?: number | null;
   stockAntes?: number;
   stockDespues?: number;
 }

@@ -69,11 +69,17 @@ function limpiarFilas(filas: unknown) {
       continue;
     }
     // Pesos enteros; un stock negativo en el sistema (venta sin stock) se publica como 0
+    // Oferta: solo si el proveedor la entrega (undefined = no se toca). Debe quedar bajo el precio normal
+    const precio = Math.round(f.precio);
+    let precioOferta: number | null | undefined;
+    if (f.precioOferta === null) precioOferta = null;
+    else if (typeof f.precioOferta === 'number' && Number.isFinite(f.precioOferta)) precioOferta = f.precioOferta > 0 && Math.round(f.precioOferta) < precio ? Math.round(f.precioOferta) : null;
     porSku.set(clave, {
       sku,
-      precio: Math.round(f.precio),
+      precio,
       stock: Math.max(0, Math.floor(f.stock)),
       ...(typeof f.nombre === 'string' && f.nombre.trim() ? { nombre: f.nombre.trim().slice(0, 120) } : {}),
+      ...(precioOferta !== undefined ? { precioOferta } : {}),
     });
   }
   return { porSku, ignorados };
@@ -136,16 +142,23 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
     }
     try {
       const cambio: CambioSincronizado = { id: p.slug, sku: fila.sku };
-      if (fila.precio !== p.precio) {
+      // Oferta que manda el sistema (lista de oferta de Bsale); sin ella, se respeta la del panel
+      const ofertaActual = p.precioOferta ?? null;
+      const ofertaNueva = fila.precioOferta !== undefined ? fila.precioOferta : ofertaActual;
+      const cambiaOferta = fila.precioOferta !== undefined && ofertaNueva !== ofertaActual;
+      if (fila.precio !== p.precio || cambiaOferta) {
         // La oferta tiene que quedar bajo el precio normal: si ya no lo está, se quita
-        const quitarOferta = p.precioOferta != null && p.precioOferta >= fila.precio;
+        const quitarOferta = ofertaNueva == null || ofertaNueva >= fila.precio;
+        const set: Record<string, number> = { precio: fila.precio };
+        if (!quitarOferta && cambiaOferta) set.precioOferta = ofertaNueva;
         const r = await ProductoModel.updateOne(
           { slug: p.slug, eliminadoEn: null, ...noManual },
-          { $set: { precio: fila.precio }, ...(quitarOferta ? { $unset: { precioOferta: 1 } } : {}) },
+          { $set: set, ...(quitarOferta && ofertaActual != null ? { $unset: { precioOferta: 1 } } : {}) },
         );
         if (r.modifiedCount) {
           invalidarCatalogo();
-          Object.assign(cambio, { precioAntes: p.precio, precioDespues: fila.precio });
+          if (fila.precio !== p.precio) Object.assign(cambio, { precioAntes: p.precio, precioDespues: fila.precio });
+          if (cambiaOferta || (quitarOferta && ofertaActual != null)) Object.assign(cambio, { ofertaAntes: ofertaActual, ofertaDespues: quitarOferta ? null : ofertaNueva });
         }
       }
       const objetivo = Math.max(0, fila.stock - (reservadas.get(p.slug) ?? 0));
@@ -153,7 +166,7 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
         const mov = await fijarStock(p.slug, objetivo, QUIEN_SINCRONIZACION, MOTIVO_SINCRONIZACION, noManual);
         if (mov) Object.assign(cambio, { stockAntes: mov.stockAntes, stockDespues: mov.stockDespues });
       }
-      if (cambio.precioDespues !== undefined || cambio.stockDespues !== undefined) cambios.push(cambio);
+      if (cambio.precioDespues !== undefined || cambio.stockDespues !== undefined || cambio.ofertaDespues !== undefined) cambios.push(cambio);
     } catch (err) {
       errores.push(`${p.slug}: ${mensaje(err)}`);
     }
