@@ -13,6 +13,8 @@ export interface ISolicitud {
   datos: Map<string, string>;
   motoSlug?: string;
   nota?: string;
+  /** Archivada desde el panel (4.8). Sin el campo, está en la lista. */
+  archivadaEn?: Date;
   ipHash?: string;
   /** Solo las de tipo "chat" (asistente de la tienda). */
   chat?: IChat;
@@ -73,6 +75,7 @@ const solicitudSchema = new Schema<ISolicitud>(
     /** Referencia a la moto (reservas). */
     motoSlug: String,
     nota: String,
+    archivadaEn: Date,
     /** Hash de la IP, solo para frenar abusos. */
     ipHash: String,
     chat: { type: chatSchema, default: undefined },

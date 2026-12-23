@@ -25,6 +25,7 @@ export const PERMISOS = {
   'pedidos.cotizar': 'Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago',
   'pedidos.anular': 'Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago)',
   'solicitudes.gestionar': 'Ver y atender las solicitudes de los formularios y las conversaciones del asistente, y marcar las preguntas que el asistente no supo responder',
+  'solicitudes.borrar': 'Borrar definitivamente una solicitud de los formularios (spam o a pedido de la persona)',
   'inventario.movimientos': 'Registrar entradas, mermas y ajustes de inventario',
   'inventario.sincronizar': 'Ver y lanzar la sincronización con el sistema de inventario del local',
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
@@ -37,7 +38,7 @@ export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
 
 /**
  * Qué puede hacer cada rol. Es la única lista que hay que tocar para cambiar un permiso.
- * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, los movimientos de
+ * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, borrar solicitudes, los movimientos de
  * inventario, la sincronización con el sistema del local y la configuración del asistente quedan
  * solo para el dueño. Las conversaciones del asistente son solicitudes de tipo "chat": las ven
  * ambos roles con solicitudes.gestionar.

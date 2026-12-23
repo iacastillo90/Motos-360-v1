@@ -179,6 +179,8 @@ export interface Solicitud {
   /** Datos del formulario, como pares etiqueta → valor. */
   datos: Record<string, string>;
   creadaEn: string;
+  /** Fecha en que se archivó: sale de la lista y de los conteos, pero no se borra. */
+  archivadaEn?: string;
   nota?: string;
   /** Solo las de tipo "chat": puntaje, etiqueta y conversación. */
   chat?: ResumenChat;

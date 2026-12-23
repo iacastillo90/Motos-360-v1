@@ -28,6 +28,7 @@ export function aSolicitud(d: SolicitudDoc): Solicitud {
     ...(d.telefono ? { telefono: d.telefono } : {}),
     datos: Object.fromEntries(d.datos ?? new Map()),
     creadaEn: d.creadaEn.toISOString(),
+    ...(d.archivadaEn ? { archivadaEn: d.archivadaEn.toISOString() } : {}),
     ...(d.nota ? { nota: d.nota } : {}),
     ...(d.chat
       ? { chat: { puntaje: d.chat.puntaje, etiqueta: d.chat.etiqueta, mensajes: d.chat.mensajes.map((m) => ({ de: m.de, texto: m.texto, en: m.en.toISOString() })) } }
@@ -74,7 +75,8 @@ export async function datosMoto(slug: string) {
 
 /** Suscripción al newsletter: si el correo ya estaba, responde igual (no revela quién está suscrito). */
 export async function suscribir(email: string, ip?: string) {
-  const ya = await SolicitudModel.findOne({ tipo: 'newsletter', email });
+  // Si estaba archivada, vuelve a la lista: la persona se está suscribiendo de nuevo
+  const ya = await SolicitudModel.findOneAndUpdate({ tipo: 'newsletter', email }, { $unset: { archivadaEn: 1 } }, { returnDocument: 'after' });
   if (ya) return aSolicitud(ya);
   try {
     return await crear({ tipo: 'newsletter', titulo: 'Suscripción a ofertas', nombre: '', email, datos: {}, ip });
@@ -86,12 +88,15 @@ export async function suscribir(email: string, ip?: string) {
   }
 }
 
-/** Los chats del asistente solo cuentan como nuevos si quedaron "lista para comprar" (no llenan el aviso con consultas simples). */
-const NUEVAS: Record<string, unknown> = { estado: 'nueva', $or: [{ tipo: { $ne: 'chat' } }, { 'chat.etiqueta': 'lista-para-comprar' }] };
+/** Las que no están archivadas (el campo solo existe en las archivadas). */
+export const ACTIVAS = { archivadaEn: null };
 
-export async function listar(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud; etiqueta?: EtiquetaChat; pagina: number }) {
+/** Los chats del asistente solo cuentan como nuevos si quedaron "lista para comprar" (no llenan el aviso con consultas simples). */
+const NUEVAS: Record<string, unknown> = { ...ACTIVAS, estado: 'nueva', $or: [{ tipo: { $ne: 'chat' } }, { 'chat.etiqueta': 'lista-para-comprar' }] };
+
+export async function listar(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud; etiqueta?: EtiquetaChat; archivadas?: boolean; pagina: number }) {
   const porPagina = 50;
-  const filtro: Record<string, unknown> = {};
+  const filtro: Record<string, unknown> = f.archivadas ? { archivadaEn: { $ne: null } } : { ...ACTIVAS };
   if (f.tipo) filtro.tipo = f.tipo;
   if (f.estado) filtro.estado = f.estado;
   if (f.etiqueta) filtro['chat.etiqueta'] = f.etiqueta;
@@ -107,6 +112,22 @@ export async function cambiarEstado(id: string, c: { estado: EstadoSolicitud; no
   const d = await SolicitudModel.findByIdAndUpdate(id, { $set: { estado: c.estado, ...(c.nota !== undefined ? { nota: c.nota } : {}) } }, { returnDocument: 'after' });
   if (!d) throw noEncontrado('Solicitud');
   return aSolicitud(d);
+}
+
+export async function archivar(id: string, archivada: boolean) {
+  const d = await SolicitudModel.findByIdAndUpdate(id, archivada ? { $set: { archivadaEn: new Date() } } : { $unset: { archivadaEn: 1 } }, { returnDocument: 'after' });
+  if (!d) throw noEncontrado('Solicitud');
+  return aSolicitud(d);
+}
+
+/**
+ * Borrado real (spam o supresión de datos, Ley 21.719). Devuelve solo lo que puede quedar en el registro.
+ * Los chats se borran por su propia ruta, con el permiso del asistente (asistente/panel.ts).
+ */
+export async function borrar(id: string): Promise<{ numero: string; tipo: TipoSolicitud }> {
+  const d = await SolicitudModel.findOneAndDelete({ _id: id, tipo: { $ne: 'chat' } });
+  if (!d) throw noEncontrado('Solicitud');
+  return { numero: d.numero, tipo: d.tipo };
 }
 
 const NOMBRE_TIPO: Record<TipoSolicitud, string> = { contacto: 'Contacto', mayorista: 'Lista mayorista', 'reserva-moto': 'Reserva de moto', newsletter: 'Newsletter', chat: 'Chat del asistente' };

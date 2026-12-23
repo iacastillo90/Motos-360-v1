@@ -65,6 +65,8 @@ function resumenRespuesta(bloques: BloqueAsistente[]) {
 /** Recalcula puntaje, etiqueta, datos del panel, título y vencimiento. Devuelve la oferta si recién pasó el umbral. */
 function actualizar(doc: SolicitudDoc & { chat: IChat }, d: DatosAsistente, estado: EstadoChat): RespuestaAsistente['oferta'] {
   const c = doc.chat;
+  // Si el cliente vuelve a escribir en una conversación archivada, vuelve a la lista del panel (4.8)
+  doc.archivadaEn = undefined;
   const { puntaje, etiqueta } = calcularPuntaje(c.acciones, d.config);
   c.puntaje = puntaje;
   c.etiqueta = etiqueta;

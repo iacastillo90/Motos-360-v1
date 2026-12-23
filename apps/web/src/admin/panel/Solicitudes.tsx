@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
 import { ESTADOS_SOLICITUD, ETIQUETAS_CHAT, NOMBRE_ETIQUETA, TIPOS_SOLICITUD, type EstadoSolicitud, type EtiquetaChat, type Solicitud, type TipoSolicitud } from '@motos360/shared';
 import { whatsappLink } from '@/config/site';
-import { borrarConversacion, cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
+import { archivarSolicitud, borrarConversacion, borrarSolicitud, cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
 import { usePuede } from './permisos';
 
 const TIPOS: { id: TipoSolicitud | ''; label: string }[] = [
@@ -46,12 +46,14 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
   const [tipo, setTipoActual] = useState<TipoSolicitud | ''>(() => (soloChats ? 'chat' : deUrl(new URLSearchParams(search).get('tipo'), TIPOS_SOLICITUD)));
   const [estado, setEstado] = useState<EstadoSolicitud | ''>(() => deUrl(new URLSearchParams(search).get('estado'), ESTADOS_SOLICITUD));
   const [etiqueta, setEtiqueta] = useState<EtiquetaChat | ''>(() => (new URLSearchParams(search).get('etiqueta') === 'lista-para-comprar' ? 'lista-para-comprar' : ''));
+  const [archivadas, setArchivadas] = useState(false);
   const setTipo = (t: TipoSolicitud | '') => {
     setTipoActual(t);
     setEtiqueta('');
   };
   const verChats = tipo === 'chat';
-  const puedeBorrar = usePuede()('asistente.configurar');
+  const puede = usePuede();
+  const puedeBorrar = (s: Solicitud) => puede(s.chat ? 'asistente.configurar' : 'solicitudes.borrar');
   const [datos, setDatos] = useState<PaginaSolicitudes | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -64,7 +66,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
       setCargando(true);
       setError('');
       try {
-        const r = await listarSolicitudes({ tipo: tipo || undefined, estado: estado || undefined, etiqueta: (verChats && etiqueta) || undefined, pagina });
+        const r = await listarSolicitudes({ tipo: tipo || undefined, estado: estado || undefined, etiqueta: (verChats && etiqueta) || undefined, archivadas, pagina });
         setDatos((prev) => (pagina > 1 && prev ? { ...r, solicitudes: [...prev.solicitudes, ...r.solicitudes] } : r));
         onNuevas(r.nuevas);
       } catch (e) {
@@ -74,7 +76,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
         setCargando(false);
       }
     },
-    [tipo, estado, etiqueta, verChats, onError, onNuevas],
+    [tipo, estado, etiqueta, archivadas, verChats, onError, onNuevas],
   );
 
   useEffect(() => {
@@ -87,7 +89,8 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
       setDatos((prev) => prev && { ...prev, solicitudes: prev.solicitudes.map((x) => (x.id === r.id ? r : x)) });
       const antes = s.estado === 'nueva' ? 1 : 0;
       const despues = nuevo === 'nueva' ? 1 : 0;
-      if (datos) {
+      // Las archivadas no cuentan como nuevas
+      if (datos && !s.archivadaEn) {
         const n = Math.max(0, datos.nuevas - antes + despues);
         setDatos((prev) => prev && { ...prev, nuevas: n });
         onNuevas(n);
@@ -98,18 +101,35 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
     }
   };
 
-  /** Supresión de datos (Ley 21.719): borra la conversación de verdad, solo el dueño. */
-  const borrar = async (s: Solicitud) => {
-    if (!window.confirm(`¿Borrar la conversación ${s.numero}? Se borra de verdad, con el nombre y teléfono si los dejó. No se puede deshacer.`)) return;
+  /** Hace algo que saca la solicitud de esta lista y la vuelve a cargar, para no saltarse ninguna en "Ver más". */
+  const sacarDeLaLista = async (accion: () => Promise<unknown>, listo: string, falla: string) => {
+    setAviso('');
     try {
-      await borrarConversacion(s.numero);
-      setDatos((prev) => prev && { ...prev, total: prev.total - 1, solicitudes: prev.solicitudes.filter((x) => x.id !== s.id) });
-      setAviso('Conversación borrada. Se quitó de la lista.');
-      conteoRef.current?.focus();
+      await accion();
     } catch (e) {
       onError(e);
-      setError(e instanceof Error ? e.message : 'No se pudo borrar la conversación.');
+      setError(e instanceof Error ? e.message : falla);
+      return;
     }
+    await cargar(1);
+    setAviso(listo);
+    conteoRef.current?.focus();
+  };
+
+  const archivar = (s: Solicitud) =>
+    s.archivadaEn
+      ? sacarDeLaLista(() => archivarSolicitud(s.id, false), `${s.numero} volvió a la lista.`, 'No se pudo devolver a la lista.')
+      : sacarDeLaLista(() => archivarSolicitud(s.id, true), `${s.numero} quedó archivada. La encuentras en "Archivadas".`, 'No se pudo archivar.');
+
+  /** Spam o supresión de datos (Ley 21.719): borra de verdad, solo el dueño. */
+  const borrar = async (s: Solicitud) => {
+    if (s.chat) {
+      if (!window.confirm(`¿Borrar la conversación ${s.numero}? Se borra de verdad, con el nombre y teléfono si los dejó. No se puede deshacer.`)) return;
+      await sacarDeLaLista(() => borrarConversacion(s.numero), 'Conversación borrada. Se quitó de la lista.', 'No se pudo borrar la conversación.');
+      return;
+    }
+    if (!window.confirm(`¿Borrar la solicitud ${s.numero}? Se borra de verdad, con todos los datos de la persona. No se puede deshacer.`)) return;
+    await sacarDeLaLista(() => borrarSolicitud(s.id), `Solicitud ${s.numero} borrada.`, 'No se pudo borrar la solicitud.');
   };
 
   const hayMas = datos ? datos.solicitudes.length < datos.total : false;
@@ -152,6 +172,18 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
             {ESTADOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
           </select>
         </label>
+        <label className="flex items-center gap-2 text-sm text-suave">
+          Mostrar
+          <select
+            id="filtro-archivadas"
+            value={archivadas ? '1' : ''}
+            onChange={(e) => setArchivadas(e.target.value === '1')}
+            className="rounded-lg border borde-campo bg-superficie px-3 py-2 text-sm text-texto focus:border-marca"
+          >
+            <option value="">Sin archivar</option>
+            <option value="1">Archivadas</option>
+          </select>
+        </label>
         {verChats && (
           <label className="flex items-center gap-2 text-sm text-suave">
             Etiqueta
@@ -169,7 +201,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
       </div>
 
       <div role="alert">{error && <p className="mt-4 rounded-lg border border-marca/60 bg-marca/10 p-3 text-sm text-marca-claro">{error}</p>}</div>
-      <p role="status" className="sr-only">{aviso}</p>
+      <div role="status">{aviso && <p className="mt-4 rounded-lg border border-exito/50 bg-exito/10 p-3 text-sm text-exito">{aviso}</p>}</div>
 
       <p ref={conteoRef} tabIndex={-1} className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" aria-live="polite">
         {cargando && !datos ? 'Cargando…' : `${datos?.total ?? 0} ${verChats ? 'conversaciones' : 'solicitudes'}`}
@@ -227,11 +259,6 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
             )}
 
             <div className="mt-3 flex flex-wrap gap-2">
-              {s.chat && puedeBorrar && (
-                <button type="button" onClick={() => borrar(s)} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm text-suave hover:border-marca hover:text-marca-claro">
-                  <Trash2 className="h-4 w-4" aria-hidden /> Borrar conversación<span className="sr-only"> {s.numero}</span>
-                </button>
-              )}
               {s.email && (
                 <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Motos 360 · ${s.numero}`)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca">
                   <Mail className="h-4 w-4" aria-hidden /> Responder por correo<span className="sr-only"> a {s.nombre || s.email} ({s.numero})</span>
@@ -246,6 +273,15 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
                     <Phone className="h-4 w-4" aria-hidden /> Llamar<span className="sr-only"> a {s.nombre || s.numero}</span>
                   </a>
                 </>
+              )}
+              <button type="button" onClick={() => archivar(s)} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm text-suave hover:border-marca hover:text-texto">
+                {s.archivadaEn ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}
+                {s.archivadaEn ? 'Devolver a la lista' : 'Archivar'}<span className="sr-only"> {s.numero}</span>
+              </button>
+              {puedeBorrar(s) && (
+                <button type="button" onClick={() => borrar(s)} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm text-suave hover:border-marca hover:text-marca-claro">
+                  <Trash2 className="h-4 w-4" aria-hidden /> {s.chat ? 'Borrar conversación' : 'Borrar'}<span className="sr-only"> {s.numero}</span>
+                </button>
               )}
             </div>
           </li>

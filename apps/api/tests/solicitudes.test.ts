@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cargarCatalogoInicial, MOTOS_SEMILLA } from '../src/seed/seed';
 import { SolicitudModel } from '../src/modules/solicitudes/solicitud.model';
-import { admin, app, cliente } from './ayuda';
+import { CambioModel } from '../src/modules/auditoria/cambio.model';
+import { resumenPanel } from '../src/modules/resumen/resumen.service';
+import { admin, app, cliente, conRol } from './ayuda';
 
 const yymm = () => {
   const d = new Date();
@@ -87,5 +89,75 @@ describe('formularios del sitio', () => {
     expect(p.body).toMatchObject({ estado: 'cerrada', nota: 'Respondida por WhatsApp' });
     await c.patch(`/v1/admin/solicitudes/${id}`).send({ estado: 'otra' }).expect(400);
     await cliente().get('/v1/admin/solicitudes').expect(401);
+  });
+});
+
+describe('archivar y borrar (4.8)', () => {
+  const enviar = async (nombre: string) => {
+    const r = await cliente().post('/v1/solicitudes/contacto').send({ nombre, email: 'persona@correo.cl', mensaje: 'Un mensaje con datos' }).expect(201);
+    return (await SolicitudModel.findOne({ numero: r.body.numero }))!;
+  };
+  const sinResponder = async () => (await resumenPanel({ verMontos: false, verCatalogo: false, verSolicitudes: true })).solicitudesSinResponder!;
+  type Lista = { total: number; nuevas: number; solicitudes: { id: string; archivadaEn?: string }[] };
+
+  it('archivada: sale de la lista y de los conteos, aparece en Archivadas y se puede devolver', async () => {
+    const c = await conRol('vendedor');
+    const lista = async (q = '') => (await c.get(`/v1/admin/solicitudes${q}`).expect(200)).body as Lista;
+    const d = await enviar('Para archivar');
+    const id = String(d._id);
+    const antes = await lista();
+    const pendientes = await sinResponder();
+    expect(antes.solicitudes.map((s) => s.id)).toContain(id);
+
+    const r = await c.put(`/v1/admin/solicitudes/${id}/archivo`).send({ archivada: true }).expect(200);
+    expect(r.body.archivadaEn).toBeTruthy();
+    const despues = await lista();
+    expect(despues.solicitudes.map((s) => s.id)).not.toContain(id);
+    expect(despues.total).toBe(antes.total - 1);
+    expect(despues.nuevas).toBe(antes.nuevas - 1);
+    expect(await sinResponder()).toBe(pendientes - 1);
+    expect((await lista('?archivadas=1')).solicitudes.map((s) => s.id)).toEqual([id]);
+
+    await c.put(`/v1/admin/solicitudes/${id}/archivo`).send({ archivada: false }).expect(200);
+    expect((await lista()).total).toBe(antes.total);
+    expect((await lista('?archivadas=1')).total).toBe(0);
+    const acciones = (await CambioModel.find({ entidad: 'solicitud', entidadId: d.numero }).sort({ en: 1 })).map((x) => x.accion);
+    expect(acciones).toEqual(['solicitud.archivada', 'solicitud.desarchivada']);
+    await c.put(`/v1/admin/solicitudes/${id}/archivo`).send({}).expect(400);
+  });
+
+  it('borrada: no queda en la base, y el registro dice quién y cuándo sin los datos de la persona', async () => {
+    const d = await enviar('Rosa Secreta');
+    const c = await admin();
+    await c.delete(`/v1/admin/solicitudes/${d._id}`).expect(200);
+    expect(await SolicitudModel.exists({ _id: d._id })).toBeNull();
+    const cambio = (await CambioModel.findOne({ accion: 'solicitud.borrada', entidadId: d.numero }).lean())!;
+    expect(cambio).toMatchObject({ quien: 'dueno@motos360.cl', entidad: 'solicitud', detalle: { tipo: 'contacto' } });
+    expect(cambio.en).toBeInstanceOf(Date);
+    expect(JSON.stringify(cambio)).not.toMatch(/Rosa|persona@correo|mensaje/i);
+    await c.delete(`/v1/admin/solicitudes/${d._id}`).expect(404);
+  });
+
+  it('el vendedor archiva, pero no borra', async () => {
+    const d = await enviar('No borrar');
+    const v = await conRol('vendedor');
+    await v.delete(`/v1/admin/solicitudes/${d._id}`).expect(403);
+    expect(await SolicitudModel.exists({ _id: d._id })).not.toBeNull();
+  });
+
+  it('un chat no se borra por esta ruta: tiene la suya, con su permiso', async () => {
+    const chat = await SolicitudModel.create({ numero: 'A-0000-0099', tipo: 'chat', titulo: 'Chat', chat: { tokenHash: 'x', expiraEn: new Date(Date.now() + 86_400_000) } });
+    await (await admin()).delete(`/v1/admin/solicitudes/${chat._id}`).expect(404);
+    expect(await SolicitudModel.exists({ _id: chat._id })).not.toBeNull();
+  });
+
+  it('si alguien archivado se suscribe de nuevo al newsletter, vuelve a la lista', async () => {
+    const email = 'vuelve@correo.cl';
+    await cliente().post('/v1/solicitudes/newsletter').send({ email }).expect(201);
+    await SolicitudModel.updateOne({ email }, { $set: { archivadaEn: new Date() } });
+    await cliente().post('/v1/solicitudes/newsletter').send({ email }).expect(201);
+    const docs = await SolicitudModel.find({ email });
+    expect(docs).toHaveLength(1);
+    expect(docs[0].archivadaEn).toBeUndefined();
   });
 });
