@@ -29,19 +29,19 @@
     "mapsEmbed": "https://www.google.com/maps?q=Lira+683,+Santiago,+Chile&output=embed"
   },
   "comercial": {
-    "envioGratisMinimo": 40000,
-    "cuotas": "3 cuotas sin interés",
-    "garantia": "6 meses de garantía",
-    "despacho": "Despacho en 24 a 48 horas a todo Chile",
+    "envioGratisMinimo": 0,
+    "cuotas": "Las cuotas dependen de tu tarjeta",
+    "garantia": "Garantía legal de 6 meses",
+    "despacho": "Despacho a todo Chile: te cotizamos el envío",
     "anuncio": "Despacho a todo Chile: te cotizamos el envío antes de pagar"
   },
   "cifras": {
     "repuestosEnStock": "+5.000",
-    "despacho": "24-48 h",
+    "despacho": "Se cotiza",
     "garantiaMeses": 6,
     "aniosEnRubro": "20+",
     "regionesDespacho": 16,
-    "cuotasSinInteres": 3,
+    "cuotasSinInteres": 0,
     "respuestaMayorista": "24 h"
   },
   "inicio": {
@@ -51,24 +51,24 @@
     "texto": "Importamos motos 0 km, repuestos, lubricantes y accesorios. Precio de importador para el piloto y para tu taller, con despacho a todo Chile y retiro en {{direccion}}.",
     "beneficios": [
       {
-        "titulo": "Envíos a todo Chile",
-        "texto": "Rápido y con seguimiento"
+        "titulo": "Despacho a todo Chile",
+        "texto": "Te cotizamos el envío antes de pagar"
       },
       {
-        "titulo": "Despacho {{despacho}}",
-        "texto": "Entrega ágil en días hábiles"
+        "titulo": "Retiro en el local",
+        "texto": "Sin costo, en {{direccion}}"
       },
       {
-        "titulo": "{{garantiaMeses}} meses de garantía",
+        "titulo": "Garantía legal de {{garantiaMeses}} meses",
         "texto": "Calidad asegurada en cada pieza"
       },
       {
         "titulo": "Pago 100% seguro",
-        "texto": "Webpay, tarjetas y transferencia"
+        "texto": "Tarjetas y transferencia"
       },
       {
-        "titulo": "{{cuotasSinInteres}} cuotas sin interés",
-        "texto": "Sin costo adicional"
+        "titulo": "Asesoría técnica",
+        "texto": "Confirmamos la compatibilidad por WhatsApp"
       }
     ],
     "pasos": [
@@ -82,7 +82,7 @@
       },
       {
         "titulo": "Retira o recibe",
-        "texto": "Retira en {{direccion}} o recibe en tu casa o taller en {{despacho}}."
+        "texto": "Retira en {{direccion}} o pide despacho a tu casa o taller: te cotizamos el envío."
       }
     ],
     "calidad": [
@@ -91,7 +91,7 @@
         "texto": "Revisamos cada importación en Santiago antes de ponerla a la venta."
       },
       {
-        "titulo": "{{garantiaMeses}} meses de garantía",
+        "titulo": "Garantía legal de {{garantiaMeses}} meses",
         "texto": "Si una pieza falla, la cambiamos directo en el local."
       },
       {
@@ -132,7 +132,7 @@
       },
       {
         "titulo": "Garantía real",
-        "texto": "Seis meses de garantía y cambio directo en el local cuando algo falla."
+        "texto": "Garantía legal de seis meses y cambio directo en el local cuando algo falla."
       },
       {
         "titulo": "Venta al detalle",
@@ -175,7 +175,6 @@
     }
   ],
   "mediosPago": [
-    "Webpay Plus",
     "Mercado Pago",
     "Redcompra",
     "Visa / Mastercard",
@@ -534,13 +533,13 @@
       {
         "titulo": "Medios de pago",
         "parrafos": [
-          "Aceptamos Webpay Plus, Mercado Pago y transferencia bancaria. Con transferencia, el pedido se prepara cuando el pago queda acreditado."
+          "Aceptamos Mercado Pago y transferencia bancaria. Con transferencia, el pedido se prepara cuando el pago queda acreditado."
         ]
       },
       {
         "titulo": "Despacho y retiro",
         "parrafos": [
-          "Puedes retirar gratis en el local o pedir despacho a todo Chile. El costo depende de la región y se muestra antes de pagar. En la Región Metropolitana el despacho es gratis sobre {{envioGratis}}.",
+          "Puedes retirar gratis en el local o pedir despacho a todo Chile. El costo depende de la región y se muestra antes de pagar.",
           "Las motos 0 km se entregan en el local, con su documentación al día."
         ]
       },
