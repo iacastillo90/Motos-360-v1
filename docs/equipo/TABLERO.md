@@ -10,7 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 4.10 testimonios de clientes: formulario, filtro y aprobación en el panel (pedido por Andres) | `claude/project-thread-t0scjl` | `apps/api/src/modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx` (nuevo) y `SitioEditor.tsx`, página `/testimonio` | `packages/shared` (`testimonios.ts` nuevo, `sitio.ts`, `permisos.ts`, `tipos.ts`), `app.ts`, `PanelApp.tsx` | 22-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
@@ -33,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 4.10 testimonios de clientes con filtro y aprobación en el panel (pedido por Andres) | #108 | 23-dic |
 | A (era B) | 4.8 archivar y borrar solicitudes, 4.4 clientes con descarga a Excel y 4.6 crear y borrar familias | #104, #105 y #106 | 22-dic |
 | A | 3.1e buscar pagos de Mercado Pago que se quedaron sin aviso | #102 | 23-dic |
 | A (era B) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | #97, #99, #100 y #101 | 22-dic |
