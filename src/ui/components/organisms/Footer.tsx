@@ -83,8 +83,6 @@ export const Footer: React.FC = () => {
                       <span className="whitespace-nowrap">{w.texto}</span>
                     </React.Fragment>
                   ))}
-                  {' · '}
-                  <span className="whitespace-nowrap">{CONTACTO.telefonoTexto}</span>
                 </span>
               </li>
               <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.email}</li>

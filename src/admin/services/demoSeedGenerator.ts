@@ -399,7 +399,7 @@ export function generateSeedData(): {
   // 6. Configuración de la Tienda
   const config: StoreConfig = {
     whatsapp: '+56 9 8765 4987 / +56 9 6602 8916',
-    telefono: '+56 2 2665 6175',
+    telefono: '+56 9 8765 4987',
     direccion: 'Lira 683, Santiago Centro',
     email: 'ventas@motos360.cl',
     horario: 'Lunes a Viernes 09:30 a 18:30 hrs — Sábado 10:00 a 14:30 hrs',

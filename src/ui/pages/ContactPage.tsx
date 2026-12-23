@@ -71,7 +71,7 @@ const CANALES = [
     titulo: 'Nuestra tienda',
     etiqueta: 'Barrio Lira',
     dato: CONTACTO.direccion,
-    extra: `${CONTACTO.horarioSemana} · Fono ${CONTACTO.telefonoTexto}`,
+    extra: CONTACTO.horarioSemana,
     texto: 'Showroom de motos, mesón técnico y retiro inmediato de tu pedido.',
     accion: 'Ver en el mapa',
     href: '#mapa',
