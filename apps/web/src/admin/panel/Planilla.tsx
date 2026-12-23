@@ -1,7 +1,8 @@
 /**
  * Panel → Productos → Excel (tarea 2.2): descargar todos los productos y subir una planilla para
- * cambiar SKU, precio, oferta, stock y visibilidad. Subir solo muestra qué cambiaría: nada se guarda
- * hasta tocar "Aplicar". Pensado para el teléfono: listas en vez de tablas.
+ * cambiar SKU, precio, oferta, stock y visibilidad, y crear los SKU que no están en la tienda (quedan
+ * ocultos y sin familia). Subir solo muestra qué cambiaría: nada se guarda hasta tocar "Aplicar".
+ * Pensado para el teléfono: listas en vez de tablas.
  */
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -54,6 +55,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
   const [archivo, setArchivo] = useState<File | null>(null);
   const [revision, setRevision] = useState<RevisionPlanilla | null>(null);
   const [campos, setCampos] = useState<CampoPlanilla[]>([]);
+  const [crear, setCrear] = useState(false);
   const [resultado, setResultado] = useState<ResultadoPlanilla | null>(null);
   const [ocupado, setOcupado] = useState<'' | 'descargar' | 'revisar' | 'aplicar'>('');
   const [error, setError] = useState('');
@@ -99,7 +101,12 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
         const r = await revisarPlanilla(archivo);
         setRevision(r);
         setCampos(r.campos);
-        setAviso(r.cambios.length ? `Revisión lista: ${cuantos(r.cambios.length, 'producto cambiaría', 'productos cambiarían')}. Todavía no se guarda nada.` : 'Revisión lista: no hay cambios para aplicar.');
+        setCrear(false);
+        const partes = [
+          ...(r.cambios.length ? [cuantos(r.cambios.length, 'producto cambiaría', 'productos cambiarían')] : []),
+          ...(r.totalNuevos ? [cuantos(r.totalNuevos, 'producto nuevo se puede crear', 'productos nuevos se pueden crear')] : []),
+        ];
+        setAviso(partes.length ? `Revisión lista: ${partes.join(' y ')}. Todavía no se guarda nada.` : 'Revisión lista: no hay cambios para aplicar.');
       },
       'No se pudo revisar el archivo.',
     );
@@ -110,12 +117,16 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
     hacer(
       'aplicar',
       async () => {
-        const r = await aplicarPlanilla(archivo!, revision!.huella, campos);
+        const r = await aplicarPlanilla(archivo!, revision!.huella, campos, crear);
         setResultado(r);
         setRevision(null);
         setArchivo(null);
         if (entrada.current) entrada.current.value = '';
-        setAviso(`Listo: ${cuantos(r.aplicados, 'producto actualizado', 'productos actualizados')}.`);
+        const partes = [
+          ...(r.aplicados || !r.creados ? [cuantos(r.aplicados, 'producto actualizado', 'productos actualizados')] : []),
+          ...(r.creados ? [`${cuantos(r.creados, 'producto creado', 'productos creados')} (ocultos y sin familia: complétalos en Productos)`] : []),
+        ];
+        setAviso(`Listo: ${partes.join(' y ')}.`);
         // Los cambios ya están guardados: si falla la recarga de la lista, no es un error de la importación
         await onAplicada().catch(onError);
       },
@@ -123,6 +134,12 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
     );
 
   const conCambio = (c: CampoPlanilla) => revision?.cambios.filter((f) => f.cambios.some((x) => x.campo === c)).length ?? 0;
+  const aCrear = crear ? (revision?.totalNuevos ?? 0) : 0;
+  const textoAplicar = elegidos.length && aCrear
+    ? `Aplicar a ${cuantos(elegidos.length, 'producto', 'productos')} y crear ${aCrear.toLocaleString('es-CL')}`
+    : aCrear
+      ? `Crear ${cuantos(aCrear, 'producto', 'productos')}`
+      : `Aplicar a ${cuantos(elegidos.length, 'producto', 'productos')}`;
 
   return (
     <div className="min-w-0 space-y-6">
@@ -157,7 +174,10 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
             <li>
               Solo se leen {COLUMNAS_PLANILLA.filter((c) => c.clave in NOMBRE_CAMPO_PLANILLA).map((c) => c.titulo).join(', ')}. El nombre, la familia y la marca son para guiarte.
             </li>
-            <li>No crea ni borra productos.</li>
+            <li>
+              Si el archivo trae nombre y precio, puedes crear los SKU que no están en la tienda. Quedan ocultos, sin foto y sin familia hasta que los completes en su ficha. El precio queda tal como viene en el archivo.
+            </li>
+            <li>Nunca borra productos.</li>
           </ul>
           <Campo id="planilla-archivo" etiqueta="Archivo de Excel o CSV" ayuda={`.xlsx o .csv, hasta ${MAX_PLANILLA_MB} MB`}>
             <Entrada
@@ -204,7 +224,8 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
                   ['Con cambios', revision.cambios.length],
                   ['Sin cambios', revision.sinCambios],
                   ['Con errores', revision.totalErrores],
-                  ['No están en la tienda', revision.totalSinProducto],
+                  ...(revision.totalNuevos ? ([['Nuevos para crear', revision.totalNuevos]] as const) : []),
+                  ...(revision.totalSinProducto || !revision.totalNuevos ? ([['No están en la tienda', revision.totalSinProducto]] as const) : []),
                 ] as const
               ).map(([t, n]) => (
                 <div key={t} className="flex flex-col-reverse justify-end">
@@ -270,19 +291,45 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
                   )}
                 </ListaCorta>
               )}
-              {elegidos.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={aplicar}
-                  aria-disabled={!!ocupado}
-                  className="w-full rounded-lg bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro aria-disabled:opacity-60 sm:w-auto"
-                >
-                  {ocupado === 'aplicar' ? 'Aplicando…' : `Aplicar a ${cuantos(elegidos.length, 'producto', 'productos')}`}
-                </button>
-              ) : (
-                <p className="text-sm text-suave">Marca al menos un dato para aplicar.</p>
-              )}
+              {elegidos.length === 0 && <p className="text-sm text-suave">Marca al menos un dato para aplicar.</p>}
             </Bloque>
+          )}
+
+          {revision.totalNuevos > 0 && (
+            <Bloque
+              titulo="Productos nuevos"
+              descripcion="Estos SKU no están en la tienda. Si los creas, quedan ocultos, sin foto y sin familia: no salen en la tienda hasta que les pongas familia y los muestres desde su ficha."
+            >
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={crear} onChange={(e) => setCrear(e.target.checked)} className="h-4 w-4 accent-[var(--color-marca)]" />
+                Crear {cuantos(revision.totalNuevos, 'producto nuevo', 'productos nuevos')}
+              </label>
+              <p className="text-sm text-suave">El precio queda tal como viene en el archivo. El stock queda como primera entrada del inventario.</p>
+              <ListaCorta items={revision.nuevos}>
+                {(f) => (
+                  <>
+                    <span className="block font-semibold">{f.nombre}</span>
+                    <span className="block font-mono text-[11px] text-suave">SKU {f.sku}</span>
+                    <span className="block">
+                      {formatearPesos(f.precio)} · {cuantos(f.stock, 'unidad', 'unidades')}
+                    </span>
+                    {f.avisos.map((a) => <span key={a} className="block text-amber-300">{a}</span>)}
+                  </>
+                )}
+              </ListaCorta>
+              {revision.totalNuevos > revision.nuevos.length && <p className="text-xs text-suave">Se muestran los primeros {revision.nuevos.length}.</p>}
+            </Bloque>
+          )}
+
+          {(elegidos.length > 0 || aCrear > 0) && (
+            <button
+              type="button"
+              onClick={aplicar}
+              aria-disabled={!!ocupado}
+              className="w-full rounded-lg bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro aria-disabled:opacity-60 sm:w-auto"
+            >
+              {ocupado === 'aplicar' ? 'Aplicando…' : textoAplicar}
+            </button>
           )}
 
           {revision.totalSinProducto > 0 && (

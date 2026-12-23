@@ -4,7 +4,7 @@
  * Cada edición describe el estado deseado respecto del ORIGINAL (igual que el panel PHP anterior):
  * lo que no viene, vuelve al valor original. Así "Restaurar original" es simplemente una edición vacía.
  */
-import { slugDe, type EdicionFichaMoto, type EdicionFichaProducto, type EdicionItem, type FamiliaId, type ItemAdmin, type NuevaMoto, type NuevoProducto, type TipoItem } from '@motos360/shared';
+import { FAMILIA_SIN_ASIGNAR, NOMBRE_FAMILIA_SIN_ASIGNAR, SUBCATEGORIA_SIN_ASIGNAR, slugDe, type EdicionFichaMoto, type FilaNueva, type EdicionFichaProducto, type EdicionItem, type FamiliaId, type ItemAdmin, type NuevaMoto, type NuevoProducto, type TipoItem } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { FamiliaModel } from '../catalogo/familia.model';
 import { MotoModel, type MotoDoc } from '../catalogo/moto.model';
@@ -29,8 +29,8 @@ function productoAItem(p: ProductoDoc, fam: Familias): ItemAdmin {
     id: p.slug,
     nombre: p.nombre,
     marca: p.marca === 'Genérico' ? '' : (p.marca ?? ''),
-    grupo: f?.nombre ?? p.categoria,
-    subgrupo: f?.subs.get(p.subcategoria) ?? p.subcategoria,
+    grupo: f?.nombre ?? (p.categoria === FAMILIA_SIN_ASIGNAR ? NOMBRE_FAMILIA_SIN_ASIGNAR : p.categoria),
+    subgrupo: f?.subs.get(p.subcategoria) ?? (p.subcategoria === SUBCATEGORIA_SIN_ASIGNAR ? 'Por asignar' : p.subcategoria),
     precio: p.precio,
     descripcion: p.descripcion ?? '',
     imagen: p.imagenLg || p.imagen,
@@ -111,6 +111,10 @@ const texto = (nuevo: string | undefined, original: string) => (nuevo && nuevo.t
 
 /** Deja el producto como lo pide la edición (lo que falta vuelve al original). */
 export function aplicarAProducto(p: ProductoDoc, e: EdicionItem) {
+  // Los creados desde el Excel no tienen familia: no pueden salir en la tienda hasta tenerla
+  if (!e.oculto && p.categoria === FAMILIA_SIN_ASIGNAR) {
+    throw new ErrorHttp(400, 'Asígnale una familia en su ficha antes de mostrarlo en la tienda', { oculto: 'Primero asígnale una familia' });
+  }
   const o = p.original!;
   const precio = e.precio ?? o.precio;
   let oferta: number | undefined = e.precioOferta === undefined ? (o.precioOferta ?? undefined) : (e.precioOferta ?? undefined);
@@ -199,7 +203,9 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto,
   if (!p) throw noEncontrado('Producto');
   const categoria = f.categoria ?? p.categoria;
   const subcategoria = f.subcategoria ?? p.subcategoria;
-  if (f.categoria || f.subcategoria) await exigirSubcategoria(categoria, subcategoria);
+  // Un producto creado desde el Excel sigue "sin familia" mientras no le elijan una: se puede guardar igual
+  const sigueSinFamilia = categoria === FAMILIA_SIN_ASIGNAR && p.categoria === FAMILIA_SIN_ASIGNAR && subcategoria === p.subcategoria;
+  if ((f.categoria || f.subcategoria) && !sigueSinFamilia) await exigirSubcategoria(categoria, subcategoria);
   p.categoria = categoria;
   p.subcategoria = subcategoria;
   if (f.marca !== undefined) p.marca = f.marca;
@@ -266,6 +272,23 @@ export async function crearProducto(n: NuevoProducto, por: string): Promise<Item
   invalidarCatalogo();
   await anotarStockInicial(slug, n.stock, por);
   return productoAItem(p, await familias());
+}
+
+/**
+ * Producto creado desde el Excel del dueño: oculto, sin foto y sin familia hasta que lo completen en
+ * su ficha. El precio queda tal como viene en el archivo. Devuelve su dirección.
+ */
+export async function crearImportado(n: FilaNueva, por: string): Promise<string> {
+  const slug = await slugLibre(n.nombre, ProductoModel);
+  const ultimo = await ProductoModel.findOne({ categoria: FAMILIA_SIN_ASIGNAR }).sort({ orden: -1 }).select('orden').lean();
+  const vitrina = { nombre: n.nombre, precio: n.precio, descripcion: '', imagen: SIN_FOTO, imagenLg: SIN_FOTO, imagenSm: SIN_FOTO };
+  await ProductoModel.create({
+    slug, ...vitrina, categoria: FAMILIA_SIN_ASIGNAR, subcategoria: SUBCATEGORIA_SIN_ASIGNAR, marca: 'Genérico', stock: n.stock, sku: n.sku,
+    compatibilidad: [], demo: false, oculto: true, orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
+    original: vitrina,
+  });
+  await anotarStockInicial(slug, n.stock, por);
+  return slug;
 }
 
 export async function crearMoto(n: NuevaMoto): Promise<ItemAdmin> {

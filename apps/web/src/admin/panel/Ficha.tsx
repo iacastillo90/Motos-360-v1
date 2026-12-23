@@ -1,6 +1,6 @@
 /** Datos de ficha de un producto o una moto (no se restauran con "Restaurar original"). */
 import type { Compatibilidad, FamiliaId, FichaMoto, FichaProducto, TipoMoto } from '@motos360/shared';
-import { TIPOS_MOTO } from '@motos360/shared';
+import { FAMILIA_SIN_ASIGNAR, NOMBRE_FAMILIA_SIN_ASIGNAR, SUBCATEGORIA_SIN_ASIGNAR, TIPOS_MOTO } from '@motos360/shared';
 import { FAMILIAS } from '@/data/categorias';
 import { urlImagen } from '@/lib/api';
 import { Campo, ListaEditable, Numero, Seleccion, Texto } from './campos';
@@ -10,10 +10,12 @@ const NOMBRE_TIPO: Record<TipoMoto, string> = { calle: 'Calle', deportiva: 'Depo
 export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; onCambio: (f: FichaProducto) => void }) {
   const set = <K extends keyof FichaProducto>(k: K, v: FichaProducto[K]) => onCambio({ ...ficha, [k]: v });
   const familia = FAMILIAS.find((f) => f.id === ficha.categoria);
+  // Creado desde el Excel: sigue sin familia hasta que elijan una (y no puede mostrarse en la tienda)
+  const sinFamilia = ficha.categoria === FAMILIA_SIN_ASIGNAR;
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo id="familia" etiqueta="Familia">
+        <Campo id="familia" etiqueta="Familia" {...(sinFamilia ? { ayuda: 'Creado desde el Excel: elige su familia para poder mostrarlo en la tienda.' } : {})}>
           <Seleccion
             id="familia"
             valor={ficha.categoria}
@@ -21,11 +23,11 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
               const f = FAMILIAS.find((x) => x.id === v);
               onCambio({ ...ficha, categoria: v as FamiliaId, subcategoria: f?.subcategorias[0]?.slug ?? '' });
             }}
-            opciones={FAMILIAS.map((f) => ({ valor: f.id, etiqueta: f.nombre }))}
+            opciones={[...(sinFamilia ? [{ valor: FAMILIA_SIN_ASIGNAR, etiqueta: NOMBRE_FAMILIA_SIN_ASIGNAR }] : []), ...FAMILIAS.map((f) => ({ valor: f.id, etiqueta: f.nombre }))]}
           />
         </Campo>
         <Campo id="subcategoria" etiqueta="Subcategoría">
-          <Seleccion id="subcategoria" valor={ficha.subcategoria} onCambio={(v) => set('subcategoria', v)} opciones={(familia?.subcategorias ?? []).map((s) => ({ valor: s.slug, etiqueta: s.nombre }))} />
+          <Seleccion id="subcategoria" valor={ficha.subcategoria} onCambio={(v) => set('subcategoria', v)} opciones={sinFamilia ? [{ valor: SUBCATEGORIA_SIN_ASIGNAR, etiqueta: 'Por asignar' }] : (familia?.subcategorias ?? []).map((s) => ({ valor: s.slug, etiqueta: s.nombre }))} />
         </Campo>
         <Campo id="marca" etiqueta="Marca" ayuda='"Genérico" si no tiene marca visible'>
           <Texto id="marca" valor={ficha.marca} onCambio={(v) => set('marca', v)} max={60} />

@@ -282,11 +282,12 @@ export function revisarPlanilla(archivo: File) {
   return pedir<RevisionPlanilla>('/v1/admin/catalogo/importar/revisar', { method: 'POST', body: fd, timeoutMs: 60000 });
 }
 
-/** Aplica la planilla ya revisada, solo con los datos elegidos. */
-export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlanilla[]) {
+/** Aplica la planilla ya revisada, solo con los datos elegidos. Con `crear`, también crea los productos nuevos. */
+export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlanilla[], crear = false) {
   const fd = new FormData();
   fd.append('huella', huella);
   fd.append('campos', campos.join(','));
+  fd.append('crear', crear ? 'si' : 'no');
   fd.append('archivo', archivo);
   return pedir<ResultadoPlanilla>('/v1/admin/catalogo/importar/aplicar', { method: 'POST', body: fd, timeoutMs: 120000 }).then(refrescarTienda);
 }
