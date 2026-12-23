@@ -16,6 +16,7 @@ const ProductDetailPage = pagina(() => import('../pages/ProductDetailPage'), 'Pr
 const CatalogPage = pagina(() => import('../pages/CatalogPage'), 'CatalogPage');
 const AboutUsPage = pagina(() => import('../pages/AboutUsPage'), 'AboutUsPage');
 const ContactPage = pagina(() => import('../pages/ContactPage'), 'ContactPage');
+const TestimonioPage = pagina(() => import('../pages/TestimonioPage'), 'TestimonioPage');
 const MotosPage = pagina(() => import('../pages/MotosPages'), 'MotosPage');
 const MotoDetailPage = pagina(() => import('../pages/MotosPages'), 'MotoDetailPage');
 const NotFoundPage = pagina(() => import('../pages/MayoristasPage'), 'NotFoundPage');
@@ -101,6 +102,7 @@ export const AppRouter: React.FC = () => {
           <Route path="/terms" element={<Navigate to="/terminos" replace />} />
           <Route path="/privacy" element={<Navigate to="/privacidad" replace />} />
           <Route path="/contacto" element={<ContactPage />} />
+          <Route path="/testimonio" element={<TestimonioPage />} />
           {/* En pausa: el dueño por ahora no vende por mayor (22-dic-2026) */}
           <Route path="/mayoristas" element={<Navigate to="/contacto" replace />} />
           <Route path="/producto/:id" element={<ProductDetailPage />} />

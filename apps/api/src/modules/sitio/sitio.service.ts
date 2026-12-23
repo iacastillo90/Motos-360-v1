@@ -1,6 +1,7 @@
 import { esEmbedGoogleMaps, sitioSchema, type Sitio } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
+import { aprobados } from '../testimonios/testimonios.service';
 import { SitioModel } from './sitio.model';
 
 export interface SitioRespuesta {
@@ -25,4 +26,14 @@ export async function guardarSitio(contenido: Sitio, editadoPor?: string): Promi
   const d = await SitioModel.findByIdAndUpdate('principal', { $set: { contenido: limpio, editadoPor } }, { upsert: true, returnDocument: 'after' }).lean();
   invalidarCatalogo();
   return { contenido: d!.contenido, actualizado: d!.updatedAt?.toISOString() ?? null };
+}
+
+/**
+ * Lo que recibe la tienda en GET /v1/sitio: el contenido del sitio con los testimonios aprobados
+ * de clientes reales (4.10) en lugar de los de ejemplo. Mientras no haya ninguno aprobado, siguen
+ * los de ejemplo que se editan en Sitio → Testimonios. El panel y el asistente leen obtenerSitio().
+ */
+export async function sitioPublico(): Promise<SitioRespuesta> {
+  const [s, reales] = await Promise.all([obtenerSitio(), aprobados()]);
+  return reales.length ? { ...s, contenido: { ...s.contenido, testimonios: reales } } : s;
 }

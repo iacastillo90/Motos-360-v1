@@ -36,7 +36,7 @@ const paginasSeed = new Set([
   ...productos.map((p) => `/producto/${p.id}`),
 ]);
 // Rutas que resuelve la app (spa.html) y existen en src/ui/components/Router.tsx
-const RUTAS_APP = [/^\/admin(\/|$)/, /^\/carro$/, /^\/checkout$/, /^\/pedido\/[^/]+$/];
+const RUTAS_APP = [/^\/admin(\/|$)/, /^\/carro$/, /^\/checkout$/, /^\/testimonio$/, /^\/pedido\/[^/]+$/];
 
 // ---------- .htaccess con las marcas completadas como en scripts/prerender.mjs ----------
 register();
@@ -199,6 +199,8 @@ const espera = (url, saltos, final) => {
 espera('/producto/repuestos-frenos-01', [], 'interno');
 espera('/motos/motorrad-r250-azul', [], 'interno');
 espera('/repuestos/frenos', [], 'interno');
+// El enlace que se manda a los clientes para dejar su testimonio abre la app, no la 404
+check('.htaccess: /testimonio abre la app', seguir(leerReglas(htFuente), existeFuente, '/testimonio').final.ruta === 'spa.html');
 espera('/quienes-somos', ['301 /nosotros']);
 espera('/mayoristas', ['302 /contacto']);
 espera('/catalog', ['301 /repuestos']);

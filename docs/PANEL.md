@@ -17,6 +17,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago), registrar esa devolución y ver los montos del resumen | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios y las conversaciones del asistente, y marcar las preguntas que el asistente no supo responder | ✅ | ✅ |
 | `solicitudes.borrar` | Borrar definitivamente una solicitud de los formularios (spam o a pedido de la persona) | ✅ | — |
+| `testimonios.gestionar` | Revisar los testimonios que dejan los clientes: aprobarlos para la portada, rechazarlos o borrarlos (4.10) | ✅ | — |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
@@ -134,6 +135,15 @@ API:
 - `PUT /v1/admin/solicitudes/:id/archivo` (`solicitudes.gestionar`): `{ "archivada": true | false }`.
 - `DELETE /v1/admin/solicitudes/:id` (`solicitudes.borrar`). Los chats responden 404 aquí: se borran con la ruta del asistente.
 
+## Testimonios de clientes (4.10)
+
+- **En la tienda**, `/testimonio` (enlace "Cuéntanos cómo te fue" bajo los testimonios de la portada): nombre como quiere aparecer, comuna o tipo de cliente y qué compró (opcionales), nota de 1 a 5 estrellas, comentario (20 a 400 caracteres) y la casilla de permiso para publicarlo. No pide correo ni teléfono. Tiene el campo trampa de los formularios y el mismo límite por IP. La página no se indexa.
+- **Nada se publica solo.** Todo llega "Por revisar". Al recibirlo, un filtro (`packages/shared/src/testimonios.ts`) marca groserías e insultos (también con tildes, números, signos entremedio, letras repetidas o separadas), gestos y emojis ofensivos, enlaces, correos, teléfonos y RUT, texto todo en mayúsculas y relleno. El filtro solo avisa: no borra ni rechaza. Se avisa por correo a `AVISO_SOLICITUDES_A`.
+- **Panel → Testimonios** (solo dueño, `testimonios.gestionar`): filtros Por revisar, Aprobado y Rechazado con su conteo; Aprobar, Rechazar (o Sacar de la portada), Volver a revisar y Borrar. Aprobar uno con alertas pide confirmarlo (la API responde 409 sin `confirmar`). Cada cambio queda en el Registro, sin el nombre del cliente.
+- **Portada:** `GET /v1/sitio` devuelve en `contenido.testimonios` los aprobados, los 12 más nuevos. Mientras no haya ninguno, siguen los de ejemplo que se editan en Sitio → Testimonios (el editor del sitio y el asistente siempre ven los de ejemplo).
+
+API: `POST /v1/testimonios` (público); `GET /v1/admin/testimonios?estado=`, `PATCH /v1/admin/testimonios/:id` con `{ estado, confirmar? }` y `DELETE /v1/admin/testimonios/:id` (`testimonios.gestionar`).
+
 ## Clientes (4.4)
 
 Panel → **Clientes** (solo dueño, `clientes.ver`). La lista se arma sola con los pedidos y las solicitudes: no hay una colección de clientes. Por eso, borrar una solicitud también saca sus datos de aquí, y una archivada no cuenta.
@@ -242,6 +252,7 @@ API:
 | Sincronización con el sistema del local (2.5): precios | `inventario-externo/sincronizacion.service.ts` (el stock pasa por `fijarStock`) |
 | Configuración del inventario externo (margen de seguridad, que cambia el stock publicado) | `usarInventarioExterno` |
 | Editor del sitio (`PUT /admin/sitio`) | `sitio/sitio.service.ts` → `guardarSitio` |
+| Panel → Testimonios: aprobar, sacar de la portada o borrar uno aprobado (4.10) | `testimonios/testimonios.service.ts` → `cambiarEstado`, `borrar` |
 | Seed y migración desde el PHP | `seed/seed.ts` → `cargarCatalogoInicial`, `seed/migracion.ts` |
 
 Pagar un pedido no cambia stock ni precios (el stock se descontó al crearlo), así que no necesita invalidar. Una escritura nueva a productos, motos, familias o al sitio **tiene que** llamar a `invalidarCatalogo()`; la prueba `apps/api/tests/cache-catalogo.test.ts` cubre cada vía de la tabla.

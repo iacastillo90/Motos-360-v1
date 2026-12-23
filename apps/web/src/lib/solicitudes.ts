@@ -23,6 +23,9 @@ type ConTrampa<T> = T & { sitioWeb?: string };
 export const enviarContacto = (d: ConTrampa<DatosContacto>) => pedir<Recibo>('/v1/solicitudes/contacto', { method: 'POST', json: d });
 export const enviarMayorista = (d: ConTrampa<DatosMayorista>) => pedir<Recibo>('/v1/solicitudes/mayorista', { method: 'POST', json: d });
 export const enviarReserva = (d: ConTrampa<DatosReserva>) => pedir<Recibo>('/v1/solicitudes/reserva-moto', { method: 'POST', json: d });
+/** Testimonio de un cliente (4.10): queda por revisar en el panel; nunca se publica solo. */
+export interface DatosTestimonio { nombre: string; detalle?: string; producto?: string; estrellas?: number; texto: string; consentimiento: boolean }
+export const enviarTestimonio = (d: ConTrampa<DatosTestimonio>) => pedir<{ ok: true }>('/v1/testimonios', { method: 'POST', json: d });
 export const suscribirNewsletter = (email: string, sitioWeb?: string) =>
   pedir<{ ok: true }>('/v1/solicitudes/newsletter', { method: 'POST', json: { email, sitioWeb } });
 

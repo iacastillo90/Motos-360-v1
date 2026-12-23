@@ -7,6 +7,7 @@ import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, Re
 import type { DatosFamilia, EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
 import type { CampoPlanilla, OrigenCliente, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
+import type { EstadoTestimonio, TestimonioPanel } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
 import { API_URL, ErrorApi, pedir } from '@/lib/api';
@@ -85,6 +86,21 @@ export const archivarSolicitud = (id: string, archivada: boolean) =>
 
 /** Borra de verdad una solicitud de los formularios (los chats van con borrarConversacion). */
 export const borrarSolicitud = (id: string) => pedir<{ ok: true }>(`/v1/admin/solicitudes/${id}`, { method: 'DELETE' });
+
+/* ---------- Testimonios de clientes (4.10) ---------- */
+
+export interface ListaTestimonios {
+  testimonios: TestimonioPanel[];
+  porEstado: Record<EstadoTestimonio, number>;
+}
+
+export const listarTestimonios = (estado?: EstadoTestimonio) => pedir<ListaTestimonios>(`/v1/admin/testimonios${estado ? `?estado=${estado}` : ''}`);
+
+/** Aprueba, rechaza o devuelve a revisión. Para aprobar uno con alertas del filtro hay que pasar confirmar. */
+export const cambiarEstadoTestimonio = (id: string, estado: EstadoTestimonio, confirmar = false) =>
+  pedir<TestimonioPanel>(`/v1/admin/testimonios/${id}`, { method: 'PATCH', json: { estado, ...(confirmar ? { confirmar } : {}) } });
+
+export const borrarTestimonio = (id: string) => pedir<{ ok: true }>(`/v1/admin/testimonios/${id}`, { method: 'DELETE' });
 
 /* ---------- Catálogo completo ---------- */
 

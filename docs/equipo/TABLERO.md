@@ -32,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 4.10 testimonios de clientes con filtro y aprobación en el panel (pedido por Andres) | #108 | 23-dic |
 | A | Sin envío gratis, cuotas, plazo de despacho ni Webpay en la semilla del sitio hasta que el dueño confirme (pedido de Andres; mismo cambio que #110 en el sitio publicado) | #111 | 23-dic |
 | A | Fotos de "Explora por familia" en modo oscuro: recorte nuevo desde las fotos del catálogo, sin filtro (pedido del dueño) | este PR | 23-dic |
 | A | Sin teléfono fijo (opcional en `packages/shared`) y carrusel de marcas con logos a color (pedido por Andres) | #119 | 23-dic |
