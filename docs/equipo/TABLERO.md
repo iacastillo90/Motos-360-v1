@@ -10,6 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
+| A | 4.10 testimonios de clientes: formulario, filtro y aprobación en el panel (pedido por Andres) | `claude/project-thread-t0scjl` | `apps/api/src/modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx` (nuevo) y `SitioEditor.tsx`, página `/testimonio` | `packages/shared` (`testimonios.ts` nuevo, `sitio.ts`, `permisos.ts`, `tipos.ts`), `app.ts`, `PanelApp.tsx` | 22-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
