@@ -98,6 +98,8 @@ export function parecidas(a: string, b: string, conocida?: (w: string) => boolea
   // Una palabra que ya existe tal cual ("yamaha") no se toma por otra parecida ("llamar")
   if (conocida?.(a)) return false;
   const tol = toleranciaTipeo(Math.min(pa.length, pb.length));
+  // En palabras cortas, otra primera letra es otra palabra ("talla" no es "falla")
+  if (tol === 1 && pa[0] !== pb[0]) return false;
   return tol > 0 && distancia(pa, pb, tol) <= tol;
 }
 

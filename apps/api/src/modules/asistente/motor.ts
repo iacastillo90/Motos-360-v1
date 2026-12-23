@@ -154,6 +154,9 @@ function aplicarSinonimos(ws: string[], p: Preparado): string[] {
   return salida;
 }
 
+/** Números (cantidades, cilindradas) y tallas de ropa: ayudan a afinar, pero no son el producto. */
+const ACCESORIA = /^(\d+|tallas?|x{0,3}[sl]|m)$/;
+
 interface Hallazgo {
   lista: Producto[];
   consulta: string;
@@ -167,12 +170,12 @@ const singular = (w: string) => (w.length >= 5 && w.endsWith('s') && !/\d/.test(
 
 /**
  * Busca en el catálogo con el mismo filtro del MCP (filtrarPorTexto): corrige el tipeo, aplica sinónimos
- * y saca el relleno. Si nada tiene todas las palabras, prueba sin los números (cantidades, cilindradas) y
+ * y saca el relleno. Si nada tiene todas las palabras, prueba sin los números ni las tallas y
  * después se queda con los que tienen la mayoría. `estricto` busca solo en nombre, marca y subcategoría.
  */
 export function buscar(palabras: string[], d: DatosAsistente, moto?: MotoBuscada, literal = false, estricto = false): Hallazgo | null {
   const p = d.p;
-  const corregidas = literal ? palabras : palabras.map((w) => (p.relleno.has(w) ? w : p.vocab.corregir(w)));
+  const corregidas = literal ? palabras : palabras.map((w) => (p.relleno.has(w) || ACCESORIA.test(w) ? w : p.vocab.corregir(w)));
   const corregida = corregidas.some((w, i) => w !== palabras[i]);
   let ws = [...new Set((literal ? corregidas : aplicarSinonimos(corregidas, p)).filter((w) => !p.relleno.has(w)))];
   if (!ws.length) return null;
@@ -180,10 +183,10 @@ export function buscar(palabras: string[], d: DatosAsistente, moto?: MotoBuscada
   const texto = (x: Producto) => mapa.get(x.id)!;
   const filtrar = (l: string[]) => filtrarPorTexto(p.productos, { texto: l.map(singular).join(' ') }, texto);
   let lista = filtrar(ws);
-  const sinNumeros = ws.filter((w) => !/^\d+$/.test(w));
-  if (!lista.length && sinNumeros.length && sinNumeros.length < ws.length) {
-    lista = filtrar(sinNumeros);
-    if (lista.length) ws = sinNumeros;
+  const principales = ws.filter((w) => !ACCESORIA.test(w));
+  if (!lista.length && principales.length && principales.length < ws.length) {
+    lista = filtrar(principales);
+    if (lista.length) ws = principales;
   }
   if (!lista.length && ws.length >= 3 && !estricto) {
     const claves = ws.map(singular);
@@ -420,6 +423,12 @@ function responderTexto(texto: string, a: Armado): Respuesta {
     const pos = new Set([...frases(q.frases)].filter((i) => !deMoto.has(i)));
     if (pos.size && (!faq || pos.size > faq.pos.size)) faq = { id: q.id, pos };
   }
+  // "¿Dónde está mi pedido?" calza con "dónde está" (la dirección), pero pregunta por su compra
+  const dePedido = p.fuera.find((f) => f.id === 'pedido');
+  if (dePedido && (faq?.id === 'ubicacion' || faq?.id === 'despacho-plazo') && frases(dePedido.frases).size) {
+    a.texto(rellenar(dePedido.respuesta, a.d.variables, a.d.banderas));
+    return derivar(a, 'fuera:pedido');
+  }
   if (faq) {
     const r = preguntaFrecuente(faq.id, a);
     // "¿cuánto sale el envío de un casco?": responde la pregunta y además muestra el producto
@@ -436,8 +445,14 @@ function responderTexto(texto: string, a: Armado): Respuesta {
 
   const usadas = new Set([...cortesia, ...(m?.posiciones ?? []), ...cotizacion]);
 
+  // "¿Tienen batería para scooter?": nombra un producto antes del tipo de moto, así que busca el producto
+  const deTipoMoto = frases(p.palabras.motos);
+  const antes = t.slice(0, Math.min(...deTipoMoto)).filter((w, i) => !usadas.has(i) && !p.relleno.has(w));
+  const pideProducto = !m && deTipoMoto.size > 0 && antes.length > 0 && !!buscar(antes, a.d, undefined, false, true)?.lista.length;
+  if (pideProducto) for (const i of deTipoMoto) usadas.add(i);
+
   // Motos 0 km
-  if (!m) {
+  if (!m && !pideProducto) {
     const motos = motosDelTexto(t, a, conocida);
     if (motos) return listaMotos(motos, a);
   }
