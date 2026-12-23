@@ -114,6 +114,9 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object; ok: num
   { metodo: 'DELETE', ruta: '/v1/admin/asistente/conversaciones/:numero', url: '/v1/admin/asistente/conversaciones/A-0000-0000', ok: 404 },
   { metodo: 'GET', ruta: '/v1/admin/clientes', url: '/v1/admin/clientes', ok: 200 },
   { metodo: 'GET', ruta: '/v1/admin/clientes/exportar', url: '/v1/admin/clientes/exportar', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/testimonios', url: '/v1/admin/testimonios', ok: 200 },
+  { metodo: 'PATCH', ruta: '/v1/admin/testimonios/:id', url: '/v1/admin/testimonios/000000000000000000000000', body: { estado: 'aprobado' }, ok: 404 },
+  { metodo: 'DELETE', ruta: '/v1/admin/testimonios/:id', url: '/v1/admin/testimonios/000000000000000000000000', ok: 404 },
 ];
 
 const clave = (r: { metodo: string; ruta: string }) => `${r.metodo} ${r.ruta}`;

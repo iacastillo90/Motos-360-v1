@@ -69,23 +69,40 @@ function limpiarFilas(filas: unknown) {
       continue;
     }
     // Pesos enteros; un stock negativo en el sistema (venta sin stock) se publica como 0
+    // Oferta: solo si el proveedor la entrega (undefined = no se toca). Debe quedar bajo el precio normal
+    const precio = Math.round(f.precio);
+    let precioOferta: number | null | undefined;
+    if (f.precioOferta === null) precioOferta = null;
+    else if (typeof f.precioOferta === 'number' && Number.isFinite(f.precioOferta)) precioOferta = f.precioOferta > 0 && Math.round(f.precioOferta) < precio ? Math.round(f.precioOferta) : null;
     porSku.set(clave, {
       sku,
-      precio: Math.round(f.precio),
+      precio,
       stock: Math.max(0, Math.floor(f.stock)),
       ...(typeof f.nombre === 'string' && f.nombre.trim() ? { nombre: f.nombre.trim().slice(0, 120) } : {}),
+      ...(precioOferta !== undefined ? { precioOferta } : {}),
     });
   }
   return { porSku, ignorados };
 }
 
 /**
- * Unidades guardadas por pedidos en línea que esperan el pago: ya se descontaron de nuestro stock pero
- * el sistema del local no las conoce. Se restan del stock que trae el sistema para no venderlas dos veces.
+ * Unidades de pedidos en línea que ya se descontaron de nuestro stock pero el sistema del local no
+ * conoce. Se restan del stock que trae el sistema para no venderlas dos veces:
+ * - Siempre, las de pedidos que esperan el pago.
+ * - Si el sistema no recibe las ventas, también las de pedidos pagados sin boleta ni factura registrada:
+ *   el local las descuenta recién al emitir el documento.
  */
-async function reservadasPorPedidos(): Promise<Map<string, number>> {
+async function reservadasPorPedidos(recibeVentas: boolean): Promise<Map<string, number>> {
   const filas = await PedidoModel.aggregate<{ _id: string; n: number }>([
-    { $match: { estado: 'pendiente-pago', stockDevuelto: false } },
+    {
+      $match: {
+        stockDevuelto: false,
+        $or: [
+          { estado: 'pendiente-pago' },
+          ...(recibeVentas ? [] : [{ 'pago.estado': 'approved', estado: { $ne: 'cancelado' as const }, 'documentos.tipo': { $nin: ['boleta' as const, 'factura' as const] } }]),
+        ],
+      },
+    },
     { $unwind: '$lineas' },
     { $group: { _id: '$lineas.productoId', n: { $sum: '$lineas.cantidad' } } },
   ]);
@@ -112,7 +129,7 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
 
   const [productos, reservadas] = await Promise.all([
     ProductoModel.find({ eliminadoEn: null }).sort({ categoria: 1, orden: 1 }).select('slug nombre sku manual precio precioOferta stock').lean(),
-    reservadasPorPedidos(),
+    reservadasPorPedidos(!!proveedor.informarVenta),
   ]);
 
   const usados = new Set<string>();
@@ -136,16 +153,23 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
     }
     try {
       const cambio: CambioSincronizado = { id: p.slug, sku: fila.sku };
-      if (fila.precio !== p.precio) {
+      // Oferta que manda el sistema (lista de oferta de Bsale); sin ella, se respeta la del panel
+      const ofertaActual = p.precioOferta ?? null;
+      const ofertaNueva = fila.precioOferta !== undefined ? fila.precioOferta : ofertaActual;
+      const cambiaOferta = fila.precioOferta !== undefined && ofertaNueva !== ofertaActual;
+      if (fila.precio !== p.precio || cambiaOferta) {
         // La oferta tiene que quedar bajo el precio normal: si ya no lo está, se quita
-        const quitarOferta = p.precioOferta != null && p.precioOferta >= fila.precio;
+        const quitarOferta = ofertaNueva == null || ofertaNueva >= fila.precio;
+        const set: Record<string, number> = { precio: fila.precio };
+        if (!quitarOferta && cambiaOferta) set.precioOferta = ofertaNueva;
         const r = await ProductoModel.updateOne(
           { slug: p.slug, eliminadoEn: null, ...noManual },
-          { $set: { precio: fila.precio }, ...(quitarOferta ? { $unset: { precioOferta: 1 } } : {}) },
+          { $set: set, ...(quitarOferta && ofertaActual != null ? { $unset: { precioOferta: 1 } } : {}) },
         );
         if (r.modifiedCount) {
           invalidarCatalogo();
-          Object.assign(cambio, { precioAntes: p.precio, precioDespues: fila.precio });
+          if (fila.precio !== p.precio) Object.assign(cambio, { precioAntes: p.precio, precioDespues: fila.precio });
+          if (cambiaOferta || (quitarOferta && ofertaActual != null)) Object.assign(cambio, { ofertaAntes: ofertaActual, ofertaDespues: quitarOferta ? null : ofertaNueva });
         }
       }
       const objetivo = Math.max(0, fila.stock - (reservadas.get(p.slug) ?? 0));
@@ -153,7 +177,7 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
         const mov = await fijarStock(p.slug, objetivo, QUIEN_SINCRONIZACION, MOTIVO_SINCRONIZACION, noManual);
         if (mov) Object.assign(cambio, { stockAntes: mov.stockAntes, stockDespues: mov.stockDespues });
       }
-      if (cambio.precioDespues !== undefined || cambio.stockDespues !== undefined) cambios.push(cambio);
+      if (cambio.precioDespues !== undefined || cambio.stockDespues !== undefined || cambio.ofertaDespues !== undefined) cambios.push(cambio);
     } catch (err) {
       errores.push(`${p.slug}: ${mensaje(err)}`);
     }

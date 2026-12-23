@@ -14,12 +14,19 @@ const booleano = z
 /** Largo mínimo de JWT_SECRET con NODE_ENV=production (hallazgo M7). */
 export const MIN_JWT_PRODUCCION = 64;
 /** Variables secretas que en producción no pueden quedar con el valor de ejemplo de .env.example. */
-const SECRETOS = ['JWT_SECRET', 'IP_HASH_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN'] as const;
+const SECRETOS = ['JWT_SECRET', 'IP_HASH_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN', 'BSALE_TOKEN'] as const;
 /**
  * Valor de IP_HASH_SECRET en desarrollo y pruebas cuando no viene definido. En producción no se usa:
  * ahí la variable es obligatoria (hallazgo B6).
  */
 export const IP_HASH_SECRET_DESARROLLO = 'motos360-solo-desarrollo-y-pruebas-no-usar-en-produccion';
+/** Id numérico de Bsale (sucursal, lista, impuesto...). Vacío en el .env = sin definir. */
+const idBsale = (nombre: string) =>
+  z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.coerce.number({ error: `${nombre} debe ser un número entero` }).int(`${nombre} debe ser un número entero`).positive(`${nombre} debe ser un número mayor que 0`).optional(),
+  );
+
 /** Los valores de ejemplo de .env.example ("cambia-esto-…", "cambia-esta-clave"). */
 export const esValorDeEjemplo = (v: string) => /cambia[-_ ]?est[ao]/i.test(v);
 
@@ -101,10 +108,10 @@ const esquema = z
     /**
      * Sistema de inventario del local (tarea 2.5), fuente de precio y stock. "ninguno" (por defecto):
      * no se sincroniza nada. "falso": proveedor de prueba en memoria, solo fuera de producción.
-     * Los proveedores reales se agregan en src/modules/inventario-externo (ver docs/INVENTARIO-EXTERNO.md).
+     * "bsale": el sistema del local (2.5b), con las variables BSALE_* de abajo. Ver docs/INVENTARIO-EXTERNO.md.
      */
     INVENTARIO_PROVEEDOR: z
-      .enum(['ninguno', 'falso', ''])
+      .enum(['ninguno', 'falso', 'bsale', ''])
       .optional()
       .transform((v) => v || 'ninguno'),
     /** Cada cuántos minutos se sincroniza sola. 0 (por defecto) = apagado; se puede lanzar a mano desde el panel. */
@@ -114,11 +121,54 @@ const esquema = z
      * productos sincronizados, si el sistema del local no recibe las ventas de la tienda. 0 = sin margen.
      */
     INVENTARIO_MARGEN_STOCK: z.coerce.number().int('INVENTARIO_MARGEN_STOCK debe ser un número entero').min(0).max(1000).default(0),
+    /**
+     * Bsale (2.5b y 3.5B). El token de la API va solo aquí, como variable de entorno del hosting: nunca
+     * en el repo ni en el chat. Obligatorios con INVENTARIO_PROVEEDOR=bsale: token, sucursal y lista de precios.
+     */
+    BSALE_TOKEN: z.string().trim().optional(),
+    /** Base de la API de Bsale (por defecto https://api.bsale.io). */
+    BSALE_API_URL: z.string().trim().url('BSALE_API_URL debe ser una URL').optional().or(z.literal('').transform(() => undefined)),
+    /** Sucursal o bodega (officeId) que abastece la web: de ahí sale el stock. */
+    BSALE_SUCURSAL_ID: idBsale('BSALE_SUCURSAL_ID'),
+    /** Lista de precios normal (priceListId) que se publica en la web. */
+    BSALE_LISTA_PRECIOS_ID: idBsale('BSALE_LISTA_PRECIOS_ID'),
+    /** Lista de precios de oferta (opcional). Sin ella, las ofertas se siguen poniendo en el panel. */
+    BSALE_LISTA_OFERTA_ID: idBsale('BSALE_LISTA_OFERTA_ID'),
+    /**
+     * Quién baja el stock en Bsale por una venta web. false (por defecto): la boleta o factura. true: un
+     * consumo al pagarse el pedido; solo si las boletas de la web no rebajan stock en Bsale.
+     */
+    BSALE_DESCONTAR_VENTAS: booleano,
+    /** SKU del servicio "Despacho" en Bsale, para los documentos con despacho cobrado (3.5B). */
+    BSALE_SKU_DESPACHO: z.string().trim().optional().transform((v) => v || undefined),
+    /** Id del impuesto IVA en la cuenta Bsale, para emitir boletas y facturas (3.5B). */
+    BSALE_IVA_ID: idBsale('BSALE_IVA_ID'),
+    /** Tipo de documento de la nota de crédito en la cuenta Bsale (3.5B). */
+    BSALE_TIPO_NOTA_CREDITO_ID: idBsale('BSALE_TIPO_NOTA_CREDITO_ID'),
     /** Cada cuántos minutos se anulan los pedidos cuya reserva de stock venció (tarea 3.2). */
     PEDIDOS_VENCER_MINUTOS: z.coerce.number().int('PEDIDOS_VENCER_MINUTOS debe ser un número entero').min(1).max(60).default(5),
     /** Pedidos con stock reservado (sin pagar) que puede tener a la vez una misma IP o un mismo correo (hallazgo A2). */
     PEDIDOS_PENDIENTES_MAX: z.coerce.number().int('PEDIDOS_PENDIENTES_MAX debe ser un número entero').min(1).max(1000).default(MAX_PEDIDOS_PENDIENTES),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+    /**
+     * DSN del proyecto de Sentry (tarea 6.6, docs/OBSERVABILIDAD.md §4). Vacío (por defecto) = sin Sentry.
+     * Aunque esté definido, solo se envía con NODE_ENV=production (producción y staging). No es un secreto
+     * fuerte, pero va solo en las variables del hosting, nunca en el repositorio.
+     */
+    ERRORES_DSN: z
+      .string()
+      .trim()
+      .regex(/^https:\/\/[^\s/@]+@[^\s/]+\/\d+$/, 'ERRORES_DSN debe ser el DSN de Sentry (https://CLAVE@oXXXX.ingest.sentry.io/123456)')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    /** Versión que se informa a Sentry (por ejemplo el sha del commit desplegado). Opcional. */
+    ERRORES_VERSION: z
+      .string()
+      .trim()
+      .max(80)
+      .regex(/^[\w.@+-]*$/, 'ERRORES_VERSION solo acepta letras, números, punto, guion, @ y +')
+      .optional()
+      .transform((v) => v || undefined),
   })
   .superRefine((e, ctx) => {
     // Hallazgo M7: en producción no se aceptan los valores de ejemplo de .env.example ni un JWT_SECRET corto
@@ -150,6 +200,12 @@ const esquema = z
         path: ['INVENTARIO_PROVEEDOR'],
         message: 'INVENTARIO_PROVEEDOR=falso es solo para pruebas: no se permite con NODE_ENV=production (o sin NODE_ENV)',
       });
+    }
+    if (e.INVENTARIO_PROVEEDOR === 'bsale') {
+      const faltan = (['BSALE_TOKEN', 'BSALE_SUCURSAL_ID', 'BSALE_LISTA_PRECIOS_ID'] as const).filter((k) => !e[k]);
+      for (const k of faltan) {
+        ctx.addIssue({ code: 'custom', path: [k], message: `Falta ${k}: es obligatoria con INVENTARIO_PROVEEDOR=bsale (ver docs/INVENTARIO-EXTERNO.md)` });
+      }
     }
     if (e.NODE_ENV === 'production' && e.MP_ACCESS_TOKEN && !e.MP_WEBHOOK_SECRET) {
       ctx.addIssue({

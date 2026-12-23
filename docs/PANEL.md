@@ -17,6 +17,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago), registrar esa devolución y ver los montos del resumen | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios y las conversaciones del asistente, y marcar las preguntas que el asistente no supo responder | ✅ | ✅ |
 | `solicitudes.borrar` | Borrar definitivamente una solicitud de los formularios (spam o a pedido de la persona) | ✅ | — |
+| `testimonios.gestionar` | Revisar los testimonios que dejan los clientes: aprobarlos para la portada, rechazarlos o borrarlos (4.10) | ✅ | — |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
@@ -134,6 +135,15 @@ API:
 - `PUT /v1/admin/solicitudes/:id/archivo` (`solicitudes.gestionar`): `{ "archivada": true | false }`.
 - `DELETE /v1/admin/solicitudes/:id` (`solicitudes.borrar`). Los chats responden 404 aquí: se borran con la ruta del asistente.
 
+## Testimonios de clientes (4.10)
+
+- **En la tienda**, `/testimonio` (enlace "Cuéntanos cómo te fue" bajo los testimonios de la portada): nombre como quiere aparecer, comuna o tipo de cliente y qué compró (opcionales), nota de 1 a 5 estrellas, comentario (20 a 400 caracteres) y la casilla de permiso para publicarlo. No pide correo ni teléfono. Tiene el campo trampa de los formularios y el mismo límite por IP. La página no se indexa.
+- **Nada se publica solo.** Todo llega "Por revisar". Al recibirlo, un filtro (`packages/shared/src/testimonios.ts`) marca groserías e insultos (también con tildes, números, signos entremedio, letras repetidas o separadas), gestos y emojis ofensivos, enlaces, correos, teléfonos y RUT, texto todo en mayúsculas y relleno. El filtro solo avisa: no borra ni rechaza. Se avisa por correo a `AVISO_SOLICITUDES_A`.
+- **Panel → Testimonios** (solo dueño, `testimonios.gestionar`): filtros Por revisar, Aprobado y Rechazado con su conteo; Aprobar, Rechazar (o Sacar de la portada), Volver a revisar y Borrar. Aprobar uno con alertas pide confirmarlo (la API responde 409 sin `confirmar`). Cada cambio queda en el Registro, sin el nombre del cliente.
+- **Portada:** `GET /v1/sitio` devuelve en `contenido.testimonios` los aprobados, los 12 más nuevos. Mientras no haya ninguno, siguen los de ejemplo que se editan en Sitio → Testimonios (el editor del sitio y el asistente siempre ven los de ejemplo).
+
+API: `POST /v1/testimonios` (público); `GET /v1/admin/testimonios?estado=`, `PATCH /v1/admin/testimonios/:id` con `{ estado, confirmar? }` y `DELETE /v1/admin/testimonios/:id` (`testimonios.gestionar`).
+
 ## Clientes (4.4)
 
 Panel → **Clientes** (solo dueño, `clientes.ver`). La lista se arma sola con los pedidos y las solicitudes: no hay una colección de clientes. Por eso, borrar una solicitud también saca sus datos de aquí, y una archivada no cuenta.
@@ -205,26 +215,32 @@ API (`catalogo.editar`): `POST /v1/admin/familias` con `{ "nombre": "…", "subc
 
 Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vendedor solo puede descargar.
 
-**Descargar** entrega un `.xlsx` con todos los productos vigentes, también los ocultos. Las motos no van. Columnas: SKU, Nombre, Precio, Precio oferta, Stock, Visible, Familia, Subcategoría, Marca y Código web.
+**Descargar** entrega un `.xlsx` con todos los productos vigentes, también los ocultos. Las motos no van. Columnas: SKU, Nombre, Precio, Precio oferta, Stock, Visible, Familia, Subcategoría, Marca y Código web. Trae además la hoja **Familias**, con los nombres válidos para llenar Familia y Subcategoría.
 
 **Subir** acepta `.xlsx` y `.csv` de hasta 5 MB y 20.000 filas. Primero muestra qué cambiaría, las filas con errores y los SKU que no están en la tienda. Nada se guarda hasta tocar "Aplicar", y ahí se elige qué datos aplicar (por ejemplo, precios sí y stock no).
 
 - **A qué producto va cada fila:** si la fila trae Código web, se usa ese. Si no, el SKU, sin distinguir mayúsculas ni espacios a los lados. Para ponerle el SKU a un producto que no lo tiene, la fila necesita el Código web.
-- **Qué se cambia:** SKU, precio, precio oferta, stock y visible (Sí o No). Las demás columnas son para guiarse y no se leen. No crea ni borra productos.
+- **Qué se cambia:** SKU, precio, precio oferta, stock, visible (Sí o No) y familia con su subcategoría. Las demás columnas son para guiarse y no se leen (salvo el Nombre al crear, abajo). Nunca borra productos.
 - **Celda vacía o columna que falta:** no cambia nada. Para quitar una oferta se escribe 0.
+- **Familia y Subcategoría:** van juntas, con el nombre que tienen en Categorías (o su dirección), sin importar mayúsculas ni tildes. Si no existen, la fila es un error que muestra las opciones. Con la misma familia se puede escribir solo la subcategoría. Un producto con familia no puede volver a quedar sin ella.
+- **Completar muchos productos de una vez:** descargar el Excel, filtrar Familia = "Sin familia", llenar Familia, Subcategoría y Visible = Sí, y subirlo. Un producto sin familia no se puede mostrar: hay que escribirla en la misma fila. Si se va a mostrar uno sin foto, la revisión lo avisa.
+- **Agotados:** si una fila trae stock 0 y el archivo no dice si se ve (sin columna Visible o con la celda vacía), el producto **se oculta** en la tienda; en la revisión aparece como cambio de Visible, con el aviso "Sin stock en el archivo". Si vuelve a tener stock, no se muestra solo: se desmarca Oculto en su ficha o se sube con Visible = Sí. Con la columna Visible llena, manda esa columna.
 - **Títulos:** se buscan en las primeras 20 filas, sin importar mayúsculas ni tildes. Los números pueden venir como 12990, "12.990" o "$ 12.990".
 - **Errores:** una fila con cualquier error no se aplica; las demás sí. Un producto repetido o un SKU que quedaría en dos productos es un error.
 - **Si la tienda cambió después de revisar** (por ejemplo, por una venta), al aplicar responde 409 y pide revisar de nuevo. No aplica nada.
 - **Stock:** queda en el número del archivo. Un archivo viejo puede devolver unidades ya vendidas: en ese caso se desmarca Stock. Cada cambio queda como movimiento de **ajuste** con el motivo "Importado desde Excel".
 - **Precio, oferta y visible** se guardan como en el editor: "Restaurar original" sigue funcionando. Cada producto queda en el Registro de cambios con el nombre del archivo (`item.importado`).
+- **Crear productos nuevos:** si el archivo trae **Nombre (o Producto) y Precio**, los SKU que no están en la tienda aparecen como "Nuevos para crear" y se crean solo si se marca **Crear N productos nuevos** antes de aplicar. Si la fila trae Familia y Subcategoría, se crea ahí, y con Visible = Sí queda publicado; el Excel del dueño no trae esas columnas, así que cada uno queda **oculto, sin foto y sin familia** ("Sin familia / Por asignar" en el panel), con marca Genérico, el nombre y el precio **tal como vienen en el archivo** (el precio del dueño ya trae IVA) y el stock como primera entrada del inventario. No sale en la tienda, en el buscador ni en el asistente. Para publicarlo: abrir su ficha, elegir familia y subcategoría, agregar foto y desmarcar Oculto, o completarlos juntos con la planilla (arriba); mientras siga sin familia, el panel no deja mostrarlo. Cada uno queda en el Registro de cambios como `item.creado` con el nombre del archivo. Una fila sin nombre o sin precio, o con un SKU repetido, es un error. Si el archivo no trae esas columnas, los SKU que faltan solo se listan como "no están en la tienda", como antes. Subir de nuevo el mismo archivo no los duplica: ya están en la tienda con ese SKU.
 - **Con la sincronización del local (2.5) encendida**, el sistema del local vuelve a mandar en precio y stock en la siguiente vuelta, salvo en los productos manuales.
+
+**Excel de stock del dueño (23-dic-2026):** trae Producto, SKU, Stock y Precio Venta Bruto, y se sube sin tocarlo. Actualiza los productos de la tienda que ya tienen SKU, y los demás se pueden crear ocultos y sin familia (ver "Crear productos nuevos"). Para no duplicar un producto que ya está en la tienda sin SKU, primero conviene subir una planilla con Código web y SKU (el cruce propuesto calza 34 de 162). **"Precio Venta Bruto" ya incluye IVA** (confirmado el 23-dic-2026): es el precio con que se vende, igual que guarda la tienda, así que se toma tal cual. **Agotados (23-dic-2026, vía Andres):** el dueño puede incluirlos en el archivo con stock 0, y quedan ocultos (ver "Agotados" arriba). Un producto que simplemente no viene en el archivo **conserva el stock anterior**: no se toca. El archivo no va en el repo, porque tiene precios y stock del negocio.
 
 **Ajustar el formato:** los títulos, su orden y los otros nombres aceptados al subir están en un solo lugar, `COLUMNAS_PLANILLA` (`packages/shared/src/planilla.ts`). Por ejemplo, si el archivo del local titula el precio "Valor venta", se agrega a `alias`.
 
 API:
 - `GET /v1/admin/catalogo/exportar` (`catalogo.ver`).
 - `POST /v1/admin/catalogo/importar/revisar` (`catalogo.editar`): multipart con `archivo`. Responde la revisión y su `huella`. No escribe nada.
-- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella` y `campos` separados por comas. Responde `{ aplicados, fallidos }`.
+- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella`, `campos` separados por comas y `crear` (`si` para crear los productos nuevos; por defecto `no`). Responde `{ aplicados, creados, fallidos }`.
 
 ## Caché del catálogo público
 
@@ -242,6 +258,7 @@ API:
 | Sincronización con el sistema del local (2.5): precios | `inventario-externo/sincronizacion.service.ts` (el stock pasa por `fijarStock`) |
 | Configuración del inventario externo (margen de seguridad, que cambia el stock publicado) | `usarInventarioExterno` |
 | Editor del sitio (`PUT /admin/sitio`) | `sitio/sitio.service.ts` → `guardarSitio` |
+| Panel → Testimonios: aprobar, sacar de la portada o borrar uno aprobado (4.10) | `testimonios/testimonios.service.ts` → `cambiarEstado`, `borrar` |
 | Seed y migración desde el PHP | `seed/seed.ts` → `cargarCatalogoInicial`, `seed/migracion.ts` |
 
 Pagar un pedido no cambia stock ni precios (el stock se descontó al crearlo), así que no necesita invalidar. Una escritura nueva a productos, motos, familias o al sitio **tiene que** llamar a `invalidarCatalogo()`; la prueba `apps/api/tests/cache-catalogo.test.ts` cubre cada vía de la tabla.

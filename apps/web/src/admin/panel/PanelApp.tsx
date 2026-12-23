@@ -1,7 +1,7 @@
 /**
  * Panel del dueño (motos360.cl/admin): entra con correo y clave y llega al resumen de la tienda (4.1); crea, edita y borra
  * productos y motos (precio, oferta, foto, ficha, stock e inventario), ordena las categorías, edita el
- * contenido del sitio, revisa las solicitudes y los chats del asistente, configura el asistente,
+ * contenido del sitio, aprueba los testimonios de clientes, revisa las solicitudes y los chats del asistente, configura el asistente,
  * gestiona los usuarios del panel y ve la sincronización con el sistema de inventario del local.
  * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
  * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
@@ -33,6 +33,7 @@ import { Registro } from './Registro';
 import { Sincronizacion } from './Sincronizacion';
 import { RecuperarClave } from './RecuperarClave';
 import { Asistente } from './Asistente';
+import { Testimonios } from './Testimonios';
 
 type Estado =
   | { fase: 'cargando' }
@@ -54,6 +55,7 @@ const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin\/pedidos\/([^/]+)$/, (m) => `Pedido ${decodeURIComponent(m[1])} | Panel`],
   [/^\/admin\/pedidos$/, 'Pedidos | Panel'],
   [/^\/admin\/sitio$/, 'Sitio | Panel'],
+  [/^\/admin\/testimonios$/, 'Testimonios | Panel'],
   [/^\/admin\/solicitudes$/, 'Solicitudes | Panel'],
   [/^\/admin\/clientes$/, 'Clientes | Panel'],
   [/^\/admin\/asistente$/, 'Asistente | Panel'],
@@ -229,6 +231,7 @@ export default function PanelApp() {
             {puede('clientes.ver') && <NavLink to="/admin/clientes" className={pestana}>Clientes</NavLink>}
             {puede('catalogo.editar') && <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>}
             {puede('sitio.editar') && <NavLink to="/admin/sitio" className={pestana}>Sitio</NavLink>}
+            {puede('testimonios.gestionar') && <NavLink to="/admin/testimonios" className={pestana}>Testimonios</NavLink>}
             {puede('solicitudes.gestionar') && (
               <NavLink to="/admin/solicitudes" className={pestana}>
                 Solicitudes
@@ -287,6 +290,7 @@ export default function PanelApp() {
             )}
             {puede('clientes.ver') && <Route path="clientes" element={<Clientes onError={alFallar} />} />}
             {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
+            {puede('testimonios.gestionar') && <Route path="testimonios" element={<Testimonios onError={alFallar} />} />}
             {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
             {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <Route path="asistente" element={<Asistente onError={alFallar} onNuevas={setNuevas} />} />}
             {puede('usuarios.gestionar') && <Route path="usuarios" element={<Usuarios yo={estado.usuario.email} onError={alFallar} />} />}

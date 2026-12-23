@@ -70,7 +70,7 @@ ErrorDocument 404 /404.php
   RewriteRule ^ 404.php [L]
 
   # 10) El panel del dueño, la compra (carro, checkout, pedido) y las rutas antiguas /catalog las resuelve la app
-  RewriteRule ^(admin|catalog|carro|checkout|pedido)(/.*)?$ spa.html [L]
+  RewriteRule ^(admin|catalog|carro|checkout|pedido|testimonio)(/.*)?$ spa.html [L]
 
   # 11) Páginas dibujadas en el build (scripts/prerender.mjs). Si la página no existe,
   #     _paginas/.htaccess responde 404 real. Con Accept: text/markdown se entrega el .md.

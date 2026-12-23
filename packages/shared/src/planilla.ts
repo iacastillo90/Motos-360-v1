@@ -7,8 +7,8 @@
  */
 import { z } from 'zod';
 
-/** Lo que una importación puede cambiar de un producto. */
-export const CAMPOS_PLANILLA = ['sku', 'precio', 'precioOferta', 'stock', 'visible'] as const;
+/** Lo que una importación puede cambiar de un producto. `familia` es la familia con su subcategoría: van juntas. */
+export const CAMPOS_PLANILLA = ['sku', 'precio', 'precioOferta', 'stock', 'visible', 'familia'] as const;
 export type CampoPlanilla = (typeof CAMPOS_PLANILLA)[number];
 
 export const NOMBRE_CAMPO_PLANILLA: Record<CampoPlanilla, string> = {
@@ -17,9 +17,10 @@ export const NOMBRE_CAMPO_PLANILLA: Record<CampoPlanilla, string> = {
   precioOferta: 'Precio oferta',
   stock: 'Stock',
   visible: 'Visible',
+  familia: 'Familia',
 };
 
-export type ClaveColumna = CampoPlanilla | 'codigo' | 'nombre' | 'familia' | 'subcategoria' | 'marca';
+export type ClaveColumna = CampoPlanilla | 'codigo' | 'nombre' | 'subcategoria' | 'marca';
 
 export interface ColumnaPlanilla {
   clave: ClaveColumna;
@@ -33,7 +34,7 @@ export interface ColumnaPlanilla {
 export const COLUMNAS_PLANILLA: ColumnaPlanilla[] = [
   { clave: 'sku', titulo: 'SKU', alias: ['Código SKU', 'SKU variante'], ancho: 18 },
   { clave: 'nombre', titulo: 'Nombre', alias: ['Producto', 'Nombre producto', 'Nombre del producto'], ancho: 48 },
-  { clave: 'precio', titulo: 'Precio', alias: ['Precio normal', 'Precio venta', 'Precio de venta', 'Precio con IVA'], ancho: 12 },
+  { clave: 'precio', titulo: 'Precio', alias: ['Precio normal', 'Precio venta', 'Precio de venta', 'Precio con IVA', 'Precio venta bruto'], ancho: 12 },
   { clave: 'precioOferta', titulo: 'Precio oferta', alias: ['Oferta', 'Precio de oferta'], ancho: 14 },
   { clave: 'stock', titulo: 'Stock', alias: ['Stock disponible', 'Cantidad disponible'], ancho: 9 },
   { clave: 'visible', titulo: 'Visible', alias: ['Visible en la tienda', 'Publicado'], ancho: 9 },
@@ -46,6 +47,14 @@ export const COLUMNAS_PLANILLA: ColumnaPlanilla[] = [
 
 export const MAX_PLANILLA_MB = 5;
 export const MAX_FILAS_PLANILLA = 20_000;
+
+/**
+ * Productos creados desde una planilla que no dice su familia: quedan ocultos y en esta familia de paso
+ * (no existe como familia en la tienda) hasta que el dueño les asigna una en su ficha o con otra planilla.
+ */
+export const FAMILIA_SIN_ASIGNAR = 'sin-familia';
+export const SUBCATEGORIA_SIN_ASIGNAR = 'por-asignar';
+export const NOMBRE_FAMILIA_SIN_ASIGNAR = 'Sin familia';
 
 /** Motivo del movimiento de inventario cuando el stock viene de una planilla. */
 export const MOTIVO_PLANILLA = 'Importado desde Excel';
@@ -77,10 +86,26 @@ export interface FilaConError {
   errores: string[];
 }
 
+/** SKU que no está en la tienda, en un archivo sin columnas de nombre y precio (no se puede crear). */
 export interface FilaSinProducto {
   fila: number;
   sku: string;
   nombre?: string;
+}
+
+/** SKU que no está en la tienda y trae lo necesario para crear el producto. */
+export interface FilaNueva {
+  fila: number;
+  sku: string;
+  nombre: string;
+  precio: number;
+  stock: number;
+  /** Familia y subcategoría del archivo, como "Repuestos / Frenos". Sin esto queda en la familia de paso. */
+  familia?: string;
+  /** Solo si el archivo dice Visible = Sí y trae familia. */
+  visible: boolean;
+  /** No impiden crearlo, pero conviene mirarlos (precio en 0...). */
+  avisos: string[];
 }
 
 /** Resultado de revisar una planilla. Revisar nunca cambia nada. */
@@ -93,26 +118,39 @@ export interface RevisionPlanilla {
   /** Las listas van recortadas a 500; los totales, completos. */
   errores: FilaConError[];
   totalErrores: number;
+  /** SKU que no están en la tienda, cuando el archivo no trae nombre y precio para crearlos. */
   sinProducto: FilaSinProducto[];
   totalSinProducto: number;
+  /** SKU que no están en la tienda y se pueden crear (si el archivo trae nombre y precio). Los que tienen datos malos van en errores. */
+  nuevos: FilaNueva[];
+  totalNuevos: number;
   /** Campos que trae el archivo. */
   campos: CampoPlanilla[];
   /** Identifica esta revisión: al aplicar se comprueba que nada cambió desde entonces. */
   huella: string;
 }
 
-/** Va junto al archivo al aplicar (formulario multipart: la lista de campos llega separada por comas). */
-export const aplicarPlanillaSchema = z.object({
-  huella: z.string().regex(/^[a-f0-9]{64}$/, 'Revisa el archivo antes de aplicarlo'),
-  campos: z
-    .string()
-    .transform((s) => s.split(',').filter(Boolean))
-    .pipe(z.array(z.enum(CAMPOS_PLANILLA, { error: 'Campo no válido' })).min(1, 'Elige al menos un dato para aplicar')),
-});
+/**
+ * Va junto al archivo al aplicar (formulario multipart: la lista de campos llega separada por comas).
+ * `crear` = "si" crea los productos nuevos de la revisión.
+ */
+export const aplicarPlanillaSchema = z
+  .object({
+    huella: z.string().regex(/^[a-f0-9]{64}$/, 'Revisa el archivo antes de aplicarlo'),
+    campos: z
+      .string()
+      .default('')
+      .transform((s) => s.split(',').filter(Boolean))
+      .pipe(z.array(z.enum(CAMPOS_PLANILLA, { error: 'Campo no válido' }))),
+    crear: z.enum(['si', 'no'], { error: 'Valor no válido para crear productos' }).default('no'),
+  })
+  .refine((d) => d.campos.length > 0 || d.crear === 'si', { message: 'Elige al menos un dato para aplicar', path: ['campos'] });
 
 export interface ResultadoPlanilla {
   /** Productos con al menos un cambio aplicado. */
   aplicados: number;
+  /** Productos nuevos creados. */
+  creados: number;
   /** Productos que no se pudieron actualizar (completos o en parte), con el motivo. */
   fallidos: FilaConError[];
 }

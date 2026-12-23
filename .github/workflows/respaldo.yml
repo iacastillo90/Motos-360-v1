@@ -1,0 +1,233 @@
+# Respaldo diario de MongoDB a Google Drive (tarea 8.3, docs/RESPALDOS.md, "Respaldo diario a Google Drive").
+#
+# Todos los días: mongodump de la base de producción (scripts/respaldo-mongo.sh), subida cifrada con
+# rclone crypt a una carpeta de Google Drive de la cuenta original (scripts/respaldo-externo.sh) y
+# borrado de las copias de más de 30 días. Los lunes, además, baja el último respaldo y lo restaura en
+# un MongoDB desechable dentro de la máquina de GitHub para comprobar que sirve (sha256 y conteos).
+#
+# Los respaldos nunca quedan en GitHub: ni artefactos, ni caché, ni el log (solo conteos por colección).
+# La máquina de GitHub se destruye al terminar.
+#
+# Secretos (Settings → Secrets and variables → Actions → Secrets). Sin ellos termina en verde con un aviso:
+#   MONGODB_URI_RESPALDO    URI del usuario de Atlas de SOLO LECTURA, con la base en la ruta (…/motos360?…)
+#   RCLONE_DRIVE_TOKEN      Token OAuth de rclone para Google Drive de la cuenta original (JSON, una línea)
+#   RCLONE_CRYPT_CLAVE      Clave de cifrado (texto largo al azar; sin ella no se pueden leer los respaldos)
+#   RCLONE_CRYPT_SAL        Segunda clave de cifrado (otro texto largo al azar)
+#   RCLONE_DRIVE_CLIENT_ID / RCLONE_DRIVE_CLIENT_SECRET   Opcionales: cliente OAuth propio de Google
+# Variables opcionales (pestaña Variables): RESPALDO_CARPETA (por defecto motos360-respaldos),
+# RESPALDO_RETENCION_DIAS (por defecto 30).
+name: Respaldo de MongoDB
+
+on:
+  schedule:
+    - cron: '0 7 * * *' # todos los días 07:00 UTC (04:00 en Chile en verano, 03:00 en invierno)
+    - cron: '30 7 * * 1' # lunes 07:30 UTC: prueba de restauración del último respaldo
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: 'Qué hacer'
+        type: choice
+        options:
+          - respaldar
+          - probar-restauracion
+          - listar
+        default: respaldar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo-mongo
+  cancel-in-progress: false
+
+env:
+  RESPALDO_REMOTO: 'cifrado:'
+  # rclone se configura solo con variables: remoto "drive" (Google Drive, solo los archivos que crea
+  # rclone: scope drive.file) y remoto "cifrado" (crypt) encima de la carpeta de respaldos.
+  RCLONE_CONFIG: /dev/null
+  RCLONE_CONFIG_DRIVE_TYPE: drive
+  RCLONE_CONFIG_DRIVE_SCOPE: drive.file
+  RCLONE_CONFIG_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+  RCLONE_CONFIG_DRIVE_CLIENT_ID: ${{ secrets.RCLONE_DRIVE_CLIENT_ID }}
+  RCLONE_CONFIG_DRIVE_CLIENT_SECRET: ${{ secrets.RCLONE_DRIVE_CLIENT_SECRET }}
+  RCLONE_CONFIG_CIFRADO_TYPE: crypt
+  RCLONE_CONFIG_CIFRADO_REMOTE: drive:${{ vars.RESPALDO_CARPETA || 'motos360-respaldos' }}
+  RCLONE_CONFIG_CIFRADO_FILENAME_ENCRYPTION: standard
+  RCLONE_CONFIG_CIFRADO_DIRECTORY_NAME_ENCRYPTION: 'true'
+
+jobs:
+  respaldar:
+    name: Respaldar en Google Drive
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 7 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.accion == 'respaldar')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Revisar que está configurado
+        id: config
+        env:
+          URI: ${{ secrets.MONGODB_URI_RESPALDO }}
+          TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+          CLAVE: ${{ secrets.RCLONE_CRYPT_CLAVE }}
+          SAL: ${{ secrets.RCLONE_CRYPT_SAL }}
+        run: |
+          faltan=()
+          [ -n "$URI" ] || faltan+=(MONGODB_URI_RESPALDO)
+          [ -n "$TOKEN" ] || faltan+=(RCLONE_DRIVE_TOKEN)
+          [ -n "$CLAVE" ] || faltan+=(RCLONE_CRYPT_CLAVE)
+          [ -n "$SAL" ] || faltan+=(RCLONE_CRYPT_SAL)
+          if [ ${#faltan[@]} -gt 0 ]; then
+            echo "::notice title=Respaldo sin activar::Faltan los secretos ${faltan[*]} (ver docs/RESPALDOS.md, "Respaldo diario a Google Drive")."
+            echo "activo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "activo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.activo == 'true'
+
+      - name: Preparar rclone y mongodump
+        if: steps.config.outputs.activo == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rclone
+          rclone version | head -n 1
+          # mongodump desde la imagen oficial de MongoDB (la misma de docker-compose.yml); no se usa su servidor
+          docker run -d --name herramientas mongo:7 >/dev/null
+          docker exec herramientas mongodump --version | head -n 1
+
+      - name: Claves de cifrado
+        if: steps.config.outputs.activo == 'true'
+        env:
+          CLAVE: ${{ secrets.RCLONE_CRYPT_CLAVE }}
+          SAL: ${{ secrets.RCLONE_CRYPT_SAL }}
+        run: |
+          # rclone pide las claves "ofuscadas"; se ocultan también del log
+          clave="$(rclone obscure "$CLAVE")"; sal="$(rclone obscure "$SAL")"
+          echo "::add-mask::$clave"; echo "::add-mask::$sal"
+          { echo "RCLONE_CONFIG_CIFRADO_PASSWORD=$clave"; echo "RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"; } >> "$GITHUB_ENV"
+
+      - name: Respaldar (mongodump)
+        if: steps.config.outputs.activo == 'true'
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI_RESPALDO }}
+          MONGO_HERRAMIENTAS_DOCKER: herramientas
+        run: scripts/respaldo-mongo.sh --destino "$RUNNER_TEMP/respaldos" --retencion 0
+
+      - name: Subir a Google Drive (cifrado) y borrar copias viejas
+        if: steps.config.outputs.activo == 'true'
+        env:
+          RESPALDO_RETENCION_DIAS: ${{ vars.RESPALDO_RETENCION_DIAS || '30' }}
+        run: |
+          scripts/respaldo-externo.sh subir --origen "$RUNNER_TEMP/respaldos" --retencion "$RESPALDO_RETENCION_DIAS" --minimo 3
+          {
+            echo "### Respaldo de MongoDB"
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP"/respaldos/respaldo-*.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar los archivos de la máquina
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/respaldos"
+          docker rm -f herramientas >/dev/null 2>&1 || true
+
+  probar-restauracion:
+    name: Probar restauración del último respaldo
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 7 * * 1') ||
+      (github.event_name == 'workflow_dispatch' && inputs.accion == 'probar-restauracion')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Revisar que está configurado
+        id: config
+        env:
+          TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+          CLAVE: ${{ secrets.RCLONE_CRYPT_CLAVE }}
+          SAL: ${{ secrets.RCLONE_CRYPT_SAL }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CLAVE" ] || [ -z "$SAL" ]; then
+            echo "::notice title=Respaldo sin activar::Faltan los secretos de Google Drive o de cifrado (ver docs/RESPALDOS.md, "Respaldo diario a Google Drive")."
+            echo "activo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "activo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.activo == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.activo == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      - name: Preparar rclone, MongoDB desechable y el driver
+        if: steps.config.outputs.activo == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rclone
+          # MongoDB vacío solo para esta prueba, en localhost de la máquina de GitHub
+          docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:7 >/dev/null
+          # Solo el driver "mongodb" (lo usa mongo-conteos.mjs), en la versión del package-lock
+          version="$(node -p "require('./package-lock.json').packages['node_modules/mongodb'].version")"
+          npm install --prefix "$RUNNER_TEMP/driver" --no-save --no-audit --no-fund "mongodb@$version" >/dev/null
+          echo "MONGO_NODE_MODULES=$RUNNER_TEMP/driver" >> "$GITHUB_ENV"
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break; sleep 2; done
+
+      - name: Claves de cifrado
+        if: steps.config.outputs.activo == 'true'
+        env:
+          CLAVE: ${{ secrets.RCLONE_CRYPT_CLAVE }}
+          SAL: ${{ secrets.RCLONE_CRYPT_SAL }}
+        run: |
+          clave="$(rclone obscure "$CLAVE")"; sal="$(rclone obscure "$SAL")"
+          echo "::add-mask::$clave"; echo "::add-mask::$sal"
+          { echo "RCLONE_CONFIG_CIFRADO_PASSWORD=$clave"; echo "RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"; } >> "$GITHUB_ENV"
+
+      - name: Bajar el último respaldo y restaurarlo en el MongoDB desechable
+        if: steps.config.outputs.activo == 'true'
+        env:
+          MONGO_HERRAMIENTAS_DOCKER: mongo
+          MONGODB_URI_DESTINO: mongodb://localhost:27017
+        run: |
+          set -o pipefail
+          archivo="$(scripts/respaldo-externo.sh bajar-ultimo --destino "$RUNNER_TEMP/bajado")"
+          # Base nueva y local: restaurar-mongo.sh no pide confirmación ni sale de esta máquina
+          scripts/restaurar-mongo.sh --archivo "$archivo" --base-destino prueba_restauracion | tee "$RUNNER_TEMP/restauracion.txt"
+          {
+            echo "### Prueba de restauración: $(basename "$archivo")"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/restauracion.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar los archivos y la base de la máquina
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/bajado" "$RUNNER_TEMP/restauracion.txt"
+          docker rm -f mongo >/dev/null 2>&1 || true
+
+  listar:
+    name: Listar respaldos en Google Drive
+    if: github.event_name == 'workflow_dispatch' && inputs.accion == 'listar'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar rclone y claves
+        env:
+          CLAVE: ${{ secrets.RCLONE_CRYPT_CLAVE }}
+          SAL: ${{ secrets.RCLONE_CRYPT_SAL }}
+        run: |
+          [ -n "$CLAVE" ] && [ -n "$SAL" ] || { echo "::error::Faltan los secretos de cifrado (ver docs/RESPALDOS.md, "Respaldo diario a Google Drive")."; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+          clave="$(rclone obscure "$CLAVE")"; sal="$(rclone obscure "$SAL")"
+          echo "::add-mask::$clave"; echo "::add-mask::$sal"
+          { echo "RCLONE_CONFIG_CIFRADO_PASSWORD=$clave"; echo "RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"; } >> "$GITHUB_ENV"
+      - name: Listar
+        run: scripts/respaldo-externo.sh listar

@@ -1,8 +1,8 @@
 /**
  * Interfaz común para cualquier sistema de inventario del local (tarea 2.5).
  *
- * Un proveedor real (el sistema que use la tienda, cuando se sepa cuál es) implementa esta interfaz
- * en su propio archivo y se elige con INVENTARIO_PROVEEDOR. Ver docs/INVENTARIO-EXTERNO.md.
+ * Cada proveedor real implementa esta interfaz en su propio archivo y se elige con INVENTARIO_PROVEEDOR
+ * (hoy: Bsale, en bsale.ts). Ver docs/INVENTARIO-EXTERNO.md.
  */
 
 /** Una fila del sistema del local: precio en pesos (con IVA, como se vende) y stock en unidades. */
@@ -12,6 +12,11 @@ export interface ProductoProveedor {
   stock: number;
   /** Solo para mostrar en el panel los SKU que no tienen producto en la tienda. */
   nombre?: string;
+  /**
+   * Opcional: precio de oferta con IVA según el sistema (null = sin oferta). Si el proveedor no lo
+   * entrega (undefined), la sincronización no toca la oferta que se puso en el panel.
+   */
+  precioOferta?: number | null;
 }
 
 export interface ProveedorInventario {

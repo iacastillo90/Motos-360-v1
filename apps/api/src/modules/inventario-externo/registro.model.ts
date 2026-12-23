@@ -40,7 +40,7 @@ const sincronizacionSchema = new Schema<ISincronizacion>(
     actualizados: { type: Number, default: 0 },
     manualesOmitidos: { type: Number, default: 0 },
     cambios: {
-      type: [{ _id: false, id: String, sku: String, precioAntes: Number, precioDespues: Number, stockAntes: Number, stockDespues: Number }],
+      type: [{ _id: false, id: String, sku: String, precioAntes: Number, precioDespues: Number, ofertaAntes: Number, ofertaDespues: Number, stockAntes: Number, stockDespues: Number }],
       default: [],
     },
     totalSinProducto: { type: Number, default: 0 },

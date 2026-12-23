@@ -2,18 +2,25 @@
  * Exportar e importar productos con Excel (tarea 2.2).
  *
  * - Empareja por "Código web" si la fila lo trae; si no, por SKU (igual que la sincronización 2.5).
- * - Celda vacía o columna que falta = no cambia nada.
+ * - Celda vacía o columna que falta = no cambia nada. Excepción: stock 0 sin Visible oculta el producto.
  * - Revisar nunca escribe. Aplicar vuelve a leer el mismo archivo y compara la huella de los cambios:
  *   si algo cambió en la tienda desde la revisión (una venta, una edición), pide revisar de nuevo.
- * - Solo actualiza productos que existen: no crea ni borra.
+ * - Actualiza productos que existen. Si el archivo trae nombre y precio, los SKU que no están en la
+ *   tienda se pueden crear, sin foto. Quedan ocultos, salvo que la fila traiga familia y Visible = Sí.
+ *   Nunca borra.
+ * - Familia y Subcategoría se escriben con el nombre que tienen en el panel y se guardan juntas.
  */
 import { createHash } from 'node:crypto';
 import {
   CAMPOS_PLANILLA,
   COLUMNAS_PLANILLA,
+  FAMILIA_SIN_ASIGNAR,
+  NOMBRE_FAMILIA_SIN_ASIGNAR,
   MAX_FILAS_PLANILLA,
+  MAX_NOMBRE,
   MAX_PRECIO,
   MAX_STOCK,
+  MIN_NOMBRE,
   MOTIVO_PLANILLA,
   limpiarTexto,
   type CambioCampo,
@@ -21,17 +28,19 @@ import {
   type ClaveColumna,
   type FilaConCambios,
   type FilaConError,
+  type FilaNueva,
   type FilaSinProducto,
+  type Subcategoria,
   type ResultadoPlanilla,
   type RevisionPlanilla,
 } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { ErrorPlanilla, escribirXlsx, leerCsv, leerXlsx, type Celda, type Fila, type Hoja } from '../../lib/xlsx';
-import { aplicarAProducto } from '../admin/items.service';
+import { aplicarAProducto, crearImportado, SIN_FOTO, type Ubicacion } from '../admin/items.service';
 import { claveSku } from '../inventario-externo/sincronizacion.service';
 import { fijarStock } from '../inventario/inventario.service';
 import { invalidarCatalogo } from './cache-publica';
-import { FamiliaModel } from './familia.model';
+import { FamiliaModel, type IFamilia } from './familia.model';
 import { ProductoModel } from './producto.model';
 
 const vigentes = { eliminadoEn: null };
@@ -52,14 +61,19 @@ export async function exportarProductos(): Promise<Uint8Array> {
       precioOferta: p.precioOferta ?? null,
       stock: p.stock ?? 0,
       visible: p.oculto ? 'No' : 'Sí',
-      familia: f?.nombre ?? p.categoria,
+      familia: f?.nombre ?? (p.categoria === FAMILIA_SIN_ASIGNAR ? NOMBRE_FAMILIA_SIN_ASIGNAR : p.categoria),
       subcategoria: f?.subcategorias?.find((s) => s.slug === p.subcategoria)?.nombre ?? p.subcategoria,
       marca: p.marca ?? '',
       codigo: p.slug,
     };
     return COLUMNAS_PLANILLA.map((c) => valores[c.clave]);
   });
-  return escribirXlsx({ nombre: 'Productos', anchos: COLUMNAS_PLANILLA.map((c) => c.ancho), filas: [COLUMNAS_PLANILLA.map((c) => c.titulo), ...filas] });
+  const opciones = familias.sort((a, b) => a.orden - b.orden).flatMap((f) => (f.subcategorias ?? []).map((s) => [f.nombre, s.nombre]));
+  return escribirXlsx(
+    { nombre: 'Productos', anchos: COLUMNAS_PLANILLA.map((c) => c.ancho), filas: [COLUMNAS_PLANILLA.map((c) => c.titulo), ...filas] },
+    // Para copiar los nombres válidos al llenar Familia y Subcategoría. Al subir no se lee: no tiene SKU
+    { nombre: 'Familias', anchos: [24, 28], filas: [['Familia', 'Subcategoría'], ...opciones] },
+  );
 }
 
 /* ---------- Leer el archivo ---------- */
@@ -99,7 +113,7 @@ function ubicarTitulos(hojas: Hoja[]): { columnas: Columnas; filas: Fila[] } {
       if ((columnas.has('sku') || columnas.has('codigo')) && columnas.size > 1) return { columnas, filas: h.filas.slice(i + 1) };
     }
   }
-  throw new ErrorHttp(400, 'No encontramos los títulos de las columnas. La planilla necesita una columna "SKU" y al menos una de Precio, Precio oferta, Stock o Visible.');
+  throw new ErrorHttp(400, 'No encontramos los títulos de las columnas. La planilla necesita una columna "SKU" y al menos una de Precio, Precio oferta, Stock, Visible o Familia.');
 }
 
 const texto = (c: Celda | undefined) => (c == null ? '' : limpiarTexto(String(c)));
@@ -117,28 +131,84 @@ const SI = new Set(['si', 's', 'true', 'verdadero', '1', 'x']);
 const NO = new Set(['no', 'n', 'false', 'falso', '0']);
 const SIN_OFERTA = new Set(['0', 'no', 'sin oferta']);
 
+const AVISO_SIN_FOTO = 'Se va a mostrar en la tienda sin foto';
+
 /* ---------- Revisar ---------- */
 
 interface Plan {
   cambios: FilaConCambios[];
   errores: FilaConError[];
   sinProducto: FilaSinProducto[];
+  nuevos: FilaNueva[];
   filas: number;
   sinCambios: number;
   campos: CampoPlanilla[];
+  /** Familia y subcategoría elegidas, por número de fila (en la revisión va solo el nombre). */
+  ubicaciones: Map<number, Ubicacion>;
+}
+
+/** "Repuestos / Frenos", o la dirección si la familia ya no existe. */
+function nombreUbicacion(u: Ubicacion, familias: IFamilia[]): string {
+  if (u.categoria === FAMILIA_SIN_ASIGNAR) return NOMBRE_FAMILIA_SIN_ASIGNAR;
+  const f = familias.find((x) => x._id === u.categoria);
+  return `${f?.nombre ?? u.categoria} / ${f?.subcategorias?.find((s) => s.slug === u.subcategoria)?.nombre ?? u.subcategoria}`;
+}
+
+/**
+ * Lee Familia y Subcategoría de una fila, por nombre o por dirección. undefined = no cambia nada.
+ * `actual` es dónde está hoy el producto (no viene en los nuevos). Los problemas quedan en `errores`.
+ */
+function leerUbicacion(familia: string, sub: string, actual: Ubicacion | undefined, familias: IFamilia[], errores: string[]): Ubicacion | undefined {
+  if (!familia && !sub) return undefined;
+  const sinFamilia = !actual || actual.categoria === FAMILIA_SIN_ASIGNAR;
+  if ([NOMBRE_FAMILIA_SIN_ASIGNAR, FAMILIA_SIN_ASIGNAR].some((x) => normalizar(x) === normalizar(familia))) {
+    if (!sinFamilia) errores.push('Familia: un producto que ya tiene familia no puede quedar sin ella');
+    return undefined;
+  }
+  // Lo mismo que entrega la descarga no es un cambio, aunque esa familia ya no exista
+  if (actual && !sinFamilia && sub && normalizar(`${familia} / ${sub}`) === normalizar(nombreUbicacion(actual, familias))) return undefined;
+
+  const es = (nombre: string, slug: string, escrito: string) => normalizar(nombre) === normalizar(escrito) || slug === escrito.toLowerCase();
+  const listar = (nombres: string[]) => nombres.join(', ') || 'ninguna';
+  if (!familia && sinFamilia) {
+    errores.push('Familia: falta escribirla junto a la subcategoría');
+    return undefined;
+  }
+  const f = familias.find((x) => (familia ? es(x.nombre, x._id, familia) : x._id === actual!.categoria));
+  if (!f) {
+    errores.push(`Familia: no existe "${(familia || actual!.categoria).slice(0, 60)}". Opciones: ${listar(familias.map((x) => x.nombre))}`);
+    return undefined;
+  }
+  if (!sub) {
+    if (f._id === actual?.categoria) return undefined;
+    errores.push(`Subcategoría: falta escribirla. Opciones en ${f.nombre}: ${listar(f.subcategorias.map((s: Subcategoria) => s.nombre))}`);
+    return undefined;
+  }
+  const s = f.subcategorias.find((x) => es(x.nombre, x.slug, sub));
+  if (!s) {
+    errores.push(`Subcategoría: no existe "${sub.slice(0, 60)}" en ${f.nombre}. Opciones: ${listar(f.subcategorias.map((x: Subcategoria) => x.nombre))}`);
+    return undefined;
+  }
+  return f._id === actual?.categoria && s.slug === actual.subcategoria ? undefined : { categoria: f._id, subcategoria: s.slug };
 }
 
 async function planificar(datos: Buffer): Promise<Plan> {
   const { columnas, filas } = ubicarTitulos(leerHojas(datos));
-  const productos = await ProductoModel.find(vigentes).select('slug nombre sku precio precioOferta stock oculto').lean();
+  const [familias, productos] = await Promise.all([
+    FamiliaModel.find().sort({ orden: 1 }).lean<IFamilia[]>(),
+    ProductoModel.find(vigentes).select('slug nombre sku precio precioOferta stock oculto categoria subcategoria imagenLg').lean(),
+  ]);
   const porCodigo = new Map(productos.map((p) => [p.slug, p]));
   const porSku = new Map<string, typeof productos>();
   for (const p of productos) {
     if (p.sku?.trim()) porSku.set(claveSku(p.sku), [...(porSku.get(claveSku(p.sku)) ?? []), p]);
   }
 
-  const plan: Plan = { cambios: [], errores: [], sinProducto: [], filas: filas.length, sinCambios: 0, campos: CAMPOS_PLANILLA.filter((c) => columnas.has(c)) };
+  const plan: Plan = { cambios: [], errores: [], sinProducto: [], nuevos: [], filas: filas.length, sinCambios: 0, campos: CAMPOS_PLANILLA.filter((c) => columnas.has(c) || (c === 'familia' && columnas.has('subcategoria'))), ubicaciones: new Map() };
   const vistos = new Map<string, number>();
+  /** Con nombre y precio en el archivo, un SKU que no está en la tienda se puede crear. */
+  const puedeCrear = columnas.has('nombre') && columnas.has('precio');
+  const nuevosVistos = new Map<string, number>();
 
   for (const { numero, celdas } of filas) {
     const celda = (c: ClaveColumna) => (columnas.has(c) ? celdas[columnas.get(c)!] : undefined);
@@ -165,7 +235,12 @@ async function planificar(datos: Buffer): Promise<Plan> {
       if (codigo) {
         errores.push(`No hay un producto con el código web "${codigo.slice(0, 80)}"`);
         falla();
-      } else plan.sinProducto.push({ fila: numero, sku: sku.slice(0, 120), ...(nombre ? { nombre: nombre.slice(0, 120) } : {}) });
+      } else if (!puedeCrear) plan.sinProducto.push({ fila: numero, sku: sku.slice(0, 120), ...(nombre ? { nombre: nombre.slice(0, 120) } : {}) });
+      else {
+        const nuevo = filaNueva(numero, sku, nombre, celda, nuevosVistos, familias, plan.ubicaciones, errores);
+        if (nuevo) plan.nuevos.push(nuevo);
+        else falla();
+      }
       continue;
     }
     const antes = vistos.get(p.slug);
@@ -214,13 +289,29 @@ async function planificar(datos: Buffer): Promise<Plan> {
     if (!errores.length && oferta !== null && oferta >= precio && cambios.some((c) => c.campo === 'precio' || c.campo === 'precioOferta')) {
       errores.push(`La oferta ($${oferta.toLocaleString('es-CL')}) debe ser menor que el precio ($${precio.toLocaleString('es-CL')}). Escribe 0 en la oferta para quitarla.`);
     }
+    let stock: number | undefined;
     if (!vacia('stock')) {
-      const n = entero('stock', MAX_STOCK);
-      if (n !== undefined) anotar('stock', p.stock ?? 0, n);
+      stock = entero('stock', MAX_STOCK);
+      if (stock !== undefined) anotar('stock', p.stock ?? 0, stock);
     }
-    if (!vacia('visible')) {
+    const ubicacion = leerUbicacion(texto(celda('familia')), texto(celda('subcategoria')), p, familias, errores);
+    if (ubicacion) {
+      plan.ubicaciones.set(numero, ubicacion);
+      anotar('familia', nombreUbicacion(p, familias), nombreUbicacion(ubicacion, familias));
+    }
+    if (vacia('visible')) {
+      // Agotado en el archivo y sin decir si se ve: se oculta (decisión del 23-dic-2026). Con stock no se vuelve a mostrar solo.
+      if (stock === 0 && !p.oculto) {
+        anotar('visible', true, false);
+        avisos.push('Sin stock en el archivo: se oculta en la tienda');
+      }
+    } else {
       const v = normalizar(texto(celda('visible')));
-      if (SI.has(v)) anotar('visible', !p.oculto, true);
+      if (SI.has(v) && p.categoria === FAMILIA_SIN_ASIGNAR && !ubicacion) errores.push('Visible: para mostrarlo en la tienda, escribe también su Familia y Subcategoría');
+      else if (SI.has(v)) {
+        anotar('visible', !p.oculto, true);
+        if (p.oculto && p.imagenLg === SIN_FOTO) avisos.push(AVISO_SIN_FOTO);
+      }
       else if (NO.has(v)) anotar('visible', !p.oculto, false);
       else errores.push('Visible: escribe Sí o No');
     }
@@ -230,9 +321,75 @@ async function planificar(datos: Buffer): Promise<Plan> {
     else plan.sinCambios++;
   }
 
+  // Ocultar los agotados es un cambio de Visible aunque el archivo no traiga esa columna: así se puede elegir
+  if (!plan.campos.includes('visible') && plan.cambios.some((f) => f.cambios.some((c) => c.campo === 'visible'))) {
+    plan.campos = CAMPOS_PLANILLA.filter((c) => c === 'visible' || plan.campos.includes(c));
+  }
   rechazarSkuRepetidos(plan, productos);
+  rechazarNuevosConSkuUsado(plan);
   plan.errores.sort((a, b) => a.fila - b.fila);
   return plan;
+}
+
+/** Revisa una fila con un SKU que no está en la tienda. Devuelve el producto a crear o deja los motivos en `errores`. */
+function filaNueva(
+  numero: number,
+  sku: string,
+  nombre: string,
+  celda: (c: ClaveColumna) => Celda | undefined,
+  vistos: Map<string, number>,
+  familias: IFamilia[],
+  ubicaciones: Map<number, Ubicacion>,
+  errores: string[],
+): FilaNueva | undefined {
+  const avisos: string[] = [];
+  const previo = vistos.get(claveSku(sku));
+  if (previo !== undefined) errores.push(`El SKU está repetido: ya aparece en la fila ${previo}`);
+  else vistos.set(claveSku(sku), numero);
+  if (sku.length > MAX_SKU) errores.push(`SKU: máximo ${MAX_SKU} caracteres`);
+  if (!nombre) errores.push('No está en la tienda y no trae nombre para crearlo');
+  else if (nombre.length < MIN_NOMBRE || nombre.length > MAX_NOMBRE) errores.push(`Nombre: debe tener entre ${MIN_NOMBRE} y ${MAX_NOMBRE} caracteres`);
+
+  let precio: number | undefined;
+  if (texto(celda('precio')) === '') errores.push('No está en la tienda y no trae precio para crearlo');
+  else {
+    precio = aEntero(celda('precio')!);
+    if (precio === undefined) errores.push(`Precio: "${texto(celda('precio')).slice(0, 40)}" no es un número entero`);
+    else if (precio < 0) errores.push('Precio: no puede ser negativo');
+    else if (precio > MAX_PRECIO) errores.push('Precio: es demasiado alto');
+    else if (precio === 0) avisos.push('El precio es 0: la tienda mostrará "A consultar"');
+  }
+
+  let stock = 0;
+  if (texto(celda('stock')) !== '') {
+    const n = aEntero(celda('stock')!);
+    if (n === undefined) errores.push(`Stock: "${texto(celda('stock')).slice(0, 40)}" no es un número entero`);
+    else if (n < 0) errores.push('Stock: no puede ser negativo');
+    else if (n > MAX_STOCK) errores.push('Stock: es demasiado alto');
+    else stock = n;
+  }
+  if (texto(celda('precioOferta')) !== '' && !SIN_OFERTA.has(normalizar(texto(celda('precioOferta'))))) avisos.push('La oferta no se copia al crear: agrégala en su ficha');
+
+  const ubicacion = leerUbicacion(texto(celda('familia')), texto(celda('subcategoria')), undefined, familias, errores);
+  let visible = false;
+  const v = normalizar(texto(celda('visible')));
+  if (SI.has(v)) {
+    visible = !!ubicacion;
+    if (ubicacion) avisos.push(AVISO_SIN_FOTO);
+    else if (!errores.length) avisos.push('Queda oculto: para mostrarlo, escribe también su Familia y Subcategoría');
+  } else if (v && !NO.has(v)) errores.push('Visible: escribe Sí o No');
+
+  if (errores.length || precio === undefined) return undefined;
+  if (ubicacion) ubicaciones.set(numero, ubicacion);
+  return { fila: numero, sku, nombre, precio, stock, ...(ubicacion ? { familia: nombreUbicacion(ubicacion, familias) } : {}), visible, avisos };
+}
+
+/** Un producto nuevo no puede usar el SKU que otra fila le pone a un producto que ya existe. */
+function rechazarNuevosConSkuUsado(plan: Plan) {
+  const usados = new Map(plan.cambios.flatMap((f) => (skuNuevo(f) ? [[claveSku(skuNuevo(f)!), f.nombre] as const] : [])));
+  const chocan = plan.nuevos.filter((n) => usados.has(claveSku(n.sku)));
+  for (const n of chocan) plan.errores.push({ fila: n.fila, referencia: n.sku, errores: [`El SKU ${n.sku} también quedaría en "${usados.get(claveSku(n.sku))}"`] });
+  plan.nuevos = plan.nuevos.filter((n) => !chocan.includes(n));
 }
 
 const skuNuevo = (f: FilaConCambios) => f.cambios.find((c) => c.campo === 'sku')?.despues as string | undefined;
@@ -261,7 +418,7 @@ function rechazarSkuRepetidos(plan: Plan, productos: { slug: string; nombre: str
   }
 }
 
-const huellaDe = (p: Plan) => createHash('sha256').update(JSON.stringify(p.cambios)).digest('hex');
+const huellaDe = (p: Plan) => createHash('sha256').update(JSON.stringify([p.cambios, p.nuevos, [...p.ubicaciones]])).digest('hex');
 
 /** Vista previa: qué cambiaría, qué filas tienen errores y qué SKU no están en la tienda. No escribe nada. */
 export async function revisarPlanilla(datos: Buffer, archivo: string): Promise<RevisionPlanilla> {
@@ -275,6 +432,8 @@ export async function revisarPlanilla(datos: Buffer, archivo: string): Promise<R
     totalErrores: p.errores.length,
     sinProducto: p.sinProducto.slice(0, MAX_LISTA),
     totalSinProducto: p.sinProducto.length,
+    nuevos: p.nuevos.slice(0, MAX_LISTA),
+    totalNuevos: p.nuevos.length,
     campos: p.campos,
     huella: huellaDe(p),
   };
@@ -287,23 +446,31 @@ export interface ProductoAplicado {
   cambios: CambioCampo[];
 }
 
+export interface ProductoCreado {
+  id: string;
+  fila: FilaNueva;
+}
+
 /**
- * Aplica los cambios revisados, solo de los `campos` elegidos. `alAplicar` recibe cada producto
- * actualizado (para el registro de cambios) y `alFallar`, cada error inesperado. Un producto que falla no detiene a los demás.
+ * Aplica los cambios revisados, solo de los `campos` elegidos, y crea los productos nuevos si `crear`.
+ * `alAplicar` y `alCrear` reciben cada producto (para el registro de cambios) y `alFallar`, cada
+ * error inesperado. Un producto que falla no detiene a los demás.
  */
 export async function aplicarPlanilla(
   datos: Buffer,
   huella: string,
   campos: CampoPlanilla[],
+  crear: boolean,
   por: string,
   alAplicar: (p: ProductoAplicado) => Promise<void>,
+  alCrear: (p: ProductoCreado) => Promise<void>,
   alFallar: (err: unknown, id: string) => void,
 ): Promise<ResultadoPlanilla> {
   const plan = await planificar(datos);
   if (huellaDe(plan) !== huella) {
     throw new ErrorHttp(409, 'La tienda cambió desde que revisaste el archivo (por ejemplo, por una venta). Revísalo de nuevo antes de aplicar.');
   }
-  const r: ResultadoPlanilla = { aplicados: 0, fallidos: [] };
+  const r: ResultadoPlanilla = { aplicados: 0, creados: 0, fallidos: [] };
   for (const f of plan.cambios) {
     const elegidos = f.cambios.filter((c) => campos.includes(c.campo));
     if (!elegidos.length) continue;
@@ -312,7 +479,7 @@ export async function aplicarPlanilla(
     try {
       const deFicha = elegidos.filter((c) => c.campo !== 'stock');
       if (deFicha.length) {
-        await guardarDatos(f.id, deFicha);
+        await guardarDatos(f.id, deFicha, plan.ubicaciones.get(f.fila));
         hechos.push(...deFicha);
       }
       const stock = elegidos.find((c) => c.campo === 'stock');
@@ -332,15 +499,33 @@ export async function aplicarPlanilla(
     }
     if (errores.length) r.fallidos.push({ fila: f.fila, referencia: f.sku ?? f.nombre, errores });
   }
+  if (crear) {
+    for (const n of plan.nuevos) {
+      try {
+        const id = await crearImportado(n, plan.ubicaciones.get(n.fila), por);
+        r.creados++;
+        await alCrear({ id, fila: n });
+      } catch (err) {
+        if (!(err instanceof ErrorHttp)) alFallar(err, n.sku);
+        r.fallidos.push({ fila: n.fila, referencia: n.sku, errores: [err instanceof ErrorHttp ? err.message : 'No se pudo crear. Intenta de nuevo con esta fila.'] });
+      }
+    }
+    if (r.creados) invalidarCatalogo();
+  }
   return r;
 }
 
-/** Guarda SKU, precio, oferta y visibilidad igual que el editor del panel ("Restaurar original" sigue funcionando). */
-async function guardarDatos(slug: string, cambios: CambioCampo[]) {
+/** Guarda SKU, familia, precio, oferta y visibilidad igual que el editor del panel ("Restaurar original" sigue funcionando). */
+async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubicacion | undefined) {
   const p = await ProductoModel.findOne({ slug, ...vigentes });
   if (!p) throw new ErrorHttp(409, 'El producto se borró mientras se aplicaba');
   const nuevo = new Map(cambios.map((c) => [c.campo, c.despues]));
   if (nuevo.has('sku')) p.sku = nuevo.get('sku') as string;
+  // Antes que la visibilidad: un producto sin familia no se puede mostrar
+  if (nuevo.has('familia') && ubicacion) {
+    p.categoria = ubicacion.categoria;
+    p.subcategoria = ubicacion.subcategoria;
+  }
   if (nuevo.has('precio') || nuevo.has('precioOferta') || nuevo.has('visible')) {
     const conFotoPropia = p.imagenLg !== p.original.imagenLg || p.imagenSm !== p.original.imagenSm;
     aplicarAProducto(p, {

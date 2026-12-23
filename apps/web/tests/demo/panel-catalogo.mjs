@@ -120,7 +120,7 @@ await go('/admin/sitio');
 await esperar(() => !!document.querySelector('#s-email'));
 const medios = [...document.querySelectorAll('#sitio-mediosPago input')];
 check('accesibilidad: cada medio de pago tiene etiqueta (antes axe "label", 5 nodos)', medios.length > 0 && medios.every((m, i) => m.getAttribute('aria-label') === `Medio de pago ${i + 1}`), medios.map((m) => m.getAttribute('aria-label')).join('|'));
-check('accesibilidad: los botones de las filas nombran la fila', !!document.querySelector('#sitio-mediosPago button[aria-label="Quitar fila 1: Webpay Plus"]'));
+check('accesibilidad: los botones de las filas nombran la fila', !!document.querySelector('#sitio-mediosPago button[aria-label="Quitar fila 1: Mercado Pago"]'));
 check('accesibilidad: ningún campo del editor del sitio queda sin nombre', $$('main input:not([type=file]):not([type=checkbox]), main textarea').every((el) => el.getAttribute('aria-label') || (el.id && document.querySelector(`label[for="${el.id}"]`))));
 const medio2 = document.querySelector('#sitio-mediosPago button[aria-label^="Subir fila 2"]');
 await click(medio2);
