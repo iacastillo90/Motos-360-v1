@@ -21,6 +21,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
 | `auditoria.ver` | Ver el registro de cambios | ✅ | — |
+| `clientes.ver` | Ver la lista de clientes con sus datos de contacto y sus compras, y descargarla a Excel | ✅ | — |
 | `asistente.configurar` | Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, convertir las preguntas sin respuesta, probarlo y borrar conversaciones (ver `docs/CHATBOT.md`) | ✅ | — |
 
 Todos los usuarios, con cualquier rol, pueden cambiar su propia clave en **Mi cuenta**.
@@ -132,6 +133,17 @@ API:
 - `GET /v1/admin/solicitudes?archivadas=1` (`solicitudes.gestionar`): solo las archivadas. Sin el filtro, no aparecen.
 - `PUT /v1/admin/solicitudes/:id/archivo` (`solicitudes.gestionar`): `{ "archivada": true | false }`.
 - `DELETE /v1/admin/solicitudes/:id` (`solicitudes.borrar`). Los chats responden 404 aquí: se borran con la ruta del asistente.
+
+## Clientes (4.4)
+
+Panel → **Clientes** (solo dueño, `clientes.ver`). La lista se arma sola con los pedidos y las solicitudes: no hay una colección de clientes. Por eso, borrar una solicitud también saca sus datos de aquí, y una archivada no cuenta.
+
+- **Quién es quién:** una persona es un correo. Quien solo dejó teléfono se une al cliente con ese mismo número o queda aparte. Se muestran los últimos datos que dejó. Un chat sin correo ni teléfono no aparece.
+- **Compras y total:** la misma regla de las ventas del resumen. Pedidos pagados, sin los anulados ni los devueltos, menos los reembolsos parciales.
+- **Excel:** trae lo que se ve con la búsqueda y el filtro: nombre, correo, teléfono, compras, total, último contacto, origen y si pidió recibir ofertas (newsletter). No trae pedidos, mensajes, RUT ni direcciones. Cada descarga queda en el Registro con quién y cuántos clientes.
+- **Para mandar ofertas** usa solo a quienes tienen "Sí" en la última columna: los demás no las pidieron.
+
+API (`clientes.ver`): `GET /v1/admin/clientes?q=&origen=&pagina=` (50 por página) y `GET /v1/admin/clientes/exportar?q=&origen=`.
 
 ## Asistente de la tienda (5.5)
 

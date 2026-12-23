@@ -155,6 +155,25 @@ await esperar(() => !text().includes('Honda Wave 2022'));
 setValor(document.querySelector('#filtro-archivadas'), '');
 await esperar(() => text().includes('Honda Wave 2022'));
 check('solicitudes: devuelta a la lista', text().includes('Honda Wave 2022'));
+
+// 9c. Clientes (4.4): la persona que escribió aparece en la lista, se busca y se descarga
+await go('/admin/clientes');
+await esperar(() => text().includes('1 cliente'));
+check('clientes: aparece quien escribió, con su origen', text().includes('María González') && text().includes('maria@correo.cl') && text().includes('Contacto'));
+setValor(document.querySelector('input[type="search"]'), 'nadie');
+await esperar(() => text().includes('No hay clientes con ese filtro'));
+check('clientes: la búsqueda filtra', text().includes('0 clientes') && !text().includes('María González'));
+setValor(document.querySelector('input[type="search"]'), 'gonzalez');
+await esperar(() => text().includes('María González'));
+const descargado = [];
+URL.createObjectURL = (b) => { descargado.push(b); return 'blob:prueba'; };
+w.HTMLAnchorElement.prototype.click = function () { descargado.push(this.download); };
+await click(boton(/Descargar Excel/));
+await esperar(() => text().includes('Excel descargado'));
+check('clientes: descarga el Excel', descargado[0]?.size > 500 && /^motos360-clientes-\d{4}-\d{2}-\d{2}\.xlsx$/.test(descargado[1] ?? ''), String(descargado[1]));
+await go('/admin/solicitudes');
+await esperar(() => text().includes('Honda Wave 2022'));
+
 w.confirm = () => false;
 await click(boton(/^\s*Borrar K-/));
 check('solicitudes: si no confirma, no se borra', !!(await mongoose.connection.collection('solicitudes').findOne({ _id: sol._id })));

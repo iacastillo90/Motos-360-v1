@@ -76,7 +76,7 @@ check('vendedor: ve Inicio, Productos, Pedidos y Solicitudes', !!enlace('/admin'
 check('vendedor: no ve Categorías, Sitio, Usuarios ni Registro', !enlace('/admin/categorias') && !enlace('/admin/sitio') && !enlace('/admin/usuarios') && !enlace('/admin/registro'));
 check('vendedor: no ve Nuevo producto ni enlaces para editar', !enlace('/admin/nuevo/producto') && !enlace('/admin/nuevo/moto') && !$$('a[href^="/admin/editar/"]').length);
 check('vendedor: igual ve precios y stock', /\$\d/.test(text()) && /Stock \d/.test(text()));
-for (const ruta of ['/admin/sitio', '/admin/categorias', '/admin/usuarios', '/admin/registro', '/admin/editar/producto/motor-baterias-02', '/admin/nuevo/producto']) {
+for (const ruta of ['/admin/sitio', '/admin/categorias', '/admin/usuarios', '/admin/registro', '/admin/clientes', '/admin/editar/producto/motor-baterias-02', '/admin/nuevo/producto']) {
   await go(ruta);
   await esperar(() => path() === '/admin');
   check(`vendedor: ${ruta} lo devuelve al inicio`, path() === '/admin', path());
