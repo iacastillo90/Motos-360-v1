@@ -124,7 +124,7 @@ check('producto: canónica y versión Markdown', bateria.includes('rel="canonica
 }
 check('producto oculto: no se dibuja', !existsSync(join(DIST, '_paginas/producto/motor-baterias-01.html')));
 const md = leer('_paginas/contacto.md');
-check('Markdown de contacto: trae teléfono y correo', md.includes('ventas@motos360.cl') && /\[\+56 2 2665 6175\]\(tel:/.test(md));
+check('Markdown de contacto: trae los WhatsApp y el correo, sin teléfono fijo', md.includes('ventas@motos360.cl') && md.includes('https://wa.me/56987654987') && !md.includes('(tel:'));
 const n404 = leer('404.html');
 check('404: página de error sin canónica y noindex', n404.includes('noindex') && !n404.includes('rel="canonical"'));
 check('spa.html para /admin', leer('spa.html').includes('noindex'));

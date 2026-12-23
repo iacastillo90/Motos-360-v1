@@ -7,6 +7,8 @@ import { leerEnv } from '../src/config/env';
 import { crearCartero } from '../src/lib/correo';
 import { crearLogger } from '../src/lib/logger';
 import { cargarCatalogoInicial, SITIO_SEMILLA } from '../src/seed/seed';
+import { datosTienda } from '../src/modules/correos/tienda';
+import { datosSitio } from '../src/modules/agentes/mcp.service';
 import { SitioModel } from '../src/modules/sitio/sitio.model';
 import { ORIGEN, admin, cliente } from './ayuda';
 
@@ -57,6 +59,16 @@ describe('contenido del sitio', () => {
     await c.put('/v1/admin/sitio').send({ ...actual, contacto: { ...actual.contacto, instagram: 'javascript:alert(1)' } }).expect(400);
     await c.put('/v1/admin/sitio').send({ ...actual, extra: 1 }).expect(400);
     await cliente().put('/v1/admin/sitio').send(actual).expect(401);
+  });
+
+  it('el teléfono para llamar es opcional: vacío se guarda y no sale en ningún texto', async () => {
+    expect(SITIO_SEMILLA.contacto).toMatchObject({ telefono: '', telefonoTexto: '' });
+    expect(datosTienda(SITIO_SEMILLA).telefono).toBeUndefined();
+    expect(datosSitio(SITIO_SEMILLA, { urlApi: 'http://api' } as Parameters<typeof datosSitio>[1]).contacto).not.toHaveProperty('telefono');
+    const c = await admin();
+    const actual = (await c.get('/v1/admin/sitio').expect(200)).body.contenido as Sitio;
+    await c.put('/v1/admin/sitio').send({ ...actual, contacto: { ...actual.contacto, telefono: '+56 2 abc' } }).expect(400);
+    await c.put('/v1/admin/sitio').send({ ...actual, contacto: { ...actual.contacto, telefono: '', telefonoTexto: '' } }).expect(200);
   });
 
   it('la carga inicial no pisa el contenido editado', async () => {

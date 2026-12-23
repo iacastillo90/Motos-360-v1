@@ -62,7 +62,7 @@ export function datosSitio(s: Sitio, ctx: Contexto) {
       direccion: `${c.direccion}, ${c.region}`,
       horario: [c.horarioSemana, c.horarioSabado].filter(Boolean),
       whatsapp: c.whatsapps.map((w) => ({ texto: w.texto, enlace: `https://wa.me/${w.numero}` })),
-      telefono: c.telefonoTexto,
+      ...(c.telefonoTexto ? { telefono: c.telefonoTexto } : {}),
       email: c.email,
       instagram: c.instagram,
       mapa: c.mapsLink,

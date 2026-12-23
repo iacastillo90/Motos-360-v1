@@ -36,7 +36,7 @@ await esperar(() => !document.querySelector('[aria-busy="true"]') && document.qu
 const numerosViejos = [
   ...original.contacto.whatsapps.flatMap((x) => [x.numero, x.texto]),
   original.contacto.telefono, original.contacto.telefonoTexto, original.contacto.email,
-];
+].filter(Boolean);
 const NUMEROS_WA = PRUEBA.whatsapps.map((x) => x.numero);
 const TELEFONOS = [PRUEBA.telefono, ...NUMEROS_WA.map((n) => `+${n}`)];
 
