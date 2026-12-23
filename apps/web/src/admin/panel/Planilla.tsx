@@ -1,7 +1,7 @@
 /**
  * Panel → Productos → Excel (tarea 2.2): descargar todos los productos y subir una planilla para
- * cambiar SKU, precio, oferta, stock y visibilidad, y crear los SKU que no están en la tienda (quedan
- * ocultos y sin familia). Subir solo muestra qué cambiaría: nada se guarda hasta tocar "Aplicar".
+ * cambiar SKU, precio, oferta, stock, visibilidad y familia, y crear los SKU que no están en la tienda
+ * (quedan ocultos, salvo que el archivo diga su familia y Visible = Sí). Subir solo muestra qué cambiaría: nada se guarda hasta tocar "Aplicar".
  * Pensado para el teléfono: listas en vez de tablas.
  */
 import { useRef, useState, type ReactNode } from 'react';
@@ -24,6 +24,7 @@ const cuantos = (n: number, uno: string, varios: string) => `${n.toLocaleString(
 
 function valor(campo: CampoPlanilla, v: CambioCampo['antes']) {
   if (campo === 'visible') return v ? 'Sí' : 'No';
+  if (campo === 'familia') return String(v);
   if (v === null) return campo === 'precioOferta' ? 'sin oferta' : 'sin SKU';
   return campo === 'precio' || campo === 'precioOferta' ? formatearPesos(Number(v)) : String(v);
 }
@@ -124,7 +125,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
         if (entrada.current) entrada.current.value = '';
         const partes = [
           ...(r.aplicados || !r.creados ? [cuantos(r.aplicados, 'producto actualizado', 'productos actualizados')] : []),
-          ...(r.creados ? [`${cuantos(r.creados, 'producto creado', 'productos creados')} (ocultos y sin familia: complétalos en Productos)`] : []),
+          ...(r.creados ? [`${cuantos(r.creados, 'producto creado', 'productos creados')} (sin foto: complétalos en Productos)`] : []),
         ];
         setAviso(`Listo: ${partes.join(' y ')}.`);
         // Los cambios ya están guardados: si falla la recarga de la lista, no es un error de la importación
@@ -151,7 +152,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
           Excel <span className="text-marca-claro">de productos</span>
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-suave">
-          {editable ? 'Descarga todos los productos, cambia precios, stock o SKU en Excel y sube el archivo.' : 'Descarga todos los productos con su precio y stock.'} Las motos no van en la planilla.
+          {editable ? 'Descarga todos los productos, cambia precios, stock, SKU o familia en Excel y sube el archivo.' : 'Descarga todos los productos con su precio y stock.'} Las motos no van en la planilla.
         </p>
       </div>
 
@@ -172,10 +173,13 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
             <li>Cada fila se une a su producto por el SKU. Si trae el código web, se usa ese: así se le pone el SKU a un producto que no lo tiene.</li>
             <li>Una celda vacía no cambia nada. Para quitar una oferta, escribe 0.</li>
             <li>
-              Solo se leen {COLUMNAS_PLANILLA.filter((c) => c.clave in NOMBRE_CAMPO_PLANILLA).map((c) => c.titulo).join(', ')}. El nombre, la familia y la marca son para guiarte.
+              Solo se leen {COLUMNAS_PLANILLA.filter((c) => c.clave in NOMBRE_CAMPO_PLANILLA).map((c) => c.titulo).join(', ')} y Subcategoría. El nombre y la marca son para guiarte.
             </li>
             <li>
-              Si el archivo trae nombre y precio, puedes crear los SKU que no están en la tienda. Quedan ocultos, sin foto y sin familia hasta que los completes en su ficha. El precio queda tal como viene en el archivo.
+              Familia y Subcategoría van juntas, con el mismo nombre que tienen en Categorías. El Excel que descargas trae la lista en la hoja "Familias".
+            </li>
+            <li>
+              Si el archivo trae nombre y precio, puedes crear los SKU que no están en la tienda. Quedan sin foto y ocultos, salvo que la fila traiga Familia, Subcategoría y Visible = Sí. El precio queda tal como viene en el archivo.
             </li>
             <li>Nunca borra productos.</li>
           </ul>
@@ -298,7 +302,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
           {revision.totalNuevos > 0 && (
             <Bloque
               titulo="Productos nuevos"
-              descripcion="Estos SKU no están en la tienda. Si los creas, quedan ocultos, sin foto y sin familia: no salen en la tienda hasta que les pongas familia y los muestres desde su ficha."
+              descripcion="Estos SKU no están en la tienda. Si los creas, quedan sin foto y ocultos, salvo los que digan lo contrario en la lista. Para mostrar uno en la tienda, necesita familia."
             >
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={crear} onChange={(e) => setCrear(e.target.checked)} className="h-4 w-4 accent-[var(--color-marca)]" />
@@ -312,6 +316,9 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
                     <span className="block font-mono text-[11px] text-suave">SKU {f.sku}</span>
                     <span className="block">
                       {formatearPesos(f.precio)} · {cuantos(f.stock, 'unidad', 'unidades')}
+                    </span>
+                    <span className="block text-suave">
+                      {f.familia ?? 'Sin familia'} · {f.visible ? 'Se muestra en la tienda' : 'Oculto'}
                     </span>
                     {f.avisos.map((a) => <span key={a} className="block text-amber-300">{a}</span>)}
                   </>

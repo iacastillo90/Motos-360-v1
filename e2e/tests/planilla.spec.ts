@@ -56,4 +56,15 @@ test('planilla: crea los SKU nuevos del Excel del dueño, ocultos y sin familia'
   await page.goto('/admin/editar/producto/bateria-de-prueba-e2e');
   await expect(page.getByLabel('Familia')).toHaveValue('sin-familia');
   await expect(page.getByLabel('SKU o código (opcional)')).toHaveValue('E2E-001');
+
+  // Con otra planilla se le pone familia y se muestra en la tienda, sin abrir su ficha
+  await page.goto('/admin/planilla');
+  const familias = 'SKU;Visible;Familia;Subcategoría\nE2E-001;Sí;Repuestos;Baterías\n';
+  await page.getByLabel('Archivo de Excel o CSV').setInputFiles({ name: 'familias.csv', mimeType: 'text/csv', buffer: Buffer.from(familias) });
+  await page.getByRole('button', { name: 'Revisar cambios' }).click();
+  await expect(page.getByText('Repuestos / Baterías')).toBeVisible();
+  await page.getByRole('button', { name: 'Aplicar a 1 producto' }).click();
+  await expect(page.getByRole('status').getByText('1 producto actualizado')).toBeVisible();
+  await page.goto('/producto/bateria-de-prueba-e2e');
+  await expect(page.getByRole('heading', { level: 1, name: /bater.a de prueba e2e/i })).toBeVisible();
 });

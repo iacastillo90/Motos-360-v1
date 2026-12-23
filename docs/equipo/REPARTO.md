@@ -107,6 +107,6 @@ No cambió ningún modelo de MongoDB ni ningún permiso.
 **Lo que te afecta más adelante:**
 - **2.3 (compatibilidad por moto):** la planilla no la trae. Si la carga va a ser por Excel, se agrega como columna en `COLUMNAS_PLANILLA` y se valida en `planilla.service.ts`.
 - **SKU:** los productos del catálogo inicial no tienen. La primera vez se asignan con la columna "Código web".
-- **Formato del dueño:** llegó el 23-dic y se lee sin cambiarlo (detalle en `docs/PANEL.md`, "Excel de productos"). Los productos de la tienda todavía no tienen SKU. Desde el 23-dic la importación también puede **crear** los SKU que faltan: quedan ocultos, sin foto y en la familia de paso `sin-familia` / `por-asignar` (constantes `FAMILIA_SIN_ASIGNAR` y `SUBCATEGORIA_SIN_ASIGNAR` en `packages/shared/src/planilla.ts`), que no existe como familia. No se pueden mostrar hasta elegirles una familia en la ficha.
+- **Formato del dueño:** llegó el 23-dic y se lee sin cambiarlo (detalle en `docs/PANEL.md`, "Excel de productos"). Los productos de la tienda todavía no tienen SKU. Desde el 23-dic la importación también puede **crear** los SKU que faltan: quedan ocultos, sin foto y en la familia de paso `sin-familia` / `por-asignar` (constantes `FAMILIA_SIN_ASIGNAR` y `SUBCATEGORIA_SIN_ASIGNAR` en `packages/shared/src/planilla.ts`), que no existe como familia. No se pueden mostrar hasta elegirles una familia, en la ficha o con las columnas Familia y Subcategoría de la planilla.
 
 Si algo no te calza, anótalo en la sección de hallazgos del [tablero](TABLERO.md) o coméntalo en el PR #98.

@@ -7,8 +7,8 @@
  */
 import { z } from 'zod';
 
-/** Lo que una importación puede cambiar de un producto. */
-export const CAMPOS_PLANILLA = ['sku', 'precio', 'precioOferta', 'stock', 'visible'] as const;
+/** Lo que una importación puede cambiar de un producto. `familia` es la familia con su subcategoría: van juntas. */
+export const CAMPOS_PLANILLA = ['sku', 'precio', 'precioOferta', 'stock', 'visible', 'familia'] as const;
 export type CampoPlanilla = (typeof CAMPOS_PLANILLA)[number];
 
 export const NOMBRE_CAMPO_PLANILLA: Record<CampoPlanilla, string> = {
@@ -17,9 +17,10 @@ export const NOMBRE_CAMPO_PLANILLA: Record<CampoPlanilla, string> = {
   precioOferta: 'Precio oferta',
   stock: 'Stock',
   visible: 'Visible',
+  familia: 'Familia',
 };
 
-export type ClaveColumna = CampoPlanilla | 'codigo' | 'nombre' | 'familia' | 'subcategoria' | 'marca';
+export type ClaveColumna = CampoPlanilla | 'codigo' | 'nombre' | 'subcategoria' | 'marca';
 
 export interface ColumnaPlanilla {
   clave: ClaveColumna;
@@ -48,8 +49,8 @@ export const MAX_PLANILLA_MB = 5;
 export const MAX_FILAS_PLANILLA = 20_000;
 
 /**
- * Productos creados desde la planilla: quedan ocultos, sin foto y en esta familia de paso (no existe
- * como familia en la tienda) hasta que el dueño les asigna una familia de verdad desde su ficha.
+ * Productos creados desde una planilla que no dice su familia: quedan ocultos y en esta familia de paso
+ * (no existe como familia en la tienda) hasta que el dueño les asigna una en su ficha o con otra planilla.
  */
 export const FAMILIA_SIN_ASIGNAR = 'sin-familia';
 export const SUBCATEGORIA_SIN_ASIGNAR = 'por-asignar';
@@ -92,13 +93,17 @@ export interface FilaSinProducto {
   nombre?: string;
 }
 
-/** SKU que no está en la tienda y trae lo necesario para crear el producto (oculto y sin familia). */
+/** SKU que no está en la tienda y trae lo necesario para crear el producto. */
 export interface FilaNueva {
   fila: number;
   sku: string;
   nombre: string;
   precio: number;
   stock: number;
+  /** Familia y subcategoría del archivo, como "Repuestos / Frenos". Sin esto queda en la familia de paso. */
+  familia?: string;
+  /** Solo si el archivo dice Visible = Sí y trae familia. */
+  visible: boolean;
   /** No impiden crearlo, pero conviene mirarlos (precio en 0...). */
   avisos: string[];
 }
@@ -144,7 +149,7 @@ export const aplicarPlanillaSchema = z
 export interface ResultadoPlanilla {
   /** Productos con al menos un cambio aplicado. */
   aplicados: number;
-  /** Productos nuevos creados (ocultos y sin familia). */
+  /** Productos nuevos creados. */
   creados: number;
   /** Productos que no se pudieron actualizar (completos o en parte), con el motivo. */
   fallidos: FilaConError[];
