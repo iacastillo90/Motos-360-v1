@@ -9,6 +9,7 @@ import { ErrorHttp } from '../../lib/errores';
 import type { Env } from '../../config/env';
 import type { Logger } from '../../lib/logger';
 import type { ProveedorInventario } from './proveedor';
+import { crearConexionBsale } from './bsale';
 import { crearProveedorFalso } from './proveedor-falso';
 import { informarVentaCon, sincronizarCon } from './sincronizacion.service';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
@@ -89,11 +90,26 @@ export function crearInventarioExterno(o: OpcionesInventarioExterno): Inventario
   };
 }
 
+/** Conexión con Bsale armada con las variables BSALE_* (el token solo viene del entorno). */
+export function bsaleDesdeEnv(env: Env) {
+  return crearConexionBsale({
+    token: env.BSALE_TOKEN ?? '',
+    url: env.BSALE_API_URL,
+    sucursalId: env.BSALE_SUCURSAL_ID ?? 0,
+    listaPreciosId: env.BSALE_LISTA_PRECIOS_ID ?? 0,
+    listaOfertaId: env.BSALE_LISTA_OFERTA_ID,
+    ivaId: env.BSALE_IVA_ID,
+    tipoNotaCreditoId: env.BSALE_TIPO_NOTA_CREDITO_ID,
+  });
+}
+
 /** Arma la conexión según las variables de entorno (INVENTARIO_PROVEEDOR, INVENTARIO_SYNC_MINUTOS, INVENTARIO_MARGEN_STOCK). */
 export function inventarioDesdeEnv(env: Env): InventarioExterno {
   let proveedor: ProveedorInventario | null = null;
   // "falso" solo existe fuera de producción (lo revisa también config/env.ts)
   if (env.INVENTARIO_PROVEEDOR === 'falso' && env.NODE_ENV !== 'production') proveedor = crearProveedorFalso();
+  // Bsale: una sola conexión para stock, listas de precios y (3.5B) documentos. config/env.ts exige las tres
+  if (env.INVENTARIO_PROVEEDOR === 'bsale') proveedor = bsaleDesdeEnv(env).proveedor;
   return crearInventarioExterno({ proveedor, minutos: env.INVENTARIO_SYNC_MINUTOS, margen: env.INVENTARIO_MARGEN_STOCK });
 }
 

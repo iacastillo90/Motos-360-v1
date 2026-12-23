@@ -34,6 +34,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 | 23-dic |
 | A | 6.6 y 8.3: Sentry y respaldos con GitHub Actions hacia Google Drive de la cuenta original, decididos por Andres (solo documentación) | #109 | 23-dic |
 | A | 6.6 y 8.3: Sentry y respaldos con GitHub Actions, decididos por Andres (solo documentación) | #109 | 22-dic |
 | A | 2.2 familia, subcategoría y visible desde el Excel (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | #117 | 23-dic |
