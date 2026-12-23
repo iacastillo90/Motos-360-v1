@@ -1,6 +1,7 @@
 import { esEmbedGoogleMaps, sitioSchema, type Sitio } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
+import { reservarFotos } from '../fotos/fotos.service';
 import { aprobados } from '../testimonios/testimonios.service';
 import { SitioModel } from './sitio.model';
 
@@ -23,6 +24,7 @@ export async function obtenerSitio(): Promise<SitioRespuesta> {
 
 export async function guardarSitio(contenido: Sitio, editadoPor?: string): Promise<SitioRespuesta> {
   const limpio = sitioSchema.parse(contenido);
+  await reservarFotos(limpio, await SitioModel.findById('principal').lean());
   const d = await SitioModel.findByIdAndUpdate('principal', { $set: { contenido: limpio, editadoPor } }, { upsert: true, returnDocument: 'after' }).lean();
   invalidarCatalogo();
   return { contenido: d!.contenido, actualizado: d!.updatedAt?.toISOString() ?? null };

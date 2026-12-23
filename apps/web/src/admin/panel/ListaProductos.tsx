@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { EyeOff, FileSpreadsheet, Plus, Search, TriangleAlert } from 'lucide-react';
+import { EyeOff, FileSpreadsheet, Images, Plus, Search, TriangleAlert } from 'lucide-react';
 import { stockBajo } from '@motos360/shared';
 import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
+import { usePuede } from './permisos';
 import { gruposDe, normalizar, type ItemAdmin } from './items';
 
 /** true si el producto tiene stock mínimo y el stock llegó a él. */
@@ -15,6 +16,7 @@ const esStockBajo = (i: ItemAdmin) => i.tipo === 'producto' && 'stockMinimo' in 
  * enlaces al editor ni botones para crear.
  */
 export function ListaProductos({ items, editable = true }: { items: ItemAdmin[]; editable?: boolean }) {
+  const puede = usePuede();
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
@@ -60,6 +62,11 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         <Link to="/admin/planilla" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
           <FileSpreadsheet className="h-4 w-4" aria-hidden /> {editable ? 'Descargar o subir Excel' : 'Descargar Excel'}
         </Link>
+        {puede('fotos.limpiar') && (
+          <Link to="/admin/fotos" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+            <Images className="h-4 w-4" aria-hidden /> Fotos sin uso
+          </Link>
+        )}
       </div>
 
       {nStockBajo > 0 && (

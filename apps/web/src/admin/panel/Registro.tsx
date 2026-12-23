@@ -35,6 +35,7 @@ const ACCIONES: Record<string, string> = {
   'familia.borrada': 'borró la categoría',
   'familia.editada': 'editó la categoría',
   'foto.subida': 'subió la foto',
+  'foto.borrada': 'borró por falta de uso la foto',
   'sitio.editado': 'editó el contenido del',
   'testimonio.aprobado': 'aprobó el testimonio',
   'testimonio.rechazado': 'rechazó el testimonio',

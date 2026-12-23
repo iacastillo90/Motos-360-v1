@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { archivarSolicitudSchema, edicionItemSchema, estadoSolicitudSchema, familiaIdSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, TIPOS_SOLICITUD, ESTADOS_SOLICITUD, ETIQUETAS_CHAT } from '@motos360/shared';
+import { archivarSolicitudSchema, borrarFotosSchema, edicionItemSchema, estadoSolicitudSchema, familiaIdSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, TIPOS_SOLICITUD, ESTADOS_SOLICITUD, ETIQUETAS_CHAT, type ResultadoLimpiezaFotos } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
 import { subirFoto } from '../fotos/fotos.routes';
+import { borrarFotosSinUso, listarFotosSinUso } from '../fotos/limpieza.service';
 import * as solicitudes from '../solicitudes/solicitudes.service';
 import * as familias from './familias.service';
 import * as items from './items.service';
@@ -101,6 +102,19 @@ export function rutasAdmin() {
   });
 
   r.post('/fotos', exigirPermiso('catalogo.editar'), ...subirFoto);
+
+  /** Limpieza de fotos sin uso (4.7): primero se ve la lista, después se borran solo las confirmadas. */
+  r.get('/fotos/sin-uso', exigirPermiso('fotos.limpiar'), async (_req, res) => {
+    res.json(await listarFotosSinUso());
+  });
+  r.post('/fotos/sin-uso/borrar', exigirPermiso('fotos.limpiar'), validarBody(borrarFotosSchema), async (req, res) => {
+    const { borradas, conservadas, fallas } = await borrarFotosSinUso((req.body as { ids: string[] }).ids);
+    for (const f of borradas) await registrarCambio(req, { accion: 'foto.borrada', entidad: 'foto', entidadId: f.grande });
+    req.log.info({ usuario: req.sesion?.email, borradas: borradas.length, conservadas: conservadas.length }, 'Fotos sin uso borradas');
+    if (fallas.length) req.log.error({ err: fallas[0], fallas: fallas.length }, 'No se pudieron borrar algunas fotos sin uso');
+    const resultado: ResultadoLimpiezaFotos = { borradas: borradas.length, bytes: borradas.reduce((n, f) => n + f.bytes, 0), conservadas: conservadas.length };
+    res.json(resultado);
+  });
 
   const filtro = z.object({
     tipo: z.enum(TIPOS_SOLICITUD).optional(),

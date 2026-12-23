@@ -18,3 +18,4 @@ export * from './variables-sitio';
 export * from './planilla';
 export * from './clientes';
 export * from './testimonios';
+export * from './fotos';

@@ -33,7 +33,7 @@ La importación y exportación de productos con Excel (2.2) también la hizo el 
 
 ## Mejoras del panel (4.4, 4.6 y 4.8): ya están hechas
 
-Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. Sigues con la 2.3 (compatibilidad por moto) y te queda la 4.7 (fotos sin uso). Actualiza tu rama antes de seguir.
+Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. Sigues con la 2.3 (compatibilidad por moto) y la 4.7 (fotos sin uso) la tomó el frente A el 23-dic, ver abajo. Actualiza tu rama antes de seguir.
 
 **Lo que te afecta:**
 
@@ -43,3 +43,11 @@ Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están
 - Permisos nuevos, solo del dueño: `clientes.ver` y `solicitudes.borrar`.
 - Las solicitudes tienen un campo opcional `archivadaEn`. Si las cuentas o listas en un reporte, usa `ACTIVAS` (`solicitudes.service.ts`) para dejar fuera las archivadas.
 - La lista de clientes no tiene colección propia: `modules/clientes` la arma con los pedidos y las solicitudes. Sirve de base para la 8B.1.
+
+## Fotos sin uso (4.7): la tomó el frente A
+
+Andres lo decidió el 23-dic. Está en el #128: **no la tomes**. Lo que te afecta:
+
+- Si guardas una foto en una pantalla o un modelo nuevo, llama a `reservarFotos(nuevo, actual)` (`modules/fotos/fotos.service.ts`) antes de escribir. La limpieza busca usos en toda la base, así que no hay que registrar el campo en ninguna lista.
+- Permiso nuevo, solo del dueño: `fotos.limpiar`.
+- Cómo funciona: [`docs/PANEL.md`](../PANEL.md#fotos-sin-uso-47).
