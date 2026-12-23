@@ -10,6 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
+| A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1 (pedido por Andres), sin token real | `claude/bsale-proveedor` | `apps/api/src/modules/inventario-externo` (`bsale.ts` nuevo, `proveedor.ts`, `sincronizacion.service.ts`, `registro.model.ts`, `inventario-externo.ts`), `docs/INVENTARIO-EXTERNO.md` | `apps/api/src/config/env.ts`, `.env.example`, `packages/shared/src/inventario-externo.ts` (oferta en el registro) | 23-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)

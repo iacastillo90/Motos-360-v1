@@ -65,7 +65,7 @@
 | 2.3e | Cargar la compatibilidad real (con la importación 2.2) | ⬜ ⛔ datos del dueño | B + D | datos | |
 | 2.4 | Cargar los datos reales en staging y revisarlos con el dueño | ⬜ ⛔ 8.1 | B + D | datos | |
 | 2.5a | Interfaz del conector, proveedor falso, marca "manual", pantalla "Sistema local" | ✅ #42 | — | | |
-| 2.5b | Integración real con Bsale (futura): leer stock por SKU y sucursal, e informar las ventas web | ⛔ espera token de la API y sucursal del dueño | por decidir | `modules/inventario-externo` | |
+| 2.5b | Integración real con Bsale (API v1, una sola conexión): stock por SKU y sucursal, listas de precios normal y de oferta, e informar las ventas web | 🟨 proveedor preparado y probado sin token (PR en borrador); ⛔ espera token, sucursal y uso de las listas del dueño | A | `modules/inventario-externo`, `config/env.ts`, `.env.example` | |
 
 ## H3. Compra en línea, despacho y boleta
 
@@ -80,7 +80,7 @@
 | 3.3 | Correos transaccionales | ✅ #50 | — | | |
 | 3.4 | Checkout mixto con despacho cotizado | ✅ #51 #55 | — | | |
 | 3.5A | Documento tributario manual y devoluciones | ✅ #55 #57 #60 | — | | |
-| 3.5B | Documento tributario automático (boletas desde Bsale, opcional) | ⛔ después de la 2.5b | por decidir | conector | |
+| 3.5B | Documento tributario automático: boleta, factura y nota de crédito desde Bsale, con la misma conexión de la 2.5b | 🟨 emisión preparada y probada sin token, sin conectar a los pedidos; ⛔ después de la 2.5b | A | `modules/inventario-externo/bsale.ts` | |
 | 3.6 | Interruptor de venta en línea y botones de contacto del panel | ✅ #43 | — | | |
 | 3.7 | Modelos de mayorista y factura en `shared` | ✅ #46 | — | | |
 | 3.8 | Encender la venta en línea | ⬜ 👤 decisión del dueño tras 3.1 | D | panel | |

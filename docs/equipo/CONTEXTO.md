@@ -59,7 +59,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 
 ## Pendientes del dueño (bloquean tareas)
 
-- Nombre del sistema de inventario del local, si tiene API y cómo se accede (bloquea 2.5 real y 3.5B).
+- Bsale, el sistema del local (bloquea 2.5b y 3.5B): **token de la API de Bsale** (se guarda solo como variable de entorno del hosting, nunca en el repo ni en el chat), **sucursal o bodega que abastece la web** y **uso de las listas de precios normal y de oferta** (qué lista es el precio de la web y si las ofertas salen de una lista de Bsale o se siguen poniendo en el panel). Para la 3.5B, además: id del IVA y tipo de la nota de crédito de la cuenta, y el visto bueno del contador. Detalle en `docs/INVENTARIO-EXTERNO.md`, sección Bsale.
 - Datos reales de `docs/DATOS-POR-CONFIRMAR.md` (contacto, condiciones, motos, precios, compatibilidad).
 - Courier, productos que no se despachan y plazo de respuesta de una cotización.
 - Horario de atención humana y WhatsApp al que deriva el asistente; preguntas reales de clientes para la 5.6.
