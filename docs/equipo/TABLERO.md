@@ -10,7 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1 (pedido por Andres), sin token real | `claude/bsale-proveedor` | `apps/api/src/modules/inventario-externo` (`bsale.ts` nuevo, `proveedor.ts`, `sincronizacion.service.ts`, `registro.model.ts`, `inventario-externo.ts`), `docs/INVENTARIO-EXTERNO.md` | `apps/api/src/config/env.ts`, `.env.example`, `packages/shared/src/inventario-externo.ts` (oferta en el registro) | 23-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
@@ -33,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 | 23-dic |
 | A (era B) | 4.8 archivar y borrar solicitudes, 4.4 clientes con descarga a Excel y 4.6 crear y borrar familias | #104, #105 y #106 | 22-dic |
 | A | 3.1e buscar pagos de Mercado Pago que se quedaron sin aviso | #102 | 23-dic |
 | A (era B) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | #97, #99, #100 y #101 | 22-dic |
