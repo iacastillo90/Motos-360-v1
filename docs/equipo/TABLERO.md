@@ -33,6 +33,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
 | A (era B) | 4.8 archivar y borrar solicitudes, 4.4 clientes con descarga a Excel y 4.6 crear y borrar familias | #104, #105 y #106 | 22-dic |
+| A | Menú legible en navegadores antiguos: colores de respaldo que siguen el modo claro u oscuro (lo vio el dueño) | este PR | 23-dic |
 | A | 3.1e buscar pagos de Mercado Pago que se quedaron sin aviso | #102 | 23-dic |
 | A (era B) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | #97, #99, #100 y #101 | 22-dic |
 | A | 2.2 descargar y subir productos con Excel (era de B; Andres la tomó el 22-dic) | #98 | 22-dic |
