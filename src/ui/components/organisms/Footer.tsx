@@ -26,7 +26,7 @@ const COLS = [
   },
 ];
 
-const PAGOS = ['Webpay Plus', 'Mercado Pago', 'Redcompra', 'Visa / Mastercard', 'Transferencia'];
+const PAGOS = ['Mercado Pago', 'Redcompra', 'Visa / Mastercard', 'Transferencia'];
 
 const Titulo: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <h4 className="font-racing text-lg font-bold uppercase tracking-[0.09em] text-texto mb-5 after:mt-3 after:block after:h-0.5 after:w-9 after:bg-marca-claro after:content-['']">{children}</h4>

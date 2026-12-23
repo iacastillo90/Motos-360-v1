@@ -17,11 +17,11 @@ Por ahora estos datos son de la otra página del dueño.
 ## 2. Condiciones comerciales (`src/config/site.ts` y `src/data/contenido.ts`)
 | Dato | Valor en la demo | Dato real |
 |---|---|---|
-| Envío gratis desde | $40.000 | |
-| Plazo de despacho | 24 a 48 h | |
+| Envío gratis desde | No se publica (antes $40.000) | |
+| Plazo de despacho | No se publica: "Despacho a todo Chile: te cotizamos el envío" (antes 24 a 48 h) | |
 | Regiones con despacho | 16 | |
-| Garantía | 6 meses | |
-| Cuotas sin interés | 3 | |
+| Garantía | Garantía legal de 6 meses (Ley 19.496) | |
+| Cuotas sin interés | No se publica (antes 3) | |
 | Repuestos en stock | +5.000 | |
 | Años en el rubro | 20+ | |
 | Plazo de respuesta a mayoristas | 24 h | |

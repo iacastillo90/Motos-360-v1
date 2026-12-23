@@ -36,8 +36,8 @@ export const REGIONES: RegionDespacho[] = [
 
 export const regionDespacho = (nombre: string) => REGIONES.find((r) => r.nombre === nombre);
 
-/** Costo del despacho: gratis en la RM sobre el mínimo; en el resto, la tarifa de la región. */
+/** Costo del despacho: gratis en la RM sobre el mínimo (si hay uno); en el resto, la tarifa de la región. */
 export function costoDespacho(region: string, subtotal: number): number {
-  if (region === REGION_RM && subtotal >= SITE.envioGratisMinimo) return 0;
+  if (region === REGION_RM && SITE.envioGratisMinimo > 0 && subtotal >= SITE.envioGratisMinimo) return 0;
   return regionDespacho(region)?.tarifa ?? 6990;
 }

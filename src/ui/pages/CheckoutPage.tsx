@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, CreditCard, Landmark, Loader2, Mail, Minus, Plus, Store, Trash2, Truck, Wallet } from 'lucide-react';
+import { Check, Landmark, Loader2, Mail, Minus, Plus, Store, Trash2, Truck, Wallet } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
 import { useProducts } from '../../core/application/useProducts';
 import { guardarPedido, nuevoNumero, useUsuario, type Entrega, type Pedido } from '../../core/application/cuenta';
@@ -37,7 +37,7 @@ export const CheckoutPage: React.FC = () => {
   const [direccion, setDireccion] = useState('');
   const [comuna, setComuna] = useState('');
   const [region, setRegion] = useState(REGION_RM);
-  const [pago, setPago] = useState<Pedido['pago']>('webpay');
+  const [pago, setPago] = useState<Pedido['pago']>('mercadopago');
   const [acepta, setAcepta] = useState(false);
   const [procesando, setProcesando] = useState(false);
 
@@ -220,7 +220,7 @@ export const CheckoutPage: React.FC = () => {
                     <p className="text-xs text-suave">
                       {envio === 0 ? 'Tu despacho es gratis' : `Despacho a ${region}: ${formatCLP(envio)}`}
                       {`, llega en ${regionDespacho(region)?.dias ?? '2 a 5'} días hábiles.`}
-                      {envio > 0 && enRM && ` Gratis sobre ${formatCLP(SITE.envioGratisMinimo)}.`}
+                      {envio > 0 && enRM && SITE.envioGratisMinimo > 0 && ` Gratis sobre ${formatCLP(SITE.envioGratisMinimo)}.`}
                     </p>
                   </div>
                 )}
@@ -240,7 +240,6 @@ export const CheckoutPage: React.FC = () => {
                 <fieldset className="grid gap-3 sm:grid-cols-2">
                   <legend className="sr-only">Medio de pago</legend>
                   {([
-                    { v: 'webpay', icon: CreditCard, t: 'Webpay Plus', d: 'Débito o crédito, simulado' },
                     { v: 'mercadopago', icon: Wallet, t: 'Mercado Pago', d: 'Cuenta o tarjeta, simulado' },
                     { v: 'transferencia', icon: Landmark, t: 'Transferencia', d: 'Te enviaríamos los datos, simulado' },
                   ] as const).map(({ v, icon: I, t, d }) => (

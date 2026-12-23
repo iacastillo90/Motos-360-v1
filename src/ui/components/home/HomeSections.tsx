@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Truck, Timer, ShieldCheck, Lock, CreditCard, ArrowRight, Gauge, Weight, Zap,
+  Truck, ShieldCheck, Lock, ArrowRight, Gauge, Weight, Zap,
   Search, MessageCircle, Store, MapPin, Clock, Phone, PackageCheck, BadgePercent,
   Headphones, Wrench, Star, ClipboardCheck,
 } from 'lucide-react';
@@ -23,11 +23,11 @@ import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
 /* 2 · Franja de beneficios                                             */
 /* ------------------------------------------------------------------ */
 const BENEFICIOS = [
-  { icon: Truck, title: 'Envíos a todo Chile', text: 'Rápido y con seguimiento' },
-  { icon: Timer, title: `Despacho ${CIFRAS.despacho}`, text: 'Entrega ágil en días hábiles' },
-  { icon: ShieldCheck, title: `${CIFRAS.garantiaMeses} meses de garantía`, text: 'Calidad asegurada en cada pieza' },
-  { icon: Lock, title: 'Pago 100% seguro', text: 'Webpay, tarjetas y transferencia' },
-  { icon: CreditCard, title: `${CIFRAS.cuotasSinInteres} cuotas sin interés`, text: 'Sin costo adicional' },
+  { icon: Truck, title: 'Despacho a todo Chile', text: 'Te cotizamos el envío antes de pagar' },
+  { icon: Store, title: 'Retiro en el local', text: `Sin costo, en ${CONTACTO.direccion}` },
+  { icon: ShieldCheck, title: `Garantía legal de ${CIFRAS.garantiaMeses} meses`, text: 'Calidad asegurada en cada pieza' },
+  { icon: Lock, title: 'Pago 100% seguro', text: 'Tarjetas y transferencia' },
+  { icon: MessageCircle, title: 'Asesoría técnica', text: 'Confirmamos la compatibilidad por WhatsApp' },
 ];
 
 export const BenefitsStrip: React.FC = () => (
@@ -324,12 +324,12 @@ export const Testimonios: React.FC = () => (
 const PASOS = [
   { icon: Search, title: 'Elige tu repuesto o moto', text: 'Navega el catálogo por categoría y usa los filtros para encontrar lo que buscas.' },
   { icon: MessageCircle, title: 'Confirma compatibilidad', text: 'Escríbenos por WhatsApp con tu modelo y año: un técnico valida la pieza antes de pagar.' },
-  { icon: Store, title: 'Retira o recibe', text: `Retira en Lira 683 o recibe en tu casa o taller en ${CIFRAS.despacho}.` },
+  { icon: Store, title: 'Retira o recibe', text: 'Retira en Lira 683 o pide despacho a tu casa o taller: te cotizamos el envío.' },
 ];
 
 const CALIDAD = [
   { icon: ClipboardCheck, title: 'Control en cada partida', text: 'Revisamos cada importación en Santiago antes de ponerla a la venta.' },
-  { icon: ShieldCheck, title: `${CIFRAS.garantiaMeses} meses de garantía`, text: 'Si una pieza falla, la cambiamos directo en el local.' },
+  { icon: ShieldCheck, title: `Garantía legal de ${CIFRAS.garantiaMeses} meses`, text: 'Si una pieza falla, la cambiamos directo en el local.' },
   { icon: Wrench, title: 'Asesoría de mecánicos', text: 'Detrás del mesón hay técnicos que conocen tu moto.' },
 ];
 
