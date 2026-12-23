@@ -11,6 +11,7 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A | Sin teléfono fijo y carrusel de marcas con logos (pedido por Andres) | `claude/project-thread-i47nuf` | `packages/shared/src/sitio.ts` y `asistente.ts`, `seed/datos/sitio.json`, `HomeSections.tsx`, `Footer.tsx`, `ContactPage.tsx`, `SitioEditor.tsx` | `packages/shared` (teléfono opcional) | 23-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
