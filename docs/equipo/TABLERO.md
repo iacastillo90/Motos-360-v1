@@ -10,8 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 8.3 respaldo diario con GitHub Actions a Google Drive | `chore/8.3-respaldo-drive` | `docs/RESPALDOS.md` | `.github/workflows/respaldo.yml`, `scripts/respaldo-externo.sh`, `scripts/probar-respaldo-externo.sh` | 23-dic |
-| A | 6.6 Sentry en la API (solo producción y staging, sin datos personales) | `chore/6.6-sentry` | `apps/api/src/lib/sentry.ts`, `server.ts`, `reportar-error.ts`, `docs/OBSERVABILIDAD.md` | `apps/api/package.json`, `package-lock.json`, `config/env.ts`, `.env.example` | 23-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
@@ -34,16 +32,16 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
-| A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 | 23-dic |
-| A | 6.6 y 8.3: Sentry y respaldos con GitHub Actions hacia Google Drive de la cuenta original, decididos por Andres (solo documentación) | #109 | 23-dic |
-| A | 6.6 y 8.3: Sentry y respaldos con GitHub Actions, decididos por Andres (solo documentación) | #109 | 22-dic |
+| A | 8.3 respaldo diario con GitHub Actions a Google Drive, cifrado (sin secretos configurados todavía no respalda) | #116 | 23-dic |
+| A | 6.6 Sentry en la API, solo producción y staging, sin datos personales | #115 | 23-dic |
+| A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 y #118 | 23-dic |
+| A | 6.6 y 8.3: Sentry y respaldos con GitHub Actions hacia Google Drive de la cuenta original, decididos por Andres (solo documentación) | #109 y #112 | 23-dic |
 | A | 2.2 familia, subcategoría y visible desde el Excel (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | #117 | 23-dic |
-| A | 2.2 crear productos desde el Excel del dueño, ocultos y sin familia (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | sobre #107 | 23-dic |
 | A | 2.2 crear productos desde el Excel del dueño, ocultos y sin familia (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | #114 | 23-dic |
 | A | 2.2 leer el Excel del dueño sin cambiarlo (toca un título en `packages/shared/src/planilla.ts`) | #107 | 23-dic |
 | A | 4.10 testimonios de clientes con filtro y aprobación en el panel (pedido por Andres) | #108 | 23-dic |
 | A | Sin envío gratis, cuotas, plazo de despacho ni Webpay en la semilla del sitio hasta que el dueño confirme (pedido de Andres; mismo cambio que #110 en el sitio publicado) | #111 | 23-dic |
-| A | Fotos de "Explora por familia" en modo oscuro: recorte nuevo desde las fotos del catálogo, sin filtro (pedido del dueño) | este PR | 23-dic |
+| A | Fotos de "Explora por familia" en modo oscuro: recorte nuevo desde las fotos del catálogo, sin filtro (pedido del dueño) | #123 | 23-dic |
 | A | Sin teléfono fijo (opcional en `packages/shared`) y carrusel de marcas con logos a color (pedido por Andres) | #119 | 23-dic |
 | A (era B) | 4.8 archivar y borrar solicitudes, 4.4 clientes con descarga a Excel y 4.6 crear y borrar familias | #104, #105 y #106 | 22-dic |
 | A | Menú legible en navegadores antiguos: colores de respaldo que siguen el modo claro u oscuro (lo vio el dueño) | #121 | 23-dic |
