@@ -10,6 +10,7 @@ import { SUBCATEGORIA_ALIAS, esFamilia, getFamilia, getSubcategoria } from '../.
 import {
   esCompatible, motoTexto, parseMotoParam, precioFinal, productosPorFamilia, tieneDatosCompatibilidad,
 } from '../../data/catalogo';
+import { filtroTexto } from '../../data/buscar';
 import { saludo, whatsappLink } from '../../config/site';
 
 const POR_PAGINA = 24;
@@ -41,9 +42,11 @@ export const CatalogPage: React.FC = () => {
   const sub = getSubcategoria(familia.id, subcategory);
 
   const base = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     let r = productosPorFamilia(familia.id, sub?.slug);
-    if (q) r = r.filter((p) => `${p.nombre} ${p.marca}`.toLowerCase().includes(q));
+    if (searchQuery.trim()) {
+      const calza = filtroTexto(searchQuery);
+      r = r.filter((p) => calza(p.nombre, p.marca, p.sku, getSubcategoria(p.categoria, p.subcategoria)?.nombre));
+    }
     const sorted = [...r];
     if (orden === 'precio-asc') sorted.sort((a, b) => precioFinal(a) - precioFinal(b));
     if (orden === 'precio-desc') sorted.sort((a, b) => precioFinal(b) - precioFinal(a));

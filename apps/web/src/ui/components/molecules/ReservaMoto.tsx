@@ -10,7 +10,8 @@ const input =
   'w-full rounded-md border borde-campo bg-tarjeta px-3 py-2.5 text-sm text-texto placeholder:text-suave focus:border-marca focus:outline-none';
 const label = 'block font-mono text-[11px] uppercase tracking-wider text-suave mb-1.5';
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+/** Hoy en Chile (AAAA-MM-DD). En UTC, desde las 20:00 o 21:00 ya sería mañana y no dejaría elegir hoy. */
+const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
 
 /** Reserva de moto: formulario + confirmación + "Enviar también por WhatsApp". La moto no pasa por el carrito. */
 export const ReservaMoto: React.FC<{ moto: Moto; onClose: () => void }> = ({ moto, onClose }) => {
@@ -88,7 +89,7 @@ export const ReservaMoto: React.FC<{ moto: Moto; onClose: () => void }> = ({ mot
           </div>
           <div>
             <label htmlFor="rm-fecha" className={label}>Fecha preferida de visita</label>
-            <input id="rm-fecha" type="date" required min={hoy()} value={fechaVisita} onChange={(e) => setFechaVisita(e.target.value)} className={`${input} [color-scheme:dark]`} {...envio.campo('fechaVisita')} />
+            <input id="rm-fecha" type="date" required min={hoy()} value={fechaVisita} onChange={(e) => setFechaVisita(e.target.value)} className={`${input} dark:[color-scheme:dark]`} {...envio.campo('fechaVisita')} />
             {err('fechaVisita')}
           </div>
           <div className="sm:col-span-2">

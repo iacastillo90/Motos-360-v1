@@ -7,6 +7,3 @@ export const gruposDe = (items: ItemAdmin[]) => ['Todos', ...Array.from(new Set(
 
 export const buscarItem = (items: ItemAdmin[], tipo: string | undefined, id: string | undefined) =>
   items.find((i) => i.tipo === tipo && i.id === id);
-
-/** Para buscar sin tildes ni mayúsculas. */
-export const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

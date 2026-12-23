@@ -55,7 +55,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Nombre o marca"
+                placeholder="Nombre, marca o SKU"
                 className="w-full bg-tarjeta border borde-campo focus:border-marca pl-8 pr-3 py-2 text-xs text-texto rounded-xs focus:outline-none font-mono placeholder:text-suave"
               />
             </div>

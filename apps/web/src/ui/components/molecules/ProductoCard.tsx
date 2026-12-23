@@ -9,7 +9,7 @@ import { Price } from '../atoms/Price';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { saludo, whatsappLink } from '../../../config/site';
 import { ProductImage } from '../atoms/ProductImage';
-import { agregarAlCarro, sePuedeComprar } from '../../../data/carro';
+import { agregarAlCarro, avisoAgregado, sePuedeComprar } from '../../../data/carro';
 import { useProducts } from '../../../core/application/useProducts';
 import { Icon } from '../atoms/Icon';
 
@@ -51,8 +51,7 @@ export const ProductoCard: React.FC<{ p: Producto; prioridad?: boolean; lazy?: b
             fullWidth
             className="mt-3"
             onClick={() => {
-              agregarAlCarro(p.id);
-              showToast(`${p.nombre} quedó en tu carro.`, 'Agregado');
+              showToast(...avisoAgregado(p.nombre, 1, agregarAlCarro(p.id)));
             }}
             aria-label={`Agregar al carro: ${p.nombre}`}
             leftIcon={<Icon name="shoppingCart" size={15} />}

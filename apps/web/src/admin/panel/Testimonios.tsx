@@ -4,12 +4,13 @@
  * marca groserías, gestos, enlaces y datos de contacto; aprobar uno marcado pide confirmarlo.
  * Mientras no haya ninguno aprobado, la portada muestra los de ejemplo de Sitio → Testimonios.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, RotateCcw, Trash2, X } from 'lucide-react';
 import { ESTADOS_TESTIMONIO, NOMBRE_ALERTA_TESTIMONIO, NOMBRE_ESTADO_TESTIMONIO, type EstadoTestimonio, type TestimonioPanel } from '@motos360/shared';
 import { borrarTestimonio, cambiarEstadoTestimonio, listarTestimonios, type ListaTestimonios } from './api';
 import { Mensajes, primerError } from './campos';
+import { useTurno } from './useTurno';
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
 const claseBoton = 'inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-1.5 text-sm hover:border-marca disabled:opacity-50';
@@ -21,15 +22,22 @@ export function Testimonios({ onError }: { onError: (e: unknown) => void }) {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
 
+  const tomarTurno = useTurno();
   const cargar = useCallback(async () => {
+    const vigente = tomarTurno();
     setError('');
     try {
-      setDatos(await listarTestimonios(estado));
+      const r = await listarTestimonios(estado);
+      if (vigente()) setDatos(r);
     } catch (e) {
+      if (!vigente()) return;
       onError(e);
       setError(primerError(e, 'No se pudieron cargar los testimonios.'));
     }
-  }, [estado, onError]);
+  }, [estado, tomarTurno, onError]);
+  // Tras guardar se recarga la pestaña que esté abierta en ese momento, no la de cuando se apretó el botón
+  const recargar = useRef(cargar);
+  recargar.current = cargar;
   useEffect(() => {
     cargar();
   }, [cargar]);
@@ -50,7 +58,7 @@ export function Testimonios({ onError }: { onError: (e: unknown) => void }) {
             ? `Testimonio de ${t.nombre} rechazado. No se muestra en el sitio.`
             : `Testimonio de ${t.nombre} vuelve a "Por revisar".`,
       );
-      await cargar();
+      await recargar.current();
     } catch (e) {
       onError(e);
       setError(primerError(e, 'No se pudo guardar el cambio.'));
@@ -67,7 +75,7 @@ export function Testimonios({ onError }: { onError: (e: unknown) => void }) {
     try {
       await borrarTestimonio(t.id);
       setAviso(`Testimonio de ${t.nombre} borrado.`);
-      await cargar();
+      await recargar.current();
     } catch (e) {
       onError(e);
       setError(primerError(e, 'No se pudo borrar el testimonio.'));

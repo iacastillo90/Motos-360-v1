@@ -10,7 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | Correcciones de la revisión completa de la tienda y el panel antes de staging (pedido por Andres) | `claude/project-thread-hm930z` | `apps/web/src/ui`, `apps/web/src/data`, `apps/web/src/admin/panel` (listas y editor), `apps/api/src/modules/asistente/motor.ts`, pruebas | — | 23-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
@@ -33,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Correcciones de la revisión completa de la tienda y el panel antes de staging: vuelta de Mercado Pago sin pagar, buscadores, carro, listas del panel y asistente (pedido por Andres) | #129 | 23-dic |
 | A | 8.3 respaldo diario con GitHub Actions a Google Drive, cifrado (sin secretos configurados todavía no respalda) | #116 | 23-dic |
 | A | 6.6 Sentry en la API, solo producción y staging, sin datos personales | #115 | 23-dic |
 | A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 y #118 | 23-dic |

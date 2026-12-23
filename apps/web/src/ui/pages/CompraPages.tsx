@@ -163,11 +163,33 @@ export const CheckoutPage: React.FC = () => {
   const cotiza = tipo === 'despacho' && !enDestino;
   // "Necesito factura" (3.5A): sin marcarlo, el pedido lleva boleta
   const [pideFactura, setPideFactura] = useState(false);
+  // El pedido ya está creado y el navegador va camino a Mercado Pago (puede tardar unos segundos)
+  const [urlPago, setUrlPago] = useState('');
+  const tituloEspera = useRef<HTMLHeadingElement>(null);
+  // El botón de pagar está al final del formulario: sin esto, en el celular quedaría a la vista el pie de página
+  useEffect(() => {
+    if (!urlPago) return;
+    window.scrollTo(0, 0);
+    tituloEspera.current?.focus({ preventScroll: true });
+  }, [urlPago]);
   const total = subtotal;
   // Mensaje de error de un campo, enlazado al control con envio.campo(c) (aria-invalid + aria-describedby)
   const err = (c: string) => envio.campos[c] && <span id={envio.idError(c)} className="mt-1 block text-xs text-marca-claro">{envio.campos[c]}</span>;
 
   if (!ventaEnLinea()) return <PageLayout title="Checkout" noindex><SinVenta /></PageLayout>;
+  if (urlPago) {
+    return (
+      <PageLayout title="Ir a pagar" noindex>
+        <div className="max-w-3xl mx-auto px-4 py-24 text-center">
+          <h1 ref={tituloEspera} tabIndex={-1} className={`${tituloPagina} focus:outline-none`}>Te estamos llevando a Mercado Pago</h1>
+          <p role="status" className="mt-4 text-suave">Tu pedido quedó guardado. Si la página de pago no se abre sola, usa este botón.</p>
+          <a href={urlPago} className="mt-8 inline-flex items-center gap-2 rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase text-texto hover:bg-marca-oscuro">
+            <CreditCard size={16} aria-hidden /> Ir a pagar
+          </a>
+        </div>
+      </PageLayout>
+    );
+  }
   if (lineas.length === 0) {
     return (
       <PageLayout title="Checkout" noindex>
@@ -224,6 +246,7 @@ export const CheckoutPage: React.FC = () => {
               } as Parameters<typeof crearPedido>[0]);
             });
             if (!r) return;
+            if (r.urlPago) setUrlPago(r.urlPago);
             vaciarCarro();
             if (r.urlPago) window.location.assign(r.urlPago);
             else navigate(`/pedido/${r.numero}?t=${r.token}`);
@@ -368,18 +391,29 @@ const textoDespacho = (p: PedidoPublico) =>
           ? formatCLP(p.costoDespacho)
           : 'Gratis';
 
+/** "24 de diciembre a las 15:30": hasta cuándo se guardan los productos (puede ser otro día). */
+const fechaYHora = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })} a las ${d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
+};
+
+/** Mercado Pago devuelve al cliente con payment_id=null (el texto) cuando se fue sin pagar. */
+const esIdPago = (id: string | null): id is string => !!id && id !== 'null' && /^[\w-]{1,40}$/.test(id);
+
 export const PedidoPage: React.FC = () => {
   const { numero = '' } = useParams();
   const [q] = useSearchParams();
   const token = q.get('t') ?? '';
-  const idPago = q.get('payment_id') ?? q.get('collection_id');
+  const idPago = [q.get('payment_id'), q.get('collection_id')].find(esIdPago);
   const volvioRechazado = ['rejected', 'failure', 'null'].includes(q.get('status') ?? q.get('collection_status') ?? '');
   const [pedido, setPedido] = useState<PedidoPublico | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let vivo = true;
-    const cargar = idPago && /^[\w-]{1,40}$/.test(idPago) ? verificarPago(numero, token, idPago) : leerPedido(numero, token);
+    // Si no se pudo confirmar el pago (Mercado Pago no responde, o el pago no es de este pedido) igual se muestra el
+    // pedido con su estado: el aviso de Mercado Pago a la API lo pone al día después
+    const cargar = idPago ? verificarPago(numero, token, idPago).catch(() => leerPedido(numero, token)) : leerPedido(numero, token);
     cargar
       .then((p) => vivo && setPedido(p))
       .catch((e) => vivo && setError(e instanceof ErrorApi && e.status === 404 ? 'No encontramos ese pedido. Revisa el enlace que te llegó por correo.' : e instanceof Error ? e.message : 'No se pudo cargar el pedido.'));
@@ -410,7 +444,7 @@ export const PedidoPage: React.FC = () => {
         {pedido.estado === 'por-cotizar' && (
           <div className="mt-6 rounded-xl border border-marca/40 bg-superficie p-5">
             <p className="text-sm text-texto">Estamos cotizando el despacho a tu dirección. Te enviaremos el costo del envío y el total a {pedido.cliente.email}, con el enlace para pagar.</p>
-            <p className="mt-1 text-xs text-suave">Todavía no te cobramos nada.{pedido.venceEn ? ` Guardamos tus productos hasta el ${new Date(pedido.venceEn).toLocaleString('es-CL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : ''}</p>
+            <p className="mt-1 text-xs text-suave">Todavía no te cobramos nada.{pedido.venceEn ? ` Guardamos tus productos hasta el ${fechaYHora(pedido.venceEn)}.` : ''}</p>
           </div>
         )}
         {pedido.estado === 'pendiente-pago' && (
@@ -420,7 +454,7 @@ export const PedidoPage: React.FC = () => {
             ) : (
               <p className="text-sm text-suave">Falta el pago. Si ya pagaste, puede tardar unos minutos en confirmarse.</p>
             )}
-            {pedido.venceEn && <p className="mt-1 text-xs text-suave">Guardamos tus productos hasta las {new Date(pedido.venceEn).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}.</p>}
+            {pedido.venceEn && <p className="mt-1 text-xs text-suave">Guardamos tus productos hasta el {fechaYHora(pedido.venceEn)}.</p>}
             {pedido.urlPago && (
               <a href={pedido.urlPago} className="mt-4 inline-flex items-center gap-2 rounded-md bg-marca px-6 py-3 font-racing font-bold uppercase text-texto hover:bg-marca-oscuro">
                 <CreditCard size={16} aria-hidden /> Pagar con Mercado Pago
