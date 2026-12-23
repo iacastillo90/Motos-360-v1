@@ -4,13 +4,14 @@ import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
 import { crearCachePublica, type CachePublica } from '../catalogo/cache-publica';
-import { guardarSitio, obtenerSitio } from './sitio.service';
+import { guardarSitio, obtenerSitio, sitioPublico } from './sitio.service';
 
 /** GET /v1/sitio — contenido público (contacto, textos, testimonios, buscador, legales...). */
 export function rutasSitioPublico(cache: CachePublica = crearCachePublica()) {
   const r = Router();
-  // Desde la caché en memoria: se invalida al guardar en el editor del sitio (guardarSitio)
-  r.get('/', cache.servir('sitio', obtenerSitio));
+  // Desde la caché en memoria: se invalida al guardar en el editor del sitio (guardarSitio) y al
+  // aprobar o sacar un testimonio de la portada (testimonios.service)
+  r.get('/', cache.servir('sitio', sitioPublico));
   return r;
 }
 

@@ -39,6 +39,7 @@ import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
 import { rutasResumen } from './modules/resumen/resumen.routes';
 import { rutasSitioAdmin, rutasSitioPublico } from './modules/sitio/sitio.routes';
 import { rutasSolicitudes } from './modules/solicitudes/solicitudes.routes';
+import { rutasTestimonios, rutasTestimoniosAdmin } from './modules/testimonios/testimonios.routes';
 import { rutasUsuarios } from './modules/usuarios/usuarios.routes';
 
 export const VERSION = '1.0.0';
@@ -85,6 +86,7 @@ export function rutasDelPanel(
     ['/asistente', rutasAsistenteAdmin()],
     ['/catalogo', rutasPlanilla()],
     ['/clientes', rutasClientes()],
+    ['/testimonios', rutasTestimoniosAdmin()],
     ['', rutasAdmin()],
   ];
 }
@@ -162,7 +164,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
     res.json({
       version: VERSION,
       publico: ['GET /v1/catalogo', 'GET /v1/sitio', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
-        'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter',
+        'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter', 'POST /v1/testimonios',
         'POST /v1/asistente/mensajes', 'POST /v1/asistente/eventos', 'POST /v1/asistente/contacto',
         'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso', 'POST /v1/errores-cliente'],
       panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'POST /v1/auth/clave', 'POST /v1/auth/recuperar', 'POST /v1/auth/restablecer', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
@@ -177,7 +179,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar',
         'GET /v1/admin/asistente', 'PUT /v1/admin/asistente', 'GET /v1/admin/asistente/sin-respuesta', 'PATCH /v1/admin/asistente/sin-respuesta/:id',
         'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar', 'DELETE /v1/admin/asistente/conversaciones/:numero',
-        'GET /v1/admin/clientes', 'GET /v1/admin/clientes/exportar'],
+        'GET /v1/admin/clientes', 'GET /v1/admin/clientes/exportar',
+        'GET /v1/admin/testimonios', 'PATCH /v1/admin/testimonios/:id', 'DELETE /v1/admin/testimonios/:id'],
     });
   });
   v1.use(exigirMismoOrigen(env.CORS_ORIGINS));
@@ -185,6 +188,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/sitio', rutasSitioPublico(cache));
   v1.use('/fotos', rutasFotosPublicas());
   v1.use('/solicitudes', rutasSolicitudes(limites, cartero, env.AVISO_SOLICITUDES_A));
+  v1.use('/testimonios', rutasTestimonios(limites, cartero, env.AVISO_SOLICITUDES_A));
   v1.use('/asistente', rutasAsistente(limites, cartero, env.AVISO_SOLICITUDES_A));
   v1.use('/pedidos', rutasPedidos(pagos, limites, env.PEDIDOS_PENDIENTES_MAX));
   v1.use('/auth', rutasAuth(env, limites, cartero));
