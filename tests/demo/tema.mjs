@@ -1,6 +1,6 @@
 // Modo claro y oscuro: claro por defecto, botón del menú, elección guardada, panel siempre oscuro y
 // public/tema.js (que corre antes de pintar) con la misma regla que src/lib/tema.ts.
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { JSDOM } from 'jsdom';
 import { $$, click, close, go, sleep, w } from './harness.mjs';
 
@@ -21,6 +21,11 @@ check('en claro el pie sigue oscuro, con el logo para fondo oscuro', !!document.
 
 check('familias del inicio: el degradado sobre la foto es solo del modo oscuro (en claro la lavaría)', $$('[data-velo]').length === 6 && $$('[data-velo]').every((e) => e.classList.contains('hidden') && e.classList.contains('dark:block')));
 
+const fotosBento = $$('img.bento-img');
+const delModo = (clase) => fotosBento.filter((i) => i.classList.contains(clase));
+check('familias del inicio: cada tarjeta trae una foto para claro y otra, recortada aparte, para oscuro', delModo('dark:hidden').length === 6 && delModo('dark:block').length === 6 && delModo('dark:block').every((i) => /-oscuro/.test(i.getAttribute('src')) && i.classList.contains('hidden')) && delModo('dark:hidden').every((i) => !/-oscuro/.test(i.getAttribute('src'))));
+check('familias del inicio: el degradado va detrás de la foto, no encima', $$('[data-velo]').every((v) => [...v.parentElement.querySelectorAll('img.bento-img')].every((i) => v.compareDocumentPosition(i) & 4)));
+check('familias del inicio: existen todos los archivos de las fotos', fotosBento.every((i) => existsSync(new URL(`../../public${i.getAttribute('src')}`, import.meta.url))));
 await go('/nosotros');
 check('en claro Nosotros usa el logo para fondo claro', await hasta(() => /fondo-claro/.test(emblema('main') ?? '')), emblema('main'));
 
