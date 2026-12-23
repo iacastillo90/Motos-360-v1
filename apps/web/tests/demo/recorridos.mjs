@@ -32,7 +32,7 @@ check('home: sin venta por mayor en el encabezado ni en las secciones', !/Compra
 check('home: tarjeta de moto con precio', /1\.690\.000/.test(t));
 check('home: "Cotizar por WhatsApp" en tarjetas de moto', $$('a').filter((a) => /Cotizar por WhatsApp/.test(a.textContent)).length >= 4);
 const bentoImgs = $$('section img').filter((i) => /\/img\/bento\//.test(i.getAttribute('src')));
-check('home: 6 fotos bento con srcset, sizes y medida', bentoImgs.length === 6 && bentoImgs.every((i) => /-320\.webp 320w/.test(i.getAttribute('srcset')) && i.getAttribute('sizes') && conMedida(i)), String(bentoImgs.length));
+check('home: 12 fotos bento (6 por modo) con srcset, sizes y medida', bentoImgs.length === 12 && bentoImgs.every((i) => /-320\.webp 320w/.test(i.getAttribute('srcset')) && i.getAttribute('sizes') && conMedida(i)), String(bentoImgs.length));
 const logoMenu = document.querySelector('header img');
 check('home: logo del menú con versiones 1x/2x y medida', /motos360-logo-128\.webp 128w/.test(logoMenu?.getAttribute('srcset')) && /-256\.webp 256w/.test(logoMenu?.getAttribute('srcset')) && conMedida(logoMenu) && logoMenu.getAttribute('loading') === 'eager');
 const emblema = document.querySelector('footer img');

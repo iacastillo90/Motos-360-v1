@@ -11,7 +11,8 @@
 // Qué genera (siempre a partir del original, sin sufijo de ancho):
 //   brand/motos360-logo-128.webp y -256.webp           logo del menú a 1x y 2x (se ve a ≤ 127 px de ancho)
 //   brand/motos360-emblema-fondo-*-225.webp y -450.webp emblema del pie a 1x y 2x (se ve a 218 px de ancho)
-//   img/bento/bento-*-320.webp, -480.webp y -800.webp   tarjetas del inicio (solo anchos menores que el original)
+//   img/bento/bento-*-320.webp, -480.webp y -800.webp   tarjetas del inicio (solo anchos menores que el original);
+//                                                      las bento-*-oscuro son las fotos del modo oscuro
 //   brand/icon-192.png, icon-512.png, apple-touch-icon-180.png: los recomprime con paleta (mismo nombre)
 //     si todavía no la tienen, así correr el script de nuevo no les baja la calidad.
 import { createRequire } from 'module';
@@ -44,7 +45,7 @@ for (const fondo of ['oscuro', 'claro']) {
 // Tarjetas bento del inicio.
 const BENTO = 'img/bento';
 for (const archivo of readdirSync(join(PUBLIC, BENTO))) {
-  if (!/^bento-[a-z]+\.webp$/.test(archivo)) continue;
+  if (!/^bento-[a-z]+(-oscuro)?\.webp$/.test(archivo)) continue;
   const { width = 0 } = await sharp(join(PUBLIC, BENTO, archivo)).metadata();
   for (const ancho of [320, 480, 800]) {
     if (ancho < width) await variante(`${BENTO}/${archivo}`, `${BENTO}/${archivo.replace('.webp', `-${ancho}.webp`)}`, ancho);
