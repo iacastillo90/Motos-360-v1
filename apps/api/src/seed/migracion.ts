@@ -116,7 +116,7 @@ function combinar(php: CambiosPhp, a: Valores, o: Omit<Valores, 'oculto'>, nuevo
 
 const pesos = (n: number | null) => (n === null ? 'sin oferta' : `$${n.toLocaleString('es-CL')}`);
 
-/** "precio $30.500 → $5.940, oculto" */
+/** "precio $20.000 → $10.000, oculto" */
 function describirCambio(a: Valores, d: Valores): string {
   const partes: string[] = [];
   if (a.nombre !== d.nombre) partes.push(`nombre "${a.nombre}" → "${d.nombre}"`);

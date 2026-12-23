@@ -96,13 +96,13 @@ describe('migración desde el panel PHP de Hostinger', () => {
     const cambiar = async (id: string, set: object) => (await import('../src/modules/catalogo/producto.model')).ProductoModel.updateOne({ slug: id }, { $set: set });
 
     it('conserva el precio del Excel y trae nombre, descripción y oculto', async () => {
-      await cambiar(a.id, { precio: 5940, sku: '399', editadoEn: new Date('2026-12-22T12:00:00Z') });
+      await cambiar(a.id, { precio: 6000, sku: '399', editadoEn: new Date('2026-12-22T12:00:00Z') });
       const php: ArchivoPhp = { productos: { [a.id]: { precio: 7000, precioOferta: 6500, nombre: 'Nombre del dueño', descripcion: 'Texto del dueño', oculto: true, editado: '2026-12-18T02:00:00Z' } } };
       expect((await migrarDesdePhp(php, sinFoto)).saltados).toHaveLength(1);
       const r = await migrarDesdePhp(php, sinFoto, { escribir: true, completar: true });
       expect(r).toMatchObject({ aplicados: 1, saltados: [], errores: [] });
       const d = await leer(a.id);
-      expect(d).toMatchObject({ precio: 5940, sku: '399', nombre: 'Nombre del dueño', descripcion: 'Texto del dueño', oculto: true });
+      expect(d).toMatchObject({ precio: 6000, sku: '399', nombre: 'Nombre del dueño', descripcion: 'Texto del dueño', oculto: true });
       expect(d!.precioOferta ?? null).toBeNull();
       expect(d!.editadoEn!.toISOString()).toBe('2026-12-22T12:00:00.000Z');
       // Repetirla no cambia nada más
@@ -110,9 +110,9 @@ describe('migración desde el panel PHP de Hostinger', () => {
     });
 
     it('si el PHP es más nuevo, aplica lo suyo sin devolver al original lo que no menciona', async () => {
-      await cambiar(b.id, { precio: 5940, editadoEn: new Date('2026-12-22T12:00:00Z') });
+      await cambiar(b.id, { precio: 6000, editadoEn: new Date('2026-12-22T12:00:00Z') });
       await migrarDesdePhp({ productos: { [b.id]: { descripcion: 'Editado después', editado: '2026-12-23T12:00:00Z' } } }, sinFoto, { escribir: true, completar: true });
-      expect(await leer(b.id)).toMatchObject({ precio: 5940, descripcion: 'Editado después' });
+      expect(await leer(b.id)).toMatchObject({ precio: 6000, descripcion: 'Editado después' });
       await migrarDesdePhp({ productos: { [b.id]: { precio: 8000, editado: '2026-12-24T12:00:00Z' } } }, sinFoto, { escribir: true, completar: true });
       expect(await leer(b.id)).toMatchObject({ precio: 8000, descripcion: 'Editado después' });
     });
@@ -120,12 +120,12 @@ describe('migración desde el panel PHP de Hostinger', () => {
     it('trae la oferta del dueño si sigue bajo el precio del Excel, salvo que el panel nuevo tenga otra', async () => {
       const [x, y] = PRODUCTOS_SEMILLA.filter((p) => !p.precioOferta).slice(23, 25);
       const editadoEn = new Date('2026-12-22T12:00:00Z');
-      await cambiar(x.id, { precio: 28790, editadoEn });
-      await cambiar(y.id, { precio: 28790, precioOferta: 25000, editadoEn });
-      const php = { precio: 27990, precioOferta: 23792, editado: '2026-12-18T02:00:00Z' };
+      await cambiar(x.id, { precio: 20000, editadoEn });
+      await cambiar(y.id, { precio: 20000, precioOferta: 17000, editadoEn });
+      const php = { precio: 19000, precioOferta: 15000, editado: '2026-12-18T02:00:00Z' };
       await migrarDesdePhp({ productos: { [x.id]: php, [y.id]: php } }, sinFoto, { escribir: true, completar: true });
-      expect(await leer(x.id)).toMatchObject({ precio: 28790, precioOferta: 23792 });
-      expect(await leer(y.id)).toMatchObject({ precio: 28790, precioOferta: 25000 });
+      expect(await leer(x.id)).toMatchObject({ precio: 20000, precioOferta: 15000 });
+      expect(await leer(y.id)).toMatchObject({ precio: 20000, precioOferta: 17000 });
     });
 
     it('conserva la foto que ya está en el panel nuevo, sin descargar la del PHP', async () => {
