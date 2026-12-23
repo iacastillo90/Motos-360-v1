@@ -94,6 +94,8 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object; ok: num
   { metodo: 'POST', ruta: '/v1/admin/fotos', url: '/v1/admin/fotos', ok: 400 },
   { metodo: 'GET', ruta: '/v1/admin/solicitudes', url: '/v1/admin/solicitudes', ok: 200 },
   { metodo: 'PATCH', ruta: '/v1/admin/solicitudes/:id', url: '/v1/admin/solicitudes/000000000000000000000000', body: { estado: 'cerrada' }, ok: 404 },
+  { metodo: 'PUT', ruta: '/v1/admin/solicitudes/:id/archivo', url: '/v1/admin/solicitudes/000000000000000000000000/archivo', body: { archivada: true }, ok: 404 },
+  { metodo: 'DELETE', ruta: '/v1/admin/solicitudes/:id', url: '/v1/admin/solicitudes/000000000000000000000000', ok: 404 },
   { metodo: 'GET', ruta: '/v1/admin/inventario/stock-bajo', url: '/v1/admin/inventario/stock-bajo', ok: 200 },
   { metodo: 'GET', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/motor-baterias-02/movimientos', ok: 200 },
   { metodo: 'POST', ruta: '/v1/admin/inventario/:slug/movimientos', url: '/v1/admin/inventario/no-existe/movimientos', body: { tipo: 'entrada', cantidad: 1, motivo: 'Prueba de permisos' }, ok: 404 },

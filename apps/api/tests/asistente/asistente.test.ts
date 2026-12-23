@@ -329,6 +329,13 @@ describe('WhatsApp y consentimiento', () => {
     expect(d!.chat!.mensajes[0].texto).toBe('pastillas de freno para mi honda cb190r 2022, escribanme a [correo] o al [telefono]');
   });
 
+  it('si el cliente vuelve a escribir en una conversación archivada, vuelve a la lista del panel (4.8)', async () => {
+    const cv = conv(await decir(c, 'casco abatible'));
+    await SolicitudModel.updateOne({ numero: cv.id }, { $set: { archivadaEn: new Date() } });
+    await decir(c, 'horario', cv);
+    expect((await chat(cv.id))!.archivadaEn).toBeUndefined();
+  });
+
   it('sin consentimiento no guarda nombre ni teléfono; con consentimiento sí, suma y entrega el enlace', async () => {
     const r = await decir(c, 'casco abatible');
     const cv = conv(r);

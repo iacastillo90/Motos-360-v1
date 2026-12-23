@@ -10,6 +10,7 @@ import { listarStockBajo } from '../inventario/inventario.service';
 import { PedidoModel } from '../pedidos/pedido.model';
 import { FILTRO_DEVOLUCION_PENDIENTE, FILTRO_DOCUMENTO_PENDIENTE, liberarVencidos } from '../pedidos/pedidos.service';
 import { SolicitudModel } from '../solicitudes/solicitud.model';
+import { ACTIVAS } from '../solicitudes/solicitudes.service';
 
 export interface PeriodoVentas {
   /** Inicio del periodo (ISO, UTC). */
@@ -44,9 +45,9 @@ export interface Alcance {
   verSolicitudes: boolean;
 }
 
-/** Filtros de solicitudes: formularios nuevos (no chats) y chats listos para comprar sin atender. */
-export const FILTRO_SOLICITUDES_SIN_RESPONDER = { estado: 'nueva' as const, tipo: { $ne: 'chat' as const } };
-export const FILTRO_CHATS_LISTOS = { tipo: 'chat' as const, 'chat.etiqueta': 'lista-para-comprar' as const, estado: 'nueva' as const };
+/** Filtros de solicitudes: formularios nuevos (no chats) y chats listos para comprar sin atender, sin los archivados. */
+export const FILTRO_SOLICITUDES_SIN_RESPONDER = { ...ACTIVAS, estado: 'nueva' as const, tipo: { $ne: 'chat' as const } };
+export const FILTRO_CHATS_LISTOS = { ...ACTIVAS, tipo: 'chat' as const, 'chat.etiqueta': 'lista-para-comprar' as const, estado: 'nueva' as const };
 
 type FilaVentas = { dia: number; semana: number; mes: number; montoDia: number; montoSemana: number; montoMes: number };
 

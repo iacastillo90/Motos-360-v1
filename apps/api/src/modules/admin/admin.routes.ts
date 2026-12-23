@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { edicionItemSchema, estadoSolicitudSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, FAMILIA_IDS, TIPOS_SOLICITUD, ESTADOS_SOLICITUD, ETIQUETAS_CHAT } from '@motos360/shared';
+import { archivarSolicitudSchema, edicionItemSchema, estadoSolicitudSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, FAMILIA_IDS, TIPOS_SOLICITUD, ESTADOS_SOLICITUD, ETIQUETAS_CHAT } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
@@ -10,6 +10,7 @@ import * as familias from './familias.service';
 import * as items from './items.service';
 
 const tipo = z.enum(['producto', 'moto']);
+const idSolicitud = z.string().regex(/^[a-f0-9]{24}$/, 'Solicitud no válida');
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/, 'Producto no válido');
 
 /**
@@ -94,6 +95,8 @@ export function rutasAdmin() {
     estado: z.enum(ESTADOS_SOLICITUD).optional(),
     /** Solo chats del asistente: "consulta" o "lista-para-comprar". */
     etiqueta: z.enum(ETIQUETAS_CHAT).optional(),
+    /** "1" = solo las archivadas. Sin esto, no aparecen. */
+    archivadas: z.enum(['1']).transform(() => true).optional(),
     pagina: z.coerce.number().int().min(1).max(1000).default(1),
   });
   r.get('/solicitudes', exigirPermiso('solicitudes.gestionar'), async (req, res) => {
@@ -101,9 +104,24 @@ export function rutasAdmin() {
   });
 
   r.patch('/solicitudes/:id', exigirPermiso('solicitudes.gestionar'), validarBody(estadoSolicitudSchema), async (req, res) => {
-    const s = await solicitudes.cambiarEstado(z.string().regex(/^[a-f0-9]{24}$/).parse(req.params.id), req.body);
+    const s = await solicitudes.cambiarEstado(idSolicitud.parse(req.params.id), req.body);
     await registrarCambio(req, { accion: 'solicitud.estado', entidad: 'solicitud', entidadId: s.numero, detalle: { estado: s.estado } });
     res.json(s);
+  });
+
+  r.put('/solicitudes/:id/archivo', exigirPermiso('solicitudes.gestionar'), validarBody(archivarSolicitudSchema), async (req, res) => {
+    const { archivada } = req.body as { archivada: boolean };
+    const s = await solicitudes.archivar(idSolicitud.parse(req.params.id), archivada);
+    await registrarCambio(req, { accion: archivada ? 'solicitud.archivada' : 'solicitud.desarchivada', entidad: 'solicitud', entidadId: s.numero });
+    res.json(s);
+  });
+
+  /** Borrado real. En el registro quedan solo el número y el tipo, nunca los datos de la persona. */
+  r.delete('/solicitudes/:id', exigirPermiso('solicitudes.borrar'), async (req, res) => {
+    const s = await solicitudes.borrar(idSolicitud.parse(req.params.id));
+    await registrarCambio(req, { accion: 'solicitud.borrada', entidad: 'solicitud', entidadId: s.numero, detalle: { tipo: s.tipo } });
+    req.log.info({ usuario: req.sesion?.email, numero: s.numero }, 'Solicitud borrada');
+    res.json({ ok: true });
   });
 
   return r;

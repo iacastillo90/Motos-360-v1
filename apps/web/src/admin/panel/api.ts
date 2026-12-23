@@ -67,11 +67,12 @@ export interface PaginaSolicitudes {
   solicitudes: Solicitud[];
 }
 
-export function listarSolicitudes(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud; etiqueta?: EtiquetaChat; pagina?: number } = {}) {
+export function listarSolicitudes(f: { tipo?: TipoSolicitud; estado?: EstadoSolicitud; etiqueta?: EtiquetaChat; archivadas?: boolean; pagina?: number } = {}) {
   const q = new URLSearchParams();
   if (f.tipo) q.set('tipo', f.tipo);
   if (f.estado) q.set('estado', f.estado);
   if (f.etiqueta) q.set('etiqueta', f.etiqueta);
+  if (f.archivadas) q.set('archivadas', '1');
   if (f.pagina) q.set('pagina', String(f.pagina));
   return pedir<PaginaSolicitudes>(`/v1/admin/solicitudes${q.size ? `?${q}` : ''}`);
 }
@@ -79,8 +80,13 @@ export function listarSolicitudes(f: { tipo?: TipoSolicitud; estado?: EstadoSoli
 export const cambiarEstadoSolicitud = (id: string, estado: EstadoSolicitud, nota?: string) =>
   pedir<Solicitud>(`/v1/admin/solicitudes/${id}`, { method: 'PATCH', json: { estado, ...(nota !== undefined ? { nota } : {}) } });
 
-/* ---------- Catálogo completo ---------- */
+export const archivarSolicitud = (id: string, archivada: boolean) =>
+  pedir<Solicitud>(`/v1/admin/solicitudes/${id}/archivo`, { method: 'PUT', json: { archivada } });
 
+/** Borra de verdad una solicitud de los formularios (los chats van con borrarConversacion). */
+export const borrarSolicitud = (id: string) => pedir<{ ok: true }>(`/v1/admin/solicitudes/${id}`, { method: 'DELETE' });
+
+/* ---------- Catálogo completo ---------- */
 
 export const crearProducto = (p: Partial<NuevoProducto>) =>
   pedir<ItemAdmin>('/v1/admin/productos', { method: 'POST', json: p }).then(refrescarTienda);

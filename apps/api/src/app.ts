@@ -163,7 +163,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'POST /v1/asistente/mensajes', 'POST /v1/asistente/eventos', 'POST /v1/asistente/contacto',
         'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso', 'POST /v1/errores-cliente'],
       panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'POST /v1/auth/clave', 'POST /v1/auth/recuperar', 'POST /v1/auth/restablecer', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
-        'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id',
+        'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id', 'PUT /v1/admin/solicitudes/:id/archivo', 'DELETE /v1/admin/solicitudes/:id',
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
         'GET /v1/admin/catalogo/exportar', 'POST /v1/admin/catalogo/importar/revisar', 'POST /v1/admin/catalogo/importar/aplicar',
         'GET /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',

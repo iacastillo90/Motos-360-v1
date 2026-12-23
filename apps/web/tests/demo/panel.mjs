@@ -143,6 +143,26 @@ const sol = await mongoose.connection.collection('solicitudes').findOne({ nombre
 check('base: la consulta quedó cerrada', sol?.estado === 'cerrada', sol?.estado);
 check('solicitudes: ya no quedan nuevas', !/Solicitudes\s*1/.test(text()));
 
+// 9b. Archivar, devolver a la lista y borrar (4.8)
+await click(boton(/^\s*Archivar/));
+await esperar(() => !text().includes('Honda Wave 2022'));
+check('solicitudes: al archivar sale de la lista, se avisa y el foco va al conteo', !text().includes('Honda Wave 2022') && /quedó archivada/.test(text()) && document.activeElement?.tagName === 'P');
+setValor(document.querySelector('#filtro-archivadas'), '1');
+await esperar(() => text().includes('Honda Wave 2022'));
+check('solicitudes: aparece en Archivadas', text().includes('Honda Wave 2022'));
+await click(boton(/Devolver a la lista/));
+await esperar(() => !text().includes('Honda Wave 2022'));
+setValor(document.querySelector('#filtro-archivadas'), '');
+await esperar(() => text().includes('Honda Wave 2022'));
+check('solicitudes: devuelta a la lista', text().includes('Honda Wave 2022'));
+w.confirm = () => false;
+await click(boton(/^\s*Borrar K-/));
+check('solicitudes: si no confirma, no se borra', !!(await mongoose.connection.collection('solicitudes').findOne({ _id: sol._id })));
+w.confirm = () => true;
+await click(boton(/^\s*Borrar K-/));
+await esperar(() => !text().includes('Honda Wave 2022'));
+check('base: la solicitud borrada ya no está', !(await mongoose.connection.collection('solicitudes').findOne({ _id: sol._id })));
+
 // 10. Salir
 await go('/admin');
 await esperar(() => !!boton(/Salir/));

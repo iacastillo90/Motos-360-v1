@@ -16,6 +16,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `pedidos.cotizar` | Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago | ✅ | ✅ |
 | `pedidos.anular` | Anular pedidos (devuelve el stock; si estaba pagado, con su nota de crédito; el pago se devuelve en Mercado Pago), registrar esa devolución y ver los montos del resumen | ✅ | — |
 | `solicitudes.gestionar` | Ver y atender las solicitudes de los formularios y las conversaciones del asistente, y marcar las preguntas que el asistente no supo responder | ✅ | ✅ |
+| `solicitudes.borrar` | Borrar definitivamente una solicitud de los formularios (spam o a pedido de la persona) | ✅ | — |
 | `inventario.movimientos` | Registrar entradas, mermas y ajustes de inventario | ✅ | — |
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
@@ -120,6 +121,17 @@ Cada tarjeta abre la lista ya filtrada:
 
 API: `GET /v1/admin/resumen` (`pedidos.ver`):
 `{ generadoEn, zonaHoraria, verMontos, ventas: { dia, semana, mes: { desde, pedidos, monto? } }, pedidosPorEstado, documentosPendientes, devolucionesPendientes: { total, monto? }, stockBajo?: { total, productos }, solicitudesSinResponder?, chatsListos? }`.
+
+## Solicitudes: archivar y borrar (4.8)
+
+- **Archivar** (dueño y vendedor, `solicitudes.gestionar`): la solicitud sale de la lista, del contador de nuevas y del resumen, pero se guarda. Se ve con el filtro Mostrar → Archivadas, y desde ahí se devuelve a la lista. Si la persona vuelve a escribir en un chat archivado o se suscribe de nuevo, vuelve sola.
+- **Borrar** (solo dueño, `solicitudes.borrar`): para spam y para quien pide eliminar sus datos (Ley 21.719). Pide confirmación, borra de verdad y no se puede deshacer. En el Registro quedan quién, cuándo, el número y el tipo, nunca los datos de la persona.
+- **Lo que borrar no alcanza:** el correo de aviso que ya llegó a la tienda, los pedidos de esa persona y los respaldos de MongoDB hasta que vencen (ver [RESPALDOS.md](RESPALDOS.md)).
+
+API:
+- `GET /v1/admin/solicitudes?archivadas=1` (`solicitudes.gestionar`): solo las archivadas. Sin el filtro, no aparecen.
+- `PUT /v1/admin/solicitudes/:id/archivo` (`solicitudes.gestionar`): `{ "archivada": true | false }`.
+- `DELETE /v1/admin/solicitudes/:id` (`solicitudes.borrar`). Los chats responden 404 aquí: se borran con la ruta del asistente.
 
 ## Asistente de la tienda (5.5)
 

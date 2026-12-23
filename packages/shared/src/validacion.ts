@@ -108,6 +108,9 @@ export const estadoSolicitudSchema = z.object({
   nota: z.string().transform(limpiarParrafos).pipe(z.string().max(1000)).optional(),
 });
 
+/** Archivar una solicitud, o devolverla a la lista. */
+export const archivarSolicitudSchema = z.object({ archivada: z.boolean({ error: 'Indica si se archiva' }) }).strict();
+
 /** $1.234.567 (formato chileno, sin decimales). */
 export const formatearPesos = (n: number) => '$' + Math.round(n).toLocaleString('es-CL');
 
