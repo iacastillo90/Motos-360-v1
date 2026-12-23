@@ -11,7 +11,6 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
-| A | 3.1e buscar pagos de Mercado Pago que se quedaron sin aviso | `feat/3.1e-pagos-perdidos` | `modules/pedidos`, `apps/api/src/server.ts`, `docs/MERCADOPAGO.md` | `apps/api/src/app.ts` (una opción nueva) | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
@@ -33,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 3.1e buscar pagos de Mercado Pago que se quedaron sin aviso | #102 | 23-dic |
 | A (era B) | 3.1a matriz, 3.1b pruebas y 3.1c reembolsos y contracargos de Mercado Pago | #97, #99, #100 y #101 | 22-dic |
 | A | 2.2 descargar y subir productos con Excel (era de B; Andres la tomó el 22-dic) | #98 | 22-dic |
 | A | 8.6 plan de corte (preparado, sin ejecutar) | este PR | 22-dic |
