@@ -32,7 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
-| A | 2.2 familia, subcategoría y visible desde el Excel (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | sobre #114 | 23-dic |
+| A | 2.2 familia, subcategoría y visible desde el Excel (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | #117, sobre #114 | 23-dic |
 | A | 2.2 crear productos desde el Excel del dueño, ocultos y sin familia (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | sobre #107 | 23-dic |
 | A | 2.2 leer el Excel del dueño sin cambiarlo (toca un título en `packages/shared/src/planilla.ts`) | #107 | 23-dic |
 | A (era B) | 4.8 archivar y borrar solicitudes, 4.4 clientes con descarga a Excel y 4.6 crear y borrar familias | #104, #105 y #106 | 22-dic |
