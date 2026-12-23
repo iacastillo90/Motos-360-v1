@@ -71,14 +71,17 @@ const bento = (): {
   medida: [number, number];
   count: string;
   big?: boolean;
+  /** Alto y posición de la foto, iguales en claro y oscuro: cada foto termina antes del texto. */
   imgClass: string;
+  /** Foto del modo oscuro: mismo producto, recortado con transparencia real (en la de modo claro lo blanco es transparente). */
+  oscuro: { img: string; srcSet: string; medida: [number, number] };
 }[] => [
-  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos-800.webp', srcSet: srcsetBento('bento-motos', [320, 480, 800], 1200), medida: [1200, 600], count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'h-[78%] px-6 pt-6 pb-4 claro:top-3 claro:h-[150px] claro:px-4 claro:py-0 claro:md:top-6 claro:md:h-[400px]' },
-  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos-480.webp', srcSet: srcsetBento('bento-repuestos', [320, 480], 765), medida: [765, 1024], count: `${contarPorFamilia('repuestos')} productos`, imgClass: 'h-[68%] px-6 pt-2 claro:-top-7 claro:h-[189px] claro:p-0' },
-  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor-480.webp', srcSet: srcsetBento('bento-motor', [320, 480, 800], 1200), medida: [1200, 1097], count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: 'h-[62%] px-6 pt-4 claro:-top-1 claro:h-[162px] claro:p-0' },
-  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes-480.webp', srcSet: srcsetBento('bento-lubricantes', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('lubricantes')} productos`, imgClass: 'h-[68%] px-6 pt-2 claro:-top-1 claro:h-[165px] claro:p-0' },
-  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos-480.webp', srcSet: srcsetBento('bento-cascos', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: 'h-[78%] px-4 -mt-2 claro:-top-14 claro:h-[245px] claro:mt-0 claro:p-0' },
-  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', srcSet: srcsetBento('bento-maletas', [320], 370), medida: [370, 286], count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'h-[56%] px-8 pt-5 claro:top-4 claro:h-[130px] claro:p-0' },
+  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos-800.webp', srcSet: srcsetBento('bento-motos', [320, 480, 800], 1200), medida: [1200, 600], count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'top-3 h-[150px] px-4 md:top-6 md:h-[400px]', oscuro: { img: '/img/bento/bento-motos-oscuro-800.webp', srcSet: srcsetBento('bento-motos-oscuro', [320, 480, 800], 1200), medida: [1200, 600] } },
+  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos-480.webp', srcSet: srcsetBento('bento-repuestos', [320, 480], 765), medida: [765, 1024], count: `${contarPorFamilia('repuestos')} productos`, imgClass: '-top-7 h-[189px]', oscuro: { img: '/img/bento/bento-repuestos-oscuro-480.webp', srcSet: srcsetBento('bento-repuestos-oscuro', [320, 480], 765), medida: [765, 1024] } },
+  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor-480.webp', srcSet: srcsetBento('bento-motor', [320, 480, 800], 1200), medida: [1200, 1097], count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: '-top-1 h-[162px]', oscuro: { img: '/img/bento/bento-motor-oscuro-480.webp', srcSet: srcsetBento('bento-motor-oscuro', [320, 480, 800], 1200), medida: [1200, 1097] } },
+  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes-480.webp', srcSet: srcsetBento('bento-lubricantes', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('lubricantes')} productos`, imgClass: '-top-1 h-[165px]', oscuro: { img: '/img/bento/bento-lubricantes-oscuro-480.webp', srcSet: srcsetBento('bento-lubricantes-oscuro', [320, 480], 768), medida: [768, 1024] } },
+  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos-480.webp', srcSet: srcsetBento('bento-cascos', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: '-top-14 h-[245px]', oscuro: { img: '/img/bento/bento-cascos-oscuro-480.webp', srcSet: srcsetBento('bento-cascos-oscuro', [320, 480], 768), medida: [768, 1024] } },
+  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', srcSet: srcsetBento('bento-maletas', [320], 370), medida: [370, 286], count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'top-4 h-[130px]', oscuro: { img: '/img/bento/bento-maletas-oscuro.webp', srcSet: srcsetBento('bento-maletas-oscuro', [320], 370), medida: [370, 276] } },
 ];
 
 export const CategoryBento: React.FC = () => (
@@ -98,24 +101,27 @@ export const CategoryBento: React.FC = () => (
             to={b.href}
             className={`group relative overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all ${b.big ? 'md:col-span-2 md:row-span-2 min-h-[300px] md:min-h-[576px]' : 'min-h-[280px] md:min-h-[320px] lg:min-h-[280px]'}`}
           >
-            {/* Foco de luz detrás del producto: separa las piezas oscuras (baterías, cascos, maletas) del fondo */}
+            {/* Solo en oscuro y siempre DETRÁS de la foto: degradado de la tarjeta y foco de luz que separa las piezas negras del fondo */}
+            <div data-velo="" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[55%] bg-gradient-to-t from-black via-black/70 to-transparent dark:block" />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 hidden h-[75%] dark:block bg-[radial-gradient(ellipse_55%_60%_at_50%_45%,rgba(255,255,255,0.10),rgba(240,82,18,0.08)_45%,transparent_75%)] transition-opacity duration-500"
+              className="pointer-events-none absolute inset-x-0 top-0 hidden h-[75%] dark:block bg-[radial-gradient(ellipse_55%_60%_at_50%_45%,rgba(255,255,255,0.22),rgba(255,255,255,0.08)_50%,transparent_78%)]"
             />
-            <img
-              src={b.img}
-              srcSet={b.srcSet}
-              sizes={b.big ? SIZES_BENTO_GRANDE : SIZES_BENTO_CHICA}
-              width={b.medida[0]}
-              height={b.medida[1]}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className={`bento-img pointer-events-none absolute inset-x-0 top-0 mx-auto w-full object-contain transition-[transform,filter] duration-500 group-hover:scale-105 ${b.imgClass}`}
-            />
-            {/* Degradado bajo el texto, solo en oscuro. En claro lavaría la foto: ahí cada foto termina antes del texto (clases claro: de imgClass) */}
-            <div data-velo="" className="absolute inset-x-0 bottom-0 h-[55%] hidden bg-gradient-to-t from-black via-black/70 to-transparent dark:block" />
+            {/* Una foto por modo: la oculta queda en display:none y, con loading="lazy", no se descarga */}
+            {[{ ...b, modo: 'dark:hidden' }, { ...b.oscuro, modo: 'hidden dark:block' }].map((foto) => (
+              <img
+                key={foto.img}
+                src={foto.img}
+                srcSet={foto.srcSet}
+                sizes={b.big ? SIZES_BENTO_GRANDE : SIZES_BENTO_CHICA}
+                width={foto.medida[0]}
+                height={foto.medida[1]}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={`bento-img pointer-events-none absolute inset-x-0 mx-auto w-full object-contain transition-[transform,filter] duration-500 group-hover:scale-105 ${b.imgClass} ${foto.modo}`}
+              />
+            ))}
             <div className="absolute inset-x-0 bottom-0 p-5">
               <span className="inline-block mb-2 rounded-sm bg-marca/15 border border-marca/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-marca-claro">{b.count}</span>
               <h3 className={`font-racing font-extrabold uppercase text-texto leading-none ${b.big ? 'text-4xl' : 'text-2xl'}`}>{b.title}</h3>

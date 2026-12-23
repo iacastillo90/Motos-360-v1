@@ -32,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Fotos de "Explora por familia" en modo oscuro: recorte nuevo desde las fotos del catálogo, sin filtro (pedido del dueño) | este PR | 23-dic |
 | A | Sin teléfono fijo (opcional en `packages/shared`) y carrusel de marcas con logos a color (pedido por Andres) | #119 | 23-dic |
 | A (era B) | 4.8 archivar y borrar solicitudes, 4.4 clientes con descarga a Excel y 4.6 crear y borrar familias | #104, #105 y #106 | 22-dic |
 | A | Menú legible en navegadores antiguos: colores de respaldo que siguen el modo claro u oscuro (lo vio el dueño) | #121 | 23-dic |
