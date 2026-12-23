@@ -26,7 +26,7 @@ export const NOMBRE_ALERTA_TESTIMONIO: Record<AlertaTestimonio, string> = {
   groserias: 'Groserías o insultos',
   gestos: 'Gestos o emojis ofensivos',
   enlaces: 'Enlaces o publicidad',
-  contacto: 'Correo o teléfono',
+  contacto: 'Correo, teléfono o RUT',
   mayusculas: 'Todo en mayúsculas',
   relleno: 'Letras o signos repetidos',
 };
@@ -103,40 +103,45 @@ const GROSERIAS = [
   'conchetumare', 'conchetumadre', 'conchesumare', 'conchesumadre', 'conchatumare', 'conchatumadre', 'conchadesumadre', 'ctm', 'csm', 'ctmr', 'ctmre', 'chuchetumare', 'chuchesumare', 'chucha', 'chuchas',
   'puta', 'putas', 'puto', 'putos', 'putamadre', 'hdp', 'hijodeputa', 'hijueputa', 'jueputa', 'perra', 'zorra', 'maraca', 'maracas',
   'culiao', 'culiado', 'culiaos', 'culiados', 'culia', 'ql', 'qlo', 'qlos', 'qliao', 'kliao', 'culo', 'ojete',
-  'maricon', 'maricones', 'marica', 'fleto',
-  'mierda', 'mierdas', 'mrd', 'cagada', 'cagado', 'cagon', 'cagones', 'cagaron', 'cago',
+  'culiada', 'culiar', 'maricon', 'maricones', 'marica', 'fleto', 'coño', 'pene', 'penes',
+  'mierda', 'mierdas', 'mierd', 'merda', 'mirda', 'mrd', 'cagar', 'cagada', 'cagado', 'cagon', 'cagones', 'cagaron', 'cago',
   'pendejo', 'pendeja', 'idiota', 'idiotas', 'estupido', 'estupida', 'estupidos', 'imbecil', 'imbeciles', 'tarado', 'tarada', 'tarados', 'retrasado', 'retrasados', 'mongolico', 'mongolicos', 'subnormal',
   'cabron', 'cabrones', 'verga', 'pichula', 'sacowea', 'sacohuea', 'chupala', 'chupalo', 'pajero', 'pajera', 'pajeros',
-  'ladron', 'ladrones', 'ladrona', 'estafa', 'estafadores', 'estafador', 'rateros', 'ratero',
+  'ladron', 'ladrones', 'ladrona', 'estafa', 'estafado', 'estafada', 'estafan', 'estafaron', 'estafadores', 'estafador', 'rateros', 'ratero',
   'fuck', 'fucking', 'shit', 'bitch', 'asshole', 'motherfucker', 'wtf',
 ];
 
 /** Frases de varias palabras (se buscan sobre el texto normalizado con espacios). */
-const FRASES = ['hijo de puta', 'hija de puta', 'saco de wea', 'saco de huea', 'la concha de', 'a la cresta', 'por la cresta'];
+const FRASES = ['hijo de puta', 'hija de puta', 'saco de wea', 'saco de huea', 'la concha de', 'concha de tu m', 'concha de su m', 'concha tu m', 'concha su m', 'a la cresta', 'por la cresta'];
 
 /** Emojis de gestos ofensivos o de doble sentido. */
 const EMOJIS_GESTOS = ['🖕', '🍆', '💩', '🤬', '🔞', '🍑', '💦', '👅', '🤮', '😡', '👊', '🔪', '💣'];
 /** Gestos dibujados con letras: 8==D, 8===>, (.)(.) y parecidos. */
-const GESTOS_TEXTO = [/8\s*=+\s*[d>]/i, /\(\s*\.\s*\)\s*\(\s*\.\s*\)/, /\bq{3,}\b/i];
+const GESTOS_TEXTO = [/8\s*=+\s*[d>]/i, /\(\s*\.\s*\)\s*\(\s*\.\s*\)/, /\bq{3,}\b/i, /\.{1,3}\|{1,2}\.{1,3}(?=\s|$)/, /[╭┌]∩[╮┐]/];
 
 /** Enlaces y dominios (menos el del propio local, que un cliente puede nombrar). */
 const ENLACE = /(https?:\/\/|www\.|bit\.ly|t\.me\/|wa\.me\/|\b(?!motos360\.cl\b)[a-z0-9-]{2,}\.(cl|com|net|org|info|xyz|site|online|shop|store)\b)/i;
 const CORREO = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
-/** Celular chileno o 8 dígitos o más seguidos. Un precio con puntos ("$1.250.000") no cuenta. */
-const TELEFONO = /(\+?56[\s-]*)?\b9[\s-]?\d{4}[\s-]?\d{4}\b|\b\d{8,}\b/;
+/** Celular o fijo de Santiago, o 8 dígitos o más seguidos. Un precio con puntos ("$1.250.000") no cuenta. */
+const TELEFONO = /(\+?56[\s-]*)?\b[29][\s-]?\d{4}[\s-]?\d{4}\b|\b\d{8,}\b/;
+const RUT = /\b\d{1,2}\.?\d{3}\.?\d{3}-[\dk]\b/i;
 
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '€': 'e', '!': 'i', '|': 'l' };
 
+/** Quita las letras repetidas, pero la "rr" se conserva: "perra" no es lo mismo que "pera" (una pieza de la moto). */
+const sinRepetidas = (s: string) => s.replace(/([a-qs-zñ])\1+/g, '$1').replace(/r{3,}/g, 'rr');
+
 /**
- * Minúsculas, sin tildes y sin letras repetidas ("weoooon" → "weon"). Dentro de una palabra, los
+ * Minúsculas, sin tildes (la ñ se conserva), sin letras invisibles y sin letras repetidas ("weoooon" → "weon"). Dentro de una palabra, los
  * números y signos que imitan letras se leen como letras ("p4j3r0" → "pajero"); los signos del
  * borde no ("puta!" sigue siendo "puta").
  */
 export function normalizarParaFiltro(texto: string): string {
-  return texto
+  const limpio = texto
+    .normalize('NFKD')
     .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/n\u0303/g, 'ñ')
+    .replace(/[\u0300-\u036f\u00ad\u200b-\u200f\u2060\ufeff]/g, '')
     .split(/\s+/)
     .map((palabra) =>
       palabra
@@ -144,10 +149,8 @@ export function normalizarParaFiltro(texto: string): string {
         .replace(/[0134578@$€!|]/g, (c) => LEET[c] ?? c)
         .replace(/[^a-zñ]+/g, ' '),
     )
-    .join(' ')
-    .replace(/([a-zñ])\1+/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .join(' ');
+  return sinRepetidas(limpio).replace(/\s+/g, ' ').trim();
 }
 
 /** Une letras sueltas separadas por espacios ("c t m", o "h.u.e.v.o.n" ya sin puntos) para detectarlas igual. */
@@ -155,7 +158,7 @@ function unirLetrasSueltas(texto: string): string {
   return texto.replace(/(?<![a-zñ])(?:[a-zñ] ){2,}[a-zñ](?![a-zñ])/g, (m) => m.replace(/ /g, ''));
 }
 
-const PALABRAS = new Set(GROSERIAS.map((p) => p.replace(/([a-zñ])\1+/g, '$1')));
+const PALABRAS = new Set(GROSERIAS.map(sinRepetidas));
 
 /** Revisa un texto y devuelve las alertas que encontró (vacío = nada sospechoso). */
 export function revisarTestimonio(partes: { nombre?: string; detalle?: string; producto?: string; texto: string }): AlertaTestimonio[] {
@@ -163,7 +166,8 @@ export function revisarTestimonio(partes: { nombre?: string; detalle?: string; p
   const alertas = new Set<AlertaTestimonio>();
 
   const normal = unirLetrasSueltas(normalizarParaFiltro(crudo.replace(/[._*-]/g, ' ')));
-  const palabras = normal.split(' ');
+  // También con los signos de en medio quitados: "pu-ta", "m*erda"
+  const palabras = `${normal} ${normalizarParaFiltro(crudo.replace(/(?<=\p{L})[._*-]+(?=\p{L})/gu, ''))}`.split(' ');
   const pegado = normal.replace(/\s/g, '');
   if (palabras.some((p) => PALABRAS.has(p) || PALABRAS.has(p.replace(/(es|s)$/, ''))) || FRASES.some((f) => ` ${normal} `.includes(` ${f}`)) || /(conchetumar|conchesumar|hijodeput|hijueput|chuchetumar)/.test(pegado)) {
     alertas.add('groserias');
@@ -171,7 +175,7 @@ export function revisarTestimonio(partes: { nombre?: string; detalle?: string; p
 
   if (EMOJIS_GESTOS.some((e) => crudo.includes(e)) || GESTOS_TEXTO.some((re) => re.test(crudo))) alertas.add('gestos');
   if (ENLACE.test(crudo)) alertas.add('enlaces');
-  if (CORREO.test(crudo) || TELEFONO.test(crudo)) alertas.add('contacto');
+  if (CORREO.test(crudo) || TELEFONO.test(crudo) || RUT.test(crudo)) alertas.add('contacto');
 
   const letras = partes.texto.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '');
   if (letras.length >= 20 && letras.replace(/[^A-ZÁÉÍÓÚÑ]/g, '').length / letras.length > 0.7) alertas.add('mayusculas');

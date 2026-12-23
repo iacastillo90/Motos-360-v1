@@ -37,7 +37,18 @@ describe('filtro automático de testimonios', () => {
     expect(rev('Texto normal y largo sobre la compra', { nombre: 'Culiao' })).toContain('groserias');
   });
 
+  it.each([
+    'pu-ta', 'concha tu madre', 'concha de tu madre', 'ᵖᵘᵗᵃ', 'ma\u200bricon', '¡Coño!', 'una m*erda', 'me sentí estafado', 'vayan a cagar', 'son unas perras',
+  ])('marca la grosería disfrazada: %s', (t) => expect(rev(t)).toContain('groserias'));
+
+  it.each(['La pera de la suspensión llegó bien', 'Trae un cono de luz y una culata', 'Llevo un año comprando aquí', 'Aceite 10W-40 y neumático 100/90-17 para mi CB190R'])(
+    'no confunde repuestos con insultos: %s',
+    (t) => expect(rev(t)).toEqual([]),
+  );
+
   it('marca gestos ofensivos, enlaces y datos de contacto', () => {
+    expect(rev('Para ustedes ..|.. por la demora')).toContain('gestos');
+    expect(rev('Mi rut es 12.345.678-5 por si acaso')).toContain('contacto');
     expect(rev('Así quedé con la atención 🖕🖕 nunca más compro')).toContain('gestos');
     expect(rev('Para ustedes 8===D que les vaya bien con la tienda')).toContain('gestos');
     expect(rev('Compren mejor en https://otra-tienda.cl que es más barato')).toContain('enlaces');
@@ -143,5 +154,7 @@ describe('testimonios: tienda, panel y portada', () => {
     const s = await cliente().get('/v1/sitio').expect(200);
     expect(s.body.contenido.testimonios).toEqual(SITIO_SEMILLA.testimonios);
     expect(await CambioModel.countDocuments({ accion: 'testimonio.borrado' })).toBe(1);
+    // Tras borrar, el registro no guarda datos de la persona
+    expect(JSON.stringify(await CambioModel.find({ entidad: 'testimonio' }).lean())).not.toContain('nombre');
   });
 });

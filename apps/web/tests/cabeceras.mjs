@@ -51,7 +51,7 @@ for (const l of conPropias) {
 }
 check('nginx: /assets/ con `^~` (si no, el location de extensiones lo tapa y pierde su Cache-Control)', locations.some((l) => l.ruta === '^~ /assets/'));
 // /admin, /pedido y las páginas dibujadas no deben anular las del server
-for (const ruta of ['^/(admin|carro|checkout|pedido)(/|$)', '/']) {
+for (const ruta of ['^/(admin|carro|checkout|pedido|testimonio)(/|$)', '/']) {
   const l = locations.find((x) => x.ruta.replace(/^(~\*?|=)\s+/, '') === ruta);
   check(`nginx: location ${ruta} existe y hereda las cabeceras del server`, !!l && !/add_header/.test(l.cuerpo));
 }

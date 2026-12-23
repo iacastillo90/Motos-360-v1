@@ -43,12 +43,13 @@ export function rutasTestimoniosAdmin() {
   r.patch('/:id', exigirPermiso('testimonios.gestionar'), validarBody(cambioTestimonioSchema), async (req, res) => {
     const cambio = req.body as CambioTestimonio;
     const t = await testimonios.cambiarEstado(idTestimonio.parse(req.params.id), cambio, req.sesion?.email);
-    await registrarCambio(req, { accion: `testimonio.${t.estado}`, entidad: 'testimonio', entidadId: t.id, detalle: { nombre: t.nombre, alertas: t.alertas.join(', ') || null } });
+    await registrarCambio(req, { accion: `testimonio.${t.estado}`, entidad: 'testimonio', entidadId: t.id, detalle: { alertas: t.alertas.join(', ') || null } });
     res.json(t);
   });
+  /** Borrado real: en el registro queda solo el id, nunca los datos de la persona (Ley 21.719). */
   r.delete('/:id', exigirPermiso('testimonios.gestionar'), async (req, res) => {
     const t = await testimonios.borrar(idTestimonio.parse(req.params.id));
-    await registrarCambio(req, { accion: 'testimonio.borrado', entidad: 'testimonio', entidadId: t.id, detalle: { nombre: t.nombre } });
+    await registrarCambio(req, { accion: 'testimonio.borrado', entidad: 'testimonio', entidadId: t.id });
     res.json({ ok: true });
   });
   return r;
