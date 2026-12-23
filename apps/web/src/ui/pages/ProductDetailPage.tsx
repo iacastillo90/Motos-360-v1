@@ -9,7 +9,8 @@ import { Badge } from '../components/atoms/Badge';
 import { Price } from '../components/atoms/Price';
 import { ProductImage } from '../components/atoms/ProductImage';
 import { SectionHeader } from '../components/home/shared';
-import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
+import { textoCompatibilidad, tieneCompatibilidad } from '@motos360/shared';
+import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
 import { CONTACTO, SITE, saludo, whatsappLink } from '../../config/site';
 import { agregarAlCarro, sePuedeComprar, topeDe } from '../../data/carro';
@@ -50,7 +51,7 @@ export const ProductDetailPage: React.FC = () => {
   const sub = getSubcategoria(producto.categoria, producto.subcategoria);
   const pct = descuentoPct(producto);
   const agotado = producto.stock <= 0;
-  const conDatos = tieneDatosCompatibilidad(producto);
+  const conDatos = tieneCompatibilidad(producto);
   const sku = producto.sku ?? producto.id.toUpperCase();
 
   const filas: [string, string][] = [
@@ -107,7 +108,7 @@ export const ProductDetailPage: React.FC = () => {
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {producto.compatibilidad.map((c, i) => (
                     <li key={i} className="rounded-sm border border-white/15 px-2 py-1 font-mono text-[11px] text-neutral-200">
-                      {c.marca} {c.modelo}{c.anioDesde ? ` ${c.anioDesde}${c.anioHasta && c.anioHasta !== c.anioDesde ? `–${c.anioHasta}` : ''}` : ''}
+                      {textoCompatibilidad(c)}
                     </li>
                   ))}
                 </ul>

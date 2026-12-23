@@ -10,7 +10,7 @@
  *   → motos 0 km → fuera de alcance conocido → productos → no entendido.
  */
 import {
-  compatibleCon, textoMoto, tieneCompatibilidad, TIPOS_MOTO, type AccionIntencion, type BloqueAsistente, type BotonAsistente,
+  compatibilidadSegura, compatibleCon, textoMoto, tieneCompatibilidad, TIPOS_MOTO, type AccionIntencion, type BloqueAsistente, type BotonAsistente,
   type Moto, type MotoBuscada, type Producto, type TarjetaMotoAsistente, type TarjetaProductoAsistente,
 } from '@motos360/shared';
 import { filtrarPorTexto } from '../catalogo/catalogo.service';
@@ -107,7 +107,7 @@ function tarjetaProducto(p: Producto, a: Armado, moto?: MotoBuscada): TarjetaPro
     url: d.enlaces.url(`/producto/${p.id}`),
     accion: venta ? 'comprar' : 'cotizar',
     ...(venta || !d.whatsapp ? {} : { cotizarUrl: enlaceWhatsapp(d.whatsapp, a.frase('cotizarProducto', { producto: p.nombre })) }),
-    ...(moto && tieneCompatibilidad(p) ? { compatible: compatibleCon(p, moto) } : {}),
+    ...(moto && tieneCompatibilidad(p) ? { compatible: compatibilidadSegura(p, moto) } : {}),
   };
 }
 

@@ -5,7 +5,7 @@
  * ni guarda nada. Lee de MongoDB a través de la caché pública (`Contexto.leer`, hallazgo M10): lo que
  * el dueño cambia en el panel invalida la caché y se ve al tiro.
  */
-import type { Moto, Producto, Sitio } from '@motos360/shared';
+import { leerMotoParam, type Moto, type MotoBuscada, type Producto, type Sitio } from '@motos360/shared';
 import { filtrarPorTexto, listarFamilias, listarMotos, listarProductos } from '../catalogo/catalogo.service';
 import { obtenerSitio } from '../sitio/sitio.service';
 
@@ -97,6 +97,17 @@ export async function herramientas(ctx?: Contexto) {
         properties: {
           texto: { type: 'string', description: 'Palabras a buscar, por ejemplo "pastillas de freno" o "casco"' },
           familia: { type: 'string', enum: familias, description: 'Limita la búsqueda a una familia' },
+          moto: {
+            type: 'object',
+            description: 'Limita a los productos confirmados como compatibles con esta moto. Que un producto no aparezca no significa que no sirva: puede faltar confirmarlo.',
+            properties: {
+              marca: { type: 'string', description: 'Marca, por ejemplo "Honda"' },
+              modelo: { type: 'string', description: 'Modelo, por ejemplo "CB190R"' },
+              anio: { type: 'integer', description: 'Año de la moto' },
+              cilindrada: { type: 'integer', description: 'Cilindrada en cc' },
+            },
+            required: ['marca'],
+          },
           limite: { type: 'integer', minimum: 1, maximum: 30, description: 'Máximo de resultados (por defecto 10)' },
         },
       },
@@ -133,6 +144,15 @@ export async function herramientas(ctx?: Contexto) {
 
 class ErrorHerramienta extends Error {}
 
+/** Moto que pide el agente. Pasa por la misma lectura que la dirección de la tienda (?moto=). */
+function motoDe(v: unknown): MotoBuscada | undefined {
+  if (v == null) return undefined;
+  const m = (typeof v === 'object' ? v : {}) as Json;
+  const moto = leerMotoParam([m.marca, m.modelo, m.anio, m.cilindrada].map((x) => String(x ?? '').replace(/\|/g, ' ')).join('|'));
+  if (!moto) throw new ErrorHerramienta('Falta la marca de la moto.');
+  return moto;
+}
+
 export async function ejecutar(nombre: string, args: Json, ctx: Contexto): Promise<Json> {
   const f = fuentes(ctx);
   const s = datosSitio((await f.sitio()).contenido, ctx);
@@ -140,7 +160,7 @@ export async function ejecutar(nombre: string, args: Json, ctx: Contexto): Promi
     case 'buscar_productos': {
       const familia = typeof args.familia === 'string' ? args.familia : '';
       const limite = Math.min(30, Math.max(1, Math.trunc(Number(args.limite) || 10)));
-      const lista = filtrarPorTexto(await f.productos(), { texto: String(args.texto ?? ''), familia });
+      const lista = filtrarPorTexto(await f.productos(), { texto: String(args.texto ?? ''), familia, moto: motoDe(args.moto) });
       return { total: lista.length, productos: lista.slice(0, limite).map((p) => resumen(p, s.url)) };
     }
     case 'ver_producto': {

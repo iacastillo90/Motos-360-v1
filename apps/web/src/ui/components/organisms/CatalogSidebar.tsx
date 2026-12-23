@@ -17,17 +17,20 @@ interface CatalogSidebarProps {
   orden: OrdenCatalogo;
   onOrdenChange: (o: OrdenCatalogo) => void;
   onReset: () => void;
+  /** Moto elegida (?moto=): se mantiene al cambiar de familia o subcategoría. */
+  moto?: string | null;
   isOpen: boolean;
   onClose: () => void;
 }
 
 /** Filtros del catálogo. Familias y subcategorías salen de src/data/categorias.ts */
 export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
-  familia, subcategoria, searchQuery, onSearchChange, orden, onOrdenChange, onReset, isOpen, onClose,
+  familia, subcategoria, searchQuery, onSearchChange, orden, onOrdenChange, onReset, moto, isOpen, onClose,
 }) => {
   // En celular el panel se abre encima de la página: se porta como diálogo (foco al buscador, Tab dentro,
   // Escape cierra y el foco vuelve a "Filtros y orden"). En computador es una columna fija y isOpen no cambia.
   const panel = useDialogo<HTMLElement>(isOpen, onClose, '#catalogo-buscar');
+  const conMoto = (href: string) => (moto ? `${href}?moto=${encodeURIComponent(moto)}` : href);
   const linkCls = (activo: boolean) =>
     `flex items-center justify-between w-full px-3 py-2 text-xs font-mono uppercase tracking-wider rounded-xs border transition-colors ${
       activo ? 'bg-marca border-marca text-texto' : 'bg-tarjeta border-white/10 text-neutral-300 hover:border-marca/60 hover:text-texto'
@@ -69,7 +72,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                 <span className="flex items-center gap-2"><Bike size={14} /> Motos 0 km</span>
               </Link>
               {FAMILIAS.map((f) => (
-                <Link key={f.id} to={f.href} className={linkCls(f.id === familia.id)} onClick={onClose} aria-current={f.id === familia.id && !subcategoria ? 'page' : undefined}>
+                <Link key={f.id} to={conMoto(f.href)} className={linkCls(f.id === familia.id)} onClick={onClose} aria-current={f.id === familia.id && !subcategoria ? 'page' : undefined}>
                   <span>{f.nombre}</span>
                   <span>{contarPorFamilia(f.id)}</span>
                 </Link>
@@ -82,14 +85,14 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
             <p className="text-[11px] font-mono uppercase text-suave tracking-wider mb-2">Subcategorías</p>
             <ul className="space-y-1">
               <li>
-                <Link to={familia.href} onClick={onClose} className={`block px-2 py-1.5 text-xs font-mono rounded-xs ${!subcategoria ? 'text-marca-claro' : 'text-neutral-300 hover:text-texto'}`}>
+                <Link to={conMoto(familia.href)} onClick={onClose} className={`block px-2 py-1.5 text-xs font-mono rounded-xs ${!subcategoria ? 'text-marca-claro' : 'text-neutral-300 hover:text-texto'}`}>
                   Todo {familia.nombre.toLowerCase()}
                 </Link>
               </li>
               {familia.subcategorias.map((s) => (
                 <li key={s.slug}>
                   <Link
-                    to={`${familia.href}/${s.slug}`}
+                    to={conMoto(`${familia.href}/${s.slug}`)}
                     onClick={onClose}
                     aria-current={subcategoria === s.slug ? 'page' : undefined}
                     className={`flex justify-between px-2 py-1.5 text-xs font-mono rounded-xs ${subcategoria === s.slug ? 'text-marca-claro bg-marca/10' : 'text-neutral-300 hover:text-texto'}`}

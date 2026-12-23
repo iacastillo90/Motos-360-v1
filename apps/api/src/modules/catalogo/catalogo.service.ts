@@ -1,4 +1,4 @@
-import type { CatalogoPublico, Familia, FamiliaId, Moto, Producto } from '@motos360/shared';
+import { compatibleCon, type CatalogoPublico, type Familia, type FamiliaId, type Moto, type MotoBuscada, type Producto } from '@motos360/shared';
 import { noEncontrado } from '../../lib/errores';
 import { stockPublicado } from '../inventario-externo/inventario-externo';
 import { aFamilia, FamiliaModel } from './familia.model';
@@ -23,6 +23,8 @@ export interface FiltroProductos {
   subcategoria?: string;
   q?: string;
   oferta?: boolean;
+  /** Solo los confirmados como compatibles con esta moto. */
+  moto?: MotoBuscada;
 }
 
 export async function listarProductos(f: FiltroProductos = {}): Promise<Producto[]> {
@@ -32,7 +34,8 @@ export async function listarProductos(f: FiltroProductos = {}): Promise<Producto
   if (f.oferta) filtro.precioOferta = { $gt: 0 };
   if (f.q) filtro.$text = { $search: f.q };
   const docs = await ProductoModel.find(filtro).sort({ orden: 1 }).lean();
-  return docs.map(aPublico);
+  const productos = docs.map(aPublico);
+  return f.moto ? productos.filter((p) => compatibleCon(p, f.moto!)) : productos;
 }
 
 /** Minúsculas y sin tildes: así compara el buscador de texto (MCP y asistente). */
@@ -44,6 +47,7 @@ export const textoBuscable = (p: Producto) => normalizarBusqueda([p.nombre, p.ma
 export interface Busqueda {
   texto?: string;
   familia?: string;
+  moto?: MotoBuscada;
 }
 
 /**
@@ -53,7 +57,7 @@ export interface Busqueda {
  */
 export function filtrarPorTexto(productos: Producto[], b: Busqueda, texto: (p: Producto) => string = textoBuscable): Producto[] {
   const palabras = normalizarBusqueda(b.texto ?? '').split(/\s+/).filter(Boolean);
-  return productos.filter((p) => (!b.familia || p.categoria === b.familia) && palabras.every((w) => texto(p).includes(w)));
+  return productos.filter((p) => (!b.familia || p.categoria === b.familia) && (!b.moto || compatibleCon(p, b.moto)) && palabras.every((w) => texto(p).includes(w)));
 }
 
 export async function buscarProductos(b: Busqueda): Promise<Producto[]> {

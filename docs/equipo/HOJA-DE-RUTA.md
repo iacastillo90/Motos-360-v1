@@ -58,11 +58,11 @@
 | 2.2a | Exportar el catálogo a Excel/CSV desde el panel (adelantada el 21-dic como respaldo de la 2.5) | ✅ #98 | A (era B) | `modules/catalogo` (nuevo archivo), panel | 2.3c (mismo listado del panel) |
 | 2.2b | Importar: leer el archivo, validar fila por fila y mostrar vista previa sin aplicar | ✅ #98 | A (era B) | idem | 2.2a |
 | 2.2c | Importar: aplicar lo confirmado, reporte de errores, movimientos de inventario de tipo ajuste | ✅ #98 | A (era B) | idem + `modules/inventario` | 2.2b |
-| 2.3a | Compatibilidad: sumar cilindrada al modelo y al esquema en `packages/shared` | ⬜ | B | **zona compartida** | todo lo que toque `shared` o `producto.model.ts` |
-| 2.3b | Filtro en la API `/v1/catalogo?moto=` (y que el asistente y el MCP usen la misma función) | ⬜ | B | `modules/catalogo` | 5.x si cambia la firma del buscador por moto (avisar a A) |
-| 2.3c | Edición masiva de compatibilidad en el panel | ⬜ | B | panel `ListaProductos`, `EditorProducto` | 2.2a |
-| 2.3d | Buscador por moto del inicio y catálogo filtrando con la API | ⬜ | B | `apps/web/src/ui` | 7.3b (mismas páginas, coordinar) |
-| 2.3e | Cargar la compatibilidad real (con la importación 2.2) | ⬜ ⛔ datos del dueño | B + D | datos | |
+| 2.3a | Compatibilidad: sumar cilindrada al modelo y al esquema en `packages/shared` | ✅ #127 | A (era B) | **zona compartida** | todo lo que toque `shared` o `producto.model.ts` |
+| 2.3b | Filtro en la API `/v1/catalogo?moto=` (y que el asistente y el MCP usen la misma función) | ✅ #127 | A (era B) | `modules/catalogo` | 5.x si cambia la firma del buscador por moto (avisar a A) |
+| 2.3c | Edición masiva de compatibilidad en el panel | ✅ #127 | A (era B) | panel `ListaProductos`, `EditorProducto` | 2.2a |
+| 2.3d | Buscador por moto del inicio y catálogo filtrando con la API | ✅ #127 | A (era B) | `apps/web/src/ui` | 7.3b (mismas páginas, coordinar) |
+| 2.3e | Cargar la compatibilidad real (con la importación 2.2) | ⬜ ⛔ datos del dueño | A + D | datos | |
 | 2.4 | Cargar los datos reales en staging y revisarlos con el dueño | ⬜ ⛔ 8.1 | B + D | datos | |
 | 2.5a | Interfaz del conector, proveedor falso, marca "manual", pantalla "Sistema local" | ✅ #42 | — | | |
 | 2.5b | Integración real con Bsale (API v1, una sola conexión): stock por SKU y sucursal, listas de precios normal y de oferta, e informar las ventas web | 🟨 proveedor preparado y probado sin token (#113); ⛔ espera token, sucursal y uso de las listas del dueño | A | `modules/inventario-externo`, `config/env.ts`, `.env.example` | |

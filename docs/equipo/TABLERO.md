@@ -11,7 +11,6 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
-| A (era B) | 2.3 compatibilidad repuesto-moto (Andres la tomó el 23-dic) | `claude/project-thread-0ortx3` | `modules/catalogo`, `modules/admin/items.service.ts`, `modules/agentes`, `modules/asistente`, panel (ficha, productos, planilla), `CatalogPage.tsx` | `packages/shared` (tipos, validación, compatibilidad, planilla), `producto.model.ts`, `PanelApp.tsx` | 23-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
@@ -25,7 +24,6 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Para | Hallazgo | Quién lo anotó | Fecha |
 |---|---|---|---|
-| B | El dueño pidió sacar el buscador por moto del inicio (22-dic). `MotoFinder.tsx` queda en el repo sin usarse: definir en 2.3d si va en el catálogo o se borra | A | 22-dic |
 | B | El dueño por ahora no vende por mayor (22-dic): se quitó de toda la tienda y `/mayoristas` lleva a `/contacto`. La página y el formulario quedan en el código sin usarse, y el asistente responde que solo hay venta al detalle (`packages/shared/src/asistente.ts`). Confirmar con Andres antes de partir la fase 8B | A | 22-dic |
 | B | La 2.2 (Excel de productos) ya está hecha y tocó archivos compartidos y de `catalogo`. Qué cambió y qué te afecta: `REPARTO.md`, "Cambios al reparto" | A | 22-dic |
 
@@ -33,6 +31,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A (era B) | 2.3 compatibilidad por moto: cilindrada, carga en grupo y por Excel, y filtro en el catálogo (toca `packages/shared` y `producto.model.ts`; ver `PARA-FELIPE.md`) | #127 | 23-dic |
 | A | 8.3 respaldo diario con GitHub Actions a Google Drive, cifrado (sin secretos configurados todavía no respalda) | #116 | 23-dic |
 | A | 6.6 Sentry en la API, solo producción y staging, sin datos personales | #115 | 23-dic |
 | A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 y #118 | 23-dic |

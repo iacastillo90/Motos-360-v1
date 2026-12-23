@@ -21,6 +21,7 @@ import { InventarioProducto } from './Inventario';
 import { Solicitudes } from './Solicitudes';
 import { Resumen } from './Resumen';
 import { Planilla } from './Planilla';
+import { MotosCompatibles } from './MotosCompatibles';
 import { NuevoItem } from './NuevoItem';
 import { Clientes } from './Clientes';
 import { Categorias } from './Categorias';
@@ -46,6 +47,7 @@ const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin$/, 'Resumen | Panel'],
   [/^\/admin\/productos$/, 'Productos | Panel'],
   [/^\/admin\/planilla$/, 'Excel de productos | Panel'],
+  [/^\/admin\/motos-compatibles$/, 'Motos compatibles | Panel'],
   [/^\/admin\/editar\/moto\//, 'Editar moto | Panel'],
   [/^\/admin\/editar\//, 'Editar producto | Panel'],
   [/^\/admin\/nuevo\/moto/, 'Nueva moto | Panel'],
@@ -279,6 +281,7 @@ export default function PanelApp() {
                   element={<EditorProducto items={items} onGuardado={alGuardar} onEliminado={alEliminar} onError={alFallar} />}
                 />
                 <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
+                <Route path="motos-compatibles" element={<MotosCompatibles items={items} onAplicada={recargarItems} onError={alFallar} />} />
                 <Route path="categorias" element={<Categorias onError={alFallar} />} />
               </>
             )}

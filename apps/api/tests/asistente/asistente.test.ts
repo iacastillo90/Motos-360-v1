@@ -133,6 +133,17 @@ describe('motor de respuestas: tipeo, sinónimos y moto', () => {
     await ProductoModel.updateOne({ slug: 'repuestos-frenos-04' }, { $set: { compatibilidad: [] } });
   });
 
+  it('reconoce una moto que solo está en los repuestos confirmados, y no dice que sirve si falta el año', async () => {
+    await ProductoModel.updateOne({ slug: 'repuestos-frenos-04' }, { $set: { compatibilidad: [{ marca: 'Honda', modelo: 'CG125', anioDesde: 1990, anioHasta: 2005 }] } });
+    olvidarCache();
+    const sinAnio = await decir(c, 'pastillas de freno para honda cg125');
+    expect(productos(sinAnio).map((p) => [p.id, p.compatible])).toEqual([['repuestos-frenos-04', false]]);
+    const conAnio = await decir(cliente(), 'pastillas de freno para honda cg125 2000');
+    expect(productos(conAnio).map((p) => [p.id, p.compatible])).toEqual([['repuestos-frenos-04', true]]);
+    await ProductoModel.updateOne({ slug: 'repuestos-frenos-04' }, { $set: { compatibilidad: [] } });
+    olvidarCache();
+  });
+
   it('sinónimos iniciales y configurables', async () => {
     expect(productos(await decir(c, 'balatas'))[0].nombre).toMatch(/Pastillas de freno/);
     expect(productos(await decir(c, 'llanta 90/90-18')).map((p) => p.id)).toEqual(['repuestos-neumaticos-01']);

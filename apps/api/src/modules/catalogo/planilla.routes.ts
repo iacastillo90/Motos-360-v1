@@ -1,10 +1,12 @@
 import { Router, type RequestHandler } from 'express';
 import multer from 'multer';
-import { MAX_PLANILLA_MB, aplicarPlanillaSchema } from '@motos360/shared';
+import { MAX_PLANILLA_MB, aplicarPlanillaSchema, compatibilidadGrupoSchema, textoCompatibilidad, type CompatibilidadGrupo } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { reportarError } from '../../lib/reportar-error';
+import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
+import { cambiarEnGrupo, sugerirMotos } from './compatibilidad.service';
 import { aplicarPlanilla, exportarProductos, revisarPlanilla } from './planilla.service';
 
 const subida = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_PLANILLA_MB * 1024 * 1024, files: 1, fields: 5 } }).single('archivo');
@@ -23,7 +25,7 @@ const recibirArchivo: RequestHandler = (req, res, next) => {
 /** Nombre del archivo tal como lo ve la persona (multer lo entrega en latin1). */
 const nombreArchivo = (f: Express.Multer.File) => Buffer.from(f.originalname, 'latin1').toString('utf8').replace(/[\u0000-\u001f]/g, '').slice(0, 120);
 
-/** /v1/admin/catalogo — exportar e importar productos con Excel (tarea 2.2). */
+/** /v1/admin/catalogo — exportar e importar productos con Excel (tarea 2.2) y motos compatibles en grupo (2.3). */
 export function rutasPlanilla() {
   const r = Router();
 
@@ -33,6 +35,22 @@ export function rutasPlanilla() {
     res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.attachment(`motos360-productos-${dia}.xlsx`);
     res.send(Buffer.from(datos));
+  });
+
+  /** Motos que el nombre de cada producto parece indicar, sin confirmar. */
+  r.get('/compatibilidad/sugerencias', exigirPermiso('catalogo.editar'), async (_req, res) => {
+    res.json(await sugerirMotos());
+  });
+
+  r.post('/compatibilidad', exigirPermiso('catalogo.editar'), validarBody(compatibilidadGrupoSchema), async (req, res) => {
+    const g = req.body as CompatibilidadGrupo;
+    const resultado = await cambiarEnGrupo(g);
+    const moto = textoCompatibilidad(g.moto);
+    for (const id of resultado.cambiados) {
+      await registrarCambio(req, { accion: g.accion === 'agregar' ? 'item.moto-agregada' : 'item.moto-quitada', entidad: 'producto', entidadId: id, detalle: { moto } });
+    }
+    req.log.info({ accion: g.accion, moto, productos: resultado.cambiados.length, usuario: req.sesion?.email }, 'Motos compatibles en grupo');
+    res.json(resultado);
   });
 
   /** Vista previa: no cambia nada. */

@@ -3,6 +3,7 @@
  * la tienda y el panel las usan para avisar antes de enviar.
  */
 import { z } from 'zod';
+import { MAX_COMPATIBLES } from './compatibilidad';
 import { ESTADOS_SOLICITUD, TIPOS_MOTO } from './tipos';
 
 export const MAX_PRECIO = 500_000_000;
@@ -120,11 +121,22 @@ const compatibilidadSchema = z
   .object({
     marca: textoCorto(40, 'Escribe la marca de la moto'),
     modelo: textoCorto(60, 'Escribe el modelo de la moto'),
+    cilindrada: z.number({ error: 'La cilindrada debe ser un número' }).int('La cilindrada debe ser un número entero').min(1, 'Cilindrada no válida').max(3000, 'Cilindrada no válida').optional(),
     anioDesde: anio.optional(),
     anioHasta: anio.optional(),
   })
   .strict()
   .refine((c) => c.anioDesde == null || c.anioHasta == null || c.anioDesde <= c.anioHasta, { message: 'El año "desde" debe ser menor o igual al año "hasta"', path: ['anioDesde'] });
+
+/** Agregar o quitar una moto en varios productos a la vez (panel → Productos → Motos compatibles). */
+export const compatibilidadGrupoSchema = z
+  .object({
+    accion: z.enum(['agregar', 'quitar'], { error: 'Acción no válida' }),
+    moto: compatibilidadSchema,
+    productos: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/, 'Producto no válido')).min(1, 'Elige al menos un producto').max(1000, 'Máximo 1.000 productos a la vez'),
+  })
+  .strict();
+export type CompatibilidadGrupo = z.infer<typeof compatibilidadGrupoSchema>;
 
 const specSchema = z.object({ nombre: textoCorto(40), valor: textoCorto(120) }).strict();
 
@@ -139,7 +151,7 @@ export const fichaProductoSchema = z
     sku: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional(),
     /** Producto manual: la sincronización con el sistema del local no toca su precio ni su stock. */
     manual: z.boolean({ error: 'Marca manual no válida' }),
-    compatibilidad: z.array(compatibilidadSchema).max(200),
+    compatibilidad: z.array(compatibilidadSchema).max(MAX_COMPATIBLES),
     specs: z.array(specSchema).max(40),
   })
   .partial()
@@ -180,7 +192,7 @@ export const nuevoProductoSchema = z
     sku: z.string().transform(limpiarTexto).pipe(z.string().max(60)).optional(),
     descripcion: descripcion.optional().default(''),
     foto: fotoNueva.optional(),
-    compatibilidad: z.array(compatibilidadSchema).max(200).optional().default([]),
+    compatibilidad: z.array(compatibilidadSchema).max(MAX_COMPATIBLES).optional().default([]),
     specs: z.array(specSchema).max(40).optional().default([]),
   })
   .strict()

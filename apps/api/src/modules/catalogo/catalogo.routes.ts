@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { familiaIdSchema } from '@motos360/shared';
+import { familiaIdSchema, leerMotoParam } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { crearCachePublica, type CachePublica } from './cache-publica';
 import * as catalogo from './catalogo.service';
@@ -11,6 +11,16 @@ const filtroProductos = z.object({
   subcategoria: z.string().regex(/^[a-z0-9-]{1,60}$/).optional(),
   q: z.string().trim().max(80).optional(),
   oferta: z.enum(['1', 'true']).optional(),
+  /** "Marca|Modelo|Año|Cilindrada", igual que en la tienda. Solo la marca es obligatoria. */
+  moto: z
+    .string()
+    .max(200)
+    .transform((s, ctx) => {
+      const m = leerMotoParam(s);
+      if (!m) ctx.addIssue({ code: 'custom', message: 'Moto no válida: usa Marca|Modelo|Año|Cilindrada' });
+      return m ?? z.NEVER;
+    })
+    .optional(),
 });
 
 /** Rutas públicas de solo lectura. La tienda revalida en cada visita (ETag), así ve al tiro lo que cambia el dueño. */

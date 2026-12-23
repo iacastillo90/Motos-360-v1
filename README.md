@@ -58,7 +58,7 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | Público | |
 |---|---|
 | `GET /v1/catalogo` | Familias, productos y motos visibles, en una llamada (lo usa la tienda al abrir) |
-| `GET /v1/productos?familia=&subcategoria=&q=&oferta=1` · `GET /v1/productos/:id` | Productos |
+| `GET /v1/productos?familia=&subcategoria=&q=&oferta=1&moto=` · `GET /v1/productos/:id` | Productos |
 | `GET /v1/motos` · `GET /v1/motos/:id` · `GET /v1/familias` | Motos y familias |
 | `GET /v1/sitio` | Contenido del sitio: contacto, condiciones, cifras, textos, testimonios, marcas, buscador y páginas legales |
 | `POST /v1/pedidos` · `GET /v1/pedidos/:numero?t=` · `POST /v1/pedidos/:numero/verificar?t=` | Compra en línea: crea el pedido (precios y stock de la base), estado con el enlace privado del cliente y confirmación al volver de Mercado Pago |
