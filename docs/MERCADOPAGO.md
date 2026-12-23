@@ -1,20 +1,21 @@
 # Mercado Pago: matriz de casos
 
-> Tareas 3.1a (esta matriz), 3.1b (pruebas automáticas), 3.1c (reembolsos y contracargos, hallazgo B10) y 3.1d (prueba manual con credenciales TEST en staging).
+> Tareas 3.1a (esta matriz), 3.1b (pruebas automáticas), 3.1c (reembolsos y contracargos, hallazgo B10) 3.1d (prueba manual con credenciales TEST en staging) y 3.1e (búsqueda de pagos sin aviso).
 
 ## Cómo funciona el cobro
 
 1. La API crea una **preferencia** de Checkout Pro con el total del pedido y su número en `external_reference`. El cliente paga en la página de Mercado Pago.
 2. Mercado Pago avisa a `POST /v1/pagos/mercadopago/aviso` (webhook firmado). La API **vuelve a consultar el pago** y solo confía en esa respuesta.
 3. Cuando el cliente vuelve a la tienda, esta llama a `POST /v1/pedidos/:numero/verificar`, que hace la misma consulta. Así el pago se confirma aunque el aviso no llegue.
+4. Si no pasa ninguna de las dos, una tarea programada **busca el pago** en Mercado Pago (ver [Pagos sin aviso](#pagos-sin-aviso-31e)).
 
-Las dos vías terminan en `aplicarPago` (`apps/api/src/modules/pedidos/pedidos.service.ts`).
+Las tres vías terminan en `aplicarPago` (`apps/api/src/modules/pedidos/pedidos.service.ts`).
 
 **Regla que no se rompe:** solo un pago `approved`, en pesos y por el total exacto deja el pedido pagado, y un pedido pagado tiene su stock descontado. La única excepción es el caso 10, que queda marcado para revisarlo a mano.
 
 ## Matriz
 
-Estado: ✅ funciona y tiene prueba. Las pruebas están en `apps/api/tests/mercadopago-matriz.test.ts` y `mercadopago-reversas.test.ts` (con el número del caso), `pedidos.test.ts` y `webhook-secreto.test.ts`, siempre contra un Mercado Pago falso.
+Estado: ✅ funciona y tiene prueba. Las pruebas están en `apps/api/tests/mercadopago-matriz.test.ts` `mercadopago-reversas.test.ts` y `pagos-perdidos.test.ts` (con el número del caso), `pedidos.test.ts` y `webhook-secreto.test.ts`, siempre contra un Mercado Pago falso.
 
 | # | Caso | Qué debe pasar | Estado |
 |---|---|---|---|
@@ -42,6 +43,7 @@ Estado: ✅ funciona y tiene prueba. Las pruebas están en `apps/api/tests/merca
 | 22 | Mediación (`in_mediation`) | El pedido lo muestra y se avisa a la tienda | ✅ |
 | 23 | Contracargo resuelto (`reimbursed`) o pago que vuelve a `approved` | El pedido deja de estar bloqueado y se pide confirmarlo en Mercado Pago | ✅ |
 | 24 | Reembolso del pago duplicado (caso 12) | No marca el pedido como devuelto | ✅ |
+| 25 | Pago aprobado sin aviso y el cliente no vuelve a la tienda | La búsqueda programada lo encuentra: queda `pagado` antes de vencer, o se recupera como pago tardío si ya se había anulado | ✅ |
 
 La 3.1b corrigió tres fallas que encontraron estas pruebas:
 
@@ -59,9 +61,20 @@ En los casos 19 a 23 **el pedido no se anula solo**: puede haber salido del loca
 - Un pedido devuelto o en contracargo no suma en las ventas del resumen, y un reembolso parcial descuenta lo devuelto.
 - Si Mercado Pago ya informó la devolución total, el pedido anulado no queda con "Devolución pendiente".
 
+## Pagos sin aviso (3.1e)
+
+`apps/api/src/modules/pedidos/pagos-perdidos.ts` corre justo antes de cada barrido de vencidos (`PEDIDOS_VENCER_MINUTOS`, 5 por defecto) y pregunta a Mercado Pago por los pagos de cada pedido (`GET /v1/payments/search` por `external_reference`):
+
+- Pedidos en `pendiente-pago` con más de 5 minutos: en cada pasada.
+- Pedidos anulados sin pagar que cambiaron en los últimos 3 días: una vez por hora.
+- Hasta 200 pedidos de cada grupo por pasada. Tras tres fallas seguidas se detiene y sigue en la próxima.
+
+No necesita variables nuevas ni cambia la base. Cada pago recuperado deja en el log "Pago encontrado sin aviso de Mercado Pago": si se repite, hay que revisar la configuración del webhook.
+
+**Límites:** no busca reembolsos ni contracargos de pedidos ya pagados. Si el cliente o el panel consultan un pedido recién vencido antes de la pasada, se anula y se recupera después como pago tardío.
+
 ## Lo que todavía no está cubierto
 
-- **El aviso se pierde y el cliente tampoco vuelve a la tienda:** el pedido vence y queda cobrado y anulado sin que nadie se entere. Se resuelve con una tarea programada que busque en Mercado Pago los pagos de los pedidos sin pagar (`GET /v1/payments/search` por `external_reference`) y los aplique con `aplicarPago`. Sin programar todavía.
 - **Devolver el dinero desde el panel:** hoy se hace en Mercado Pago y el pedido lo refleja.
 
 ## Estados que informa Mercado Pago
@@ -83,6 +96,7 @@ Fuente: [estados de un pago](https://www.mercadopago.com.br/developers/en/docs/c
 Con credenciales TEST, nunca reales. Lo que la simulación no puede asegurar y hay que mirar ahí:
 
 - Repetir los casos 1, 2, 4 y 7 con las tarjetas de prueba.
+- Caso 25: pagar con el webhook desactivado, cerrar la página sin volver a la tienda y ver que el pedido queda pagado en la pasada siguiente.
 - Hacer un reembolso total y uno parcial desde la cuenta de prueba y confirmar que **llega un aviso** por cada uno. La documentación revisada no lo dice expresamente.
 - Activar el tema **Contracargos** en Tus integraciones → Webhooks: llega como `topic_chargebacks_wh`, aparte del tema Pagos.
 - La documentación no aclara a quién se le devolvió el dinero en `reimbursed`. Por eso el sistema pide confirmarlo en Mercado Pago.

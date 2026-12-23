@@ -59,6 +59,8 @@ export interface OpcionesApp {
    * verlo al tiro. Las pruebas de la API la encienden (tests/ayuda.ts).
    */
   cachePublica?: boolean;
+  /** Pasarela y avisos ya armados (server.ts los comparte con la tarea programada). Por defecto, según el entorno. */
+  pagos?: ReturnType<typeof crearPagos>;
   /** `staging` = ambiente de pruebas: no indexar (ver middlewares/staging.ts). Por defecto, AMBIENTE del entorno. */
   ambiente?: string;
 }
@@ -91,10 +93,9 @@ const sinCache: express.RequestHandler = (_req, res, next) => {
   next();
 };
 
-export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, inventarioExterno = inventarioDesdeEnv(env), ambiente = process.env.AMBIENTE, cachePublica = env.NODE_ENV !== 'test' }: OpcionesApp) {
+export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, pagos = crearPagos(env, cartero, log, pasarela), inventarioExterno = inventarioDesdeEnv(env), ambiente = process.env.AMBIENTE, cachePublica = env.NODE_ENV !== 'test' }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
-  const pagos = crearPagos(env, cartero, log, pasarela);
   const cache = crearCachePublica({ activa: cachePublica });
   // Las IP se guardan como HMAC con este secreto (hallazgo B6)
   usarSecretoIp(env.IP_HASH_SECRET);
