@@ -30,6 +30,7 @@ export const PERMISOS = {
   'inventario.sincronizar': 'Ver y lanzar la sincronización con el sistema de inventario del local',
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
   'auditoria.ver': 'Ver el registro de cambios',
+  'clientes.ver': 'Ver la lista de clientes con sus datos de contacto y sus compras, y descargarla a Excel',
   'asistente.configurar': 'Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, y convertir las preguntas sin respuesta',
 } as const satisfies Record<string, string>;
 
@@ -122,7 +123,7 @@ export interface UsuarioPanel {
 
 /* ---------- Registro de cambios ---------- */
 
-export const ENTIDADES_AUDITORIA = ['producto', 'moto', 'familia', 'foto', 'sitio', 'pedido', 'solicitud', 'usuario', 'asistente'] as const;
+export const ENTIDADES_AUDITORIA = ['producto', 'moto', 'familia', 'foto', 'sitio', 'pedido', 'solicitud', 'usuario', 'asistente', 'cliente'] as const;
 export type EntidadAuditoria = (typeof ENTIDADES_AUDITORIA)[number];
 
 export interface CambioRegistrado {

@@ -6,7 +6,7 @@ import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, P
 import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
-import type { CampoPlanilla, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
+import type { CampoPlanilla, OrigenCliente, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
 import { API_URL, ErrorApi, pedir } from '@/lib/api';
@@ -248,11 +248,11 @@ export const listarStockBajo = () => pedir<ProductoStockBajo[]>('/v1/admin/inven
 
 /* ---------- Planilla de productos (tarea 2.2) ---------- */
 
-/** Descarga el Excel con todos los productos. */
-export async function descargarPlanilla() {
+/** Baja un Excel de la API y lo guarda como motos360-<nombre>-<fecha>.xlsx. */
+async function descargarExcel(ruta: string, nombre: string) {
   let r: Response;
   try {
-    r = await fetch(`${API_URL}/v1/admin/catalogo/exportar`, { credentials: 'include', signal: AbortSignal.timeout(60000) });
+    r = await fetch(`${API_URL}${ruta}`, { credentials: 'include', signal: AbortSignal.timeout(60000) });
   } catch {
     throw new ErrorApi('No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.', 0);
   }
@@ -261,10 +261,13 @@ export async function descargarPlanilla() {
   const a = document.createElement('a');
   a.href = url;
   // Fecha de Chile, igual que el nombre que propone la API
-  a.download = `motos360-productos-${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' })}.xlsx`;
+  a.download = `motos360-${nombre}-${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' })}.xlsx`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+
+/** Descarga el Excel con todos los productos. */
+export const descargarPlanilla = () => descargarExcel('/v1/admin/catalogo/exportar', 'productos');
 
 /** Vista previa de una planilla: no cambia nada. */
 export function revisarPlanilla(archivo: File) {
@@ -293,6 +296,24 @@ export const listarSinPareja = () => pedir<SinPareja>('/v1/admin/inventario-exte
 
 export const sincronizarAhora = () =>
   pedir<RegistroSincronizacion>('/v1/admin/inventario-externo/sincronizar', { method: 'POST', json: {}, timeoutMs: 120000 }).then(refrescarTienda);
+
+/* ---------- Clientes (4.4) ---------- */
+
+export interface BusquedaClientes {
+  q?: string;
+  origen?: OrigenCliente | '';
+}
+
+const consultaClientes = (f: BusquedaClientes & { pagina?: number }) => {
+  const q = new URLSearchParams();
+  if (f.q) q.set('q', f.q);
+  if (f.origen) q.set('origen', f.origen);
+  if (f.pagina) q.set('pagina', String(f.pagina));
+  return q.size ? `?${q}` : '';
+};
+
+export const listarClientes = (f: BusquedaClientes & { pagina: number }) => pedir<PaginaClientes>(`/v1/admin/clientes${consultaClientes(f)}`);
+export const descargarClientes = (f: BusquedaClientes) => descargarExcel(`/v1/admin/clientes/exportar${consultaClientes(f)}`, 'clientes');
 
 /* ---------- Asistente (5.5) ---------- */
 

@@ -17,6 +17,7 @@ const NOMBRE_ENTIDAD: Record<EntidadAuditoria, string> = {
   solicitud: 'Solicitudes',
   usuario: 'Usuarios',
   asistente: 'Asistente',
+  cliente: 'Clientes',
 };
 
 const ACCIONES: Record<string, string> = {
@@ -52,6 +53,7 @@ const ACCIONES: Record<string, string> = {
   'asistente.pregunta': 'sumó una pregunta sin respuesta a una pregunta frecuente del',
   'asistente.pregunta-nueva': 'creó una pregunta frecuente del',
   'asistente.sinonimo': 'sumó un sinónimo al',
+  'clientes.exportados': 'descargó la lista de clientes a',
   'asistente.conversacion-borrada': 'borró la conversación del asistente',
 };
 

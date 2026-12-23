@@ -22,6 +22,7 @@ import { Solicitudes } from './Solicitudes';
 import { Resumen } from './Resumen';
 import { Planilla } from './Planilla';
 import { NuevoItem } from './NuevoItem';
+import { Clientes } from './Clientes';
 import { Categorias } from './Categorias';
 import { SitioEditor } from './SitioEditor';
 import { DetallePedido, Pedidos } from './Pedidos';
@@ -54,6 +55,7 @@ const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin\/pedidos$/, 'Pedidos | Panel'],
   [/^\/admin\/sitio$/, 'Sitio | Panel'],
   [/^\/admin\/solicitudes$/, 'Solicitudes | Panel'],
+  [/^\/admin\/clientes$/, 'Clientes | Panel'],
   [/^\/admin\/asistente$/, 'Asistente | Panel'],
   [/^\/admin\/usuarios$/, 'Usuarios | Panel'],
   [/^\/admin\/sistema-local$/, 'Sistema local | Panel'],
@@ -212,10 +214,10 @@ export default function PanelApp() {
       </a>
       <header className="sticky top-0 z-20 border-b border-linea bg-fondo/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/admin" aria-label="Panel: inicio">
+          <Link to="/admin" aria-label="Panel: inicio" className="shrink-0">
             <Logo className="h-8 w-auto" />
           </Link>
-          <nav className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1" aria-label="Secciones del panel">
+          <nav className="relative -mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1" aria-label="Secciones del panel">
             {puede('pedidos.ver') && <NavLink end to="/admin" className={pestana}>Inicio</NavLink>}
             {puede('catalogo.ver') && <NavLink to="/admin/productos" className={pestana}>Productos</NavLink>}
             {puede('pedidos.ver') && (
@@ -224,6 +226,7 @@ export default function PanelApp() {
                 {porPreparar > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{porPreparar}<span className="sr-only"> por atender</span></span>}
               </NavLink>
             )}
+            {puede('clientes.ver') && <NavLink to="/admin/clientes" className={pestana}>Clientes</NavLink>}
             {puede('catalogo.editar') && <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>}
             {puede('sitio.editar') && <NavLink to="/admin/sitio" className={pestana}>Sitio</NavLink>}
             {puede('solicitudes.gestionar') && (
@@ -237,7 +240,7 @@ export default function PanelApp() {
             {puede('inventario.sincronizar') && <NavLink to="/admin/sistema-local" className={pestana}>Sistema local</NavLink>}
             {puede('auditoria.ver') && <NavLink to="/admin/registro" className={pestana}>Registro</NavLink>}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center sm:gap-2">
             <NavLink
               to="/admin/cuenta"
               title={`${estado.usuario.email} · ${NOMBRE_ROL[estado.usuario.rol]}`}
@@ -282,6 +285,7 @@ export default function PanelApp() {
                 <Route path="pedidos/:numero" element={<DetallePedido onError={alFallar} />} />
               </>
             )}
+            {puede('clientes.ver') && <Route path="clientes" element={<Clientes onError={alFallar} />} />}
             {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
             {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
             {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <Route path="asistente" element={<Asistente onError={alFallar} onNuevas={setNuevas} />} />}
@@ -298,7 +302,7 @@ export default function PanelApp() {
 }
 
 const pestana = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex items-center rounded-lg px-3 py-2 font-mono text-[11px] uppercase tracking-wider transition ${
+  `inline-flex shrink-0 items-center rounded-lg px-3 py-2 font-mono text-[11px] uppercase tracking-wider transition ${
     isActive ? 'bg-tarjeta text-texto' : 'text-suave hover:text-texto'
   }`;
 
