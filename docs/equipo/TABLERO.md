@@ -10,6 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
+| A | 8.3 respaldo diario con GitHub Actions a Google Drive | `chore/8.3-respaldo-drive` | `docs/RESPALDOS.md` | `.github/workflows/respaldo.yml`, `scripts/respaldo-externo.sh`, `scripts/probar-respaldo-externo.sh` | 23-dic |
 | A | 6.6 Sentry en la API (solo producción y staging, sin datos personales) | `chore/6.6-sentry` | `apps/api/src/lib/sentry.ts`, `server.ts`, `reportar-error.ts`, `docs/OBSERVABILIDAD.md` | `apps/api/package.json`, `package-lock.json`, `config/env.ts`, `.env.example` | 23-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
