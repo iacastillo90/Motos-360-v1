@@ -41,8 +41,6 @@ export const CONTACTO = {
   // Primer número: es el destino del enlace si el selector no se puede abrir.
   whatsapp: '56987654987',
   whatsappTexto: '+56 9 8765 4987 / +56 9 6602 8916',
-  telefono: '+56226656175', // CONFIRMAR
-  telefonoTexto: '+56 2 2665 6175',
   direccion: 'Lira 683, Santiago Centro',
   region: 'Región Metropolitana, Chile',
   horarioSemana: 'Lunes a viernes 09:30 a 18:30',
