@@ -8,7 +8,7 @@ Por ahora estos datos son de la otra página del dueño.
 | Dato | Valor en la demo | Dato real |
 |---|---|---|
 | WhatsApp | +56 9 3912 6349 | |
-| Teléfono fijo | +56 2 2665 6175 | |
+| Teléfono fijo | Sin teléfono fijo: solo los WhatsApp (23-dic-2026) | No aplica |
 | Correo de ventas | ventas@motos360.cl | |
 | Instagram | @motos360.cl | |
 | Dominio | motos360.cl | |
