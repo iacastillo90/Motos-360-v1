@@ -100,6 +100,8 @@ export function bsaleDesdeEnv(env: Env) {
     listaOfertaId: env.BSALE_LISTA_OFERTA_ID,
     ivaId: env.BSALE_IVA_ID,
     tipoNotaCreditoId: env.BSALE_TIPO_NOTA_CREDITO_ID,
+    descontarVentas: env.BSALE_DESCONTAR_VENTAS,
+    skuDespacho: env.BSALE_SKU_DESPACHO,
   });
 }
 

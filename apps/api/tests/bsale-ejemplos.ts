@@ -4,7 +4,7 @@
  * Tienen la forma y los nombres de campo de los ejemplos de la documentación oficial
  * (docs.bsale.dev: stocks, listas de precio, documentos y devoluciones): listados con
  * href/count/limit/offset/items/next, stock con quantity/quantityReserved/quantityAvailable y los
- * nodos variant y office, detalles de lista con variantValue/variantValueWithTaxes, y la respuesta
+ * nodos variant y office (con el id como texto: "351"), detalles de lista con variantValue/variantValueWithTaxes, y la respuesta
  * de un documento con id/number/totalAmount/netAmount/taxAmount/urlPdf/urlPublicView. Los valores
  * (ids, SKU, precios) son de prueba. Lo que la documentación no muestra (los campos de la variante
  * con expand=[variant]) sigue la forma del nodo variante de /variants.json y hay que verificarlo
@@ -19,24 +19,24 @@ export const LISTA_OFERTA = 7;
 
 const variante = (id: number, code: string, description: string) => ({
   href: `${BASE}/variants/${id}.json`,
-  id,
+  id: String(id),
   description,
   unlimitedStock: 0,
   allowNegativeStock: 0,
   state: 0,
   barCode: '',
   code,
-  product: { href: `${BASE}/products/${id + 1000}.json`, id: id + 1000 },
+  product: { href: `${BASE}/products/${id + 1000}.json`, id: String(id + 1000) },
 });
 
-const stock = (id: number, v: ReturnType<typeof variante> | { href: string; id: number }, quantity: number, quantityReserved: number) => ({
+const stock = (id: number, v: ReturnType<typeof variante> | { href: string; id: string }, quantity: number, quantityReserved: number) => ({
   href: `${BASE}/stocks/${id}.json`,
   id,
   quantity,
   quantityReserved,
   quantityAvailable: quantity - quantityReserved,
   variant: v,
-  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: SUCURSAL },
+  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: String(SUCURSAL) },
 });
 
 /** GET /v1/stocks.json?officeid=2&expand=[variant], en dos páginas (count 4). */
@@ -69,7 +69,7 @@ const detalleLista = (lista: number, id: number, variantId: number, conIva: numb
   id,
   variantValue: Math.round((conIva / 1.19) * 100) / 100,
   variantValueWithTaxes: conIva,
-  variant: { href: `${BASE}/variants/${variantId}.json`, id: variantId },
+  variant: { href: `${BASE}/variants/${variantId}.json`, id: String(variantId) },
 });
 
 /** GET /v1/price_lists/3/details.json (lista normal). */
@@ -106,8 +106,8 @@ export const DOCUMENTO_CREADO = {
   urlPublicView: 'https://app2.bsale.cl/view/0000/ejemplo-publico',
   urlPdf: 'https://app2.bsale.cl/view/0000/ejemplo.pdf',
   state: 0,
-  document_type: { href: `${BASE}/document_types/1.json`, id: 1 },
-  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: SUCURSAL },
+  document_type: { href: `${BASE}/document_types/1.json`, id: '1' },
+  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: String(SUCURSAL) },
 };
 
 /** GET /v1/documents/3812/details.json */
@@ -133,8 +133,8 @@ export const DEVOLUCION_CREADA = {
   priceAdjustment: 0,
   editTexts: 0,
   amount: 56980,
-  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: SUCURSAL },
-  reference_document: { href: `${BASE}/documents/3812.json`, id: 3812 },
+  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: String(SUCURSAL) },
+  reference_document: { href: `${BASE}/documents/3812.json`, id: '3812' },
   credit_note: { href: `${BASE}/documents/3813.json`, id: '3813' },
   details: { href: `${BASE}/returns/420/details.json` },
 };
@@ -145,7 +145,7 @@ export const CONSUMO_CREADO = {
   id: 88,
   consumptionDate: 1798070400,
   note: 'Venta web',
-  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: SUCURSAL },
+  office: { href: `${BASE}/offices/${SUCURSAL}.json`, id: String(SUCURSAL) },
   details: { href: `${BASE}/stocks/consumptions/88/details.json` },
 };
 

@@ -20,7 +20,6 @@ const SECRETOS = ['JWT_SECRET', 'IP_HASH_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_
  * ahí la variable es obligatoria (hallazgo B6).
  */
 export const IP_HASH_SECRET_DESARROLLO = 'motos360-solo-desarrollo-y-pruebas-no-usar-en-produccion';
-/** Los valores de ejemplo de .env.example ("cambia-esto-…", "cambia-esta-clave"). */
 /** Id numérico de Bsale (sucursal, lista, impuesto...). Vacío en el .env = sin definir. */
 const idBsale = (nombre: string) =>
   z.preprocess(
@@ -28,6 +27,7 @@ const idBsale = (nombre: string) =>
     z.coerce.number({ error: `${nombre} debe ser un número entero` }).int(`${nombre} debe ser un número entero`).positive(`${nombre} debe ser un número mayor que 0`).optional(),
   );
 
+/** Los valores de ejemplo de .env.example ("cambia-esto-…", "cambia-esta-clave"). */
 export const esValorDeEjemplo = (v: string) => /cambia[-_ ]?est[ao]/i.test(v);
 
 const esquema = z
@@ -128,12 +128,19 @@ const esquema = z
     BSALE_TOKEN: z.string().trim().optional(),
     /** Base de la API de Bsale (por defecto https://api.bsale.io). */
     BSALE_API_URL: z.string().trim().url('BSALE_API_URL debe ser una URL').optional().or(z.literal('').transform(() => undefined)),
-    /** Sucursal o bodega (officeId) que abastece la web: de ahí sale el stock y ahí se descuentan las ventas. */
+    /** Sucursal o bodega (officeId) que abastece la web: de ahí sale el stock. */
     BSALE_SUCURSAL_ID: idBsale('BSALE_SUCURSAL_ID'),
     /** Lista de precios normal (priceListId) que se publica en la web. */
     BSALE_LISTA_PRECIOS_ID: idBsale('BSALE_LISTA_PRECIOS_ID'),
     /** Lista de precios de oferta (opcional). Sin ella, las ofertas se siguen poniendo en el panel. */
     BSALE_LISTA_OFERTA_ID: idBsale('BSALE_LISTA_OFERTA_ID'),
+    /**
+     * Quién baja el stock en Bsale por una venta web. false (por defecto): la boleta o factura. true: un
+     * consumo al pagarse el pedido; solo si las boletas de la web no rebajan stock en Bsale.
+     */
+    BSALE_DESCONTAR_VENTAS: booleano,
+    /** SKU del servicio "Despacho" en Bsale, para los documentos con despacho cobrado (3.5B). */
+    BSALE_SKU_DESPACHO: z.string().trim().optional().transform((v) => v || undefined),
     /** Id del impuesto IVA en la cuenta Bsale, para emitir boletas y facturas (3.5B). */
     BSALE_IVA_ID: idBsale('BSALE_IVA_ID'),
     /** Tipo de documento de la nota de crédito en la cuenta Bsale (3.5B). */

@@ -31,7 +31,7 @@ El sistema de inventario del local es la **fuente de precio, stock y SKU**. La t
 5. Para cada producto con pareja y **no manual**:
    - Precio distinto → se actualiza. Si la oferta queda igual o mayor que el nuevo precio, la oferta se quita.
    - Oferta: solo si el proveedor la entrega (Bsale con lista de oferta). Se pone la del sistema, o se quita si el sistema no tiene una menor que el precio normal. Si el proveedor no entrega oferta, se respeta la del panel.
-   - Stock distinto → se deja en `stock del sistema − unidades guardadas por pedidos en línea que esperan el pago` (esas unidades ya se descontaron en nuestra base y el sistema no las conoce). El cambio pasa por el servicio de inventario (4.2) y queda como **movimiento de ajuste con quién = `sincronización`** y motivo "Sincronización con el sistema de inventario del local".
+   - Stock distinto → se deja en `stock del sistema − unidades guardadas por pedidos en línea que esperan el pago` (esas unidades ya se descontaron en nuestra base y el sistema no las conoce). Si el proveedor no recibe las ventas, también se restan las de pedidos pagados que aún no tienen boleta ni factura registrada en el panel. El cambio pasa por el servicio de inventario (4.2) y queda como **movimiento de ajuste con quién = `sincronización`** y motivo "Sincronización con el sistema de inventario del local".
 6. Se guarda el registro: inicio, fin, origen (`programada` o el correo de quien la lanzó), resultado (`ok`, `parcial` si algún producto no se pudo actualizar, `error`), filas recibidas, productos actualizados (con antes y después), manuales omitidos, y las listas de **sin pareja**:
    - SKU del sistema sin producto en la tienda.
    - Productos de la tienda (no manuales) sin SKU o con un SKU que el sistema no tiene.
@@ -113,16 +113,20 @@ Una sola conexión a la API v1 de Bsale (`https://api.bsale.io/v1`, token en la 
 | Qué | Llamada a Bsale | Estado |
 |---|---|---|
 | Stock por SKU | `GET /v1/stocks.json?officeid=<sucursal>&expand=[variant]`, todas las páginas de 50. Se usa `quantityAvailable` (sin lo reservado en Bsale) y el SKU es `variant.code` | Probado con ejemplos |
-| Precio | `GET /v1/price_lists/<lista>/details.json`: `variantValueWithTaxes` (con IVA). Una variante sin precio en la lista no se entrega | Probado con ejemplos |
+| Precio | `GET /v1/price_lists/<lista>/details.json`: `variantValueWithTaxes` (con IVA). Una variante sin precio, o con precio 0, no se entrega | Probado con ejemplos |
 | Oferta (opcional) | Misma llamada con la lista de oferta. Vale solo si es menor que el precio normal | Probado con ejemplos |
-| Venta en línea pagada (2.5b-2) | `POST /v1/stocks/consumptions.json` en la sucursal de la web, por SKU, con la nota "Venta web P-…". Bsale baja su stock y la tienda no aplica margen de seguridad | Probado con ejemplos |
-| Boleta o factura (3.5B) | `POST /v1/documents.json` con `codeSii` 39 o 33, por SKU, valor neto con el IVA de la cuenta, despacho como línea con glosa y `dispatch: 0` (el stock ya bajó con el consumo) | Preparado, **no se llama desde los pedidos** |
-| Nota de crédito (3.5B) | `GET /v1/documents/<id>/details.json` y `POST /v1/returns.json` con cada `documentDetailId` | Preparado, **no se llama desde los pedidos** |
+| Venta en línea pagada (2.5b-2) | Apagado por defecto (ver "El stock baja una sola vez"). Con `BSALE_DESCONTAR_VENTAS=true`: `POST /v1/stocks/consumptions.json` en la sucursal de la web, por SKU, con la nota "Venta web P-…" | Probado con ejemplos |
+| Boleta o factura (3.5B) | `POST /v1/documents.json` con `codeSii` 39 o 33, por SKU, valor neto con el IVA de la cuenta, `salesId` = número del pedido (Bsale no emite dos veces el mismo), fecha del día en Chile y `dispatch: 1` (el documento baja el stock; `0` si ya lo bajó el consumo). Con `dispatch: 1` el despacho cobrado necesita su SKU en Bsale | Preparado, **no se llama desde los pedidos** |
+| Nota de crédito (3.5B) | `GET /v1/documents/<id>/details.json` y `POST /v1/returns.json` con cada `documentDetailId` y `unitValue: 0`. Bsale no documenta un `salesId` para devoluciones: al conectarla hay que guardar el resultado para no repetirla | Preparado, **no se llama desde los pedidos** |
 
 Reglas:
 - **El token va solo en `BSALE_TOKEN`**, variable de entorno del hosting. Nunca en el repo, el chat, los logs ni los mensajes de error (las pruebas lo revisan). La conexión solo envía el token a la base configurada.
 - Si cualquier página falla (401, 429, 5xx, respuesta sin `items`, sin red), la lista completa falla y la sincronización no toca nada, igual que con cualquier proveedor.
 - Las respuestas de ejemplo de las pruebas (`tests/bsale-ejemplos.ts`) siguen la forma y los nombres de campo de la documentación (docs.bsale.dev). **Verificar con una cuenta de prueba de Bsale antes de encender:** qué campos trae la variante con `expand=[variant]`, si `variantValueWithTaxes` viene en la lista que se use, si una devolución repone el stock de la sucursal y el RUT de consumidor final (66.666.666-6) para las notas de crédito de boletas.
+- Los ids de los nodos (`variant`, `office`) vienen como texto en la documentación (`"351"`); se aceptan como texto o número.
+- Si no queda ningún producto con SKU, stock y precio, la sincronización termina en error (sucursal o lista mal configurada) en vez de terminar bien sin cambios.
+
+**El stock baja una sola vez.** Mientras la boleta sea manual (3.5A), el vendedor la emite en Bsale. Si esa boleta rebaja stock y además se informa un consumo, se descuenta dos veces. Por eso, por defecto la tienda **no** informa la venta: aparta de su propio stock lo pagado que aún no tiene boleta o factura registrada en el panel, y Bsale baja el stock al emitir el documento. Entre que se emite en Bsale y se registra en el panel, la tienda puede mostrar unidades de menos, nunca de más. También se aplica `INVENTARIO_MARGEN_STOCK`, si se configura. `BSALE_DESCONTAR_VENTAS=true` solo sirve si el dueño confirma que las boletas de la web no rebajan stock en Bsale.
 
 Variables (en `.env.example`, sin valores reales):
 
@@ -132,6 +136,8 @@ Variables (en `.env.example`, sin valores reales):
 | `BSALE_SUCURSAL_ID` | Sí, con `bsale` | Sucursal o bodega (`officeId`) que abastece la web |
 | `BSALE_LISTA_PRECIOS_ID` | Sí, con `bsale` | Lista de precios normal (`priceListId`) que se publica |
 | `BSALE_LISTA_OFERTA_ID` | No | Lista de oferta. Sin ella, las ofertas se siguen poniendo en el panel |
+| `BSALE_DESCONTAR_VENTAS` | No | `false` por defecto: el stock lo baja la boleta o factura. `true`: lo baja un consumo al pagarse el pedido |
+| `BSALE_SKU_DESPACHO` | Solo para documentos con despacho | SKU del servicio "Despacho" en Bsale |
 | `BSALE_IVA_ID` | Solo para documentos | Id del impuesto IVA en la cuenta |
 | `BSALE_TIPO_NOTA_CREDITO_ID` | Solo para documentos | `documentTypeId` de la nota de crédito en la cuenta |
 | `BSALE_API_URL` | No | Por defecto `https://api.bsale.io` |
@@ -139,13 +145,14 @@ Variables (en `.env.example`, sin valores reales):
 ### Decisiones pendientes del dueño
 
 1. **Token de la API de Bsale**: lo entrega el dueño y se guarda solo como variable de entorno del hosting. Conviene primero una cuenta de prueba de Bsale.
-2. **Sucursal o bodega que abastece la web**: de ahí sale el stock publicado y ahí se descuentan las ventas en línea.
+2. **Sucursal o bodega que abastece la web**: de ahí sale el stock publicado. Las boletas de la web deben emitirse en esa misma sucursal.
 3. **Listas de precios normal y de oferta**: qué lista es el precio de la web y si las ofertas salen de una lista de oferta de Bsale (entonces Bsale manda también en las ofertas) o se siguen poniendo en el panel (sin `BSALE_LISTA_OFERTA_ID`).
-4. Para la 3.5B: si las boletas y facturas se emiten solas al confirmarse el pago, quién revisa las notas de crédito al anular y el visto bueno del contador. Mientras tanto sigue la 3.5A (manual).
+4. **Boletas de las ventas web y stock**: ¿quién las emite, desde qué sucursal de Bsale, y esas boletas rebajan el stock al emitirse? Hasta tener la respuesta, el stock lo baja la boleta y la tienda no informa consumos.
+5. Para la 3.5B: si las boletas y facturas se emiten solas al confirmarse el pago, quién revisa las notas de crédito al anular y el visto bueno del contador. Mientras tanto sigue la 3.5A (manual).
 
 ### Puesta en marcha
 
 1. Con la cuenta de prueba: `INVENTARIO_PROVEEDOR=bsale`, `BSALE_TOKEN`, `BSALE_SUCURSAL_ID`, `BSALE_LISTA_PRECIOS_ID` e `INVENTARIO_SYNC_MINUTOS=0`.
 2. Panel → Sistema local → Sincronizar ahora. Revisar con el dueño los sin pareja y marcar "manual" lo que no deba seguir a Bsale.
-3. Hacer un pedido de prueba pagado y ver el consumo de stock en Bsale.
+3. Hacer un pedido de prueba pagado y sincronizar: la tienda no debe recuperar esas unidades. Emitir la boleta en Bsale, registrarla en el panel, sincronizar otra vez y revisar que el stock bajó una sola vez en los dos lados.
 4. Recién entonces fijar los minutos (por ejemplo 15) y pasar a producción.
