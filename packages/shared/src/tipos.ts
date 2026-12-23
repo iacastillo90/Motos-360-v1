@@ -11,7 +11,7 @@ export const FAMILIAS_BASE: readonly FamiliaId[] = ['repuestos', 'lubricantes', 
 /** Direcciones de la tienda y del servidor que una familia nueva no puede ocupar. */
 export const RUTAS_RESERVADAS: readonly string[] = [
   'motos', 'producto', 'productos', 'carro', 'checkout', 'pedido', 'admin', 'catalog', 'nosotros', 'quienes-somos', 'contacto', 'mayoristas',
-  'terminos', 'privacidad', 'cambios-y-devoluciones', 'about', 'about-us', 'contact', 'terms', 'terms-of-service', 'legal', 'privacy', 'privacy-policy',
+  'terminos', 'privacidad', 'cambios-y-devoluciones', 'testimonio', 'about', 'about-us', 'contact', 'terms', 'terms-of-service', 'legal', 'privacy', 'privacy-policy',
   'api', 'v1', 'assets', 'img', 'brand', 'fonts', 'index', 'spa', '404', 'item',
 ];
 

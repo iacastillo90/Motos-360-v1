@@ -10,7 +10,7 @@ import { Price } from '../components/atoms/Price';
 import { ProductImage } from '../components/atoms/ProductImage';
 import { MOTOS as MOTOS_DATA, tienePrecio } from '../../data/catalogo';
 import type { Moto } from '../../data/types';
-import { saludo, whatsappLink } from '../../config/site';
+import { SITE, saludo, whatsappLink } from '../../config/site';
 import { ReservaMoto } from '../components/molecules/ReservaMoto';
 import { useFocoPendiente } from '../hooks/useFocoPendiente';
 
@@ -190,7 +190,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
             {reservando && <ReservaMoto key={moto.id} moto={moto} onClose={() => { enfocar('#boton-reservar'); setReservando(false); }} />}
             <div className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[
-                { icon: ShieldCheck, t: 'Garantía de fábrica' },
+                { icon: ShieldCheck, t: SITE.garantia },
                 { icon: FileCheck2, t: 'Papeles al día' },
                 { icon: Truck, t: 'Entrega en Lira 683' },
               ].map(({ icon: I, t }) => (

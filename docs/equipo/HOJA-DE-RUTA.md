@@ -65,7 +65,7 @@
 | 2.3e | Cargar la compatibilidad real (con la importación 2.2) | ⬜ ⛔ datos del dueño | B + D | datos | |
 | 2.4 | Cargar los datos reales en staging y revisarlos con el dueño | ⬜ ⛔ 8.1 | B + D | datos | |
 | 2.5a | Interfaz del conector, proveedor falso, marca "manual", pantalla "Sistema local" | ✅ #42 | — | | |
-| 2.5b | Integración real con Bsale (futura): leer stock por SKU y sucursal, e informar las ventas web | ⛔ espera token de la API y sucursal del dueño | por decidir | `modules/inventario-externo` | |
+| 2.5b | Integración real con Bsale (API v1, una sola conexión): stock por SKU y sucursal, listas de precios normal y de oferta, e informar las ventas web | 🟨 proveedor preparado y probado sin token (#113); ⛔ espera token, sucursal y uso de las listas del dueño | A | `modules/inventario-externo`, `config/env.ts`, `.env.example` | |
 
 ## H3. Compra en línea, despacho y boleta
 
@@ -80,7 +80,7 @@
 | 3.3 | Correos transaccionales | ✅ #50 | — | | |
 | 3.4 | Checkout mixto con despacho cotizado | ✅ #51 #55 | — | | |
 | 3.5A | Documento tributario manual y devoluciones | ✅ #55 #57 #60 | — | | |
-| 3.5B | Documento tributario automático (boletas desde Bsale, opcional) | ⛔ después de la 2.5b | por decidir | conector | |
+| 3.5B | Documento tributario automático: boleta, factura y nota de crédito desde Bsale, con la misma conexión de la 2.5b | 🟨 emisión preparada y probada sin token, sin conectar a los pedidos; ⛔ después de la 2.5b | A | `modules/inventario-externo/bsale.ts` | |
 | 3.6 | Interruptor de venta en línea y botones de contacto del panel | ✅ #43 | — | | |
 | 3.7 | Modelos de mayorista y factura en `shared` | ✅ #46 | — | | |
 | 3.8 | Encender la venta en línea | ⬜ 👤 decisión del dueño tras 3.1 | D | panel | |
@@ -100,6 +100,7 @@
 | 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ⬜ | B (A revisa: `modules/fotos` es del frente A) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
 | 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | ✅ #104 | A (era B) | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
 | 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |
+| 4.10 | Testimonios reales de clientes: formulario en la tienda, filtro automático y aprobación en el panel; los de ejemplo quedan mientras no haya aprobados | ✅ #108 (por revisar) | A | `modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx`, página `/testimonio` | `packages/shared`, `app.ts`, `PanelApp.tsx` (zonas compartidas) |
 
 ## H5. Asistente de atención (sin IA)
 
@@ -123,7 +124,7 @@
 | 6.3 | Rendimiento (bundle 120 kB, imágenes, fuentes, caché) | ✅ T1–T7 | — | | |
 | 6.4 | Accesibilidad: falta el panel (A7) | ✅ #74 | A | `apps/web/src/admin/panel/**` | 2.2, 2.3c, 4.4b (panel) |
 | 6.5 | Pruebas de punta a punta con Playwright (E) | ✅ #75 | A | `e2e/`, `.github/workflows` | |
-| 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | ✅ #77 (falta elegir herramienta) | A | `server.ts`, `lib/logger.ts`, web | |
+| 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | ✅ #77; Sentry conectado en el código, falta cargar `ERRORES_DSN` | A | `server.ts`, `lib/logger.ts`, web | |
 
 ## H7. Legal, analítica y presencia
 
@@ -142,7 +143,7 @@
 |---|---|---|---|---|---|
 | 8.1 | Crear staging (`staging.motos360.cl`, `api-staging…`) | 🟨 guía lista (#49); falta crearlo | A | Hostinger, Atlas | |
 | 8.2 | Hosting de la API: Hostinger Node.js | ✅ #67 | — | | |
-| 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 (falta prueba en staging) | A | `scripts/`, docs | |
+| 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 scripts; workflow a Google Drive listo (faltan los secretos y la prueba en staging) | A | `scripts/`, `.github/workflows/respaldo.yml`, docs | |
 | 8.4 | SPF, DKIM y DMARC del dominio | ⬜ 👤 | A | DNS | |
 | 8.5 | Despliegue con aprobación manual (GitHub Environments) | ✅ #79 preparado, sin ejecutar | A | `.github/workflows` | 6.5 (mismo directorio) |
 | 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`), migración del panel PHP probada en local con los datos reales; falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |

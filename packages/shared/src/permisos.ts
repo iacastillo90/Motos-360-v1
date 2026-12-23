@@ -20,6 +20,7 @@ export const PERMISOS = {
   'catalogo.ver': 'Ver productos, motos, precios, stock, historial de inventario y stock bajo',
   'catalogo.editar': 'Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías',
   'sitio.editar': 'Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales)',
+  'testimonios.gestionar': 'Revisar los testimonios que dejan los clientes: aprobarlos para la portada, rechazarlos o borrarlos',
   'pedidos.ver': 'Ver los pedidos',
   'pedidos.gestionar': 'Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura',
   'pedidos.cotizar': 'Cotizar el despacho de los pedidos por cotizar (costo, forma de envío y nota) y copiar el enlace de pago',
@@ -39,7 +40,7 @@ export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
 
 /**
  * Qué puede hacer cada rol. Es la única lista que hay que tocar para cambiar un permiso.
- * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, borrar solicitudes, los movimientos de
+ * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, borrar solicitudes, aprobar testimonios, los movimientos de
  * inventario, la sincronización con el sistema del local y la configuración del asistente quedan
  * solo para el dueño. Las conversaciones del asistente son solicitudes de tipo "chat": las ven
  * ambos roles con solicitudes.gestionar.
@@ -123,7 +124,7 @@ export interface UsuarioPanel {
 
 /* ---------- Registro de cambios ---------- */
 
-export const ENTIDADES_AUDITORIA = ['producto', 'moto', 'familia', 'foto', 'sitio', 'pedido', 'solicitud', 'usuario', 'asistente', 'cliente'] as const;
+export const ENTIDADES_AUDITORIA = ['producto', 'moto', 'familia', 'foto', 'sitio', 'pedido', 'solicitud', 'usuario', 'asistente', 'cliente', 'testimonio'] as const;
 export type EntidadAuditoria = (typeof ENTIDADES_AUDITORIA)[number];
 
 export interface CambioRegistrado {

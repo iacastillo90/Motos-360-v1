@@ -1,13 +1,9 @@
 /**
  * Punto único para reportar errores inesperados (tarea 6.6, docs/OBSERVABILIDAD.md).
  *
- * Hoy solo escribe en el log con nivel error. El dueño todavía no eligió herramienta de errores
- * (se propuso Sentry); cuando la apruebe, se conecta aquí sin tocar a quienes llaman:
- *
- * 1. Agregar la dependencia (por ejemplo @sentry/node) en apps/api/package.json.
- * 2. Agregar ERRORES_DSN a config/env.ts (opcional, vacía por defecto) y a .env.example.
- * 3. En server.ts, si hay ERRORES_DSN: inicializar la herramienta y llamar a
- *    `usarDestinoExterno((err, ctx) => Sentry.captureException(err, { tags: { origen: ctx.origen }, extra: ctx }))`.
+ * Escribe en el log con nivel error y, si está activo, lo manda a Sentry (lib/sentry.ts lo conecta con
+ * `usarDestinoExterno` al arrancar, solo con ERRORES_DSN y en producción o staging). Quienes llaman no
+ * saben si Sentry está activo.
  *
  * Los errores esperados (validación, 404, permisos) no pasan por aquí: solo lo que no debía pasar.
  */
@@ -28,7 +24,7 @@ export interface ContextoError {
   extra?: Record<string, unknown>;
 }
 
-/** Envía el error a una herramienta externa (Sentry u otra). No configurado por ahora. */
+/** Envía el error a la herramienta externa (Sentry, ver lib/sentry.ts). */
 export type DestinoExterno = (err: unknown, contexto: Omit<ContextoError, 'log'>) => void;
 
 let destinoExterno: DestinoExterno | null = null;

@@ -17,7 +17,7 @@
 | Paso | Problema chico | Tarea |
 |---|---|---|
 | A1 | Integrar la tanda en curso, de a un PR: S1 seguridad de la API, S2 cabeceras, A7 accesibilidad del panel, E Playwright | 6.1, 6.2, 6.4, 6.5 |
-| A2 | Observabilidad (cuando el dueño elija herramienta) | 6.6 |
+| A2 | Observabilidad: conectar Sentry (decidido el 22-dic) | 6.6 |
 | A3 | Respaldos de MongoDB y prueba de restauración | 8.3 |
 | A4 | Despliegue con aprobación manual | 8.5 |
 | A5 | Crear staging y dárselo al frente B para 2.4 y 3.1d | 8.1 |
@@ -107,6 +107,6 @@ No cambió ningún modelo de MongoDB ni ningún permiso.
 **Lo que te afecta más adelante:**
 - **2.3 (compatibilidad por moto):** la planilla no la trae. Si la carga va a ser por Excel, se agrega como columna en `COLUMNAS_PLANILLA` y se valida en `planilla.service.ts`.
 - **SKU:** los productos del catálogo inicial no tienen. La primera vez se asignan con la columna "Código web".
-- **Formato del dueño:** cuando llegue su archivo, el frente A ajusta los títulos en `packages/shared/src/planilla.ts`.
+- **Formato del dueño:** llegó el 23-dic y se lee sin cambiarlo (detalle en `docs/PANEL.md`, "Excel de productos"). Los productos de la tienda todavía no tienen SKU. Desde el 23-dic la importación también puede **crear** los SKU que faltan: quedan ocultos, sin foto y en la familia de paso `sin-familia` / `por-asignar` (constantes `FAMILIA_SIN_ASIGNAR` y `SUBCATEGORIA_SIN_ASIGNAR` en `packages/shared/src/planilla.ts`), que no existe como familia. No se pueden mostrar hasta elegirles una familia, en la ficha o con las columnas Familia y Subcategoría de la planilla.
 
 Si algo no te calza, anótalo en la sección de hallazgos del [tablero](TABLERO.md) o coméntalo en el PR #98.

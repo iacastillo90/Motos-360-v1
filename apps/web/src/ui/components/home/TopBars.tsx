@@ -1,5 +1,5 @@
 import React from 'react';
-import { Truck, MapPin, CreditCard, Clock } from 'lucide-react';
+import { Truck, MapPin, ShieldCheck, Clock } from 'lucide-react';
 import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
 import { txt } from '../../../data/sitio';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
@@ -16,7 +16,6 @@ export const TopBars: React.FC = () => (
         <Truck size={14} className="shrink-0" />
         <span className="truncate">
           {txt(SITE.anuncio)}
-          <span className="hidden md:inline"> · {SITE.despacho}</span>
         </span>
       </div>
     </div>
@@ -39,8 +38,8 @@ export const TopBars: React.FC = () => (
         </div>
         <div className="flex items-center gap-5">
           <span className="hidden lg:flex items-center gap-1.5">
-            <CreditCard size={13} className="text-marca" />
-            {SITE.cuotas}
+            <ShieldCheck size={13} className="text-marca" />
+            {SITE.garantia}
           </span>
         </div>
       </div>

@@ -12,6 +12,88 @@ Lo que hay en el repositorio:
 | `scripts/restaurar-mongo.sh` | Restaura un respaldo en **otra** base (`--nsFrom`/`--nsTo`), revisa el sha256 y compara los conteos con el manifiesto. Por defecto solo restaura en `localhost` y en bases que no existen. |
 | `scripts/mongo-conteos.mjs` | Ayudante de los dos anteriores (cuenta documentos con el driver `mongodb`). Solo lee. |
 | `scripts/probar-respaldo.sh` | Prueba completa contra el Mongo local de Docker: carga datos de ejemplo y una foto, respalda, restaura, compara y prueba las protecciones. Borra solo las bases que crea. |
+| `scripts/respaldo-externo.sh` | Sube los respaldos a un remoto de `rclone` (en el workflow, cifrado sobre Google Drive), revisa el tamaño, poda los de más de 30 días sin dejar nunca menos de 3, lista y baja el último. |
+| `scripts/probar-respaldo-externo.sh` | Prueba completa de lo anterior sin Google Drive ni credenciales (un remoto cifrado sobre una carpeta temporal): subir, cifrado, poda, bajar y restaurar. |
+| `.github/workflows/respaldo.yml` | Respaldo diario a Google Drive y prueba de restauración los lunes (sección siguiente). |
+
+---
+
+> **Decidido el 22-dic-2026:** los respaldos van con **GitHub Actions y `mongodump` hacia un almacenamiento externo**. No dependen de Atlas ni de Hostinger. **Almacenamiento elegido el 23-dic-2026 (Andres): Google Drive de la cuenta original, la misma donde está Hostinger** (15 GB gratis, compartidos con el correo de esa cuenta). El workflow está en `.github/workflows/respaldo.yml` y se activa con cuatro secretos: ver **[Respaldo diario a Google Drive](#respaldo-diario-a-google-drive-vigente)**. Las opciones de la sección 1 y el cron de la sección 2 quedan como referencia.
+>
+> Al crear el workflow hay que resolver:
+>
+> - **Acceso a Atlas:** las máquinas de GitHub no tienen IP fija, así que Atlas tendría que aceptar conexiones desde cualquier lugar. Usar un usuario de solo lectura, exclusivo para el respaldo y con clave larga.
+> - **Datos personales:** cifrar el respaldo antes de subirlo y guardarlo en un almacenamiento privado. Nunca como artefacto de GitHub, *release* ni archivo del repositorio (sección 1.c).
+> - **Claves:** la URI y las credenciales del almacenamiento van solo como secretos de GitHub.
+> - **Avisos:** GitHub desactiva los workflows programados de un repositorio público tras 60 días sin actividad.
+> - **Subida a Google Drive:** con `rclone` y un remoto cifrado (`rclone crypt`) sobre una carpeta privada de la cuenta original. Una cuenta de servicio de Google no tiene espacio propio en un Drive personal, así que lo práctico es autorizar `rclone` con la cuenta original (OAuth) y guardar su configuración solo como secreto de GitHub. Verificarlo al crear el workflow. **[Dueño o Andres]:** autorizar el acceso con esa cuenta.
+> - **Retención y espacio:** borrar las copias de más de 30 días en el mismo workflow (`rclone delete --min-age 30d`) y revisar que el espacio compartido con el correo no se llene.
+
+## Respaldo diario a Google Drive (vigente)
+
+`.github/workflows/respaldo.yml` hace esto en una máquina de GitHub que se destruye al terminar:
+
+| Cuándo | Qué hace |
+|---|---|
+| Todos los días, 07:00 UTC (04:00 en Chile en verano) | `respaldo-mongo.sh` (mongodump de la base completa, con fotos y PDF, más el manifiesto con sha256), lo sube **cifrado** con `rclone crypt` a la carpeta `motos360-respaldos` del Google Drive de la cuenta original, revisa que llegó entero y borra los de más de 30 días (nunca deja menos de 3). |
+| Los lunes, 07:30 UTC | Baja el último respaldo, lo restaura en un MongoDB vacío **dentro de la misma máquina de GitHub** y compara sha256 y conteos (`restaurar-mongo.sh`). Si algo no cuadra, el workflow queda en rojo y GitHub avisa por correo. |
+| A mano (**Actions → Respaldo de MongoDB → Run workflow**) | `respaldar`, `probar-restauracion` o `listar` (muestra los respaldos de Drive). |
+
+Lo que **no** hace: no guarda respaldos en GitHub (ni artefactos, ni caché); en el log y en el resumen solo quedan nombres de colecciones y conteos. No toca Hostinger. No escribe en Atlas (usa un usuario de solo lectura).
+
+Sin los secretos termina en verde con el aviso "Respaldo sin activar".
+
+### Activarlo (una vez)
+
+Lo hace Andres con el dueño. Nada de esto va al repositorio ni al chat: todo va directo a los secretos de GitHub (**Settings → Secrets and variables → Actions → New repository secret**).
+
+1. **[Dueño] Usuario de Atlas solo para respaldos.** Atlas → *Database Access* → `motos360-respaldo`, clave larga generada por Atlas, rol **`read`** sobre `motos360`. En *Network Access* hay que permitir `0.0.0.0/0`: las máquinas de GitHub no tienen IP fija. Es la parte delicada: el usuario solo puede leer y la clave es larga, pero la base queda alcanzable desde cualquier IP (la API sigue con su propio usuario). Secreto **`MONGODB_URI_RESPALDO`**: `mongodb+srv://motos360-respaldo:CLAVE@CLUSTER.xxxxx.mongodb.net/motos360?retryWrites=true&w=majority` (con la base en la ruta).
+2. **Claves de cifrado.** En tu computador: `openssl rand -base64 48`, dos veces. Una va al secreto **`RCLONE_CRYPT_CLAVE`** y la otra a **`RCLONE_CRYPT_SAL`**. **Guarda las dos también en el gestor de claves del dueño**: sin ellas los respaldos de Drive no se pueden leer, ni por nosotros ni por nadie. Si se pierden, hay que generar otras y los respaldos anteriores quedan inservibles.
+3. **[Cuenta original] Acceso a Google Drive.** En tu computador, con `rclone` instalado (<https://rclone.org/install/>):
+
+   ```bash
+   rclone config            # n (nuevo) → nombre: drive → tipo: drive
+                            # client_id y client_secret: vacíos (Enter)
+                            # scope: drive.file   (solo ve los archivos que crea rclone, no el resto del Drive)
+                            # root_folder_id y service_account_file: vacíos → advanced: n → auto config: y
+                            # se abre el navegador: entra con la CUENTA ORIGINAL (la de Hostinger) y acepta
+                            # shared drive: n → y (guardar) → q
+   rclone config show drive # copia el valor de "token" (una línea que empieza con {"access_token":…})
+   ```
+
+   Pega ese valor en el secreto **`RCLONE_DRIVE_TOKEN`** y después borra la configuración del computador (`rclone config delete drive`). El token sirve mientras no se revoque el acceso de rclone en la cuenta de Google (*Cuenta de Google → Seguridad → Apps de terceros*). Se usa OAuth de la cuenta original y no una cuenta de servicio porque una cuenta de servicio no tiene espacio propio en un Drive personal.
+   - Opcional: si Google empieza a limitar al cliente compartido de rclone, crea un cliente OAuth propio en Google Cloud y cárgalo en `RCLONE_DRIVE_CLIENT_ID` y `RCLONE_DRIVE_CLIENT_SECRET` (repitiendo el paso 3 con ellos). Ese cliente tiene que quedar publicado ("En producción"): en modo "Prueba", Google vence el token a los 7 días.
+4. **Primera corrida:** *Actions → Respaldo de MongoDB → Run workflow → respaldar*. En el resumen tiene que aparecer el manifiesto con las colecciones (`fotos.files` y `fotos.chunks` incluidas). En Drive aparece la carpeta `motos360-respaldos` con archivos de nombre ilegible: es el cifrado.
+5. **Prueba de restauración:** *Run workflow → probar-restauracion*. Tiene que terminar en `Restauración verificada`. Anota el resultado en la sección 8.
+6. Variables opcionales (pestaña *Variables*): `RESPALDO_CARPETA` (otra carpeta de Drive) y `RESPALDO_RETENCION_DIAS` (otro plazo). Revisa de vez en cuando el espacio de la cuenta: los 15 GB se comparten con el correo.
+
+Quién recibe el aviso si falla: igual que `salud.yml` (ver [OBSERVABILIDAD.md](OBSERVABILIDAD.md) §3), quien activó o cambió el workflow por última vez, si tiene activadas las notificaciones de Actions.
+
+### Restaurar desde Google Drive en tu computador
+
+Para la prueba mensual (sección 4) o una emergencia (sección 6). Con el repo, `npm ci`, Docker con MongoDB (`docker compose up -d mongo`) y `rclone`:
+
+```bash
+read -rsp 'Token de Drive: ' T; echo; read -rsp 'Clave: ' C; echo; read -rsp 'Sal: ' S; echo
+export RCLONE_CONFIG=/dev/null RCLONE_CONFIG_DRIVE_TYPE=drive RCLONE_CONFIG_DRIVE_SCOPE=drive.file RCLONE_CONFIG_DRIVE_TOKEN="$T"
+export RCLONE_CONFIG_CIFRADO_TYPE=crypt RCLONE_CONFIG_CIFRADO_REMOTE=drive:motos360-respaldos
+export RCLONE_CONFIG_CIFRADO_PASSWORD="$(rclone obscure "$C")" RCLONE_CONFIG_CIFRADO_PASSWORD2="$(rclone obscure "$S")"
+unset T C S
+scripts/respaldo-externo.sh listar
+ARCHIVO="$(scripts/respaldo-externo.sh bajar-ultimo --destino ~/restauracion-motos360)"
+scripts/restaurar-mongo.sh --archivo "$ARCHIVO" --base-destino prueba_restauracion_$(date +%Y%m%d) --docker mongo
+```
+
+Al terminar, borra la carpeta `~/restauracion-motos360` y la base de prueba el mismo día (son datos personales) y cierra la terminal (las claves quedan en sus variables). Para restaurar un respaldo que no es el último: `rclone copy "cifrado:respaldo-motos360-AAAAMMDD-HHMMSS.archive.gz" ~/restauracion-motos360` y lo mismo con su `.json`.
+
+### Probarlo sin Google Drive
+
+```bash
+docker compose up -d mongo && npm ci
+scripts/probar-respaldo-externo.sh
+```
+
+Usa un remoto cifrado sobre una carpeta temporal en vez de Drive y prueba todo el camino: respaldo, subida, que en la carpeta no se lea nada, la poda (borra los viejos de esta base, no los recientes ni los de otra base, y nunca deja menos del mínimo), bajar el último y restaurarlo con conteos.
 
 ---
 
@@ -36,17 +118,16 @@ Sirve con cualquier plan de Atlas, incluido M0, y no cuesta más. Guarda 30 día
 - No es una foto exacta de un instante. M0 no deja usar `mongodump --oplog`, así que un pedido que entra justo mientras corre el respaldo puede quedar a medias. Por eso se programa de madrugada. Con una tienda chica, el respaldo dura segundos.
 - Sin la copia fuera del servidor (sección 3), un problema con la cuenta de Hostinger se lleva la base y también los respaldos.
 
-### c) Lo que **no** se hace: respaldos en GitHub
+### c) Lo que **no** se hace: guardar respaldos en GitHub
 
 No se guardan respaldos como artefactos de GitHub Actions, ni en el repositorio, ni en un *release*. Los respaldos tienen **datos personales de clientes**: nombres, teléfonos, correos y direcciones de pedidos y solicitudes, además de los usuarios del panel con su hash de clave.
 
 - En un repositorio público, cualquiera con cuenta de GitHub puede descargar los artefactos de un *workflow*. En uno privado, los descarga cualquiera con acceso de lectura al repositorio, lo que incluye colaboradores que no tienen por qué ver esos datos.
-- Para que GitHub Actions respalde, Atlas tendría que aceptar conexiones desde las IPs de GitHub (en la práctica, desde cualquier lugar: `0.0.0.0/0`), y la URI con clave tendría que guardarse como secreto en GitHub.
 - La Ley 19.628 y la Ley 21.719 de protección de datos personales obligan a quien trata los datos a protegerlos con medidas de seguridad adecuadas, a limitar quién accede y a no guardarlos más de lo necesario. Copias en un servicio pensado para código, sin control de quién las descarga y con su propia retención, no cumplen eso. Si se filtran, es una vulneración de seguridad que hay que gestionar y, según la Ley 21.719, informar.
 
 Por lo mismo, `.gitignore` ignora `*.archive.gz` y la carpeta `respaldos/`.
 
-### Recomendación
+### Recomendación original (21-dic-2026, reemplazada por la decisión del 22-dic)
 
 1. **Desde ya (M0):** opción b), diaria, 30 días, con copia semanal fuera del servidor (sección 3). Es gratis y deja la restauración probada con los mismos scripts.
 2. **Cuando la tienda venda en línea de verdad:** subir a **Flex** (decisión y gasto del dueño). Suma 8 días de snapshots dentro de Atlas, que se restauran en minutos desde la página de Atlas. Mantener la opción b): da los 30 días y una copia fuera de Atlas.
@@ -55,6 +136,8 @@ Por lo mismo, `.gitignore` ignora `*.archive.gz` y la carpeta `respaldos/`.
 ---
 
 ## 2. Configurar el respaldo diario en Hostinger
+
+> Referencia: no es la opción elegida el 22-dic-2026 (ver el inicio).
 
 Lo hace alguien del equipo con acceso SSH a la cuenta del dueño. **[Dueño]**: dar el acceso y crear el usuario de Atlas (paso 1).
 
@@ -219,6 +302,8 @@ En staging se prueba el ciclo completo, con las mismas herramientas y en el mism
 | Fecha | Dónde | Respaldo | Resultado | Quién |
 |---|---|---|---|---|
 | 21-dic-2026 | Mongo local (Docker), `scripts/probar-respaldo.sh` | Base de ejemplo (seed) + 1 usuario + 1 foto de 1,5 MB en GridFS: 8 colecciones, 185 documentos (`fotos.files` 1, `fotos.chunks` 7, `productos` 162, `motos` 10, `familias` 3, `sitio` 1, `usuarios` 1, `intentos_ingreso` 0) | OK: conteos iguales, foto idéntica (md5), índices de `productos` iguales, protecciones y retención OK | Agente (tanda D) |
+| 23-dic-2026 | Mongo local (Docker), `scripts/probar-respaldo-externo.sh` | Base de ejemplo (seed) + 1 foto de 600 kB, subida a un remoto `rclone crypt` local (rclone 1.60.1, el mismo del workflow) | OK: archivo bajado idéntico, restauración verificada (sha256 y conteos), nombres y contenido cifrados, poda y mínimo de copias OK | Agente |
+| | GitHub Actions (`probar-restauracion`) con Google Drive real | | Pendiente: requiere los secretos | |
 | | Staging (sección 7) | | Pendiente: requiere staging creado | |
 
 ## 9. Probar los scripts en local

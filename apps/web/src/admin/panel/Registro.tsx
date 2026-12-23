@@ -18,6 +18,7 @@ const NOMBRE_ENTIDAD: Record<EntidadAuditoria, string> = {
   usuario: 'Usuarios',
   asistente: 'Asistente',
   cliente: 'Clientes',
+  testimonio: 'Testimonios',
 };
 
 const ACCIONES: Record<string, string> = {
@@ -35,6 +36,10 @@ const ACCIONES: Record<string, string> = {
   'familia.editada': 'editó la categoría',
   'foto.subida': 'subió la foto',
   'sitio.editado': 'editó el contenido del',
+  'testimonio.aprobado': 'aprobó el testimonio',
+  'testimonio.rechazado': 'rechazó el testimonio',
+  'testimonio.pendiente': 'volvió a revisión el testimonio',
+  'testimonio.borrado': 'borró el testimonio',
   'pedido.estado': 'cambió el estado del pedido',
   'pedido.anulado': 'anuló el pedido',
   'pedido.editado': 'anotó en el pedido',

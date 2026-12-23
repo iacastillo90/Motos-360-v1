@@ -42,12 +42,13 @@ export function rutasPlanilla() {
 
   /** Aplica el mismo archivo ya revisado: exige la huella de la revisión y los campos elegidos. */
   r.post('/importar/aplicar', exigirPermiso('catalogo.editar'), recibirArchivo, async (req, res) => {
-    const { huella, campos } = aplicarPlanillaSchema.parse(req.body);
+    const { huella, campos, crear } = aplicarPlanillaSchema.parse(req.body);
     const archivo = nombreArchivo(req.file!);
     const resultado = await aplicarPlanilla(
       req.file!.buffer,
       huella,
       campos,
+      crear === 'si',
       req.sesion!.email,
       (p) =>
         registrarCambio(req, {
@@ -56,9 +57,16 @@ export function rutasPlanilla() {
           entidadId: p.id,
           detalle: { archivo, ...Object.fromEntries(p.cambios.map((c) => [c.campo, c.despues ?? 'sin oferta'])) },
         }),
+      (p) =>
+        registrarCambio(req, {
+          accion: 'item.creado',
+          entidad: 'producto',
+          entidadId: p.id,
+          detalle: { archivo, sku: p.fila.sku, precio: p.fila.precio, stock: p.fila.stock },
+        }),
       (err, producto) => reportarError(err, { log: req.log, origen: 'api', idSolicitud: String(req.id), mensaje: 'No se pudo importar un producto de la planilla', extra: { producto } }),
     );
-    req.log.info({ aplicados: resultado.aplicados, fallidos: resultado.fallidos.length, usuario: req.sesion?.email }, 'Planilla de productos aplicada');
+    req.log.info({ aplicados: resultado.aplicados, creados: resultado.creados, fallidos: resultado.fallidos.length, usuario: req.sesion?.email }, 'Planilla de productos aplicada');
     res.json(resultado);
   });
 

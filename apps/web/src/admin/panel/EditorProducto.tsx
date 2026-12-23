@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
 import { ArrowLeft, ExternalLink, ImageUp, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { formatCLP } from '@/config/site';
-import { MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FichaMoto, type FichaProducto, type FotoSubida } from '@motos360/shared';
+import { FAMILIA_SIN_ASIGNAR, MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FichaMoto, type FichaProducto, type FotoSubida } from '@motos360/shared';
 import { urlImagen } from '@/lib/api';
 import { eliminarItem, guardarFicha, guardarItem, MAX_FOTO_MB, restaurarItem, subirFoto } from './api';
 import { Bloque, Campo, Mensajes, useAriaCampo } from './campos';
@@ -157,8 +157,11 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     if (descripcion.length > MAX_DESCRIPCION) return fallar('descripcion', 'La descripción es muy larga.');
     setGuardando(true);
     try {
-      let nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
-      if (fichaCambio && ficha) nuevo = await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha));
+      // Un producto creado desde el Excel solo se puede mostrar con familia: si se la eligen ahora, la ficha va primero
+      const asignaFamilia = fichaCambio && ficha && 'categoria' in ficha && 'categoria' in item.ficha && item.ficha.categoria === FAMILIA_SIN_ASIGNAR && ficha.categoria !== FAMILIA_SIN_ASIGNAR;
+      let nuevo = asignaFamilia ? await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha)) : null;
+      nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
+      if (fichaCambio && ficha && !asignaFamilia) nuevo = await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha));
       onGuardado(nuevo);
       setAviso('Guardado. El cambio ya se ve en el sitio.');
     } catch (err) {

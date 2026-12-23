@@ -1,5 +1,5 @@
 /** Familias del catálogo y sus subcategorías, editables desde el panel. */
-import { FAMILIAS_BASE, RUTAS_RESERVADAS, slugDe, type DatosFamilia, type Familia, type FamiliaId } from '@motos360/shared';
+import { FAMILIAS_BASE, FAMILIA_SIN_ASIGNAR, RUTAS_RESERVADAS, slugDe, type DatosFamilia, type Familia, type FamiliaId } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { aFamilia, FamiliaModel } from '../catalogo/familia.model';
@@ -47,7 +47,7 @@ export async function actualizarFamilia(id: FamiliaId, datos: DatosFamilia): Pro
 /** Familia nueva, al final de la lista. Su dirección sale del nombre y después no cambia. */
 export async function crearFamilia(datos: DatosFamilia): Promise<FamiliaAdmin> {
   const id = slugDe(datos.nombre).slice(0, 60).replace(/-+$/, '');
-  if (RUTAS_RESERVADAS.includes(id)) throw new ErrorHttp(409, `La tienda ya usa la dirección /${id}. Elige otro nombre.`, { nombre: 'Elige otro nombre' });
+  if (RUTAS_RESERVADAS.includes(id) || id === FAMILIA_SIN_ASIGNAR) throw new ErrorHttp(409, `La tienda ya usa la dirección /${id}. Elige otro nombre.`, { nombre: 'Elige otro nombre' });
   const repetida = () => new ErrorHttp(409, `Ya existe una familia con la dirección /${id}. Elige otro nombre.`, { nombre: 'Elige otro nombre' });
   if (await FamiliaModel.exists({ _id: id })) throw repetida();
   const ultima = await FamiliaModel.findOne().sort({ orden: -1 }).select('orden').lean();

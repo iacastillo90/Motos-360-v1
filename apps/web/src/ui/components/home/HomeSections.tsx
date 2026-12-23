@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Truck, Timer, ShieldCheck, Lock, CreditCard, ArrowRight, Gauge, Weight, Zap,
+  Truck, ShieldCheck, Lock, ArrowRight, Gauge, Weight, Zap,
   Search, MessageCircle, Store, MapPin, Clock, Phone, PackageCheck, BadgePercent,
   Headphones, Wrench, Star, ClipboardCheck, Pause, Play,
 } from 'lucide-react';
@@ -26,7 +26,7 @@ import { MapaDiferido } from '../molecules/MapaDiferido';
 /* 2 · Franja de beneficios                                             */
 /* ------------------------------------------------------------------ */
 // Los textos vienen del panel → Sitio → Inicio; los íconos van por posición.
-const ICONOS_BENEFICIOS = [Truck, Timer, ShieldCheck, Lock, CreditCard];
+const ICONOS_BENEFICIOS = [Truck, Store, ShieldCheck, Lock, MessageCircle];
 const conIconos = (lista: { titulo: string; texto: string }[], iconos: React.ComponentType<{ size?: number; className?: string }>[]) =>
   lista.map((x, i) => ({ icon: iconos[i % iconos.length], title: txt(x.titulo), text: txt(x.texto) }));
 
@@ -363,19 +363,24 @@ export const Testimonios: React.FC = () => TESTIMONIOS.length === 0 ? null : (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader eyebrow="Clientes" title="Lo que dicen" highlight="nuestros clientes" align="center" description="Talleres, repartidores y motoristas que ya compran en Motos 360." />
       <div className="grid gap-5 md:grid-cols-3">
-        {TESTIMONIOS.map((t) => (
-          <figure key={t.nombre} className="flex flex-col rounded-xl border border-white/10 bg-superficie p-6">
-            <div className="flex gap-0.5 text-marca" role="img" aria-label="5 de 5 estrellas">
-              {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}
+        {TESTIMONIOS.map((t, n) => (
+          <figure key={`${n}-${t.nombre}`} className="flex flex-col rounded-xl border border-white/10 bg-superficie p-6">
+            {/* Los de ejemplo no traen nota: se muestran con 5 */}
+            <div className="flex gap-0.5 text-marca" role="img" aria-label={`${t.estrellas ?? 5} de 5 estrellas`}>
+              {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={15} fill={i < (t.estrellas ?? 5) ? 'currentColor' : 'none'} />)}
             </div>
             <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-neutral-200">“{t.texto}”</blockquote>
             <figcaption className="mt-5 border-t border-white/10 pt-4">
               <p className="font-racing text-lg font-bold uppercase text-texto">{t.nombre}</p>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{t.detalle} · {t.producto}</p>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-suave">{[t.detalle, t.producto].filter(Boolean).join(' · ')}</p>
             </figcaption>
           </figure>
         ))}
       </div>
+      <p className="mt-8 text-center text-sm text-suave">
+        ¿Ya compraste en Motos 360?{' '}
+        <Link to="/testimonio" className="font-semibold text-texto underline decoration-marca underline-offset-4 hover:text-marca">Cuéntanos cómo te fue</Link>
+      </p>
     </div>
   </section>
 );
