@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import {respaldoColores} from './respaldo-colores';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 
 /**
@@ -56,6 +57,7 @@ export default defineConfig(() => {
     // El .env vive en la raíz del monorepo (lo comparten la tienda y la API).
     envDir: ENV_DIR,
     plugins: [react(), tailwindcss(), quitarChunksSinUso(), apiEnHtml(ENV_DIR)],
+    css: { postcss: { plugins: [respaldoColores()] } },
     build: {
       // dist/.vite/manifest.json: scripts/prerender.mjs lo usa para precargar el chunk de cada página
       // (<link rel="modulepreload">) y luego lo borra para que no se publique.
