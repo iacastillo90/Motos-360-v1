@@ -250,7 +250,7 @@ async function slugLibre(nombre: string, Modelo: typeof ProductoModel | typeof M
   throw new ErrorHttp(409, 'No se pudo armar una dirección única para ese nombre');
 }
 
-const SIN_FOTO = '/img/placeholder.webp';
+export const SIN_FOTO = '/img/placeholder.webp';
 
 /** Producto nuevo. Si trae stock, queda como primera entrada del inventario a nombre de `por`. */
 export async function crearProducto(n: NuevoProducto, por: string): Promise<ItemAdmin> {
@@ -274,17 +274,24 @@ export async function crearProducto(n: NuevoProducto, por: string): Promise<Item
   return productoAItem(p, await familias());
 }
 
+/** Dónde va un producto en el catálogo. */
+export interface Ubicacion {
+  categoria: FamiliaId;
+  subcategoria: string;
+}
+
 /**
- * Producto creado desde el Excel del dueño: oculto, sin foto y sin familia hasta que lo completen en
- * su ficha. El precio queda tal como viene en el archivo. Devuelve su dirección.
+ * Producto creado desde el Excel del dueño, sin foto. Si el archivo no trae su familia (`ubicacion`),
+ * queda oculto y sin familia hasta que lo completen. El precio queda tal como viene. Devuelve su dirección.
  */
-export async function crearImportado(n: FilaNueva, por: string): Promise<string> {
+export async function crearImportado(n: FilaNueva, ubicacion: Ubicacion | undefined, por: string): Promise<string> {
+  const { categoria, subcategoria } = ubicacion ?? { categoria: FAMILIA_SIN_ASIGNAR, subcategoria: SUBCATEGORIA_SIN_ASIGNAR };
   const slug = await slugLibre(n.nombre, ProductoModel);
-  const ultimo = await ProductoModel.findOne({ categoria: FAMILIA_SIN_ASIGNAR }).sort({ orden: -1 }).select('orden').lean();
+  const ultimo = await ProductoModel.findOne({ categoria }).sort({ orden: -1 }).select('orden').lean();
   const vitrina = { nombre: n.nombre, precio: n.precio, descripcion: '', imagen: SIN_FOTO, imagenLg: SIN_FOTO, imagenSm: SIN_FOTO };
   await ProductoModel.create({
-    slug, ...vitrina, categoria: FAMILIA_SIN_ASIGNAR, subcategoria: SUBCATEGORIA_SIN_ASIGNAR, marca: 'Genérico', stock: n.stock, sku: n.sku,
-    compatibilidad: [], demo: false, oculto: true, orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
+    slug, ...vitrina, categoria, subcategoria, marca: 'Genérico', stock: n.stock, sku: n.sku,
+    compatibilidad: [], demo: false, oculto: !(ubicacion && n.visible), orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
     original: vitrina,
   });
   await anotarStockInicial(slug, n.stock, por);
