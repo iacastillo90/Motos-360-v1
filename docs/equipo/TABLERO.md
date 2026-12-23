@@ -10,6 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
+| A | Correcciones de la revisión completa de la tienda y el panel antes de staging (pedido por Andres) | `claude/project-thread-hm930z` | `apps/web/src/ui`, `apps/web/src/data`, `apps/web/src/admin/panel` (listas y editor), `apps/api/src/modules/asistente/motor.ts`, pruebas | — | 23-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
