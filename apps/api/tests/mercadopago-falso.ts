@@ -9,6 +9,7 @@ import { leerEnv } from '../src/config/env';
 import type { Correo } from '../src/lib/correo';
 import { crearLogger } from '../src/lib/logger';
 import { EnvioCorreoModel } from '../src/modules/correos/tope-destinatario';
+import { crearPagos } from '../src/modules/pedidos/pedidos.routes';
 import { SitioModel } from '../src/modules/sitio/sitio.model';
 import { cargarCatalogoInicial } from '../src/seed/seed';
 import { ORIGEN } from './ayuda';
@@ -30,6 +31,8 @@ export async function crearEscenario() {
   const pagos = new Map<string, PagoFalso & Record<string, unknown>>();
   let falla = false;
   let consultas = 0;
+  /** Pedidos buscados por external_reference. */
+  const busquedas: string[] = [];
   let preferencias = 0;
   const servidor = express()
     .use(express.json())
@@ -40,6 +43,11 @@ export async function crearEscenario() {
     .post('/checkout/preferences', (_req, res) => {
       const id = `pref-${++preferencias}`;
       res.status(201).json({ id, init_point: `https://www.mercadopago.cl/checkout?pref_id=${id}` });
+    })
+    .get('/v1/payments/search', (req, res) => {
+      busquedas.push(String(req.query.external_reference));
+      const results = [...pagos.values()].filter((p) => p.external_reference === req.query.external_reference).reverse();
+      res.json({ paging: { total: results.length, limit: 30, offset: 0 }, results });
     })
     .get('/v1/payments/:id', (req, res) => {
       consultas++;
@@ -54,23 +62,22 @@ export async function crearEscenario() {
   await SitioModel.updateOne({ _id: 'principal' }, { $set: { 'contenido.tienda.ventaEnLinea': true } });
 
   const correos: Correo[] = [];
-  const app = crearApp({
-    env: leerEnv({
-      NODE_ENV: 'test',
-      MONGODB_URI: 'mongodb://x',
-      JWT_SECRET: 'p'.repeat(40),
-      CORS_ORIGINS: ORIGEN,
-      TIENDA_URL: 'https://motos360.cl',
-      MP_ACCESS_TOKEN: 'TEST-123',
-      MP_WEBHOOK_SECRET: SECRETO,
-      MP_API_URL: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`,
-      AVISO_SOLICITUDES_A: 'dueno@motos360.cl',
-      PEDIDOS_PENDIENTES_MAX: '1000',
-    }),
-    log: crearLogger('silent', false),
-    factorLimites: 100,
-    cartero: { activo: true, enviar: async (c) => void correos.push(c) },
+  const env = leerEnv({
+    NODE_ENV: 'test',
+    MONGODB_URI: 'mongodb://x',
+    JWT_SECRET: 'p'.repeat(40),
+    CORS_ORIGINS: ORIGEN,
+    TIENDA_URL: 'https://motos360.cl',
+    MP_ACCESS_TOKEN: 'TEST-123',
+    MP_WEBHOOK_SECRET: SECRETO,
+    MP_API_URL: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`,
+    AVISO_SOLICITUDES_A: 'dueno@motos360.cl',
+    PEDIDOS_PENDIENTES_MAX: '1000',
   });
+  const log = crearLogger('silent', false);
+  const cartero = { activo: true, enviar: async (c: Correo) => void correos.push(c) };
+  const pagosApi = crearPagos(env, cartero, log);
+  const app = crearApp({ env, log, factorLimites: 100, cartero, pagos: pagosApi });
 
   const tienda = (r: supertest.Test) => r.set('Origin', ORIGEN).set('X-Motos360', '1');
   const pedir = (extra: Partial<NuevoPedido> = {}) =>
@@ -87,6 +94,10 @@ export async function crearEscenario() {
 
   return {
     app,
+    log,
+    /** Lo que usa la tarea programada. */
+    pagosApi,
+    busquedas,
     correos,
     correosListos,
     pedir,

@@ -2,10 +2,14 @@ import type { Server } from 'node:http';
 import { crearApp } from './app';
 import { advertenciasConfig, leerEnv } from './config/env';
 import { conectarMongo, desconectarMongo } from './db/conexion';
+import { crearCartero } from './lib/correo';
 import { crearLogger } from './lib/logger';
 import { crearCierre, manejarProceso } from './lib/proceso';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
 import { inventarioDesdeEnv } from './modules/inventario-externo/inventario-externo';
+import { crearBusquedaDePagos } from './modules/pedidos/pagos-perdidos';
+import { crearPagos } from './modules/pedidos/pedidos.routes';
+import { liberarVencidos } from './modules/pedidos/pedidos.service';
 import { revisarPagosAlArrancar } from './modules/pedidos/revisar-pagos';
 import { programarVencimientos } from './modules/pedidos/vencimientos';
 import { cargarCatalogoInicial } from './seed/seed';
@@ -44,12 +48,16 @@ async function iniciar() {
   }
 
   const inventarioExterno = inventarioDesdeEnv(env);
-  const app = crearApp({ env, log, inventarioExterno });
+  const cartero = crearCartero(env, log);
+  const pagos = crearPagos(env, cartero, log);
+  const app = crearApp({ env, log, cartero, pagos, inventarioExterno });
 
   await revisarPagosAlArrancar(env, log);
 
-  // Cada PEDIDOS_VENCER_MINUTOS (5 por defecto) se anulan los pedidos cuya reserva venció y su stock vuelve a la venta
-  detener.push(programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS));
+  // Cada PEDIDOS_VENCER_MINUTOS (5 por defecto) se anulan los pedidos cuya reserva venció y su stock vuelve a la venta.
+  // Antes se buscan en Mercado Pago los pagos que se quedaron sin aviso: un pedido pagado no se anula
+  const buscarPagos = crearBusquedaDePagos(pagos, log);
+  detener.push(programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS, async () => (await buscarPagos(), liberarVencidos())));
   // Sincronización con el sistema de inventario del local cada INVENTARIO_SYNC_MINUTOS (apagada por defecto)
   detener.push(inventarioExterno.programar(log));
   servidor = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));

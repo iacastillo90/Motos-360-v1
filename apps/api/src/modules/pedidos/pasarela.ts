@@ -45,6 +45,8 @@ export interface Pasarela {
   nombre: 'mercadopago' | 'simulada' | 'ninguna';
   crearCobro(d: DatosCobro): Promise<Cobro>;
   consultarPago(idPago: string): Promise<EstadoPago>;
+  /** Pagos hechos para un pedido, del más antiguo al más nuevo (para los que se quedaron sin aviso). */
+  buscarPagos(numero: string): Promise<EstadoPago[]>;
   /**
    * Comprueba la firma de un aviso (webhook). No se limita la antigüedad de ts: Mercado Pago puede
    * reintentar un aviso horas después y el pago igual se vuelve a consultar (consultarPago).
@@ -54,6 +56,29 @@ export interface Pasarela {
 }
 
 type FetchLike = typeof fetch;
+
+/** Pago como lo entrega la API de Mercado Pago (consulta y búsqueda). */
+interface PagoMp {
+  id: number | string;
+  status: string;
+  status_detail?: string;
+  external_reference?: string | null;
+  transaction_amount: number;
+  transaction_amount_refunded?: number | null;
+  currency_id: string;
+  date_approved?: string | null;
+}
+
+const leerPago = (p: PagoMp): EstadoPago => ({
+  idPago: String(p.id),
+  estado: p.status,
+  detalle: p.status_detail,
+  numero: p.external_reference ?? '',
+  monto: p.transaction_amount,
+  ...(p.transaction_amount_refunded ? { reembolsado: p.transaction_amount_refunded } : {}),
+  moneda: p.currency_id,
+  pagadoEn: p.date_approved ? new Date(p.date_approved) : undefined,
+});
 
 export function crearMercadoPago(env: Env, f: FetchLike = fetch): Pasarela {
   const base = env.MP_API_URL.replace(/\/$/, '');
@@ -108,26 +133,13 @@ export function crearMercadoPago(env: Env, f: FetchLike = fetch): Pasarela {
       return { referencia: pref.id, urlPago: url };
     },
     async consultarPago(idPago) {
-      const p = await pedirMp<{
-        id: number | string;
-        status: string;
-        status_detail?: string;
-        external_reference?: string;
-        transaction_amount: number;
-        transaction_amount_refunded?: number | null;
-        currency_id: string;
-        date_approved?: string | null;
-      }>(`/v1/payments/${encodeURIComponent(idPago)}`);
-      return {
-        idPago: String(p.id),
-        estado: p.status,
-        detalle: p.status_detail,
-        numero: p.external_reference ?? '',
-        monto: p.transaction_amount,
-        ...(p.transaction_amount_refunded ? { reembolsado: p.transaction_amount_refunded } : {}),
-        moneda: p.currency_id,
-        pagadoEn: p.date_approved ? new Date(p.date_approved) : undefined,
-      };
+      return leerPago(await pedirMp<PagoMp>(`/v1/payments/${encodeURIComponent(idPago)}`));
+    },
+    async buscarPagos(numero) {
+      // Los más nuevos primero: si hubo muchos intentos, la primera página trae los que importan
+      const q = new URLSearchParams({ external_reference: numero, sort: 'date_created', criteria: 'desc' });
+      const { results = [] } = await pedirMp<{ results?: PagoMp[] }>(`/v1/payments/search?${q}`);
+      return results.map(leerPago).reverse();
     },
     avisoValido({ firma, idSolicitud }, idDato) {
       // leerEnv ya exige la clave en producción; esto es solo una segunda barrera
@@ -169,6 +181,7 @@ export function crearSinPasarela(): Pasarela {
     consultarPago: async () => {
       throw new ErrorHttp(503, 'Mercado Pago no está configurado');
     },
+    buscarPagos: async () => [],
     avisoValido: () => false,
   };
 }
@@ -190,6 +203,7 @@ export function crearSimulada(urlApi: () => string): Pasarela & { pagos: Map<str
       if (!p) throw new ErrorHttp(404, 'Pago no encontrado');
       return p;
     },
+    buscarPagos: async (numero) => [...pagos.values()].filter((p) => p.numero === numero),
     avisoValido: () => true,
   };
 }

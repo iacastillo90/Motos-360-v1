@@ -185,6 +185,7 @@ describe('ventas y devoluciones de los pedidos', () => {
       consultarPago: async () => {
         throw new Error('no');
       },
+      buscarPagos: async () => [],
       avisoValido: () => false,
     };
     const r = await comprar(appCon(falla), [{ productoId: s, cantidad: 1 }]);
