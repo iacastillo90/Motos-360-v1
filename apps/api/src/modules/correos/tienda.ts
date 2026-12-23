@@ -28,7 +28,7 @@ export function datosTienda(s: Sitio): DatosTienda {
     lema: s.marca.lema,
     url: s.marca.url,
     email: c.email,
-    telefono: c.telefonoTexto,
+    telefono: c.telefonoTexto || undefined,
     whatsapps: c.whatsapps,
     direccion: [c.direccion, c.region].filter(Boolean).join(', '),
     horario: [c.horarioSemana, c.horarioSabado].filter(Boolean).join(' · '),

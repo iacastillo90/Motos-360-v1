@@ -75,7 +75,7 @@ const canales = () => [
     titulo: 'Nuestra tienda',
     etiqueta: 'Local y showroom',
     dato: CONTACTO.direccion,
-    extra: `${CONTACTO.horarioSemana} · Fono ${CONTACTO.telefonoTexto}`,
+    extra: `${CONTACTO.horarioSemana}${CONTACTO.telefonoTexto ? ` · Fono ${CONTACTO.telefonoTexto}` : ''}`,
     texto: 'Showroom de motos, mesón técnico y retiro inmediato de tu pedido.',
     accion: 'Ver en el mapa',
     href: '#mapa',
@@ -187,13 +187,15 @@ export const ContactPage: React.FC = () => {
               </a>
             ))}
           </div>
-          {/* Llamar al local: el teléfono viene del panel → Sitio */}
-          <p className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-suave">
-            ¿Prefieres llamar?
-            <a href={telLink()} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2 font-racing text-sm font-bold uppercase tracking-wider text-texto hover:border-marca">
-              <Phone size={15} className="text-marca" /> Llamar al {CONTACTO.telefonoTexto}
-            </a>
-          </p>
+          {/* Llamar al local: el teléfono viene del panel → Sitio. Sin teléfono, no se muestra */}
+          {CONTACTO.telefono && (
+            <p className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-suave">
+              ¿Prefieres llamar?
+              <a href={telLink()} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2 font-racing text-sm font-bold uppercase tracking-wider text-texto hover:border-marca">
+                <Phone size={15} className="text-marca" /> Llamar al {CONTACTO.telefonoTexto || CONTACTO.telefono}
+              </a>
+            </p>
+          )}
         </div>
       </section>
 

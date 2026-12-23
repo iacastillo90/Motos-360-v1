@@ -6,7 +6,7 @@ import {
   Headphones, Wrench, Star, ClipboardCheck, Pause, Play,
 } from 'lucide-react';
 import { SectionHeader } from './shared';
-import { LogoCBF, LogoKN, LogoMaxima, LogoNPC, type BrandLogoProps } from './BrandLogos';
+import { LogoKN, LogoMaxima, LogoNPC, type BrandLogoProps } from './BrandLogos';
 import { ProductoCard } from '../molecules/ProductoCard';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { Button } from '../atoms/Button';
@@ -257,32 +257,41 @@ export const puntosMayoristas = () => conIconos(contenido().inicio.mayoristas, I
 /* ------------------------------------------------------------------ */
 /* Marcas (también en Nosotros)                                         */
 /* ------------------------------------------------------------------ */
-/** Logos dibujados que ya trae el sitio. Una marca sin logo propio (subido en el panel) usa uno de estos o su nombre. */
-const LOGOS_INCLUIDOS: Record<string, { Logo: React.FC<BrandLogoProps>; logoClass: string }> = {
-  cbf: { Logo: LogoCBF, logoClass: 'h-12 sm:h-14 w-auto' },
-  'k&n': { Logo: LogoKN, logoClass: 'h-10 sm:h-11 w-auto' },
-  'maxima racing oils': { Logo: LogoMaxima, logoClass: 'h-8 sm:h-9 w-auto max-w-full' },
-  npc: { Logo: LogoNPC, logoClass: 'h-14 sm:h-15 w-auto' },
+/** Logos que ya trae el sitio, a color. Los .svg están calcados de los envases y etiquetas de los productos. */
+const LOGOS_INCLUIDOS: Record<string, { src: string; clase: string } | { Logo: React.FC<BrandLogoProps>; clase: string }> = {
+  cbf: { src: '/img/marcas/cbf.svg', clase: 'h-16 sm:h-18' },
+  'k&n': { Logo: LogoKN, clase: 'h-11 sm:h-12 text-[#171717]' },
+  'maxima racing oils': { Logo: LogoMaxima, clase: 'h-9 sm:h-10 text-[#171717]' },
+  npc: { Logo: LogoNPC, clase: 'h-16 sm:h-18 text-[#dc2626]' },
+  protaper: { src: '/img/marcas/protaper.svg', clase: 'h-13 sm:h-14' },
+  'sovkó': { src: '/img/marcas/sovko.svg', clase: 'h-11 sm:h-12' },
+  telstar: { src: '/img/marcas/telstar.svg', clase: 'h-9 sm:h-10' },
+  xtrong: { src: '/img/marcas/xtrong.svg', clase: 'h-12 sm:h-13' },
+  'quick starter': { src: '/img/marcas/quick-starter.svg', clase: 'h-13 sm:h-14' },
+  ipone: { src: '/img/marcas/ipone.svg', clase: 'h-11 sm:h-12' },
 };
 type MarcaVista = { nombre: string; logo?: string };
 
 // Carrusel continuo: la lista se repite para que el recorrido no tenga cortes
 // (la mitad del carril es una vuelta completa). Se detiene al pasar el mouse.
+// Fondo blanco en los dos modos: los logos van con sus colores. Los colores van fijos (#fff) porque el tema
+// invierte `white` en el modo claro.
 const MarcaTile: React.FC<{ marca: MarcaVista }> = ({ marca: { nombre, logo } }) => {
   const incluido = LOGOS_INCLUIDOS[nombre.trim().toLowerCase()];
-  const efecto = 'transition-all duration-300 group-hover:drop-shadow-[0_0_12px_color-mix(in_srgb,var(--color-marca)_35%,transparent)]';
   return (
   <div
     title={nombre}
-    className="group relative flex h-22 sm:h-24 w-52 sm:w-60 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-tarjeta to-superficie px-5 shadow-[0_8px_24px_rgb(0_0_0/calc(0.4*var(--sombra)))] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_28%,transparent)]"
+    className="group relative flex h-22 sm:h-24 w-52 sm:w-60 shrink-0 items-center justify-center rounded-xl border border-[#0000001a] bg-[#fff] px-5 shadow-[0_8px_24px_rgb(0_0_0/calc(0.4*var(--sombra)))] transition-all duration-300 hover:-translate-y-0.5 hover:border-marca/60 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-marca)_28%,transparent)]"
   >
     <span className="sr-only">{nombre}</span>
     {logo ? (
-      <img src={urlImagen(logo)} alt="" loading="lazy" className={`h-12 sm:h-14 w-auto max-w-full object-contain opacity-85 group-hover:opacity-100 ${efecto}`} />
+      <img src={urlImagen(logo)} alt="" loading="lazy" className="h-14 sm:h-16 w-auto max-w-full object-contain" />
+    ) : incluido && 'src' in incluido ? (
+      <img src={incluido.src} alt="" loading="lazy" className={`${incluido.clase} w-auto max-w-full object-contain`} />
     ) : incluido ? (
-      <incluido.Logo className={`${incluido.logoClass} text-acento/85 group-hover:text-texto ${efecto}`} />
+      <incluido.Logo className={`${incluido.clase} w-auto max-w-full`} />
     ) : (
-      <span aria-hidden="true" className={`font-racing text-2xl font-bold uppercase tracking-wide text-acento/85 group-hover:text-texto text-center leading-tight ${efecto}`}>{nombre}</span>
+      <span aria-hidden="true" className="font-racing text-2xl font-bold uppercase tracking-wide text-[#171717] text-center leading-tight">{nombre}</span>
     )}
     <span
       aria-hidden="true"
@@ -415,7 +424,7 @@ export const VisitUs: React.FC = () => (
           {[
             { icon: MapPin, label: 'Dirección', value: `${CONTACTO.direccion}, ${CONTACTO.region}` },
             { icon: Clock, label: 'Horario', value: `${CONTACTO.horarioSemana} · ${CONTACTO.horarioSabado}` },
-            { icon: Phone, label: 'Contacto', value: `WhatsApp ${CONTACTO.whatsappTexto} · Fono ${CONTACTO.telefonoTexto}` },
+            { icon: Phone, label: 'Contacto', value: `WhatsApp ${CONTACTO.whatsappTexto}${CONTACTO.telefonoTexto ? ` · Fono ${CONTACTO.telefonoTexto}` : ''}` },
           ].map(({ icon: I, label, value }) => (
             <div key={label} className="flex items-start gap-3 rounded-lg border border-white/10 bg-superficie p-4">
               <I size={18} className="mt-0.5 shrink-0 text-marca" />
@@ -441,9 +450,12 @@ export const VisitUs: React.FC = () => (
         <Button variant="whatsapp" size="lg" className="mt-6" href={whatsappLink(`${saludo()}, les envío la foto de mi repuesto para cotizar`)} leftIcon={<WhatsAppIcon size={18} />}>
           Consultar por WhatsApp ahora
         </Button>
-        <a href={telLink()} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-hundido/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto hover:border-marca">
-          <Phone size={16} className="text-marca" /> Llamar al local
-        </a>
+        {/* Solo si el panel → Sitio tiene un teléfono para llamar */}
+        {CONTACTO.telefono && (
+          <a href={telLink()} className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-hundido/40 px-7 py-3.5 font-racing text-base font-bold uppercase tracking-wider text-texto hover:border-marca">
+            <Phone size={16} className="text-marca" /> Llamar al local
+          </a>
+        )}
       </div>
     </div>
   </section>

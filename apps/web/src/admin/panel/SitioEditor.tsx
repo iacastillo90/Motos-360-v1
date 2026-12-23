@@ -170,8 +170,8 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
           </Campo>
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo id="s-email" etiqueta="Correo"><Texto id="s-email" valor={c.email} onCambio={(v) => setC('email', v)} max={160} /></Campo>
-            <Campo id="s-tel" etiqueta="Teléfono (para llamar)" ayuda="+56226656175"><Texto id="s-tel" valor={c.telefono} onCambio={(v) => setC('telefono', v)} max={16} /></Campo>
-            <Campo id="s-telt" etiqueta="Teléfono (como se muestra)"><Texto id="s-telt" valor={c.telefonoTexto} onCambio={(v) => setC('telefonoTexto', v)} max={30} /></Campo>
+            <Campo id="s-tel" etiqueta="Teléfono (para llamar, opcional)" ayuda="Con código de país, sin espacios. Vacío: solo se muestran los WhatsApp"><Texto id="s-tel" valor={c.telefono} onCambio={(v) => setC('telefono', v)} max={16} /></Campo>
+            <Campo id="s-telt" etiqueta="Teléfono (como se muestra, opcional)"><Texto id="s-telt" valor={c.telefonoTexto} onCambio={(v) => setC('telefonoTexto', v)} max={30} /></Campo>
             <Campo id="s-dir" etiqueta="Dirección del local"><Texto id="s-dir" valor={c.direccion} onCambio={(v) => setC('direccion', v)} max={80} /></Campo>
             <Campo id="s-region" etiqueta="Región"><Texto id="s-region" valor={c.region} onCambio={(v) => setC('region', v)} max={80} /></Campo>
             <Campo id="s-hs" etiqueta="Horario lunes a viernes"><Texto id="s-hs" valor={c.horarioSemana} onCambio={(v) => setC('horarioSemana', v)} max={80} /></Campo>

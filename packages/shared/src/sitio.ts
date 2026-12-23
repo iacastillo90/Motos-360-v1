@@ -28,8 +28,9 @@ export const sitioSchema = z
           .array(z.object({ numero: z.string().regex(/^\d{8,15}$/, 'El número va solo con dígitos y código de país, por ejemplo 56912345678'), texto: t(30) }).strict())
           .min(1, 'Deja al menos un WhatsApp')
           .max(4),
-        telefono: z.string().regex(/^\+?\d{8,15}$/, 'El teléfono va con dígitos, por ejemplo +56226656175'),
-        telefonoTexto: t(30),
+        /** Teléfono para llamar, opcional. Vacío = la tienda solo muestra los WhatsApp. */
+        telefono: z.string().regex(/^(\+?\d{8,15})?$/, 'El teléfono va con dígitos, por ejemplo +56221234567'),
+        telefonoTexto: tOpc(30),
         email: z.string().trim().toLowerCase().email('Escribe un correo válido'),
         direccion: t(80),
         region: t(80),

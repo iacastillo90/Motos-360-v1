@@ -87,7 +87,7 @@
 .animate-marquee:hover { animation-play-state: paused; }
 /* Carrusel de marcas (inicio y Nosotros) */
 .animate-marcas {
-  animation: marquee-scroll 22s linear infinite;
+  animation: marquee-scroll 60s linear infinite;
   will-change: transform;
 }
 .animate-marcas:hover,

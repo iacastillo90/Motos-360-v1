@@ -200,6 +200,8 @@ const [abreLV, cierraLV] = horas(CONTACTO.horarioSemana);
 const [abreS, cierraS] = horas(CONTACTO.horarioSabado || '');
 const [calle, ...resto] = CONTACTO.direccion.split(',').map((x) => x.trim());
 const resumenSitio = txt(S.inicio.texto);
+/** Teléfono de los datos estructurados: el del local o, si no hay, el primer WhatsApp. */
+const telefonoPrincipal = CONTACTO.telefono || `+${CONTACTO.whatsapps[0].numero}`;
 
 const negocio = {
   '@type': ['LocalBusiness', 'MotorcycleDealer'],
@@ -211,7 +213,7 @@ const negocio = {
   url: `${WEB}/`,
   logo: `${WEB}/brand/motos360-logo.png`,
   image: `${WEB}/brand/og-image.jpg`,
-  telephone: CONTACTO.telefono,
+  telephone: telefonoPrincipal,
   email: CONTACTO.email,
   address: {
     '@type': 'PostalAddress',
@@ -231,7 +233,7 @@ const negocio = {
     : {}),
   contactPoint: [
     ...CONTACTO.whatsapps.map((x) => ({ '@type': 'ContactPoint', telephone: `+${x.numero}`, contactType: 'sales', availableLanguage: 'es', contactOption: 'WhatsApp' })),
-    { '@type': 'ContactPoint', telephone: CONTACTO.telefono, email: CONTACTO.email, contactType: 'customer service', availableLanguage: 'es' },
+    { '@type': 'ContactPoint', telephone: telefonoPrincipal, email: CONTACTO.email, contactType: 'customer service', availableLanguage: 'es' },
   ],
   ...(CONTACTO.instagram ? { sameAs: [CONTACTO.instagram] } : {}),
 };
@@ -385,7 +387,7 @@ const pieMarkdown = [
   `**${SITE.nombreCompleto}** · ${CONTACTO.direccion}, ${CONTACTO.region}`,
   `- Horario: ${horario}`,
   `- WhatsApp: ${CONTACTO.whatsapps.map((x) => `[${x.texto}](https://wa.me/${x.numero})`).join(' / ')}`,
-  `- Teléfono: [${CONTACTO.telefonoTexto}](tel:${CONTACTO.telefono}) · Correo: [${CONTACTO.email}](mailto:${CONTACTO.email})`,
+  `- ${CONTACTO.telefono ? `Teléfono: [${CONTACTO.telefonoTexto || CONTACTO.telefono}](tel:${CONTACTO.telefono}) · ` : ''}Correo: [${CONTACTO.email}](mailto:${CONTACTO.email})`,
   `- Más páginas: ${WEB}/llms.txt`,
 ].join('\n');
 
@@ -553,7 +555,7 @@ const llms = [
   `- Dirección: ${CONTACTO.direccion}, ${CONTACTO.region} ([mapa](${SITE.mapsLink}))`,
   `- Horario: ${horario}`,
   `- WhatsApp: ${CONTACTO.whatsapps.map((x) => `${x.texto} (https://wa.me/${x.numero})`).join(' / ')}`,
-  `- Teléfono: ${CONTACTO.telefonoTexto} · Correo: ${CONTACTO.email}`,
+  `- ${CONTACTO.telefono ? `Teléfono: ${CONTACTO.telefonoTexto || CONTACTO.telefono} · ` : ''}Correo: ${CONTACTO.email}`,
   ...(CONTACTO.instagram ? [`- Instagram: ${CONTACTO.instagram}`] : []),
   '',
   'Cada página del sitio tiene una versión en Markdown: agrega .md a la URL (el inicio es /index.md) o pide la página con la cabecera Accept: text/markdown.',

@@ -99,7 +99,7 @@ export const PREGUNTAS_INICIALES = [
   P({
     id: 'contacto', titulo: '¿Cómo los contacto?',
     palabras: ['telefono', 'correo', 'mail', 'email', 'instagram', 'contacto', 'contactarlos', 'numero de contacto', 'redes sociales'],
-    respuesta: 'Escríbenos al WhatsApp {{whatsapp}}, llámanos al {{telefono}} o escribe a {{email}}. En Instagram estamos como {{instagram}}.',
+    respuesta: 'Escríbenos al WhatsApp {{whatsapp}} o al correo {{email}}. En Instagram estamos como {{instagram}}.',
     enlaces: [{ texto: 'Página de contacto', ruta: '/contacto' }],
   }),
   P({

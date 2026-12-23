@@ -16,8 +16,8 @@
         "texto": "+56 9 6602 8916"
       }
     ],
-    "telefono": "+56226656175",
-    "telefonoTexto": "+56 2 2665 6175",
+    "telefono": "",
+    "telefonoTexto": "",
     "email": "ventas@motos360.cl",
     "direccion": "Lira 683, Santiago Centro",
     "region": "Región Metropolitana, Chile",
@@ -165,7 +165,28 @@
       "nombre": "CBF"
     },
     {
+      "nombre": "ProTaper"
+    },
+    {
+      "nombre": "Castrol"
+    },
+    {
+      "nombre": "Sovkó"
+    },
+    {
+      "nombre": "Telstar"
+    },
+    {
       "nombre": "K&N"
+    },
+    {
+      "nombre": "Xtrong"
+    },
+    {
+      "nombre": "Quick Starter"
+    },
+    {
+      "nombre": "Ipone"
     },
     {
       "nombre": "Maxima Racing Oils"

@@ -91,8 +91,12 @@ export const Footer: React.FC = () => {
                       <a href={telLink(`+${w.numero}`)} className="whitespace-nowrap hover:text-marca-claro">{w.texto}</a>
                     </React.Fragment>
                   ))}
-                  {' · '}
-                  <a href={telLink()} className="whitespace-nowrap hover:text-marca-claro">{CONTACTO.telefonoTexto}</a>
+                  {CONTACTO.telefono && (
+                    <>
+                      {' · '}
+                      <a href={telLink()} className="whitespace-nowrap hover:text-marca-claro">{CONTACTO.telefonoTexto || CONTACTO.telefono}</a>
+                    </>
+                  )}
                 </span>
               </li>
               <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" /><a href={`mailto:${CONTACTO.email}`} className="hover:text-marca-claro">{CONTACTO.email}</a></li>
