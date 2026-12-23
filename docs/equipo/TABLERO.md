@@ -32,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 6.6 y 8.3: Sentry y respaldos con GitHub Actions, decididos por Andres (solo documentación) | #109 | 22-dic |
 | A | 2.2 familia, subcategoría y visible desde el Excel (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | #117 | 23-dic |
 | A | 2.2 crear productos desde el Excel del dueño, ocultos y sin familia (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | sobre #107 | 23-dic |
 | A | 2.2 crear productos desde el Excel del dueño, ocultos y sin familia (toca `packages/shared/src/planilla.ts`, sin cambiar modelos) | #114 | 23-dic |
