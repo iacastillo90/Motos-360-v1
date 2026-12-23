@@ -6,6 +6,7 @@ export interface ITestimonio {
   nombre: string;
   detalle: string;
   producto: string;
+  estrellas: number;
   texto: string;
   estado: EstadoTestimonio;
   /** Lo que marcó el filtro automático al recibirlo (vacío = nada sospechoso). */
@@ -25,6 +26,7 @@ const testimonioSchema = new Schema<ITestimonio>(
     nombre: { type: String, required: true },
     detalle: { type: String, default: '' },
     producto: { type: String, default: '' },
+    estrellas: { type: Number, min: 1, max: 5, required: true },
     texto: { type: String, required: true },
     estado: { type: String, enum: ESTADOS_TESTIMONIO, default: 'pendiente' },
     alertas: { type: [{ type: String, enum: ALERTAS_TESTIMONIO }], default: [] },

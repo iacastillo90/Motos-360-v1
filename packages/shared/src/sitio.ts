@@ -77,7 +77,8 @@ export const sitioSchema = z
       })
       .strict(),
     nosotros: z.object({ mision: parrafo(400), vision: parrafo(400), valores: tarjetas(4) }).strict(),
-    testimonios: z.array(z.object({ nombre: t(60), detalle: t(80), texto: parrafo(400), producto: t(60) }).strict()).max(12),
+    /** Testimonios de ejemplo: la portada los muestra mientras no haya testimonios reales aprobados (4.10, testimonios.ts). */
+    testimonios: z.array(z.object({ nombre: t(60), detalle: t(80), texto: parrafo(400), producto: t(60), estrellas: z.number().int().min(1).max(5).optional() }).strict()).max(12),
     /** Marcas del carrusel "Marcas que trabajamos". logo: foto subida al panel (opcional). */
     marcas: z
       .array(z.object({ nombre: t(40), logo: z.string().regex(/^\/v1\/fotos\/[a-f0-9]{24}(-480)?\.(webp|jpg)$/, 'Logo no válido').optional() }).strict())

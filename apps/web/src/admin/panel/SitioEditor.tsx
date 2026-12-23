@@ -238,7 +238,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
       </div>
 
       <div id="sitio-testimonios">
-        <Bloque titulo="Testimonios" descripcion="Usa reseñas reales y con permiso de cada cliente. Sin testimonios, la sección no se muestra.">
+        <Bloque titulo="Testimonios" descripcion="Testimonios de ejemplo: la portada los muestra solo mientras no apruebes ninguno real en Panel → Testimonios. Sin ninguno, la sección no se muestra.">
           <ListaEditable
             items={s.testimonios}
             onCambio={(l) => set('testimonios', l)}

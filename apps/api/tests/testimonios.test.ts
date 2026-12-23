@@ -59,18 +59,19 @@ describe('testimonios: tienda, panel y portada', () => {
     await cargarCatalogoInicial();
   });
 
-  const nuevo = { nombre: 'Rodrigo M.', detalle: 'Taller · Maipú', producto: 'Kit de arrastre', texto: 'Excelente atención, me encontraron el kit exacto para mi moto.', consentimiento: true };
+  const nuevo = { nombre: 'Rodrigo M.', detalle: 'Taller · Maipú', producto: 'Kit de arrastre', estrellas: 5, texto: 'Excelente atención, me encontraron el kit exacto para mi moto.', consentimiento: true };
 
   it('valida lo que manda el cliente y exige el permiso para publicar', async () => {
     const r = await cliente().post('/v1/testimonios').send({ nombre: '', texto: 'corto' }).expect(400);
-    expect(Object.keys(r.body.campos).sort()).toEqual(['consentimiento', 'nombre', 'texto']);
+    expect(Object.keys(r.body.campos).sort()).toEqual(['consentimiento', 'estrellas', 'nombre', 'texto']);
+    await cliente().post('/v1/testimonios').send({ ...nuevo, estrellas: 6 }).expect(400);
     await cliente().post('/v1/testimonios').send({ ...nuevo, consentimiento: false }).expect(400);
     await cliente().post('/v1/testimonios').send({ ...nuevo, estado: 'aprobado' }).expect(400);
   });
 
   it('guarda el testimonio por revisar, con lo que marcó el filtro y sin la IP', async () => {
     await cliente().post('/v1/testimonios').send(nuevo).expect(201);
-    await cliente().post('/v1/testimonios').send({ ...nuevo, nombre: 'Luis T.', texto: 'Buena atención pero el de la caja es un weón <b>de verdad</b>.' }).expect(201);
+    await cliente().post('/v1/testimonios').send({ ...nuevo, nombre: 'Luis T.', estrellas: 3, texto: 'Buena atención pero el de la caja es un weón <b>de verdad</b>.' }).expect(201);
     const bueno = await TestimonioModel.findOne({ nombre: 'Rodrigo M.' }).lean();
     expect(bueno).toMatchObject({ estado: 'pendiente', alertas: [], producto: 'Kit de arrastre' });
     expect(bueno!.consentimiento.texto).toMatch(/publique/);
@@ -108,7 +109,7 @@ describe('testimonios: tienda, panel y portada', () => {
     const r = await d.patch(`/v1/admin/testimonios/${id}`).send({ estado: 'aprobado' }).expect(200);
     expect(r.body).toMatchObject({ estado: 'aprobado', revisadoPor: 'dueno@motos360.cl' });
     const s = await cliente(tienda).get('/v1/sitio').expect(200);
-    expect(s.body.contenido.testimonios).toEqual([{ nombre: 'Rodrigo M.', detalle: 'Taller · Maipú', texto: nuevo.texto, producto: 'Kit de arrastre' }]);
+    expect(s.body.contenido.testimonios).toEqual([{ nombre: 'Rodrigo M.', detalle: 'Taller · Maipú', texto: nuevo.texto, producto: 'Kit de arrastre', estrellas: 5 }]);
     const c = await CambioModel.findOne({ accion: 'testimonio.aprobado' }).lean();
     expect(c).toMatchObject({ entidad: 'testimonio', entidadId: id, quien: 'dueno@motos360.cl' });
   });

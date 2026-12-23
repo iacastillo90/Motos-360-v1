@@ -45,6 +45,8 @@ export const nuevoTestimonioSchema = z
     detalle: opcional(80),
     /** Qué compró (opcional). */
     producto: opcional(60),
+    /** Nota de 1 a 5 estrellas. */
+    estrellas: z.number({ error: 'Elige de 1 a 5 estrellas' }).int().min(1, 'Elige de 1 a 5 estrellas').max(5, 'Elige de 1 a 5 estrellas'),
     texto: z
       .string()
       .transform(limpiarParrafos)
@@ -71,6 +73,7 @@ export interface TestimonioPanel {
   nombre: string;
   detalle: string;
   producto: string;
+  estrellas: number;
   texto: string;
   estado: EstadoTestimonio;
   alertas: AlertaTestimonio[];
@@ -85,6 +88,7 @@ export interface TestimonioPublico {
   detalle: string;
   texto: string;
   producto: string;
+  estrellas: number;
 }
 
 /* ---------- Filtro automático ---------- */

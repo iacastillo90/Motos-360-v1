@@ -24,6 +24,7 @@ export function aPanel(d: TestimonioDoc): TestimonioPanel {
     nombre: d.nombre,
     detalle: d.detalle ?? '',
     producto: d.producto ?? '',
+    estrellas: d.estrellas,
     texto: d.texto,
     estado: d.estado,
     alertas: [...(d.alertas ?? [])],
@@ -42,6 +43,7 @@ export async function recibir(t: NuevoTestimonio, ip?: string) {
     nombre: t.nombre,
     detalle: t.detalle,
     producto: t.producto,
+    estrellas: t.estrellas,
     texto: t.texto,
     estado: 'pendiente',
     alertas: revisarTestimonio(t),
@@ -88,6 +90,6 @@ export async function borrar(id: string) {
 
 /** Aprobados para la portada, los más nuevos primero. */
 export async function aprobados(): Promise<TestimonioPublico[]> {
-  const docs = await TestimonioModel.find({ estado: 'aprobado' }).sort({ revisadoEn: -1, creadoEn: -1 }).limit(MAX_TESTIMONIOS_PORTADA).select('nombre detalle producto texto').lean();
-  return docs.map((d) => ({ nombre: d.nombre, detalle: d.detalle ?? '', texto: d.texto, producto: d.producto ?? '' }));
+  const docs = await TestimonioModel.find({ estado: 'aprobado' }).sort({ revisadoEn: -1, creadoEn: -1 }).limit(MAX_TESTIMONIOS_PORTADA).select('nombre detalle producto estrellas texto').lean();
+  return docs.map((d) => ({ nombre: d.nombre, detalle: d.detalle ?? '', texto: d.texto, producto: d.producto ?? '', estrellas: d.estrellas }));
 }
