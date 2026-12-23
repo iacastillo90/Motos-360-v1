@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import {respaldoColores} from './respaldo-colores';
 import {defineConfig, type Plugin} from 'vite';
 
 /**
@@ -37,6 +38,7 @@ function quitarChunksSinUso(): Plugin {
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss(), quitarChunksSinUso()],
+    css: { postcss: { plugins: [respaldoColores()] } },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),
