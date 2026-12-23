@@ -58,14 +58,17 @@ const BENTO: {
   img: string;
   count: string;
   big?: boolean;
+  /** Alto y posición de la foto, iguales en claro y oscuro: cada foto termina antes del texto. */
   imgClass: string;
+  /** Foto del modo oscuro: mismo producto, recortado con transparencia real (en la de modo claro lo blanco es transparente). */
+  imgOscuro: string;
 }[] = [
-  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'h-[78%] px-6 pt-6 pb-4 claro:top-3 claro:h-[150px] claro:px-4 claro:py-0 claro:md:top-6 claro:md:h-[400px]' },
-  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos`, imgClass: 'h-[68%] px-6 pt-2 claro:-top-7 claro:h-[189px] claro:p-0' },
-  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: 'h-[62%] px-6 pt-4 claro:-top-1 claro:h-[162px] claro:p-0' },
-  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: `${contarPorFamilia('lubricantes')} productos`, imgClass: 'h-[68%] px-6 pt-2 claro:-top-1 claro:h-[165px] claro:p-0' },
-  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: 'h-[78%] px-4 -mt-2 claro:-top-14 claro:h-[245px] claro:mt-0 claro:p-0' },
-  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'h-[56%] px-8 pt-5 claro:top-4 claro:h-[130px] claro:p-0' },
+  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos.webp', count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'top-3 h-[150px] px-4 md:top-6 md:h-[400px]', imgOscuro: '/img/bento/bento-motos-oscuro.webp' },
+  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos.webp', count: `${contarPorFamilia('repuestos')} productos`, imgClass: '-top-7 h-[189px]', imgOscuro: '/img/bento/bento-repuestos-oscuro-480.webp' },
+  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor.webp', count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: '-top-1 h-[162px]', imgOscuro: '/img/bento/bento-motor-oscuro-480.webp' },
+  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes.webp', count: `${contarPorFamilia('lubricantes')} productos`, imgClass: '-top-1 h-[165px]', imgOscuro: '/img/bento/bento-lubricantes-oscuro-480.webp' },
+  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos.webp', count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: '-top-14 h-[245px]', imgOscuro: '/img/bento/bento-cascos-oscuro-480.webp' },
+  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'top-4 h-[130px]', imgOscuro: '/img/bento/bento-maletas-oscuro.webp' },
 ];
 
 export const CategoryBento: React.FC = () => (
@@ -85,14 +88,25 @@ export const CategoryBento: React.FC = () => (
             to={b.href}
             className={`group relative overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all ${b.big ? 'md:col-span-2 md:row-span-2 min-h-[300px] md:min-h-[576px]' : 'min-h-[280px] md:min-h-[320px] lg:min-h-[280px]'}`}
           >
-            <img
-              src={b.img}
-              alt=""
-              loading="lazy"
-              className={`pointer-events-none absolute inset-x-0 top-0 mx-auto w-full object-contain opacity-95 claro:opacity-100 claro:drop-shadow-[0_8px_12px_rgba(21,22,26,0.18)] transition-transform duration-500 group-hover:scale-105 ${b.imgClass}`}
+            {/* Solo en oscuro y siempre DETRÁS de la foto: degradado de la tarjeta y foco de luz que separa las piezas negras del fondo */}
+            <div data-velo="" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[55%] bg-gradient-to-t from-black via-black/70 to-transparent dark:block" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 hidden h-[75%] dark:block bg-[radial-gradient(ellipse_55%_60%_at_50%_45%,rgba(255,255,255,0.22),rgba(255,255,255,0.08)_50%,transparent_78%)]"
             />
-            {/* Degradado bajo el texto, solo en oscuro. En claro lavaría la foto: ahí cada foto termina antes del texto (clases claro: de imgClass) */}
-            <div data-velo="" className="absolute inset-0 hidden bg-gradient-to-t from-black via-black/45 to-transparent dark:block" />
+            {/* Una foto por modo: la oculta queda en display:none y, con loading="lazy", no se descarga */}
+            {[
+              { src: b.img, modo: 'dark:hidden drop-shadow-[0_8px_12px_rgba(21,22,26,0.18)]' },
+              { src: b.imgOscuro, modo: 'hidden dark:block drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]' },
+            ].map((foto) => (
+              <img
+                key={foto.src}
+                src={foto.src}
+                alt=""
+                loading="lazy"
+                className={`bento-img pointer-events-none absolute inset-x-0 mx-auto w-full object-contain transition-transform duration-500 group-hover:scale-105 ${b.imgClass} ${foto.modo}`}
+              />
+            ))}
             <div className="absolute inset-x-0 bottom-0 p-5">
               <span className="inline-block mb-2 rounded-sm bg-marca/15 border border-marca/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-marca-claro">{b.count}</span>
               <h3 className={`font-racing font-extrabold uppercase text-texto leading-none ${b.big ? 'text-4xl' : 'text-2xl'}`}>{b.title}</h3>
