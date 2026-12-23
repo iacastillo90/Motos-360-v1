@@ -96,7 +96,7 @@
 | 4.4b | Pantalla de clientes en el panel, con permiso en `permisos.ts` | ✅ #105 | A (era B) | panel (nuevo archivo) + `PanelApp.tsx` + `shared/permisos.ts` | 6.4 (A7 toca el panel: esperar su merge para `PanelApp.tsx`) |
 | 4.4c | Exportar clientes a Excel | ✅ #105 | A (era B) | idem | 4.4b |
 | 4.5 | Ventas del local (POS) y campañas | ⬜ 👤 solo si el dueño las pide | D | | |
-| 4.6 | Crear familias y borrar las que no tengan productos | ✅ #NNN | A (era B) | `modules/catalogo`, panel `Categorias.tsx` | 2.3a (modelos de familia y producto) |
+| 4.6 | Crear familias y borrar las que no tengan productos | ✅ #106 | A (era B) | `modules/catalogo`, panel `Categorias.tsx` | 2.3a (modelos de familia y producto) |
 | 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ⬜ | B (A revisa: `modules/fotos` es del frente A) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
 | 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | ✅ #104 | A (era B) | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
 | 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |

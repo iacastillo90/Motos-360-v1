@@ -33,7 +33,7 @@ La importación y exportación de productos con Excel (2.2) también la hizo el 
 
 ## Mejoras del panel (4.4, 4.6 y 4.8): ya están hechas
 
-Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #NNN): **no las tomes**. Sigues con la 2.3 (compatibilidad por moto) y te queda la 4.7 (fotos sin uso). Actualiza tu rama antes de seguir.
+Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. Sigues con la 2.3 (compatibilidad por moto) y te queda la 4.7 (fotos sin uso). Actualiza tu rama antes de seguir.
 
 **Lo que te afecta:**
 
