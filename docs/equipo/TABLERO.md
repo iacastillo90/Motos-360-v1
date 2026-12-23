@@ -11,6 +11,7 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A (era B) | 4.7 limpiar las fotos sin uso desde el panel (Andres la tomó el 23-dic) | `claude/project-thread-aenopb` | `modules/fotos`, `modules/admin`, panel (`Fotos.tsx`), pruebas y docs | `packages/shared` (`permisos.ts` y `validacion.ts`), `apps/api/src/app.ts` (lista de rutas) y `PanelApp.tsx` | 23-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
