@@ -33,7 +33,7 @@ export interface ColumnaPlanilla {
 export const COLUMNAS_PLANILLA: ColumnaPlanilla[] = [
   { clave: 'sku', titulo: 'SKU', alias: ['Código SKU', 'SKU variante'], ancho: 18 },
   { clave: 'nombre', titulo: 'Nombre', alias: ['Producto', 'Nombre producto', 'Nombre del producto'], ancho: 48 },
-  { clave: 'precio', titulo: 'Precio', alias: ['Precio normal', 'Precio venta', 'Precio de venta', 'Precio con IVA'], ancho: 12 },
+  { clave: 'precio', titulo: 'Precio', alias: ['Precio normal', 'Precio venta', 'Precio de venta', 'Precio con IVA', 'Precio venta bruto'], ancho: 12 },
   { clave: 'precioOferta', titulo: 'Precio oferta', alias: ['Oferta', 'Precio de oferta'], ancho: 14 },
   { clave: 'stock', titulo: 'Stock', alias: ['Stock disponible', 'Cantidad disponible'], ancho: 9 },
   { clave: 'visible', titulo: 'Visible', alias: ['Visible en la tienda', 'Publicado'], ancho: 9 },

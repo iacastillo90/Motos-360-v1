@@ -219,6 +219,8 @@ Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vend
 - **Precio, oferta y visible** se guardan como en el editor: "Restaurar original" sigue funcionando. Cada producto queda en el Registro de cambios con el nombre del archivo (`item.importado`).
 - **Con la sincronización del local (2.5) encendida**, el sistema del local vuelve a mandar en precio y stock en la siguiente vuelta, salvo en los productos manuales.
 
+**Excel de stock del dueño (23-dic-2026):** trae Producto, SKU, Stock y Precio Venta Bruto, y se sube sin tocarlo. Solo actualiza los productos de la tienda que ya tienen SKU; el resto aparece como "no están en la tienda". Por eso primero se sube una planilla con Código web y SKU. El archivo muestra solo productos con stock: lo que se agota deja de venir y en la tienda **conserva el stock anterior**, así que hay que ponerlo en 0 a mano. El archivo no va en el repo, porque tiene precios y stock del negocio.
+
 **Ajustar el formato:** los títulos, su orden y los otros nombres aceptados al subir están en un solo lugar, `COLUMNAS_PLANILLA` (`packages/shared/src/planilla.ts`). Por ejemplo, si el archivo del local titula el precio "Valor venta", se agrega a `alias`.
 
 API:

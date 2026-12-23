@@ -10,6 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
+| A | 2.2 leer el Excel del dueño sin cambiarlo | `claude/project-thread-59j2i1` | `packages/shared/src/planilla.ts` (solo un título de columna aceptado), `apps/api/tests/planilla.test.ts`, docs | `packages/shared` | 23-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
