@@ -4,9 +4,16 @@
  */
 import type { ResumenChat } from './asistente';
 
-/** Familias de producto que se venden en el catálogo (las motos van aparte). */
-export const FAMILIA_IDS = ['repuestos', 'lubricantes', 'accesorios'] as const;
-export type FamiliaId = (typeof FAMILIA_IDS)[number];
+/** Id de una familia del catálogo: es su dirección en la tienda (/repuestos). El dueño crea familias en el panel (4.6). */
+export type FamiliaId = string;
+/** Familias de origen: el inicio, el pie de página y las redirecciones enlazan a ellas, así que no se borran. */
+export const FAMILIAS_BASE: readonly FamiliaId[] = ['repuestos', 'lubricantes', 'accesorios'];
+/** Direcciones de la tienda y del servidor que una familia nueva no puede ocupar. */
+export const RUTAS_RESERVADAS: readonly string[] = [
+  'motos', 'producto', 'productos', 'carro', 'checkout', 'pedido', 'admin', 'catalog', 'nosotros', 'quienes-somos', 'contacto', 'mayoristas',
+  'terminos', 'privacidad', 'cambios-y-devoluciones', 'about', 'about-us', 'contact', 'terms', 'terms-of-service', 'legal', 'privacy', 'privacy-policy',
+  'api', 'v1', 'assets', 'img', 'brand', 'fonts', 'index', 'spa', '404', 'item',
+];
 
 export const TIPOS_MOTO = ['calle', 'deportiva', 'touring', 'enduro', 'custom', 'atv'] as const;
 export type TipoMoto = (typeof TIPOS_MOTO)[number];
@@ -70,7 +77,7 @@ export interface Subcategoria {
 export interface Familia {
   id: FamiliaId;
   nombre: string;
-  /** Ruta de la familia: /repuestos, /lubricantes, /accesorios */
+  /** Ruta de la familia, por ejemplo /repuestos */
   href: string;
   subcategorias: Subcategoria[];
 }

@@ -1,5 +1,4 @@
 import type { CatalogoPublico, Familia, FamiliaId, Moto, Producto } from '@motos360/shared';
-import { FAMILIA_IDS } from '@motos360/shared';
 import { noEncontrado } from '../../lib/errores';
 import { stockPublicado } from '../inventario-externo/inventario-externo';
 import { aFamilia, FamiliaModel } from './familia.model';
@@ -16,6 +15,8 @@ export async function listarFamilias(): Promise<Familia[]> {
   const docs = await FamiliaModel.find().sort({ orden: 1 }).lean();
   return docs.map(aFamilia);
 }
+
+export const existeFamilia = async (id: FamiliaId) => !!(await FamiliaModel.exists({ _id: id }));
 
 export interface FiltroProductos {
   familia?: FamiliaId;
@@ -90,5 +91,3 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
   const [familias, productos, motos, actualizado] = await Promise.all([listarFamilias(), listarProductos(), listarMotos(), ultimoCambio()]);
   return { familias, productos, motos, actualizado };
 }
-
-export const esFamiliaId = (s: unknown): s is FamiliaId => typeof s === 'string' && (FAMILIA_IDS as readonly string[]).includes(s);

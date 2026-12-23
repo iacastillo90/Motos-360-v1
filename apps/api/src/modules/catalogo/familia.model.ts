@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose';
-import { FAMILIA_IDS, type Familia, type FamiliaId, type Subcategoria } from '@motos360/shared';
+import { type Familia, type FamiliaId, type Subcategoria } from '@motos360/shared';
 
-/** Documento de la colección "familias" (el _id es repuestos, lubricantes o accesorios). */
+/** Documento de la colección "familias" (el _id es su dirección en la tienda, por ejemplo repuestos). */
 export interface IFamilia {
   _id: FamiliaId;
   nombre: string;
@@ -9,10 +9,10 @@ export interface IFamilia {
   subcategorias: Subcategoria[];
 }
 
-/** Familias del catálogo (Repuestos, Lubricantes, Accesorios) con sus subcategorías. */
+/** Familias del catálogo (Repuestos, Lubricantes, Accesorios y las que cree el dueño) con sus subcategorías. */
 const familiaSchema = new Schema<IFamilia>(
   {
-    _id: { type: String, enum: FAMILIA_IDS },
+    _id: { type: String, required: true },
     nombre: { type: String, required: true },
     orden: { type: Number, default: 0 },
     subcategorias: {

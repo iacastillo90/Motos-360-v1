@@ -3,7 +3,7 @@
  * la tienda y el panel las usan para avisar antes de enviar.
  */
 import { z } from 'zod';
-import { ESTADOS_SOLICITUD, FAMILIA_IDS, TIPOS_MOTO } from './tipos';
+import { ESTADOS_SOLICITUD, TIPOS_MOTO } from './tipos';
 
 export const MAX_PRECIO = 500_000_000;
 export const MAX_DESCRIPCION = 3000;
@@ -26,6 +26,8 @@ const rutaFoto = z.string().regex(/^\/v1\/fotos\/[a-f0-9]{24}(-480)?\.(webp|jpg)
 /** Fotos de la galería: subidas al panel o las que vienen con el sitio (/img/...). */
 const rutaImagen = z.string().regex(/^(\/v1\/fotos\/[a-f0-9]{24}(-480)?\.(webp|jpg)|\/img\/[a-z0-9/_.-]{1,160}\.(webp|jpg|png))$/, 'Foto no válida');
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+/** Forma del id de una familia. Que exista lo revisa la API contra la base. */
+export const familiaIdSchema = z.string({ error: 'Elige la familia' }).regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Familia no válida');
 const textoCorto = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
 const anio = z.number().int('El año debe ser un número entero').min(1950, 'Año no válido').max(2100, 'Año no válido');
 
@@ -129,7 +131,7 @@ const specSchema = z.object({ nombre: textoCorto(40), valor: textoCorto(120) }).
 /** Ficha de un producto: lo que no es "vitrina" (eso va en edicionItemSchema). */
 export const fichaProductoSchema = z
   .object({
-    categoria: z.enum(FAMILIA_IDS, { error: 'Familia no válida' }),
+    categoria: familiaIdSchema,
     subcategoria: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Subcategoría no válida'),
     marca: textoCorto(60, 'Escribe la marca (o Genérico)'),
     stock: z.number({ error: 'El stock debe ser un número' }).int('El stock debe ser un número entero').min(0, 'El stock no puede ser negativo').max(1_000_000),
@@ -169,7 +171,7 @@ const fotoNueva = z.object({ grande: rutaFoto, chica: rutaFoto }).strict();
 export const nuevoProductoSchema = z
   .object({
     nombre,
-    categoria: z.enum(FAMILIA_IDS, { error: 'Elige la familia' }),
+    categoria: familiaIdSchema,
     subcategoria: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Elige la subcategoría'),
     marca: textoCorto(60, 'Escribe la marca (o Genérico)').default('Genérico'),
     precio,
@@ -214,6 +216,8 @@ export const familiaSchema = z
       .refine((l) => new Set(l.map((s) => s.slug)).size === l.length, 'Hay dos subcategorías con la misma dirección'),
   })
   .strict();
+
+export type DatosFamilia = z.infer<typeof familiaSchema>;
 
 /** Convierte un nombre en una dirección web: "Pastillas de freno CBF" → "pastillas-de-freno-cbf". */
 export const slugDe = (s: string) =>

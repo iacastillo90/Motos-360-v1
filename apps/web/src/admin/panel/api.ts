@@ -4,7 +4,7 @@
  */
 import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, PaginaMovimientos, PaginaSincronizaciones, ProductoStockBajo, RegistroSincronizacion, SinPareja } from '@motos360/shared';
 import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
-import type { EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
+import type { DatosFamilia, EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
 import type { CampoPlanilla, OrigenCliente, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
@@ -101,12 +101,18 @@ export const eliminarItem = (tipo: TipoItem, id: string) =>
 
 export interface FamiliaAdmin extends Familia {
   conteo: Record<string, number>;
+  /** Familia de origen: la tienda enlaza a ella, no se borra. */
+  base: boolean;
 }
 
 export const listarFamilias = () => pedir<FamiliaAdmin[]>('/v1/admin/familias');
 
-export const guardarFamilia = (id: string, datos: { nombre: string; subcategorias: { slug: string; nombre: string }[] }) =>
+export const guardarFamilia = (id: string, datos: DatosFamilia) =>
   pedir<FamiliaAdmin>(`/v1/admin/familias/${id}`, { method: 'PUT', json: datos }).then(refrescarTienda);
+
+export const crearFamilia = (datos: DatosFamilia) => pedir<FamiliaAdmin>('/v1/admin/familias', { method: 'POST', json: datos }).then(refrescarTienda);
+
+export const borrarFamilia = (id: string) => pedir<{ ok: true }>(`/v1/admin/familias/${id}`, { method: 'DELETE' }).then(refrescarTienda);
 
 /* ---------- Contenido del sitio ---------- */
 

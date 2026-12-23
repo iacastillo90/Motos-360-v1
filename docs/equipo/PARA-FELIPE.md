@@ -31,14 +31,15 @@ La importación y exportación de productos con Excel (2.2) también la hizo el 
 
 **Qué falta:** la 3.1d (prueba manual con credenciales TEST), que espera staging (8.1). La lista de lo que hay que mirar está al final de `docs/MERCADOPAGO.md`.
 
-## Mejoras del panel (4.4, 4.6 y 4.8)
+## Mejoras del panel (4.4, 4.6 y 4.8): ya están hechas
 
-Andres decidió el 22-dic que el frente A también haga estas tres. **No las tomes.** Sigues con la 2.3 (compatibilidad por moto) y te queda la 4.7 (fotos sin uso).
+Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. Sigues con la 2.3 (compatibilidad por moto) y te queda la 4.7 (fotos sin uso). Actualiza tu rama antes de seguir.
 
-| Tarea | Rama | Zona compartida que toca |
-|---|---|---|
-| 4.8 archivar y borrar solicitudes | `feat/4.8-archivar-solicitudes` | `packages/shared` y `solicitud.model.ts` (un campo opcional, sin migración) |
-| 4.4 clientes con descarga a Excel | `feat/4.4-clientes` | `packages/shared`, `app.ts` y `PanelApp.tsx` |
-| 4.6 crear y borrar familias | `feat/4.6-familias` | `packages/shared`, `familia.model.ts` y una línea de `producto.model.ts` |
+**Lo que te afecta:**
 
-**Ojo con la 2.3a:** la 4.6 cambia el campo `categoria` de `producto.model.ts`, porque las familias dejan de ser una lista fija. No toca `compatibilidad`. Si ya tienes cambios en ese archivo, avisa en el tablero y el frente A se adapta a tu rama.
+- **Las familias ya no son una lista fija.** `FamiliaId` es `string` y `FAMILIA_IDS` ya no existe. Para validar el formato usa `familiaIdSchema`, y para saber si la familia existe, `existeFamilia` (`catalogo.service.ts`). `FAMILIAS_BASE` son las tres de origen, que no se pueden borrar.
+- `producto.model.ts` y `familia.model.ts` perdieron el `enum` de las familias. `compatibilidad` no se tocó.
+- Si agregas una página a la tienda, suma su dirección a `RUTAS_RESERVADAS` (`packages/shared/src/tipos.ts`), para que nadie cree una familia con esa misma dirección.
+- Permisos nuevos, solo del dueño: `clientes.ver` y `solicitudes.borrar`.
+- Las solicitudes tienen un campo opcional `archivadaEn`. Si las cuentas o listas en un reporte, usa `ACTIVAS` (`solicitudes.service.ts`) para dejar fuera las archivadas.
+- La lista de clientes no tiene colección propia: `modules/clientes` la arma con los pedidos y las solicitudes. Sirve de base para la 8B.1.

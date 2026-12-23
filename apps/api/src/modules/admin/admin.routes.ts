@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { archivarSolicitudSchema, edicionItemSchema, estadoSolicitudSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, FAMILIA_IDS, TIPOS_SOLICITUD, ESTADOS_SOLICITUD, ETIQUETAS_CHAT } from '@motos360/shared';
+import { archivarSolicitudSchema, edicionItemSchema, estadoSolicitudSchema, familiaIdSchema, familiaSchema, fichaMotoSchema, fichaProductoSchema, nuevaMotoSchema, nuevoProductoSchema, TIPOS_SOLICITUD, ESTADOS_SOLICITUD, ETIQUETAS_CHAT } from '@motos360/shared';
 import { validarBody } from '../../middlewares/validar';
 import { registrarCambio } from '../auditoria/auditoria.service';
 import { exigirPermiso } from '../auth/auth.middleware';
@@ -83,9 +83,21 @@ export function rutasAdmin() {
     res.json(await familias.listarFamiliasAdmin());
   });
   r.put('/familias/:id', exigirPermiso('catalogo.editar'), validarBody(familiaSchema), async (req, res) => {
-    const f = await familias.actualizarFamilia(z.enum(FAMILIA_IDS).parse(req.params.id), req.body);
+    const f = await familias.actualizarFamilia(familiaIdSchema.parse(req.params.id), req.body);
     await registrarCambio(req, { accion: 'familia.editada', entidad: 'familia', entidadId: f.id });
     res.json(f);
+  });
+
+  r.post('/familias', exigirPermiso('catalogo.editar'), validarBody(familiaSchema), async (req, res) => {
+    const f = await familias.crearFamilia(req.body);
+    await registrarCambio(req, { accion: 'familia.creada', entidad: 'familia', entidadId: f.id });
+    res.status(201).json(f);
+  });
+  r.delete('/familias/:id', exigirPermiso('catalogo.editar'), async (req, res) => {
+    const id = familiaIdSchema.parse(req.params.id);
+    await familias.borrarFamilia(id);
+    await registrarCambio(req, { accion: 'familia.borrada', entidad: 'familia', entidadId: id });
+    res.json({ ok: true });
   });
 
   r.post('/fotos', exigirPermiso('catalogo.editar'), ...subirFoto);

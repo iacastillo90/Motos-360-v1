@@ -1,5 +1,5 @@
 import { Schema, model, type HydratedDocument } from 'mongoose';
-import { FAMILIA_IDS, type Compatibilidad, type FamiliaId, type Producto } from '@motos360/shared';
+import { type Compatibilidad, type FamiliaId, type Producto } from '@motos360/shared';
 
 /** Valores editables tal como venían en el catálogo, antes de cualquier cambio del panel. */
 export interface OriginalProducto {
@@ -65,7 +65,7 @@ const productoSchema = new Schema<IProducto>(
     /** Slug público (URL /producto/<slug>). Nunca cambia. */
     slug: { type: String, required: true, unique: true, match: /^[a-z0-9][a-z0-9-]{0,79}$/ },
     nombre: { type: String, required: true, trim: true, maxlength: 120 },
-    categoria: { type: String, required: true, enum: FAMILIA_IDS, index: true },
+    categoria: { type: String, required: true, index: true },
     subcategoria: { type: String, required: true, index: true },
     precio: { type: Number, required: true, min: 0 },
     precioOferta: { type: Number, min: 0 },

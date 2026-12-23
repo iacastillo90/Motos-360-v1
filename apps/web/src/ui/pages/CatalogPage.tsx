@@ -14,7 +14,7 @@ import { saludo, whatsappLink } from '../../config/site';
 
 const POR_PAGINA = 24;
 
-/** Catálogo de productos por familia (/repuestos, /lubricantes, /accesorios) y subcategoría. */
+/** Catálogo de productos por familia (/repuestos, /lubricantes, /accesorios y las que cree el dueño) y subcategoría. */
 /** Texto para buscadores de cada familia */
 const DESC_FAMILIA: Record<string, string> = {
   repuestos: 'frenos, neumáticos, focos, baterías, bujías y más repuestos.',
@@ -37,7 +37,7 @@ export const CatalogPage: React.FC = () => {
   const moto = parseMotoParam(params.get('moto'));
 
   // Slugs antiguos → actuales; slug desconocido → familia completa
-  const alias = subcategory ? SUBCATEGORIA_ALIAS[familia.id][subcategory] : undefined;
+  const alias = subcategory ? SUBCATEGORIA_ALIAS[familia.id]?.[subcategory] : undefined;
   const sub = getSubcategoria(familia.id, subcategory);
 
   const base = useMemo(() => {
@@ -68,7 +68,7 @@ export const CatalogPage: React.FC = () => {
   const queBusca = (sub?.nombre ?? familia.nombre).toLowerCase();
 
   return (
-    <PageLayout title={sub ? `${sub.nombre} · ${familia.nombre}` : familia.nombre} description={`${sub?.nombre ?? familia.nombre} para tu moto en Motos 360: ${DESC_FAMILIA[familia.id]} Despacho a todo Chile.`}>
+    <PageLayout title={sub ? `${sub.nombre} · ${familia.nombre}` : familia.nombre} description={`${sub?.nombre ?? familia.nombre} para tu moto en Motos 360: ${DESC_FAMILIA[familia.id] ?? `${familia.subcategorias.map((s) => s.nombre.toLowerCase()).join(', ')}.`} Despacho a todo Chile.`}>
       <div className="flex flex-col lg:flex-row">
         <CatalogSidebar
           familia={familia}

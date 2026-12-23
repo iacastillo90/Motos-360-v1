@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CatalogoPublico, FichaMoto, FichaProducto, ItemAdmin } from '@motos360/shared';
+import { CambioModel } from '../src/modules/auditoria/cambio.model';
 import { cargarCatalogoInicial, MOTOS_SEMILLA, PRODUCTOS_SEMILLA } from '../src/seed/seed';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
 import { admin, cliente } from './ayuda';
@@ -105,6 +106,45 @@ describe('catálogo completo desde el panel', () => {
     // Una vacía sí se puede quitar
     await c.put('/v1/admin/familias/accesorios').send({ nombre: 'Accesorios', subcategorias: nueva.slice(1) }).expect(200);
     await c.put('/v1/admin/familias/accesorios').send({ nombre: 'Accesorios', subcategorias: [] }).expect(400);
-    await c.put('/v1/admin/familias/motos').send({ nombre: 'X', subcategorias: [{ slug: 'a', nombre: 'A' }] }).expect(400);
+    await c.put('/v1/admin/familias/motos').send({ nombre: 'X', subcategorias: [{ slug: 'a', nombre: 'A' }] }).expect(404);
+  });
+
+  it('familias (4.6): crea una, vende en ella y solo la borra cuando queda sin productos', async () => {
+    const c = await admin();
+    const subcategorias = [{ slug: 'chaquetas', nombre: 'Chaquetas' }];
+    const enTienda = async () => (await publico()).familias.map((f) => f.id);
+    await publico(); // deja la caché cargada: crear y borrar la tienen que invalidar
+    const r = await c.post('/v1/admin/familias').send({ nombre: 'Ropa y Protección', subcategorias }).expect(201);
+    expect(r.body).toMatchObject({ id: 'ropa-y-proteccion', href: '/ropa-y-proteccion', base: false, conteo: {}, subcategorias });
+    expect(await enTienda()).toEqual(['repuestos', 'lubricantes', 'accesorios', 'ropa-y-proteccion']);
+    expect(await CambioModel.exists({ accion: 'familia.creada', entidadId: 'ropa-y-proteccion' })).not.toBeNull();
+
+    const p = await c.post('/v1/admin/productos').send({ nombre: 'Chaqueta de prueba', categoria: 'ropa-y-proteccion', subcategoria: 'chaquetas', precio: 49_990, stock: 1 }).expect(201);
+    expect(p.body.grupo).toBe('Ropa y Protección');
+    const lista = await c.get('/v1/productos?familia=ropa-y-proteccion').expect(200);
+    expect(lista.body.map((x: { id: string }) => x.id)).toEqual([p.body.id]);
+    const no = await c.delete('/v1/admin/familias/ropa-y-proteccion').expect(409);
+    expect(no.body.error).toMatch(/tiene 1 producto\./);
+    expect(await enTienda()).toContain('ropa-y-proteccion');
+
+    await c.delete(`/v1/admin/items/producto/${p.body.id}`).expect(200);
+    await c.delete('/v1/admin/familias/ropa-y-proteccion').expect(200);
+    expect(await enTienda()).toEqual(['repuestos', 'lubricantes', 'accesorios']);
+    expect(await CambioModel.exists({ accion: 'familia.borrada', entidadId: 'ropa-y-proteccion' })).not.toBeNull();
+    await c.delete('/v1/admin/familias/ropa-y-proteccion').expect(404);
+    await c.post('/v1/admin/productos').send({ nombre: 'Otra chaqueta', categoria: 'ropa-y-proteccion', subcategoria: 'chaquetas', precio: 1 }).expect(400);
+  });
+
+  it('familias (4.6): no repite dirección, no ocupa las de la tienda y no borra las de origen', async () => {
+    const c = await admin();
+    const subcategorias = [{ slug: 'a', nombre: 'A' }];
+    await c.post('/v1/admin/familias').send({ nombre: 'repuestos', subcategorias }).expect(409);
+    for (const nombre of ['Motos', 'Carro', 'Contacto', 'Términos', '???']) await c.post('/v1/admin/familias').send({ nombre, subcategorias }).expect(409);
+    await c.post('/v1/admin/familias').send({ nombre: 'Sin subcategorías', subcategorias: [] }).expect(400);
+    const de = await c.delete('/v1/admin/familias/lubricantes').expect(409);
+    expect(de.body.error).toMatch(/no se puede borrar/);
+    const dos = await Promise.all([1, 2].map(() => c.post('/v1/admin/familias').send({ nombre: 'Al mismo tiempo', subcategorias })));
+    expect(dos.map((x) => x.status).sort()).toEqual([201, 409]);
+    await c.delete('/v1/admin/familias/al-mismo-tiempo').expect(200);
   });
 });

@@ -190,6 +190,17 @@ API:
 - `POST /v1/admin/inventario/:id/movimientos` (`inventario.movimientos`): `{ "tipo": "entrada" | "merma", "cantidad": 5, "motivo": "…" }` o `{ "tipo": "ajuste", "cantidad": -2, "motivo": "…" }`. Responde 201 con el movimiento y el producto.
 - `GET /v1/admin/inventario/stock-bajo` (`catalogo.ver`): productos con `stockMinimo > 0` y `stock <= stockMinimo` (para el dashboard de la tarea 4.1).
 
+## Familias del catálogo (4.6)
+
+Panel → **Categorías** (solo dueño, `catalogo.editar`).
+
+- **Crear:** pide un nombre y una primera subcategoría. La dirección sale del nombre (`/ropa-y-proteccion`) y después no cambia. No puede repetirse ni ocupar una página de la tienda (`RUTAS_RESERVADAS` en `packages/shared/src/tipos.ts`: si se agrega una página nueva a la tienda, se suma ahí).
+- **En la tienda** aparece al tiro, sin publicar de nuevo: en el menú dentro de "Más", en los filtros del catálogo y con su propia página.
+- **Borrar:** solo si no tiene productos, contando los ocultos (409 si tiene). Repuestos, Lubricantes y Accesorios no se borran, porque el inicio, el pie y las redirecciones enlazan a ellas.
+- **Al publicar el sitio de nuevo** la página se dibuja para Google y entra al mapa del sitio. Antes de eso, en Hostinger, entrar directo a su dirección responde con código 404 aunque la tienda la muestre, igual que con un producto recién creado.
+
+API (`catalogo.editar`): `POST /v1/admin/familias` con `{ "nombre": "…", "subcategorias": [{ "slug": "…", "nombre": "…" }] }` y `DELETE /v1/admin/familias/:id`.
+
 ## Excel de productos (2.2)
 
 Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vendedor solo puede descargar.
@@ -226,7 +237,7 @@ API:
 | Panel: editar precio, oferta, nombre, foto u ocultar; restaurar (`PUT /admin/items/...`, `.../restaurar`) | `admin/items.service.ts` → `editarItem` (productos y motos) |
 | Panel: ficha del producto o de la moto (categoría, SKU, manual, compatibilidad, galería...) | `editarFichaProducto`, `editarFichaMoto` |
 | Panel: producto o moto nuevos, y borrar | `crearProducto`, `crearMoto`, `eliminarItem` |
-| Panel: subcategorías y nombre de una familia | `admin/familias.service.ts` → `actualizarFamilia` |
+| Panel: crear, editar y borrar una familia | `admin/familias.service.ts` → `crearFamilia`, `actualizarFamilia`, `borrarFamilia` |
 | **Todo cambio de stock**: movimientos del panel (4.2), stock en la ficha, ventas al crear un pedido, devoluciones al vencer, anular o fallar el cobro de un pedido, y el stock de la sincronización 2.5 | `inventario/inventario.service.ts` → `moverStock`, `fijarStock` y el deshacer de `anotar` (todo cambio de stock pasa por ahí) |
 | Sincronización con el sistema del local (2.5): precios | `inventario-externo/sincronizacion.service.ts` (el stock pasa por `fijarStock`) |
 | Configuración del inventario externo (margen de seguridad, que cambia el stock publicado) | `usarInventarioExterno` |

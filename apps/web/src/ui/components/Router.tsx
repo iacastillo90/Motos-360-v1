@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react';
+import { FAMILIAS_BASE } from '@motos360/shared';
 import { EVENTO_CATALOGO } from '../../data/catalogo';
+import { FAMILIAS, esFamilia } from '../../data/categorias';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider } from '../../core/application/useProducts';
 import { HomePage } from '../pages/HomePage';
@@ -33,7 +35,7 @@ function CatalogRedirect() {
   const { search } = useLocation();
   if (!category) return <Navigate to="/repuestos" replace />;
   if (category === 'motos') return <Navigate to="/motos" replace />;
-  const familia = ['repuestos', 'lubricantes', 'accesorios'].includes(category) ? category : 'repuestos';
+  const familia = esFamilia(category) ? category : 'repuestos';
   return <Navigate to={`/${familia}${subcategory ? `/${subcategory}` : ''}${search}`} replace />;
 }
 
@@ -66,6 +68,9 @@ function TemaDeRuta() {
   useLayoutEffect(aplicarTema, [enPanel]);
   return null;
 }
+
+/** Las familias de la API; las de origen siempre tienen página, porque el inicio y el pie enlazan a ellas. */
+const rutasFamilias = () => [...new Set([...FAMILIAS_BASE, ...FAMILIAS.map((f) => f.id)])];
 
 /** Cuando el catálogo se vuelve a descargar (por ejemplo, al guardar en el panel), la tienda se redibuja. */
 function useVersionCatalogo() {
@@ -105,12 +110,10 @@ export const AppRouter: React.FC = () => {
           <Route path="/motos/:id" element={<MotoDetailPage />} />
 
           {/* Catálogo por familia y subcategoría */}
-          <Route path="/repuestos" element={<CatalogPage />} />
-          <Route path="/lubricantes" element={<CatalogPage />} />
-          <Route path="/accesorios" element={<CatalogPage />} />
-          <Route path="/repuestos/:subcategory" element={<CatalogPage />} />
-          <Route path="/lubricantes/:subcategory" element={<CatalogPage />} />
-          <Route path="/accesorios/:subcategory" element={<CatalogPage />} />
+          {rutasFamilias().flatMap((id) => [
+            <Route key={id} path={`/${id}`} element={<CatalogPage />} />,
+            <Route key={`${id}/sub`} path={`/${id}/:subcategory`} element={<CatalogPage />} />,
+          ])}
           {/* Rutas antiguas */}
           <Route path="/catalog" element={<CatalogRedirect />} />
           <Route path="/catalog/:category" element={<CatalogRedirect />} />

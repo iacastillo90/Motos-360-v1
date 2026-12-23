@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { FAMILIA_IDS } from '@motos360/shared';
+import { familiaIdSchema } from '@motos360/shared';
+import { ErrorHttp } from '../../lib/errores';
 import { crearCachePublica, type CachePublica } from './cache-publica';
 import * as catalogo from './catalogo.service';
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
 const filtroProductos = z.object({
-  familia: z.enum(FAMILIA_IDS).optional(),
+  familia: familiaIdSchema.optional(),
   subcategoria: z.string().regex(/^[a-z0-9-]{1,60}$/).optional(),
   q: z.string().trim().max(80).optional(),
   oferta: z.enum(['1', 'true']).optional(),
@@ -29,6 +30,7 @@ export function rutasCatalogo(cache: CachePublica = crearCachePublica()) {
 
   r.get('/productos', async (req, res) => {
     const f = filtroProductos.parse(req.query);
+    if (f.familia && !(await catalogo.existeFamilia(f.familia))) throw new ErrorHttp(400, 'Esa familia no existe', { familia: 'Familia no válida' });
     res.json(await catalogo.listarProductos({ ...f, oferta: !!f.oferta }));
   });
 

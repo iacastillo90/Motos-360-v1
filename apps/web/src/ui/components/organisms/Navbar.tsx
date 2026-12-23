@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
 import { Logo } from '../atoms/Logo';
 import { BotonTema } from '../atoms/BotonTema';
+import { FAMILIAS_BASE } from '@motos360/shared';
 import { FAMILIAS } from '../../../data/categorias';
 import { useCarro, ventaEnLinea } from '../../../data/carro';
 import { useDialogo } from '../../hooks/useDialogo';
@@ -39,6 +40,12 @@ const familiaItem = (id: 'repuestos' | 'lubricantes' | 'accesorios', verTodos: s
   };
 };
 
+/** Familias que creó el dueño (4.6): van juntas en "Más", para que la barra quepa aunque haya varias. */
+const otrasFamilias = (): NavItem[] => {
+  const otras = FAMILIAS.filter((f) => !FAMILIAS_BASE.includes(f.id));
+  return otras.length ? [{ label: 'Más', children: otras.map((f) => ({ label: f.nombre, href: f.href })) }] : [];
+};
+
 // El menú se arma con las familias y subcategorías que entrega la API (src/data/categorias.ts).
 // Es una función porque las categorías llegan al abrir el sitio, después de cargar este archivo.
 const navItems = (): NavItem[] => [
@@ -47,6 +54,7 @@ const navItems = (): NavItem[] => [
   familiaItem('repuestos', 'Ver todos los repuestos'),
   familiaItem('lubricantes', 'Ver todos los lubricantes'),
   familiaItem('accesorios', 'Ver todos los accesorios'),
+  ...otrasFamilias(),
   { label: 'Nosotros', href: '/nosotros' },
   { label: 'Contacto', href: '/contacto' },
 ];
