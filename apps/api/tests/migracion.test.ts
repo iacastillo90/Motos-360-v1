@@ -57,7 +57,7 @@ describe('migración desde el panel PHP de Hostinger', () => {
       async () => Buffer.from('x'),
     );
     expect(r).toMatchObject({ modo: 'prueba', aplicados: 1, fotos: 1 });
-    expect(r.detalle).toEqual([`producto:${PRODUCTOS_SEMILLA[5].id}: precio, foto`]);
+    expect(r.detalle).toEqual([expect.stringMatching(new RegExp(`^producto:${PRODUCTOS_SEMILLA[5].id}: precio \\$.+ → \\$1, .*foto$`))]);
     await cliente().get(`/v1/fotos/${N2}.webp`).expect(404);
     const p = (await cliente().get(`/v1/productos/${PRODUCTOS_SEMILLA[5].id}`).expect(200)).body;
     expect(p.precio).toBe(PRODUCTOS_SEMILLA[5].precio);
@@ -87,6 +87,68 @@ describe('migración desde el panel PHP de Hostinger', () => {
     const f = await migrarDesdePhp(viejo, async () => Buffer.alloc(0), { escribir: true, forzar: true });
     expect(f).toMatchObject({ aplicados: 1, saltados: [] });
     expect((await cliente().get(`/v1/productos/${id}`).expect(200)).body.precio).toBe(1234);
+  });
+
+  describe('cuando el Excel se subió antes (completar)', () => {
+    const sinFoto = async () => Buffer.alloc(0);
+    const [a, b, c] = PRODUCTOS_SEMILLA.filter((p) => !p.precioOferta).slice(20, 23);
+    const leer = async (id: string) => (await import('../src/modules/catalogo/producto.model')).ProductoModel.findOne({ slug: id }).lean();
+    const cambiar = async (id: string, set: object) => (await import('../src/modules/catalogo/producto.model')).ProductoModel.updateOne({ slug: id }, { $set: set });
+
+    it('conserva el precio del Excel y trae nombre, descripción y oculto', async () => {
+      await cambiar(a.id, { precio: 5940, sku: '399', editadoEn: new Date('2026-12-22T12:00:00Z') });
+      const php: ArchivoPhp = { productos: { [a.id]: { precio: 7000, precioOferta: 6500, nombre: 'Nombre del dueño', descripcion: 'Texto del dueño', oculto: true, editado: '2026-12-18T02:00:00Z' } } };
+      expect((await migrarDesdePhp(php, sinFoto)).saltados).toHaveLength(1);
+      const r = await migrarDesdePhp(php, sinFoto, { escribir: true, completar: true });
+      expect(r).toMatchObject({ aplicados: 1, saltados: [], errores: [] });
+      const d = await leer(a.id);
+      expect(d).toMatchObject({ precio: 5940, sku: '399', nombre: 'Nombre del dueño', descripcion: 'Texto del dueño', oculto: true });
+      expect(d!.precioOferta ?? null).toBeNull();
+      expect(d!.editadoEn!.toISOString()).toBe('2026-12-22T12:00:00.000Z');
+      // Repetirla no cambia nada más
+      expect((await migrarDesdePhp(php, sinFoto, { completar: true })).detalle).toEqual([`producto:${a.id}: sin cambios`]);
+    });
+
+    it('si el PHP es más nuevo, aplica lo suyo sin devolver al original lo que no menciona', async () => {
+      await cambiar(b.id, { precio: 5940, editadoEn: new Date('2026-12-22T12:00:00Z') });
+      await migrarDesdePhp({ productos: { [b.id]: { descripcion: 'Editado después', editado: '2026-12-23T12:00:00Z' } } }, sinFoto, { escribir: true, completar: true });
+      expect(await leer(b.id)).toMatchObject({ precio: 5940, descripcion: 'Editado después' });
+      await migrarDesdePhp({ productos: { [b.id]: { precio: 8000, editado: '2026-12-24T12:00:00Z' } } }, sinFoto, { escribir: true, completar: true });
+      expect(await leer(b.id)).toMatchObject({ precio: 8000, descripcion: 'Editado después' });
+    });
+
+    it('trae la oferta del dueño si sigue bajo el precio del Excel, salvo que el panel nuevo tenga otra', async () => {
+      const [x, y] = PRODUCTOS_SEMILLA.filter((p) => !p.precioOferta).slice(23, 25);
+      const editadoEn = new Date('2026-12-22T12:00:00Z');
+      await cambiar(x.id, { precio: 28790, editadoEn });
+      await cambiar(y.id, { precio: 28790, precioOferta: 25000, editadoEn });
+      const php = { precio: 27990, precioOferta: 23792, editado: '2026-12-18T02:00:00Z' };
+      await migrarDesdePhp({ productos: { [x.id]: php, [y.id]: php } }, sinFoto, { escribir: true, completar: true });
+      expect(await leer(x.id)).toMatchObject({ precio: 28790, precioOferta: 23792 });
+      expect(await leer(y.id)).toMatchObject({ precio: 28790, precioOferta: 25000 });
+    });
+
+    it('conserva la foto que ya está en el panel nuevo, sin descargar la del PHP', async () => {
+      const foto = { grande: `/v1/fotos/${N}.webp`, chica: `/v1/fotos/${N}-480.webp` };
+      await cambiar(c.id, { imagen: foto.grande, imagenLg: foto.grande, imagenSm: foto.chica, editadoEn: new Date('2026-12-22T12:00:00Z') });
+      const php = { precio: 9000, foto: { grande: '/api/foto.php?f=ffffffffffffffffffffffff.webp', chica: '/api/foto.php?f=ffffffffffffffffffffffff-480.webp' }, editado: '2026-12-18T02:00:00Z' };
+      const r = await migrarDesdePhp({ productos: { [c.id]: php } }, () => Promise.reject(new Error('no debía pedirla')), { escribir: true, completar: true });
+      expect(r).toMatchObject({ aplicados: 1, fotos: 0, errores: [] });
+      expect(await leer(c.id)).toMatchObject({ precio: 9000, imagenLg: foto.grande, imagenSm: foto.chica });
+    });
+  });
+
+  it('avisa si queda una oferta de muestra muy por debajo del precio del dueño', async () => {
+    const p = PRODUCTOS_SEMILLA.filter((x) => x.precioOferta && x.id !== pOferta.id)[0];
+    const r = await migrarDesdePhp({ productos: { [p.id]: { precio: p.precioOferta! * 10 } } }, async () => Buffer.alloc(0));
+    expect(r.avisos).toEqual([expect.stringContaining(`producto:${p.id}: queda con la oferta de muestra`)]);
+  });
+
+  it('un producto borrado en el panel nuevo sale como no encontrado también en la prueba', async () => {
+    const { ProductoModel } = await import('../src/modules/catalogo/producto.model');
+    const id = PRODUCTOS_SEMILLA[30].id;
+    await ProductoModel.updateOne({ slug: id }, { $set: { eliminadoEn: new Date() } });
+    expect(await migrarDesdePhp({ productos: { [id]: { precio: 1 } } }, async () => Buffer.alloc(0))).toMatchObject({ aplicados: 0, noEncontrados: [`producto:${id}`] });
   });
 
   it('editadoDespues: compara la fecha del panel nuevo con la del PHP', () => {

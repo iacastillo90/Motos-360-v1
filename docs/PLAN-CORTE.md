@@ -118,9 +118,10 @@ El script ya existe: `npm run migrar-hostinger -w @motos360/api` (`apps/api/src/
 
 | Comportamiento | Detalle |
 |---|---|
-| **Prueba en seco por defecto** | Sin opciones solo lee, descarga las fotos para validarlas y muestra el resumen: `aplicados`, `fotos`, `ocultos`, `noEncontrados`, `saltados`, `detalle` (qué campos cambia en cada ítem) y `errores`. **No escribe nada.** `--probar` se sigue aceptando y hace lo mismo. |
+| **Prueba en seco por defecto** | Sin opciones solo lee, descarga las fotos para validarlas y muestra el resumen: `aplicados`, `fotos`, `ocultos`, `noEncontrados`, `saltados`, `detalle` (qué cambia en cada ítem, con el valor de antes y el de después), `avisos` (ofertas de muestra que quedan muy por debajo del precio nuevo) y `errores`. **No escribe nada.** `--probar` se sigue aceptando y hace lo mismo. |
 | **Escribe solo con `--confirmar`** | Copia las fotos a MongoDB (GridFS) **con el mismo nombre** y aplica cada cambio con la misma lógica del panel nuevo (`editarItem`), conservando la fecha del cambio original. |
 | **No pisa lo editado en el panel nuevo (M8)** | Si un producto o moto se editó en el panel nuevo **después** de su último cambio en el PHP, lo deja como está y lo lista en `saltados`. Con `--forzar`, lo pisa igual. Repetir la migración es seguro. |
+| **Convive con el Excel (`--completar`)** | Subir el Excel también cuenta como editar en el panel nuevo. Si se subió antes de migrar, `--completar` no salta esos productos: conserva lo que ya cambió ahí (precio, SKU, stock) y trae del PHP lo que falta (nombre, descripción, oferta, oculto, foto). Ver §4.1. |
 | **Fuentes** | `https://motos360.cl` por defecto, `--desde <sitio>`, o la copia del servidor con `--archivo cambios.json --fotos ./fotos` (la única que sirve **después** de publicar, porque `/api/*.php` pasa a 410). |
 
 Procedimiento (dentro del cronograma de §7):
@@ -132,13 +133,30 @@ Procedimiento (dentro del cronograma de §7):
    ```bash
    npm run migrar-hostinger -w @motos360/api
    ```
-   Revisar: `errores` vacío, `noEncontrados` explicados (ids que ya no existen en el catálogo), `aplicados` igual al número de ítems de `cambios.php`.
+   Si el Excel de productos ya se subió a esa base, agregar `-- --completar` aquí y en el paso 5 (§4.1). Revisar: `errores` vacío, `avisos` conversados con el dueño, `noEncontrados` explicados (ids que ya no existen en el catálogo), `aplicados` igual al número de ítems de `cambios.php`.
 5. **Migrar** (con el "sí"):
    ```bash
    npm run migrar-hostinger -w @motos360/api -- --confirmar
    ```
 6. **Comprobar** 3 productos editados en `https://api.motos360.cl/v1/productos/<id>` (precio, título, `imagen: /v1/fotos/…`) y que los ocultos no aparezcan en `/v1/catalogo`.
 7. Si el dueño editó en el PHP después del paso 4: repetir 4 y 5 antes de publicar la tienda (lo ya migrado no se duplica).
+
+### 4.1 Orden con el Excel de productos (tarea 2.2)
+
+El panel PHP y el Excel del dueño traen precios. Regla propuesta (la confirma Andres):
+
+| Dato | Manda | Por qué |
+|---|---|---|
+| Precio y stock de productos con SKU | **Excel** | Viene del sistema del local, es más reciente y se puede volver a subir. |
+| Precio de productos sin SKU asignado | Panel PHP | Es el único precio real que hay; el del catálogo inicial es de muestra. |
+| Nombre, descripción, oferta, foto y oculto | Panel PHP | El Excel del dueño no los trae (o el dueño los escribió para la web). |
+| Motos | Panel PHP | No van en el Excel de productos. |
+
+Orden recomendado: **1)** `seed`, **2)** esta migración, **3)** archivo de cruce de SKU, **4)** Excel del dueño, siempre al final.
+
+- En el archivo de cruce, la columna "Precio oferta" va en 0 solo donde hay que quitar una oferta **de muestra**; donde el dueño puso una oferta en el panel PHP se deja vacía, o se borra.
+- Si el Excel ya se subió (por ejemplo, para preparar la base antes del día D), usar `--completar` en la prueba y en la migración, y volver a subir el Excel al final. **No usar `--forzar`**: devuelve al precio del panel PHP o al de muestra los productos que ya tenían el del Excel.
+- Los productos creados por el Excel no están en el panel PHP: la migración no los toca.
 
 Las fotos migradas conservan su nombre, así que la dirección antigua `/api/foto.php?f=<nombre>` redirige con 301 a `https://api.motos360.cl/v1/fotos/<nombre>` (§5).
 
@@ -364,5 +382,5 @@ A los clientes no hace falta avisarles: las direcciones, los teléfonos y WhatsA
 | `apps/web/tests/corte/urls-sitio-estatico.json` | El inventario relevado (777 URL, commit `00ec5ec`) |
 | `apps/web/tests/redirecciones-corte.mjs` | Prueba: cada URL vieja tiene destino válido; nginx coincide (en `npm test`) |
 | `apps/web/scripts/verificar-corte.mjs` | Revisión del día D contra staging o producción (solo GET) |
-| `apps/api/src/scripts/migrar-hostinger.ts`, `apps/api/src/seed/migracion.ts` | Migración del panel PHP: prueba en seco por defecto, `--confirmar`, `--forzar` (M8) |
+| `apps/api/src/scripts/migrar-hostinger.ts`, `apps/api/src/seed/migracion.ts` | Migración del panel PHP: prueba en seco por defecto, `--confirmar`, `--completar`, `--forzar` (M8) |
 | `apps/api/tests/migracion.test.ts` | Pruebas de la migración |
