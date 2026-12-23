@@ -11,12 +11,13 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A (era B) | 2.3 compatibilidad repuesto-moto (Andres la tomó el 23-dic) | `claude/project-thread-0ortx3` | `modules/catalogo`, `modules/admin/items.service.ts`, `modules/agentes`, `modules/asistente`, panel (ficha, productos, planilla), `CatalogPage.tsx` | `packages/shared` (tipos, validación, compatibilidad, planilla), `producto.model.ts`, `PanelApp.tsx` | 23-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo, luego 2.3a | Ver `REPARTO.md`. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8 |
+| B | B1 diagnóstico del repo | Ver `REPARTO.md`. La 2.3 la tomó el frente A el 23-dic. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8 |
 
 ## Hallazgos para el otro frente
 
