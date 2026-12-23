@@ -39,3 +39,21 @@ test('planilla: descargar, revisar y aplicar', async ({ page }) => {
   await expect(page.getByLabel('SKU')).toHaveValue('00451');
   await expect(page.getByLabel('Stock (unidades)')).not.toHaveValue('3');
 });
+
+test('planilla: crea los SKU nuevos del Excel del dueño, ocultos y sin familia', async ({ page }) => {
+  await entrarAlPanel(page);
+  await page.getByRole('link', { name: 'Descargar o subir Excel' }).click();
+  const csv = 'Producto;SKU;Stock;Precio Venta Bruto\nBATERIA DE PRUEBA E2E;E2E-001;2;21.500\n';
+  await page.getByLabel('Archivo de Excel o CSV').setInputFiles({ name: 'stock-dueno.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.getByRole('button', { name: 'Revisar cambios' }).click();
+  await expect(page.getByText('BATERIA DE PRUEBA E2E')).toBeVisible();
+  // Sin marcar la casilla no hay nada que aplicar
+  await expect(page.getByRole('button', { name: /^Crear 1 producto$/ })).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Crear 1 producto nuevo' }).check();
+  await page.getByRole('button', { name: /^Crear 1 producto$/ }).click();
+  await expect(page.getByRole('status').getByText('1 producto creado')).toBeVisible();
+
+  await page.goto('/admin/editar/producto/bateria-de-prueba-e2e');
+  await expect(page.getByLabel('Familia')).toHaveValue('sin-familia');
+  await expect(page.getByLabel('SKU o código (opcional)')).toHaveValue('E2E-001');
+});

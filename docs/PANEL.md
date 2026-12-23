@@ -220,23 +220,25 @@ Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vend
 **Subir** acepta `.xlsx` y `.csv` de hasta 5 MB y 20.000 filas. Primero muestra qué cambiaría, las filas con errores y los SKU que no están en la tienda. Nada se guarda hasta tocar "Aplicar", y ahí se elige qué datos aplicar (por ejemplo, precios sí y stock no).
 
 - **A qué producto va cada fila:** si la fila trae Código web, se usa ese. Si no, el SKU, sin distinguir mayúsculas ni espacios a los lados. Para ponerle el SKU a un producto que no lo tiene, la fila necesita el Código web.
-- **Qué se cambia:** SKU, precio, precio oferta, stock y visible (Sí o No). Las demás columnas son para guiarse y no se leen. No crea ni borra productos.
+- **Qué se cambia:** SKU, precio, precio oferta, stock y visible (Sí o No). Las demás columnas son para guiarse y no se leen (salvo el Nombre al crear, abajo). Nunca borra productos.
 - **Celda vacía o columna que falta:** no cambia nada. Para quitar una oferta se escribe 0.
+- **Agotados:** si una fila trae stock 0 y el archivo no dice si se ve (sin columna Visible o con la celda vacía), el producto **se oculta** en la tienda; en la revisión aparece como cambio de Visible, con el aviso "Sin stock en el archivo". Si vuelve a tener stock, no se muestra solo: se desmarca Oculto en su ficha o se sube con Visible = Sí. Con la columna Visible llena, manda esa columna.
 - **Títulos:** se buscan en las primeras 20 filas, sin importar mayúsculas ni tildes. Los números pueden venir como 12990, "12.990" o "$ 12.990".
 - **Errores:** una fila con cualquier error no se aplica; las demás sí. Un producto repetido o un SKU que quedaría en dos productos es un error.
 - **Si la tienda cambió después de revisar** (por ejemplo, por una venta), al aplicar responde 409 y pide revisar de nuevo. No aplica nada.
 - **Stock:** queda en el número del archivo. Un archivo viejo puede devolver unidades ya vendidas: en ese caso se desmarca Stock. Cada cambio queda como movimiento de **ajuste** con el motivo "Importado desde Excel".
 - **Precio, oferta y visible** se guardan como en el editor: "Restaurar original" sigue funcionando. Cada producto queda en el Registro de cambios con el nombre del archivo (`item.importado`).
+- **Crear productos nuevos:** si el archivo trae **Nombre (o Producto) y Precio**, los SKU que no están en la tienda aparecen como "Nuevos para crear" y se crean solo si se marca **Crear N productos nuevos** antes de aplicar. Cada uno queda **oculto, sin foto y sin familia** ("Sin familia / Por asignar" en el panel), con marca Genérico, el nombre y el precio **tal como vienen en el archivo** (el precio del dueño ya trae IVA) y el stock como primera entrada del inventario. No sale en la tienda, en el buscador ni en el asistente. Para publicarlo: abrir su ficha, elegir familia y subcategoría, agregar foto y desmarcar Oculto; mientras siga sin familia, el panel no deja mostrarlo. Cada uno queda en el Registro de cambios como `item.creado` con el nombre del archivo. Una fila sin nombre o sin precio, o con un SKU repetido, es un error. Si el archivo no trae esas columnas, los SKU que faltan solo se listan como "no están en la tienda", como antes. Subir de nuevo el mismo archivo no los duplica: ya están en la tienda con ese SKU.
 - **Con la sincronización del local (2.5) encendida**, el sistema del local vuelve a mandar en precio y stock en la siguiente vuelta, salvo en los productos manuales.
 
-**Excel de stock del dueño (23-dic-2026):** trae Producto, SKU, Stock y Precio Venta Bruto, y se sube sin tocarlo. Solo actualiza los productos de la tienda que ya tienen SKU; el resto aparece como "no están en la tienda". Por eso primero se sube una planilla con Código web y SKU. El archivo muestra solo productos con stock: lo que se agota deja de venir y en la tienda **conserva el stock anterior**, así que hay que ponerlo en 0 a mano. El archivo no va en el repo, porque tiene precios y stock del negocio.
+**Excel de stock del dueño (23-dic-2026):** trae Producto, SKU, Stock y Precio Venta Bruto, y se sube sin tocarlo. Actualiza los productos de la tienda que ya tienen SKU, y los demás se pueden crear ocultos y sin familia (ver "Crear productos nuevos"). Para no duplicar un producto que ya está en la tienda sin SKU, primero conviene subir una planilla con Código web y SKU (el cruce propuesto calza 34 de 162). **"Precio Venta Bruto" ya incluye IVA** (confirmado el 23-dic-2026): es el precio con que se vende, igual que guarda la tienda, así que se toma tal cual. **Agotados (23-dic-2026, vía Andres):** el dueño puede incluirlos en el archivo con stock 0, y quedan ocultos (ver "Agotados" arriba). Un producto que simplemente no viene en el archivo **conserva el stock anterior**: no se toca. El archivo no va en el repo, porque tiene precios y stock del negocio.
 
 **Ajustar el formato:** los títulos, su orden y los otros nombres aceptados al subir están en un solo lugar, `COLUMNAS_PLANILLA` (`packages/shared/src/planilla.ts`). Por ejemplo, si el archivo del local titula el precio "Valor venta", se agrega a `alias`.
 
 API:
 - `GET /v1/admin/catalogo/exportar` (`catalogo.ver`).
 - `POST /v1/admin/catalogo/importar/revisar` (`catalogo.editar`): multipart con `archivo`. Responde la revisión y su `huella`. No escribe nada.
-- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella` y `campos` separados por comas. Responde `{ aplicados, fallidos }`.
+- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella`, `campos` separados por comas y `crear` (`si` para crear los productos nuevos; por defecto `no`). Responde `{ aplicados, creados, fallidos }`.
 
 ## Caché del catálogo público
 

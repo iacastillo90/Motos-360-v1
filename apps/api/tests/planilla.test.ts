@@ -1,7 +1,7 @@
 /** Tarea 2.2: exportar e importar productos con Excel. */
 import { zipSync, strToU8 } from 'fflate';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { COLUMNAS_PLANILLA, MAX_PLANILLA_MB, MOTIVO_PLANILLA, type ResultadoPlanilla, type RevisionPlanilla } from '@motos360/shared';
+import { COLUMNAS_PLANILLA, FAMILIA_SIN_ASIGNAR, MAX_PLANILLA_MB, MOTIVO_PLANILLA, SUBCATEGORIA_SIN_ASIGNAR, type ResultadoPlanilla, type RevisionPlanilla } from '@motos360/shared';
 import { escribirXlsx, indiceColumna, leerCsv, leerXlsx, letraColumna, type Celda } from '../src/lib/xlsx';
 import { CambioModel } from '../src/modules/auditoria/cambio.model';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
@@ -19,8 +19,10 @@ const xlsx = (filas: Celda[][]) => Buffer.from(escribirXlsx({ nombre: 'Hoja', an
 const producto = async (slug: string) => (await ProductoModel.findOne({ slug }).lean())!;
 const revisar = (archivo: Buffer, nombre = 'bodega.xlsx') => c.post('/v1/admin/catalogo/importar/revisar').attach('archivo', archivo, nombre);
 const revision = async (archivo: Buffer, nombre?: string) => (await revisar(archivo, nombre).expect(200)).body as RevisionPlanilla;
-const aplicar = (archivo: Buffer, huella: string, campos = TODOS) =>
-  c.post('/v1/admin/catalogo/importar/aplicar').field('huella', huella).field('campos', campos).attach('archivo', archivo, 'bodega.xlsx');
+const aplicar = (archivo: Buffer, huella: string, campos = TODOS, crear?: 'si' | 'no') => {
+  const r = c.post('/v1/admin/catalogo/importar/aplicar').field('huella', huella).field('campos', campos);
+  return (crear ? r.field('crear', crear) : r).attach('archivo', archivo, 'bodega.xlsx');
+};
 
 beforeAll(async () => {
   await cargarCatalogoInicial();
@@ -29,7 +31,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await MovimientoModel.deleteMany({});
-  await CambioModel.deleteMany({ accion: 'item.importado' });
+  await CambioModel.deleteMany({ accion: { $in: ['item.importado', 'item.creado'] } });
+  await ProductoModel.deleteMany({ categoria: FAMILIA_SIN_ASIGNAR });
   for (const p of PRODUCTOS_SEMILLA.slice(0, 4)) {
     await ProductoModel.updateOne({ slug: p.id }, { $set: { sku: `SKU-${p.id}`, precio: 10000, 'original.precio': 10000, stock: 5, oculto: false, editadoEn: null }, $unset: { precioOferta: 1, 'original.precioOferta': 1 } });
   }
@@ -116,7 +119,7 @@ describe('importar', () => {
     expect(await producto(A)).toMatchObject({ precio: 10000, stock: 5, oculto: false });
 
     const r = (await aplicar(archivo, rev.huella).expect(200)).body as ResultadoPlanilla;
-    expect(r).toEqual({ aplicados: 1, fallidos: [] });
+    expect(r).toEqual({ aplicados: 1, creados: 0, fallidos: [] });
     const p = await producto(A);
     expect(p).toMatchObject({ precio: 12990, stock: 8, oculto: true, sku: `SKU-${A}` });
     expect(p.editadoEn).toBeTruthy();
@@ -152,7 +155,7 @@ describe('importar', () => {
   it('aplica solo los datos elegidos', async () => {
     const archivo = xlsx([['SKU', 'Precio', 'Stock'], [`SKU-${A}`, 11000, 1], [`SKU-${B}`, null, 2]]);
     const r = await aplicar(archivo, (await revision(archivo)).huella, 'precio').expect(200);
-    expect(r.body).toEqual({ aplicados: 1, fallidos: [] });
+    expect(r.body).toEqual({ aplicados: 1, creados: 0, fallidos: [] });
     expect(await producto(A)).toMatchObject({ precio: 11000, stock: 5 });
     expect(await MovimientoModel.countDocuments()).toBe(0);
   });
@@ -204,9 +207,131 @@ describe('importar', () => {
     expect(rev.cambios).toHaveLength(152);
     expect(rev.cambios.find((f) => f.fila === 11)!.avisos[0]).toMatch(/cambia mucho/);
     const r = await aplicar(archivo, rev.huella).expect(200);
-    expect(r.body).toEqual({ aplicados: 152, fallidos: [] });
+    expect(r.body).toEqual({ aplicados: 152, creados: 0, fallidos: [] });
     expect(await ProductoModel.countDocuments({ precio: 6000, stock: 7 })).toBe(151);
     expect(await producto(lote[0].id)).toMatchObject({ precio: 5000, stock: 5 });
+  });
+
+  it('crea los SKU nuevos del Excel del dueño solo si se pide: ocultos, sin foto y sin familia', async () => {
+    const archivo = xlsx([
+      ['Producto', 'SKU', 'Stock', 'Precio Venta Bruto'],
+      ['PASTILLA DE PRUEBA', `SKU-${A}`, 12, 5940],
+      ['BATERIA QUICK YTX4L-BS', '74431122522874', 3, 21500],
+      ['CBF EMPAQ COMP WY150', '00156', null, 4600],
+      ['SIN PRECIO', 'N-3', 1, null],
+      [null, 'N-4', 1, 100],
+      ['BATERIA REPETIDA', '74431122522874', 1, 1],
+      ['REGALO DE PRUEBA', 'N-5', 0, 0],
+      ['STOCK RARO', 'N-6', 'mucho', 100],
+    ]);
+    const rev = await revision(archivo);
+    expect(rev.cambios).toMatchObject([{ fila: 2, id: A }]);
+    expect(rev.nuevos).toEqual([
+      { fila: 3, sku: '74431122522874', nombre: 'BATERIA QUICK YTX4L-BS', precio: 21500, stock: 3, avisos: [] },
+      { fila: 4, sku: '00156', nombre: 'CBF EMPAQ COMP WY150', precio: 4600, stock: 0, avisos: [] },
+      { fila: 8, sku: 'N-5', nombre: 'REGALO DE PRUEBA', precio: 0, stock: 0, avisos: [expect.stringMatching(/A consultar/)] },
+    ]);
+    expect(rev.totalNuevos).toBe(3);
+    expect(rev.totalSinProducto).toBe(0);
+    expect(rev.errores.map((e) => [e.fila, e.errores[0]])).toEqual([
+      [5, 'No está en la tienda y no trae precio para crearlo'],
+      [6, 'No está en la tienda y no trae nombre para crearlo'],
+      [7, 'El SKU está repetido: ya aparece en la fila 3'],
+      [9, 'Stock: "mucho" no es un número entero'],
+    ]);
+
+    // Sin pedir que cree, solo actualiza lo que ya existe
+    expect((await aplicar(archivo, rev.huella).expect(200)).body).toEqual({ aplicados: 1, creados: 0, fallidos: [] });
+    expect(await ProductoModel.countDocuments({ categoria: FAMILIA_SIN_ASIGNAR })).toBe(0);
+
+    const otra = await revision(archivo);
+    expect(otra.cambios).toEqual([]);
+    expect((await aplicar(archivo, otra.huella, '', 'si').expect(200)).body).toEqual({ aplicados: 0, creados: 3, fallidos: [] });
+    const p = (await ProductoModel.findOne({ sku: '74431122522874' }).lean())!;
+    expect(p).toMatchObject({
+      slug: 'bateria-quick-ytx4l-bs', nombre: 'BATERIA QUICK YTX4L-BS', precio: 21500, stock: 3, oculto: true, demo: false,
+      categoria: FAMILIA_SIN_ASIGNAR, subcategoria: SUBCATEGORIA_SIN_ASIGNAR, marca: 'Genérico', imagen: '/img/placeholder.webp',
+      creadoEnPanel: true, editadoEn: null, original: { nombre: 'BATERIA QUICK YTX4L-BS', precio: 21500 },
+    });
+    expect(p.precioOferta).toBeUndefined();
+    expect(await MovimientoModel.find({ producto: p.slug }).lean()).toMatchObject([{ tipo: 'entrada', cantidad: 3, stockDespues: 3, quien: ADMIN.email }]);
+    expect(await MovimientoModel.countDocuments({ producto: 'cbf-empaq-comp-wy150' })).toBe(0);
+    expect(await CambioModel.countDocuments({ accion: 'item.creado', 'detalle.archivo': 'bodega.xlsx' })).toBe(3);
+
+    // No salen en la tienda; el panel los muestra como "Sin familia"
+    await cliente().get(`/v1/productos/${p.slug}`).expect(404);
+    expect(((await cliente().get('/v1/productos').expect(200)).body as { id: string }[]).some((x) => x.id === p.slug)).toBe(false);
+    expect((await c.get(`/v1/admin/items/producto/${p.slug}`).expect(200)).body).toMatchObject({ grupo: 'Sin familia', subgrupo: 'Por asignar', oculto: true });
+
+    // Subir el mismo archivo otra vez no crea nada: ya están en la tienda
+    const tercera = await revision(archivo);
+    expect([tercera.totalNuevos, tercera.cambios.length]).toEqual([0, 0]);
+  });
+
+  it('un agotado (stock 0) en un archivo sin columna Visible se oculta; con Visible manda esa columna', async () => {
+    await ProductoModel.updateOne({ slug: C }, { $set: { stock: 0 } });
+    const archivo = xlsx([
+      ['Producto', 'SKU', 'Stock', 'Precio Venta Bruto'],
+      ['AGOTADO', `SKU-${A}`, 0, 10000],
+      ['YA ESTABA EN CERO', `SKU-${C}`, 0, 10000],
+      ['CON STOCK', `SKU-${B}`, 4, 10000],
+      ['NUEVO AGOTADO', 'N-0', 0, 5000],
+    ]);
+    const rev = await revision(archivo);
+    expect(rev.campos).toEqual(['sku', 'precio', 'stock', 'visible']);
+    expect(rev.cambios).toEqual([
+      { fila: 2, id: A, nombre: expect.any(String), sku: `SKU-${A}`, avisos: ['Sin stock en el archivo: se oculta en la tienda'], cambios: [{ campo: 'stock', antes: 5, despues: 0 }, { campo: 'visible', antes: true, despues: false }] },
+      { fila: 3, id: C, nombre: expect.any(String), sku: `SKU-${C}`, avisos: ['Sin stock en el archivo: se oculta en la tienda'], cambios: [{ campo: 'visible', antes: true, despues: false }] },
+      { fila: 4, id: B, nombre: expect.any(String), sku: `SKU-${B}`, avisos: [], cambios: [{ campo: 'stock', antes: 5, despues: 4 }] },
+    ]);
+    expect(rev.nuevos).toMatchObject([{ sku: 'N-0', stock: 0 }]);
+    expect((await aplicar(archivo, rev.huella, TODOS, 'si').expect(200)).body).toEqual({ aplicados: 3, creados: 1, fallidos: [] });
+    expect(await producto(A)).toMatchObject({ stock: 0, oculto: true });
+    expect(await producto(C)).toMatchObject({ stock: 0, oculto: true });
+    expect(await producto(B)).toMatchObject({ stock: 4, oculto: false });
+    expect(await ProductoModel.findOne({ sku: 'N-0' }).lean()).toMatchObject({ stock: 0, oculto: true });
+    await cliente().get(`/v1/productos/${A}`).expect(404);
+
+    // Vuelve a tener stock: no se muestra solo (lo decide el dueño)
+    const repuesto = xlsx([['SKU', 'Stock'], [`SKU-${A}`, 3]]);
+    await aplicar(repuesto, (await revision(repuesto)).huella).expect(200);
+    expect(await producto(A)).toMatchObject({ stock: 3, oculto: true });
+
+    // Con columna Visible, manda esa columna aunque el stock sea 0
+    await ProductoModel.updateOne({ slug: D }, { $set: { oculto: false } });
+    const conVisible = await revision(xlsx([['SKU', 'Stock', 'Visible'], [`SKU-${D}`, 0, 'Sí']]));
+    expect(conVisible.cambios).toMatchObject([{ id: D, avisos: [], cambios: [{ campo: 'stock', despues: 0 }] }]);
+  });
+
+  it('un producto creado desde el Excel no se muestra hasta tener familia', async () => {
+    const archivo = xlsx([['Nombre', 'SKU', 'Precio'], ['Producto importado', 'IMP-1', 9990]]);
+    await aplicar(archivo, (await revision(archivo)).huella, '', 'si').expect(200);
+    const slug = 'producto-importado';
+    expect((await c.put(`/v1/admin/items/producto/${slug}`).send({ precio: 9990 }).expect(400)).body.error).toMatch(/familia/);
+    await c.post(`/v1/admin/items/producto/${slug}/restaurar`).expect(400);
+    const visible = await revision(xlsx([['SKU', 'Visible'], ['IMP-1', 'Sí']]));
+    expect(visible.errores[0].errores[0]).toMatch(/asígnale una familia/);
+    // Guardar la ficha sin elegir familia funciona (por ejemplo, el stock)
+    await c.patch(`/v1/admin/items/producto/${slug}/ficha`).send({ categoria: FAMILIA_SIN_ASIGNAR, subcategoria: SUBCATEGORIA_SIN_ASIGNAR, stock: 4 }).expect(200);
+    await c.patch(`/v1/admin/items/producto/${slug}/ficha`).send({ categoria: FAMILIA_SIN_ASIGNAR, subcategoria: 'bujias' }).expect(400);
+    await c.patch(`/v1/admin/items/producto/${slug}/ficha`).send({ categoria: 'repuestos', subcategoria: 'bujias' }).expect(200);
+    await c.put(`/v1/admin/items/producto/${slug}`).send({ precio: 9990 }).expect(200);
+    await cliente().get(`/v1/productos/${slug}`).expect(200);
+    await ProductoModel.deleteOne({ slug });
+  });
+
+  it('un producto nuevo no puede llevarse el SKU que otra fila le pone a uno existente', async () => {
+    const rev = await revision(xlsx([['Código web', 'SKU', 'Nombre', 'Precio'], [A, 'X-1', null, null], [null, 'x-1', 'Nuevo X', 1000]]));
+    expect(rev.cambios).toMatchObject([{ id: A, cambios: [{ campo: 'sku', despues: 'X-1' }] }]);
+    expect(rev.nuevos).toEqual([]);
+    expect(rev.errores).toMatchObject([{ fila: 3, errores: [expect.stringMatching(/también quedaría en/)] }]);
+  });
+
+  it('revisa un archivo del tamaño del Excel del dueño (2.417 SKU nuevos) y la familia de paso no se puede crear', async () => {
+    const filas: Celda[][] = Array.from({ length: 2417 }, (_, i) => [`REPUESTO DE PRUEBA ${i}`, String(900000 + i), (i % 7) + 1, 1000 + i]);
+    const rev = await revision(xlsx([['Producto', 'SKU', 'Stock', 'Precio Venta Bruto'], ...filas]));
+    expect([rev.filas, rev.totalNuevos, rev.nuevos.length, rev.totalErrores]).toEqual([2417, 2417, 500, 0]);
+    await c.post('/v1/admin/familias').send({ nombre: 'Sin familia', subcategorias: [{ slug: 'x', nombre: 'X' }] }).expect(409);
   });
 
   it('acepta CSV y explica los archivos que no sirven', async () => {
@@ -222,6 +347,8 @@ describe('importar', () => {
     expect(await error(Buffer.alloc(MAX_PLANILLA_MB * 1024 * 1024 + 1))).toBe('El archivo pesa más de 5 MB');
     await aplicar(xlsx([['SKU', 'Precio'], ['x', 1]]), 'corta').expect(400);
     await aplicar(xlsx([['SKU', 'Precio'], ['x', 1]]), 'a'.repeat(64), 'nombre').expect(400);
+    await aplicar(xlsx([['SKU', 'Precio'], ['x', 1]]), 'a'.repeat(64), '').expect(400);
+    await aplicar(xlsx([['SKU', 'Precio'], ['x', 1]]), 'a'.repeat(64), 'precio', 'tal vez' as 'si').expect(400);
     await cliente().post('/v1/admin/catalogo/importar/revisar').expect(401);
   });
 });
