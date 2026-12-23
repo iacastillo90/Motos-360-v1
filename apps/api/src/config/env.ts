@@ -119,6 +119,25 @@ const esquema = z
     /** Pedidos con stock reservado (sin pagar) que puede tener a la vez una misma IP o un mismo correo (hallazgo A2). */
     PEDIDOS_PENDIENTES_MAX: z.coerce.number().int('PEDIDOS_PENDIENTES_MAX debe ser un número entero').min(1).max(1000).default(MAX_PEDIDOS_PENDIENTES),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+    /**
+     * DSN del proyecto de Sentry (tarea 6.6, docs/OBSERVABILIDAD.md §4). Vacío (por defecto) = sin Sentry.
+     * Aunque esté definido, solo se envía con NODE_ENV=production (producción y staging). No es un secreto
+     * fuerte, pero va solo en las variables del hosting, nunca en el repositorio.
+     */
+    ERRORES_DSN: z
+      .string()
+      .trim()
+      .regex(/^https:\/\/[^\s/@]+@[^\s/]+\/\d+$/, 'ERRORES_DSN debe ser el DSN de Sentry (https://CLAVE@oXXXX.ingest.sentry.io/123456)')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    /** Versión que se informa a Sentry (por ejemplo el sha del commit desplegado). Opcional. */
+    ERRORES_VERSION: z
+      .string()
+      .trim()
+      .max(80)
+      .regex(/^[\w.@+-]*$/, 'ERRORES_VERSION solo acepta letras, números, punto, guion, @ y +')
+      .optional()
+      .transform((v) => v || undefined),
   })
   .superRefine((e, ctx) => {
     // Hallazgo M7: en producción no se aceptan los valores de ejemplo de .env.example ni un JWT_SECRET corto

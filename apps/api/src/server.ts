@@ -5,6 +5,8 @@ import { conectarMongo, desconectarMongo } from './db/conexion';
 import { crearCartero } from './lib/correo';
 import { crearLogger } from './lib/logger';
 import { crearCierre, manejarProceso } from './lib/proceso';
+import { reportarError } from './lib/reportar-error';
+import { cerrarSentry, conectarSentry } from './lib/sentry';
 import { crearOActualizarAdmin, hayAdmins } from './modules/auth/auth.service';
 import { inventarioDesdeEnv } from './modules/inventario-externo/inventario-externo';
 import { crearBusquedaDePagos } from './modules/pedidos/pagos-perdidos';
@@ -17,6 +19,9 @@ import { cargarCatalogoInicial } from './seed/seed';
 const env = leerEnv();
 // Logs con colores solo en la terminal de desarrollo (en Docker, JSON: pino-pretty no está en la imagen)
 const log = crearLogger(env.LOG_LEVEL, env.NODE_ENV === 'development' && process.stdout.isTTY === true);
+// Sentry (6.6): solo con ERRORES_DSN y en producción o staging; antes de todo, para reportar también el arranque
+const ambienteSentry = conectarSentry(env);
+log.info({ sentry: ambienteSentry ?? 'apagado' }, ambienteSentry ? `Sentry activo (${ambienteSentry})` : 'Sentry apagado');
 
 // Lo que se va armando al partir; el cierre ordenado usa lo que ya exista (6.6)
 let servidor: Server | undefined;
@@ -26,7 +31,8 @@ const cerrar = crearCierre({
   detener: () => detener.forEach((d) => d()),
   cerrarServidor: () => new Promise<void>((listo) => (servidor ? servidor.close(() => listo()) : listo())),
   desconectarMongo,
-  salir: (codigo) => process.exit(codigo),
+  // Antes de salir se envían a Sentry los errores pendientes (por ejemplo el de una uncaughtException)
+  salir: (codigo) => void cerrarSentry().finally(() => process.exit(codigo)),
 });
 // Antes de partir: un error en el arranque también queda reportado
 manejarProceso(process, log, cerrar);
@@ -64,6 +70,7 @@ async function iniciar() {
 }
 
 iniciar().catch((e) => {
-  log.fatal({ err: e }, 'La API no pudo partir');
-  process.exit(1);
+  // Queda en el log (nivel error) y, si Sentry está activo, también allá
+  reportarError(e, { log, origen: 'proceso', mensaje: 'La API no pudo partir' });
+  void cerrarSentry().finally(() => process.exit(1));
 });

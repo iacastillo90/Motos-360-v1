@@ -123,7 +123,7 @@
 | 6.3 | Rendimiento (bundle 120 kB, imágenes, fuentes, caché) | ✅ T1–T7 | — | | |
 | 6.4 | Accesibilidad: falta el panel (A7) | ✅ #74 | A | `apps/web/src/admin/panel/**` | 2.2, 2.3c, 4.4b (panel) |
 | 6.5 | Pruebas de punta a punta con Playwright (E) | ✅ #75 | A | `e2e/`, `.github/workflows` | |
-| 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | ✅ #77 (Sentry decidido; falta conectarlo) | A | `server.ts`, `lib/logger.ts`, web | |
+| 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | ✅ #77; Sentry conectado en el código, falta cargar `ERRORES_DSN` | A | `server.ts`, `lib/logger.ts`, web | |
 
 ## H7. Legal, analítica y presencia
 
