@@ -56,8 +56,10 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - **Modo claro por defecto** (22-dic-2026, vía Andres), aunque el equipo del visitante esté en oscuro. Se cambia con el botón del menú; el panel va siempre en oscuro. Los colores de los dos modos están en `apps/web/src/index.css` («MODO CLARO Y OSCURO»): en componentes nuevos usar las clases con nombre (`bg-superficie`, `text-texto`, `bg-hundido/40`…), no colores fijos.
 - **Hosting de la API:** Hostinger Node.js.
 - **Errores:** Sentry (22-dic-2026), plan gratis, sin datos personales y solo en producción y staging.
-- **Respaldos:** GitHub Actions con `mongodump` hacia un almacenamiento externo (22-dic-2026). No dependen de Atlas ni de Hostinger.
+- **Respaldos:** GitHub Actions con `mongodump` hacia un almacenamiento externo (22-dic-2026). No dependen de Atlas ni de Hostinger. El almacenamiento es **Google Drive de la cuenta original**, la misma de Hostinger (23-dic-2026).
 - **Montos del resumen** solo para el dueño; el vendedor ve los conteos.
+- **Testimonios de demostración** (23-dic-2026, Andres): se mantienen a la vista mientras se piden los reales con permiso de cada cliente; no se ocultan en ninguna rama. Su administración desde el panel es la 4.10.
+- **Promesas comerciales sin confirmar fuera del sitio** (23-dic-2026, Andres): sin envío gratis, sin cuotas sin interés y despacho sin plazo ("te cotizamos el envío") hasta que el dueño confirme; garantía como "Garantía legal de 6 meses"; Webpay Plus fuera de los medios de pago (#110 en el sitio publicado, #111 en `integracion`).
 
 ## Pendientes del dueño (bloquean tareas)
 
@@ -65,7 +67,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - Datos reales de `docs/DATOS-POR-CONFIRMAR.md` (contacto, condiciones, motos, precios, compatibilidad).
 - Courier, productos que no se despachan y plazo de respuesta de una cotización.
 - Horario de atención humana y WhatsApp al que deriva el asistente; preguntas reales de clientes para la 5.6.
-- Almacenamiento externo de los respaldos: Cloudflare R2, Amazon S3 o Google Drive (8.3).
+- Autorizar el acceso a Google Drive de la cuenta original para los respaldos (8.3).
 - Herramienta de analítica (GA4 o Plausible, 7.3).
 - Regla de precio mayorista, compra mínima y forma de pago (8B).
 - Revisión de un abogado de términos y privacidad (7.1).
@@ -79,7 +81,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 | Accesibilidad del panel | Tarea 7 de `docs/AUDITORIA-ACCESIBILIDAD.md` | 6.4, en curso (frente A) |
 | Sin pruebas de punta a punta | No hay Playwright contra Docker | 6.5, en curso (frente A) |
 | Sin observabilidad | Sin captura de errores, sin `unhandledRejection`/`uncaughtException` (B7), sin alerta de `/salud` | 6.6 (frente A) |
-| Sin respaldos | Scripts listos (#78); falta el almacenamiento externo y el workflow de GitHub Actions | 8.3 (frente A) |
+| Sin respaldos | Scripts listos (#78); falta el workflow de GitHub Actions hacia Google Drive | 8.3 (frente A) |
 | Sin staging | Configuración lista (#49), falta crear el ambiente | 8.1 (frente A) |
 | Datos de demostración | Precios, stock y fichas de motos son de demo; marcas `CONFIRMAR` en el código | 2.1 / 2.4 (dueño + frente B) |
 | Compatibilidad vacía | Los 162 productos no tienen compatibilidad cargada: el buscador "por moto" no filtra. Falta cilindrada, edición masiva y filtro en la API | 2.3 (frente B) |

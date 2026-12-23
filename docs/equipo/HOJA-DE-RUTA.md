@@ -142,7 +142,7 @@
 |---|---|---|---|---|---|
 | 8.1 | Crear staging (`staging.motos360.cl`, `api-staging…`) | 🟨 guía lista (#49); falta crearlo | A | Hostinger, Atlas | |
 | 8.2 | Hosting de la API: Hostinger Node.js | ✅ #67 | — | | |
-| 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 scripts (falta elegir almacenamiento externo, workflow de GitHub Actions y prueba en staging) | A | `scripts/`, docs | |
+| 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 scripts (Google Drive elegido; falta workflow de GitHub Actions y prueba en staging) | A | `scripts/`, docs | |
 | 8.4 | SPF, DKIM y DMARC del dominio | ⬜ 👤 | A | DNS | |
 | 8.5 | Despliegue con aprobación manual (GitHub Environments) | ✅ #79 preparado, sin ejecutar | A | `.github/workflows` | 6.5 (mismo directorio) |
 | 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`); falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |

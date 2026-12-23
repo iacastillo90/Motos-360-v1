@@ -15,7 +15,7 @@ Lo que hay en el repositorio:
 
 ---
 
-> **Decidido el 22-dic-2026:** los respaldos van con **GitHub Actions y `mongodump` hacia un almacenamiento externo**. No dependen de Atlas ni de Hostinger. Falta elegir el almacenamiento (Cloudflare R2, Amazon S3 o Google Drive) y crear el workflow. Las opciones de la sección 1 y el cron de la sección 2 quedan como referencia.
+> **Decidido el 22-dic-2026:** los respaldos van con **GitHub Actions y `mongodump` hacia un almacenamiento externo**. No dependen de Atlas ni de Hostinger. **Almacenamiento elegido el 23-dic-2026 (Andres): Google Drive de la cuenta original, la misma donde está Hostinger** (15 GB gratis, compartidos con el correo de esa cuenta). Falta crear el workflow. Las opciones de la sección 1 y el cron de la sección 2 quedan como referencia.
 >
 > Al crear el workflow hay que resolver:
 >
@@ -23,6 +23,8 @@ Lo que hay en el repositorio:
 > - **Datos personales:** cifrar el respaldo antes de subirlo y guardarlo en un almacenamiento privado. Nunca como artefacto de GitHub, *release* ni archivo del repositorio (sección 1.c).
 > - **Claves:** la URI y las credenciales del almacenamiento van solo como secretos de GitHub.
 > - **Avisos:** GitHub desactiva los workflows programados de un repositorio público tras 60 días sin actividad.
+> - **Subida a Google Drive:** con `rclone` y un remoto cifrado (`rclone crypt`) sobre una carpeta privada de la cuenta original. Una cuenta de servicio de Google no tiene espacio propio en un Drive personal, así que lo práctico es autorizar `rclone` con la cuenta original (OAuth) y guardar su configuración solo como secreto de GitHub. Verificarlo al crear el workflow. **[Dueño o Andres]:** autorizar el acceso con esa cuenta.
+> - **Retención y espacio:** borrar las copias de más de 30 días en el mismo workflow (`rclone delete --min-age 30d`) y revisar que el espacio compartido con el correo no se llene.
 
 ## 1. Opciones para producción
 
