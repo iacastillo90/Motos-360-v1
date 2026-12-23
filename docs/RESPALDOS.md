@@ -15,6 +15,15 @@ Lo que hay en el repositorio:
 
 ---
 
+> **Decidido el 22-dic-2026:** los respaldos van con **GitHub Actions y `mongodump` hacia un almacenamiento externo**. No dependen de Atlas ni de Hostinger. Falta elegir el almacenamiento (Cloudflare R2, Amazon S3 o Google Drive) y crear el workflow. Las opciones de la sección 1 y el cron de la sección 2 quedan como referencia.
+>
+> Al crear el workflow hay que resolver:
+>
+> - **Acceso a Atlas:** las máquinas de GitHub no tienen IP fija, así que Atlas tendría que aceptar conexiones desde cualquier lugar. Usar un usuario de solo lectura, exclusivo para el respaldo y con clave larga.
+> - **Datos personales:** cifrar el respaldo antes de subirlo y guardarlo en un almacenamiento privado. Nunca como artefacto de GitHub, *release* ni archivo del repositorio (sección 1.c).
+> - **Claves:** la URI y las credenciales del almacenamiento van solo como secretos de GitHub.
+> - **Avisos:** GitHub desactiva los workflows programados de un repositorio público tras 60 días sin actividad.
+
 ## 1. Opciones para producción
 
 ### a) Respaldos automáticos de Atlas
@@ -36,17 +45,16 @@ Sirve con cualquier plan de Atlas, incluido M0, y no cuesta más. Guarda 30 día
 - No es una foto exacta de un instante. M0 no deja usar `mongodump --oplog`, así que un pedido que entra justo mientras corre el respaldo puede quedar a medias. Por eso se programa de madrugada. Con una tienda chica, el respaldo dura segundos.
 - Sin la copia fuera del servidor (sección 3), un problema con la cuenta de Hostinger se lleva la base y también los respaldos.
 
-### c) Lo que **no** se hace: respaldos en GitHub
+### c) Lo que **no** se hace: guardar respaldos en GitHub
 
 No se guardan respaldos como artefactos de GitHub Actions, ni en el repositorio, ni en un *release*. Los respaldos tienen **datos personales de clientes**: nombres, teléfonos, correos y direcciones de pedidos y solicitudes, además de los usuarios del panel con su hash de clave.
 
 - En un repositorio público, cualquiera con cuenta de GitHub puede descargar los artefactos de un *workflow*. En uno privado, los descarga cualquiera con acceso de lectura al repositorio, lo que incluye colaboradores que no tienen por qué ver esos datos.
-- Para que GitHub Actions respalde, Atlas tendría que aceptar conexiones desde las IPs de GitHub (en la práctica, desde cualquier lugar: `0.0.0.0/0`), y la URI con clave tendría que guardarse como secreto en GitHub.
 - La Ley 19.628 y la Ley 21.719 de protección de datos personales obligan a quien trata los datos a protegerlos con medidas de seguridad adecuadas, a limitar quién accede y a no guardarlos más de lo necesario. Copias en un servicio pensado para código, sin control de quién las descarga y con su propia retención, no cumplen eso. Si se filtran, es una vulneración de seguridad que hay que gestionar y, según la Ley 21.719, informar.
 
 Por lo mismo, `.gitignore` ignora `*.archive.gz` y la carpeta `respaldos/`.
 
-### Recomendación
+### Recomendación original (21-dic-2026, reemplazada por la decisión del 22-dic)
 
 1. **Desde ya (M0):** opción b), diaria, 30 días, con copia semanal fuera del servidor (sección 3). Es gratis y deja la restauración probada con los mismos scripts.
 2. **Cuando la tienda venda en línea de verdad:** subir a **Flex** (decisión y gasto del dueño). Suma 8 días de snapshots dentro de Atlas, que se restauran en minutos desde la página de Atlas. Mantener la opción b): da los 30 días y una copia fuera de Atlas.
@@ -55,6 +63,8 @@ Por lo mismo, `.gitignore` ignora `*.archive.gz` y la carpeta `respaldos/`.
 ---
 
 ## 2. Configurar el respaldo diario en Hostinger
+
+> Referencia: no es la opción elegida el 22-dic-2026 (ver el inicio).
 
 Lo hace alguien del equipo con acceso SSH a la cuenta del dueño. **[Dueño]**: dar el acceso y crear el usuario de Atlas (paso 1).
 

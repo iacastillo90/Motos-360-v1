@@ -1,6 +1,6 @@
 # Observabilidad (tarea 6.6)
 
-Qué deja registrado la API, cómo encontrar un error, cómo activar la alerta de `/salud` y cómo se conectará una herramienta de errores (Sentry u otra) cuando el dueño la apruebe.
+Qué deja registrado la API, cómo encontrar un error, cómo activar la alerta de `/salud` y cómo se conectará Sentry, la herramienta de errores elegida.
 
 ## 1. Qué se registra
 
@@ -71,9 +71,9 @@ Sin la variable, el workflow termina en verde con el aviso "Alerta de /salud sin
 
 Notas: GitHub puede atrasar unos minutos las ejecuciones programadas y las **desactiva si el repositorio pasa 60 días sin actividad** (avisa por correo antes; se reactiva en la pestaña Actions).
 
-## 4. Conectar Sentry (u otra herramienta) cuando el dueño lo apruebe
+## 4. Conectar Sentry
 
-El dueño todavía no eligió herramienta (se propuso Sentry). Todo el reporte pasa por **un solo punto**, `apps/api/src/lib/reportar-error.ts` (`reportarError`), así que conectarla no cambia a quienes reportan:
+**Decidido el 22-dic-2026:** Sentry, con el plan gratis, sin datos personales y solo en producción y staging (en desarrollo y pruebas no se envía nada). Falta conectarlo. Todo el reporte pasa por **un solo punto**, `apps/api/src/lib/reportar-error.ts` (`reportarError`), así que conectarla no cambia a quienes reportan:
 
 1. Agregar la dependencia (por ejemplo `@sentry/node`) en `apps/api/package.json` (zona compartida: aviso previo).
 2. Agregar `ERRORES_DSN` (opcional, vacía por defecto) en `apps/api/src/config/env.ts` y en `.env.example`, y cargarla en hPanel.

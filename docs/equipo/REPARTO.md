@@ -17,7 +17,7 @@
 | Paso | Problema chico | Tarea |
 |---|---|---|
 | A1 | Integrar la tanda en curso, de a un PR: S1 seguridad de la API, S2 cabeceras, A7 accesibilidad del panel, E Playwright | 6.1, 6.2, 6.4, 6.5 |
-| A2 | Observabilidad (cuando el dueño elija herramienta) | 6.6 |
+| A2 | Observabilidad: conectar Sentry (decidido el 22-dic) | 6.6 |
 | A3 | Respaldos de MongoDB y prueba de restauración | 8.3 |
 | A4 | Despliegue con aprobación manual | 8.5 |
 | A5 | Crear staging y dárselo al frente B para 2.4 y 3.1d | 8.1 |
