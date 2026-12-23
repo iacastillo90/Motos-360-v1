@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Truck, Timer, ShieldCheck, Lock, CreditCard, ArrowRight, Gauge, Weight, Zap,
+  Truck, ShieldCheck, Lock, ArrowRight, Gauge, Weight, Zap,
   Search, MessageCircle, Store, MapPin, Clock, Phone, PackageCheck, BadgePercent,
   Headphones, Wrench, Star, ClipboardCheck, Pause, Play,
 } from 'lucide-react';
@@ -26,7 +26,7 @@ import { MapaDiferido } from '../molecules/MapaDiferido';
 /* 2 · Franja de beneficios                                             */
 /* ------------------------------------------------------------------ */
 // Los textos vienen del panel → Sitio → Inicio; los íconos van por posición.
-const ICONOS_BENEFICIOS = [Truck, Timer, ShieldCheck, Lock, CreditCard];
+const ICONOS_BENEFICIOS = [Truck, Store, ShieldCheck, Lock, MessageCircle];
 const conIconos = (lista: { titulo: string; texto: string }[], iconos: React.ComponentType<{ size?: number; className?: string }>[]) =>
   lista.map((x, i) => ({ icon: iconos[i % iconos.length], title: txt(x.titulo), text: txt(x.texto) }));
 
