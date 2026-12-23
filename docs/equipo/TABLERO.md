@@ -11,12 +11,15 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A (era B) | 4.8 archivar y borrar solicitudes | `feat/4.8-archivar-solicitudes` | `modules/solicitudes`, `modules/resumen`, `modules/asistente/conversaciones.ts`, panel `Solicitudes.tsx` y `Registro.tsx` | `packages/shared` (`tipos`, `validacion`, `permisos`), `solicitud.model.ts` | 22-dic |
+| A (era B) | 4.4 clientes con descarga a Excel | `feat/4.4-clientes` | `modules/clientes` (nuevo), panel `Clientes.tsx` (nuevo), `api.ts` y `Registro.tsx` | `packages/shared` (`clientes`, `permisos`), `app.ts`, `PanelApp.tsx` | 22-dic |
+| A (era B) | 4.6 crear y borrar familias | `feat/4.6-familias` | `modules/admin`, `modules/catalogo`, panel `Categorias.tsx`, menú y rutas de la tienda | `packages/shared` (`tipos`, `validacion`), `familia.model.ts` y una línea de `producto.model.ts` | 22-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo, luego 2.3a | Ver `REPARTO.md`. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres) |
+| B | B1 diagnóstico del repo, luego 2.3a | Ver `REPARTO.md`. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8 |
 
 ## Hallazgos para el otro frente
 
