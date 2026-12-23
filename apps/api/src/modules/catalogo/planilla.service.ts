@@ -2,7 +2,7 @@
  * Exportar e importar productos con Excel (tarea 2.2).
  *
  * - Empareja por "Código web" si la fila lo trae; si no, por SKU (igual que la sincronización 2.5).
- * - Celda vacía o columna que falta = no cambia nada.
+ * - Celda vacía o columna que falta = no cambia nada. Excepción: stock 0 sin Visible oculta el producto.
  * - Revisar nunca escribe. Aplicar vuelve a leer el mismo archivo y compara la huella de los cambios:
  *   si algo cambió en la tienda desde la revisión (una venta, una edición), pide revisar de nuevo.
  * - Actualiza productos que existen. Si el archivo trae nombre y precio, los SKU que no están en la
@@ -230,11 +230,18 @@ async function planificar(datos: Buffer): Promise<Plan> {
     if (!errores.length && oferta !== null && oferta >= precio && cambios.some((c) => c.campo === 'precio' || c.campo === 'precioOferta')) {
       errores.push(`La oferta ($${oferta.toLocaleString('es-CL')}) debe ser menor que el precio ($${precio.toLocaleString('es-CL')}). Escribe 0 en la oferta para quitarla.`);
     }
+    let stock: number | undefined;
     if (!vacia('stock')) {
-      const n = entero('stock', MAX_STOCK);
-      if (n !== undefined) anotar('stock', p.stock ?? 0, n);
+      stock = entero('stock', MAX_STOCK);
+      if (stock !== undefined) anotar('stock', p.stock ?? 0, stock);
     }
-    if (!vacia('visible')) {
+    if (vacia('visible')) {
+      // Agotado en el archivo y sin decir si se ve: se oculta (decisión del 23-dic-2026). Con stock no se vuelve a mostrar solo.
+      if (stock === 0 && !p.oculto) {
+        anotar('visible', true, false);
+        avisos.push('Sin stock en el archivo: se oculta en la tienda');
+      }
+    } else {
       const v = normalizar(texto(celda('visible')));
       if (SI.has(v) && p.categoria === FAMILIA_SIN_ASIGNAR && p.oculto) errores.push('Visible: asígnale una familia en su ficha antes de mostrarlo en la tienda');
       else if (SI.has(v)) anotar('visible', !p.oculto, true);
@@ -247,6 +254,10 @@ async function planificar(datos: Buffer): Promise<Plan> {
     else plan.sinCambios++;
   }
 
+  // Ocultar los agotados es un cambio de Visible aunque el archivo no traiga esa columna: así se puede elegir
+  if (!plan.campos.includes('visible') && plan.cambios.some((f) => f.cambios.some((c) => c.campo === 'visible'))) {
+    plan.campos = CAMPOS_PLANILLA.filter((c) => c === 'visible' || plan.campos.includes(c));
+  }
   rechazarSkuRepetidos(plan, productos);
   rechazarNuevosConSkuUsado(plan);
   plan.errores.sort((a, b) => a.fila - b.fila);

@@ -286,7 +286,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
                           <span className="sr-only"> pasa a </span> <strong>{valor(c.campo, c.despues)}</strong>
                         </span>
                       ))}
-                      {campos.includes('precio') && f.avisos.map((a) => <span key={a} className="block text-amber-300">{a}</span>)}
+                      {f.avisos.map((a) => <span key={a} className="block text-amber-300">{a}</span>)}
                     </>
                   )}
                 </ListaCorta>

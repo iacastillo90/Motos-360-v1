@@ -55,6 +55,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - **Rojo de marca** `#d41a23` (aprobado por contraste).
 - **Modo claro por defecto** (22-dic-2026, vía Andres), aunque el equipo del visitante esté en oscuro. Se cambia con el botón del menú; el panel va siempre en oscuro. Los colores de los dos modos están en `apps/web/src/index.css` («MODO CLARO Y OSCURO»): en componentes nuevos usar las clases con nombre (`bg-superficie`, `text-texto`, `bg-hundido/40`…), no colores fijos.
 - **Precios con IVA:** la tienda guarda y muestra el precio final con IVA. El "Precio Venta Bruto" del Excel del dueño ya lo incluye (23-dic-2026, vía Andres), así que la importación lo toma tal cual.
+- **Agotados en el Excel del dueño:** vienen con stock 0 y quedan ocultos (23-dic-2026, vía Andres). Al volver a tener stock no se muestran solos.
 - **Hosting de la API:** Hostinger Node.js.
 - **Montos del resumen** solo para el dueño; el vendedor ve los conteos.
 

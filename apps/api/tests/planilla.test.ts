@@ -268,6 +268,41 @@ describe('importar', () => {
     expect([tercera.totalNuevos, tercera.cambios.length]).toEqual([0, 0]);
   });
 
+  it('un agotado (stock 0) en un archivo sin columna Visible se oculta; con Visible manda esa columna', async () => {
+    await ProductoModel.updateOne({ slug: C }, { $set: { stock: 0 } });
+    const archivo = xlsx([
+      ['Producto', 'SKU', 'Stock', 'Precio Venta Bruto'],
+      ['AGOTADO', `SKU-${A}`, 0, 10000],
+      ['YA ESTABA EN CERO', `SKU-${C}`, 0, 10000],
+      ['CON STOCK', `SKU-${B}`, 4, 10000],
+      ['NUEVO AGOTADO', 'N-0', 0, 5000],
+    ]);
+    const rev = await revision(archivo);
+    expect(rev.campos).toEqual(['sku', 'precio', 'stock', 'visible']);
+    expect(rev.cambios).toEqual([
+      { fila: 2, id: A, nombre: expect.any(String), sku: `SKU-${A}`, avisos: ['Sin stock en el archivo: se oculta en la tienda'], cambios: [{ campo: 'stock', antes: 5, despues: 0 }, { campo: 'visible', antes: true, despues: false }] },
+      { fila: 3, id: C, nombre: expect.any(String), sku: `SKU-${C}`, avisos: ['Sin stock en el archivo: se oculta en la tienda'], cambios: [{ campo: 'visible', antes: true, despues: false }] },
+      { fila: 4, id: B, nombre: expect.any(String), sku: `SKU-${B}`, avisos: [], cambios: [{ campo: 'stock', antes: 5, despues: 4 }] },
+    ]);
+    expect(rev.nuevos).toMatchObject([{ sku: 'N-0', stock: 0 }]);
+    expect((await aplicar(archivo, rev.huella, TODOS, 'si').expect(200)).body).toEqual({ aplicados: 3, creados: 1, fallidos: [] });
+    expect(await producto(A)).toMatchObject({ stock: 0, oculto: true });
+    expect(await producto(C)).toMatchObject({ stock: 0, oculto: true });
+    expect(await producto(B)).toMatchObject({ stock: 4, oculto: false });
+    expect(await ProductoModel.findOne({ sku: 'N-0' }).lean()).toMatchObject({ stock: 0, oculto: true });
+    await cliente().get(`/v1/productos/${A}`).expect(404);
+
+    // Vuelve a tener stock: no se muestra solo (lo decide el dueño)
+    const repuesto = xlsx([['SKU', 'Stock'], [`SKU-${A}`, 3]]);
+    await aplicar(repuesto, (await revision(repuesto)).huella).expect(200);
+    expect(await producto(A)).toMatchObject({ stock: 3, oculto: true });
+
+    // Con columna Visible, manda esa columna aunque el stock sea 0
+    await ProductoModel.updateOne({ slug: D }, { $set: { oculto: false } });
+    const conVisible = await revision(xlsx([['SKU', 'Stock', 'Visible'], [`SKU-${D}`, 0, 'Sí']]));
+    expect(conVisible.cambios).toMatchObject([{ id: D, avisos: [], cambios: [{ campo: 'stock', despues: 0 }] }]);
+  });
+
   it('un producto creado desde el Excel no se muestra hasta tener familia', async () => {
     const archivo = xlsx([['Nombre', 'SKU', 'Precio'], ['Producto importado', 'IMP-1', 9990]]);
     await aplicar(archivo, (await revision(archivo)).huella, '', 'si').expect(200);
