@@ -98,6 +98,8 @@ describe('propuestas a partir del nombre', () => {
     ['CBF FOCO DEL FZ 2.0', ['Yamaha FZ 2.0']],
     ['FILTRO ACEITE PULSAR 200NS GUANGBO', ['Bajaj Pulsar NS200']],
     ['CERCHA PARTIDA YAM YBR125/XTZ125 (M.V)', ['Yamaha YBR125', 'Yamaha XTZ125']],
+    ['CBF FILTRO AIRE FZ16 2.0', ['Yamaha FZ 2.0']],
+    ['CBF BIELA ELITE NEW 125', ['Honda New Elite 125']],
     // No proponer es mejor que proponer mal
     ['CBF PASTILLAS FRENO RV 2002 (304)/ V STORM', []],
     ['CDI GY6 GUANGBO', []],
@@ -112,6 +114,8 @@ describe('propuestas a partir del nombre', () => {
     expect(motosEnNombre('PISTON COMPLETO YAMAHA 0.50 DT125 79 / 86')[0].avisos.join()).toMatch(/años/);
     expect(motosEnNombre('KIT TRANSMISION NXR125/150')[0].avisos.join()).toMatch(/otra moto/);
     expect(motosEnNombre('CABLE TACOMETRO EN/GN125 HIBARI')[0].avisos.join()).toMatch(/otra moto/);
+    expect(motosEnNombre('CBF FOCO DELANTERO YZF R15 V2')[0].avisos.join()).toMatch(/versión/);
+    expect(motosEnNombre('CBF FOCO DEL FZ 2.0')[0].avisos).toEqual([]);
     expect(motosEnNombre('FILTRO AIRE KAWASAKI Z400 / HIBARI')[0].avisos).toEqual([]);
   });
 });

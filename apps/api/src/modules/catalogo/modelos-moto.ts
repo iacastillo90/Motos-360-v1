@@ -11,11 +11,11 @@ type Modelo = [modelo: string, cilindrada: number | null, otras?: string[]];
 
 export const MODELOS_MOTO: Record<string, Modelo[]> = {
   Honda: [
-    ['CG125', 125], ['CG125 Titan', 125], ['CG125 Today', 125], ['CGL125', 125], ['GLH125', 125], ['Storm 125', 125, ['GLH Storm 125', 'CB125 Storm']], ['CB125F', 125], ['CBF125', 125, ['CBF125 Twister', 'CBF125 Stunner']], ['CBF150', 150], ['CB160F', 160],
+    ['CG125', 125], ['CG125 Titan', 125, ['CG125 Tit']], ['CG125 Today', 125], ['CGL125', 125], ['GLH125', 125], ['Storm 125', 125, ['GLH Storm 125', 'CB125 Storm']], ['CB125F', 125], ['CBF125', 125, ['CBF125 Twister', 'CBF125 Stunner']], ['CBF150', 150], ['CB160F', 160],
     ['CB190', 190], ['CB190R', 190], ['CB250 Twister', 250, ['CBX250', 'CBX250 Twister', 'Twister 250']], ['CB300', 300, ['CB300R', 'CB300F']], ['CB400', 400], ['CB450', 450], ['CB550', 550], ['CB750F', 750],
     ['CB1', null], ['CBR250', 250], ['CBR250R', 250], ['CBR400', 400], ['CBR600', 600], ['CD100', 100], ['CD110', 110], ['C90', 90], ['C100', 100],
     ['CR80', 80], ['CR125', 125], ['CR250', 250], ['CRF150', 150], ['CRF230', 230], ['CRF250', 250], ['CRF300L', 300], ['CRF450', 450], ['CRF450R', 450],
-    ['Dio', 110, ['Dio 110']], ['Elite 125', 125, ['Elite New 125', 'New Elite 125', 'Elite']], ['Navi', 110, ['Navi 110']], ['Wave 110', 110, ['Wave']], ['Today', null],
+    ['Dio', 110, ['Dio 110']], ['Elite 125', 125, ['Elite']], ['New Elite 125', 125, ['Elite New 125', 'New Elite']], ['Navi', 110, ['Navi 110']], ['Wave 110', 110, ['Wave']], ['Today', null],
     ['NXR125', 125, ['NXR125 Bross', 'Bross 125']], ['NXR150', 150, ['NXR150 Bross', 'Bross 150']], ['NX250', 250], ['NX350', 350], ['NSR150', 150], ['VFR400', 400],
     ['Titan', null, ['CG Titan']], ['Titan 150', 150, ['CG150 Titan']], ['XL125', 125], ['XL125S', 125], ['XL185', 185, ['XL185S']], ['XL200', 200], ['XL250', 250], ['XL250R', 250], ['XL250S', 250], ['XL500', 500],
     ['XLR125', 125], ['XLX250', 250], ['XLX350R', 350], ['XR125', 125, ['XR125L']], ['XR150', 150], ['XR150L', 150], ['XR190', 190, ['XR190L']], ['XR190CT', 190], ['XR200', 200],
@@ -23,7 +23,7 @@ export const MODELOS_MOTO: Record<string, Modelo[]> = {
   ],
   Yamaha: [
     ['BWS', 125, ['BWS125']], ['Crypton', null, ['Cripton', 'Crypton 110', 'Cripton 110']], ['Crux', null], ['DT125', 125], ['DT200R', 200], ['Enticer', 125, ['Enticer 125']],
-    ['FZ16', 150, ['FZ 1.6']], ['FZ 2.0', 150], ['FZ150', 150], ['FZ25', 250, ['FZ250']], ['FZ400R', 400], ['FZR250', 250], ['FZR400', 400], ['FZR400R', 400],
+    ['FZ16', 150, ['FZ 1.6']], ['FZ 2.0', 150, ['FZ16 2.0']], ['FZ150', 150], ['FZ25', 250, ['FZ250']], ['FZ400R', 400], ['FZR250', 250], ['FZR400', 400], ['FZR400R', 400],
     ['Jog 50', 50, ['Jog']], ['MT-03', null], ['MT-07', 689], ['MT-15', 155], ['NMAX 155', 155, ['NMAX']], ['Raptor 700', 700], ['RS100', 100], ['RS125', 125], ['RX100', 100],
     ['TTR250', 250], ['TW200', 200], ['TZR250', 250], ['XT225', 225], ['XT600', 600], ['XTZ125', 125], ['XTZ150', 150], ['XTZ250', 250, ['XTZ250 Lander', 'Lander', 'Lander 250']], ['XV400', 400],
     ['YBR125', 125, ['YBR125G', 'YBR125ESD']], ['YBR250', 250], ['YFZ450', 450], ['YZ80', 80], ['YZ85', 85], ['YZ125', 125], ['YZ250', 250], ['YZ250F', 250], ['YZ450F', 450, ['YZF450']],

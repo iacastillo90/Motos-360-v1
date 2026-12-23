@@ -46,6 +46,8 @@ export function motosEnNombre(nombre: string): MotoEnNombre[] {
 
   const halladas: Compatibilidad[] = [];
   let hayMas = false;
+  /** El nombre sin los modelos reconocidos: ahí se busca si dice la versión. */
+  let resto = limpio;
   for (let i = 0; i < trozos.length; ) {
     let n = Math.min(MAX_PALABRAS, trozos.length - i);
     let moto: Compatibilidad | undefined;
@@ -67,6 +69,7 @@ export function motosEnNombre(nombre: string): MotoEnNombre[] {
     if (sigue && !NO_ES_MOTO.has(sigue) && !pareceModelo(trozos.slice(i + n))) hayMas = true;
     if (previa && /\d|^[a-z]{2,3}$/.test(previa) && !NO_ES_MOTO.has(previa) && !MARCA_POR_CLAVE.has(previa) && !halladas.length) hayMas = true;
     if (!halladas.some((x) => x.marca === moto.marca && x.modelo === moto.modelo)) halladas.push(moto);
+    resto = resto.slice(0, trozos[i].desde) + ' '.repeat(fin - trozos[i].desde) + resto.slice(fin);
     i += n;
   }
   // Si el nombre dice otra marca, el modelo calzó por casualidad
@@ -75,5 +78,6 @@ export function motosEnNombre(nombre: string): MotoEnNombre[] {
     ...(hayMas ? ['El nombre parece mencionar otra moto más'] : []),
     ...(trozos.some((x) => pareceAnios(x.t)) || /[a-z](19|20)\d\d\b|\b[789]\d\s*\/\s*\d\d\b/.test(limpio) ? ['El nombre parece indicar años: revisa desde y hasta cuál sirve'] : []),
   ];
+  if (/\b(v ?\d|[23]\.0|new|nuev[oa]|antigu[oa]|inyectad[oa])\b/.test(resto)) avisos.push('El nombre menciona una versión: si importa, escríbela en el modelo o pon los años');
   return validas.map((moto) => ({ moto: { ...moto }, avisos }));
 }
