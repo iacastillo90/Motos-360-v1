@@ -52,11 +52,11 @@ export const TerminosPage: React.FC = () => (
       <p>El stock se actualiza con cada venta. Si un producto se agota después de tu compra, te avisamos y te ofrecemos cambiarlo o devolverte el dinero completo.</p>
     </Seccion>
     <Seccion titulo="Medios de pago">
-      <p>Aceptamos Webpay Plus, Mercado Pago y transferencia bancaria. Con transferencia, el pedido se prepara cuando el pago queda acreditado.</p>
+      <p>Aceptamos Mercado Pago y transferencia bancaria. Con transferencia, el pedido se prepara cuando el pago queda acreditado.</p>
     </Seccion>
     <Seccion titulo="Despacho y retiro">
       <p>
-        Puedes retirar gratis en el local o pedir despacho a todo Chile. El costo depende de la región y se muestra antes de pagar. En la Región Metropolitana el despacho es gratis sobre {formatCLP(SITE.envioGratisMinimo)}.
+        Puedes retirar gratis en el local o pedir despacho a todo Chile. El costo depende de la región y se muestra antes de pagar.
       </p>
       <p>Las motos 0 km se entregan en el local, con su documentación al día.</p>
     </Seccion>

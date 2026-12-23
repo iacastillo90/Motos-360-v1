@@ -1,6 +1,6 @@
 import React from 'react';
-import { Truck, MapPin, CreditCard, Clock } from 'lucide-react';
-import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../../config/site';
+import { Truck, MapPin, ShieldCheck, Clock } from 'lucide-react';
+import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 
 /** Barra de anuncio + barra de información (del demo 1), con el estilo del demo 3. */
@@ -13,8 +13,7 @@ export const TopBars: React.FC = () => (
         </span>
         <Truck size={14} className="shrink-0" />
         <span className="truncate">
-          Envío gratis en la RM sobre {formatCLP(SITE.envioGratisMinimo)}
-          <span className="hidden md:inline"> · {SITE.despacho}</span>
+          {SITE.despacho}
         </span>
       </div>
     </div>
@@ -36,8 +35,8 @@ export const TopBars: React.FC = () => (
         </div>
         <div className="flex items-center gap-5">
           <span className="hidden lg:flex items-center gap-1.5">
-            <CreditCard size={13} className="text-marca" />
-            {SITE.cuotas}
+            <ShieldCheck size={13} className="text-marca" />
+            {SITE.garantia}
           </span>
         </div>
       </div>

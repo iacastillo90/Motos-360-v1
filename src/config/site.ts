@@ -7,10 +7,11 @@ export const SITE = {
   nombreCompleto: 'Motos 360 Importadora',
   lema: 'Pasión que te mueve',
   url: 'https://motos360.cl', // CONFIRMAR dominio
-  envioGratisMinimo: 40000, // CONFIRMAR
-  cuotas: '3 cuotas sin interés',
-  garantia: '6 meses de garantía',
-  despacho: 'Despacho en 24 a 48 horas a todo Chile',
+  // Sin envío gratis, cuotas ni plazo de despacho hasta que el dueño los confirme (docs/DATOS-POR-CONFIRMAR.md).
+  /** Monto sobre el cual el despacho en la RM es gratis. 0 = no hay envío gratis. */
+  envioGratisMinimo: 0 as number,
+  garantia: 'Garantía legal de 6 meses',
+  despacho: 'Despacho a todo Chile: te cotizamos el envío',
   mapsEmbed:
     'https://www.google.com/maps?q=Lira+683,+Santiago,+Chile&output=embed',
   mapsLink: 'https://www.google.com/maps/search/?api=1&query=Lira+683+Santiago+Chile',

@@ -18,7 +18,7 @@ const stats = () => [
 const VALORES = [
   { icon: Ship, title: 'Importación directa', text: 'Compramos en origen y traemos cada contenedor a Santiago: sin intermediarios, mejor precio.' },
   { icon: Wrench, title: 'Asesoría de taller', text: 'Detrás del mesón hay mecánicos. Validamos la compatibilidad antes de que pagues.' },
-  { icon: ShieldCheck, title: 'Garantía real', text: 'Seis meses de garantía y cambio directo en el local cuando algo falla.' },
+  { icon: ShieldCheck, title: 'Garantía real', text: 'Garantía legal de seis meses y cambio directo en el local cuando algo falla.' },
   { icon: Users, title: 'Venta al detalle', text: 'Atendemos al piloto que necesita una pieza, en el local o por WhatsApp.' },
 ];
 

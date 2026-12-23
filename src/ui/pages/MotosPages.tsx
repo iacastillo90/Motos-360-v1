@@ -11,7 +11,7 @@ import { ProductImage } from '../components/atoms/ProductImage';
 import { tienePrecio } from '../../data/motos-data';
 import { MOTOS as MOTOS_DATA } from '../../data/catalogo';
 import type { Moto } from '../../data/types';
-import { whatsappLink } from '../../config/site';
+import { SITE, whatsappLink } from '../../config/site';
 import { ReservaMoto } from '../components/molecules/ReservaMoto';
 
 const TIPO_LABEL: Record<Moto['tipo'], string> = {
@@ -184,7 +184,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
             {reservando && <ReservaMoto key={moto.id} moto={moto} onClose={() => setReservando(false)} />}
             <div className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[
-                { icon: ShieldCheck, t: 'Garantía de fábrica' },
+                { icon: ShieldCheck, t: SITE.garantia },
                 { icon: FileCheck2, t: 'Papeles al día' },
                 { icon: Truck, t: 'Entrega en Lira 683' },
               ].map(({ icon: I, t }) => (

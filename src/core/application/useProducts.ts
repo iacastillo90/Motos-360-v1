@@ -121,11 +121,11 @@ export function useProducts() {
   const cartTotal = useMemo(() => cartLines.reduce((acc, l) => acc + l.subtotal, 0), [cartLines]);
   const cartCount = useMemo(() => cart.reduce((acc, i) => acc + i.cantidad, 0), [cart]);
 
-  /** Envío gratis solo sobre el umbral de site.ts (CONFIRMAR monto). */
+  /** Envío gratis solo sobre el umbral de site.ts; con umbral 0 no hay envío gratis. */
   const envio = useMemo(() => {
     const umbral = SITE.envioGratisMinimo;
-    const gratis = cartTotal >= umbral;
-    return { umbral, gratis, faltante: gratis ? 0 : umbral - cartTotal, progreso: Math.min(1, cartTotal / umbral) };
+    const gratis = umbral > 0 && cartTotal >= umbral;
+    return { umbral, gratis, faltante: gratis || umbral <= 0 ? 0 : umbral - cartTotal, progreso: umbral > 0 ? Math.min(1, cartTotal / umbral) : 0 };
   }, [cartTotal]);
 
   return {

@@ -160,7 +160,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   ? <span className="text-emerald-400">GRATIS EN LA RM</span>
                   : <span>Por calcular</span>}
               </div>
-              {!envio.gratis && (
+              {!envio.gratis && envio.umbral > 0 && (
                 <div className="pt-1">
                   <p className="text-[11px] text-neutral-300">
                     Te faltan <strong className="text-texto">{formatCLP(envio.faltante)}</strong> para envío gratis en la RM (sobre {formatCLP(envio.umbral)}).

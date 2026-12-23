@@ -12,11 +12,9 @@
 
 export const CIFRAS = {
   repuestosEnStock: '+5.000', // CONFIRMAR con el dueño
-  despacho: '24-48 h', // CONFIRMAR plazo real de despacho
   garantiaMeses: 6, // CONFIRMAR meses de garantía
   aniosEnRubro: '20+', // CONFIRMAR
   regionesDespacho: 16, // CONFIRMAR
-  cuotasSinInteres: 3, // CONFIRMAR con el medio de pago
   respuestaMayorista: '24 h', // CONFIRMAR
 };
 
