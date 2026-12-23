@@ -125,6 +125,12 @@ describe('importar', () => {
     expect(await CambioModel.find({ accion: 'item.importado' }).lean()).toMatchObject([{ entidadId: A, quien: ADMIN.email, detalle: { archivo: 'bodega.xlsx', precio: 12990, stock: 8, visible: false } }]);
   });
 
+  it('lee el Excel de stock del dueño tal como lo entrega su sistema', async () => {
+    const rev = await revision(xlsx([['Producto', 'SKU', 'Stock', 'Precio Venta Bruto'], ['PASTILLA DE PRUEBA', `SKU-${A}`, 12, 5940]]));
+    expect(rev.campos).toEqual(['sku', 'precio', 'stock']);
+    expect(rev.cambios).toMatchObject([{ id: A, cambios: [{ campo: 'precio', antes: 10000, despues: 5940 }, { campo: 'stock', antes: 5, despues: 12 }] }]);
+  });
+
   it('pone el SKU la primera vez usando el código web, y conserva foto y descripción editadas', async () => {
     const foto = '/v1/fotos/0123456789abcdef01234567.webp';
     await ProductoModel.updateOne({ slug: A }, { $set: { imagen: foto, imagenLg: foto, imagenSm: foto, descripcion: 'Editada' }, $unset: { sku: 1 } });
