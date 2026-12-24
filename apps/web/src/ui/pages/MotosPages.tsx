@@ -59,7 +59,15 @@ export const MotosPage: React.FC = () => {
   return (
     <PageLayout title="Motos nuevas" description={`Showroom de ${MOTOS_DATA.length} motos nuevas de calle, deportivas y touring. Revisa la ficha técnica, cotiza por WhatsApp o reserva la tuya.`}>
       <section className="relative overflow-hidden border-b border-white/10 bg-alterno">
-        <img src="/img/bento/bento-motos.webp" alt="" className="absolute right-0 top-0 h-full w-1/2 object-contain opacity-20 dark:opacity-30 hidden md:block" />
+        {/* Solo se ve desde md: con loading="lazy" el celular no la descarga */}
+        <img
+          src="/img/bento/bento-motos-800.webp"
+          srcSet="/img/bento/bento-motos-480.webp 480w, /img/bento/bento-motos-800.webp 800w, /img/bento/bento-motos.webp 1200w"
+          sizes="50vw"
+          loading="lazy"
+          alt=""
+          className="absolute right-0 top-0 h-full w-1/2 object-contain opacity-20 dark:opacity-30 hidden md:block"
+        />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <SectionHeader as="h1" eyebrow="Showroom oficial · Lira 683" title="Motos" highlight="0 km" description="Importación directa con papeles al día, garantía y entrega inmediata. Cotiza por WhatsApp o visítanos para una prueba en el local." />
         </div>
@@ -92,7 +100,7 @@ export const MotosPage: React.FC = () => {
         <p className="mb-4 font-mono text-[11px] text-suave">{motos.length} {motos.length === 1 ? 'modelo disponible' : 'modelos disponibles'}</p>
         <h2 className="sr-only">Modelos</h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {motos.map((m) => <MotoCard key={m.id} moto={m} />)}
+          {motos.map((m, i) => <MotoCard key={m.id} moto={m} prioridad={i === 0} />)}
         </div>
       </section>
     </PageLayout>
