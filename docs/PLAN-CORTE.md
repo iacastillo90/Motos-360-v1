@@ -181,7 +181,7 @@ Contra Atlas, los pasos 3, 5 y 7 demoran más, porque cada producto viaja por la
 
 **Lo que hay que mirar después de cargar:**
 
-- Los productos visibles **sin SKU** (82 de los 110 del catálogo inicial) conservan el **stock inventado** del catálogo de muestra, y la tienda lo publica ("Stock: 18"). Hay que decidir qué se muestra antes del corte, y resolverlo sí o sí antes de encender la venta en línea.
+- Los productos visibles **sin SKU** (82 de los 110 del catálogo inicial) tienen un **stock inventado**, el del catálogo de muestra. La tienda no lo publica: dice "Consultar disponibilidad" y solo deja cotizar por WhatsApp, también con la venta en línea encendida (decisión de Andres, 24-dic-2026). Cada uno pasa a mostrar su stock al ponerle SKU o al escribir el stock real en el panel ([PANEL.md](PANEL.md)).
 - Si en el panel PHP el dueño restauró un producto que estaba oculto o editado, la migración no lo deshace: sale en `avisos` y se corrige a mano en el panel nuevo.
 
 Las fotos migradas conservan su nombre, así que la dirección antigua `/api/foto.php?f=<nombre>` redirige con 301 a `https://api.motos360.cl/v1/fotos/<nombre>` (§5).

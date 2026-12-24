@@ -39,10 +39,10 @@ export const ProductoCard: React.FC<{ p: Producto; prioridad?: boolean; lazy?: b
             {p.nombre}
           </Link>
         </h3>
-        <div className="mt-auto pt-3 flex items-end justify-between gap-2">
+        <div className="mt-auto pt-3 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
           <Price value={precioFinal(p)} antes={p.precioOferta ? p.precio : undefined} />
-          <span className={`font-mono text-[10px] ${agotado ? 'text-red-400' : p.stock > 3 ? 'text-emerald-400' : 'text-amber-400'}`}>
-            {agotado ? 'Agotado' : `Stock: ${p.stock}`}
+          <span className={`font-mono text-[10px] ${p.stockPorConfirmar ? 'text-suave' : agotado ? 'text-red-400' : p.stock > 3 ? 'text-emerald-400' : 'text-amber-400'}`}>
+            {p.stockPorConfirmar ? 'Consultar disponibilidad' : agotado ? 'Agotado' : `Stock: ${p.stock}`}
           </span>
         </div>
         {comprable && (

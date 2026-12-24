@@ -35,6 +35,8 @@ await cargarCatalogoInicial();
 const productos = mongoose.connection.collection('productos');
 await productos.updateOne({ slug: 'motor-baterias-02' }, { $set: { precio: 45990, editadoEn: new Date() } });
 await productos.updateOne({ slug: 'motor-baterias-01' }, { $set: { oculto: true } });
+// Stock de muestra sin confirmar: la tienda no publica el número
+await productos.updateOne({ slug: 'motor-baterias-04' }, { $set: { stockDeMuestra: true, stock: 777, oculto: false } });
 // Una subcategoría completa oculta: no se ofrece vacía
 await productos.updateMany({ subcategoria: 'reloj-velocimetro' }, { $set: { oculto: true } });
 // Hallazgo B8: patrones especiales de String.replace escritos en el panel no deben romper el prerender
@@ -150,6 +152,12 @@ check('inicio: og:image con la dirección completa', inicio.includes('<meta prop
 const sitemap = leer('sitemap.xml');
 const urls = (sitemap.match(/<loc>/g) || []).length;
 check('sitemap: una URL por página pública', urls > visibles && sitemap.includes('https://motos360.cl/producto/motor-baterias-02') && !sitemap.includes('motor-baterias-01<'), String(urls));
+{
+  const f = leer('_paginas/producto/motor-baterias-04.html');
+  const otra = leer('_paginas/producto/motor-baterias-02.html');
+  check('stock por confirmar: la ficha y la tarjeta dicen "Consultar disponibilidad", sin número ni disponibilidad para Google', f.includes('Consultar disponibilidad') && !f.includes('777') && !f.includes('"availability"')
+    && otra.includes('"availability"') && leer('_paginas/repuestos/baterias.html').includes('Consultar disponibilidad'));
+}
 check('subcategoría sin productos: conserva su página, pero sin sitemap, llms.txt ni menú', existsSync(join(DIST, '_paginas/repuestos/reloj-velocimetro.html'))
   && !sitemap.includes('/repuestos/reloj-velocimetro<') && sitemap.includes('/repuestos/bujias<')
   && !leer('llms.txt').includes('/repuestos/reloj-velocimetro.md') && !leer('index.html').includes('href="/repuestos/reloj-velocimetro"')

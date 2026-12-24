@@ -83,3 +83,11 @@ Andres lo decidió el 24-dic, cuando todavía no habías empezado: **no la tomes
 - Si agregas un evento, va en `apps/web/src/lib/embudo.ts`, sin datos de la persona.
 - `agregarAlCarro` ya mide sola: no agregues el evento en los botones.
 - **Zona compartida que cambió:** la CSP (`.htaccess` y `nginx.conf`), `.env.example`, `docker-compose.yml` y `deploy.yml`, por la variable nueva.
+
+## Stock por confirmar (8.6, 24-dic)
+
+Los productos del catálogo inicial tienen un stock inventado. Por decisión de Andres, mientras no tengan SKU ni un stock escrito por alguien, la tienda dice "Consultar disponibilidad" y no los vende en línea. Se integró sin tu revisión previa: revísalo cuando puedas.
+
+- `apps/api/src/modules/catalogo/producto.model.ts`: campo `stockDeMuestra` (lo pone `npm run seed`, lo apaga `fijarStock`) y la función `stockPorConfirmar`. No necesita migración: sin el campo, todo sigue igual.
+- `packages/shared/src/tipos.ts`: `stockPorConfirmar` opcional en `Producto` y en `ItemAdmin`. En `Producto`, `stock` llega en 0 cuando está puesto: si haces algo con los agotados, míralo primero.
+- `packages/shared/src/asistente.ts`: `estadoStock` suma el valor `consultar`.

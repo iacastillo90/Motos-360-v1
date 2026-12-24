@@ -40,6 +40,11 @@ export interface Producto {
   marca: string;
   compatibilidad: Compatibilidad[];
   stock: number;
+  /**
+   * El stock es el del catálogo de muestra y nadie lo ha contado: la tienda dice "Consultar disponibilidad",
+   * `stock` llega en 0 y solo se puede cotizar.
+   */
+  stockPorConfirmar?: true;
   imagen: string;
   imagenSm: string;
   imagenLg: string;
@@ -116,6 +121,8 @@ export interface ItemAdmin {
   editado: boolean;
   editadoEn: string | null;
   /** Datos de ficha (no se restauran con "Restaurar original"). */
+  /** El stock es de muestra: la tienda dice "Consultar disponibilidad" hasta cambiarlo o poner el SKU. Solo lectura. */
+  stockPorConfirmar?: true;
   ficha: FichaProducto | FichaMoto;
   /** Valores originales, para mostrar "antes" y poder restaurar. */
   original: {

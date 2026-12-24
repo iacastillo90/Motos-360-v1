@@ -38,7 +38,7 @@ describe('catálogo inicial con las ediciones del dueño', () => {
     const c = (await cliente().get('/v1/catalogo').expect(200)).body as CatalogoPublico;
     expect(c.productos).toHaveLength(PRODUCTOS_SEMILLA.filter((p) => !EDICIONES_DUENO.productos[p.id]?.oculto).length);
     expect(c.motos).toHaveLength(MOTOS_SEMILLA.filter((m) => !EDICIONES_DUENO.motos[m.id]?.oculto).length);
-    for (const p of c.productos) expect(p).toEqual(conEdicion(semilla(p.id), EDICIONES_DUENO.productos[p.id]));
+    for (const p of c.productos) expect(p).toEqual({ ...conEdicion(semilla(p.id), EDICIONES_DUENO.productos[p.id]), stock: 0, stockPorConfirmar: true });
     // Ninguna oferta de muestra quedó pegada a un precio del dueño
     expect(c.productos.filter((p) => p.precioOferta && p.precioOferta < p.precio / 2)).toEqual([]);
   });

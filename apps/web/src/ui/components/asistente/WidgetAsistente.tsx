@@ -118,7 +118,7 @@ function Precio({ precio, normal }: { precio: number | null; normal?: number | n
 }
 
 const textoStock = (p: TarjetaProductoAsistente) =>
-  p.estadoStock === 'agotado' ? 'Agotado' : p.estadoStock === 'ultimas' ? `Últimas ${p.stock} unidades` : `Stock: ${p.stock} ${p.stock === 1 ? 'unidad' : 'unidades'}`;
+  p.estadoStock === 'consultar' ? 'Consultar disponibilidad' : p.estadoStock === 'agotado' ? 'Agotado' : p.estadoStock === 'ultimas' ? `Últimas ${p.stock} unidades` : `Stock: ${p.stock} ${p.stock === 1 ? 'unidad' : 'unidades'}`;
 
 function Tarjeta({ titulo, subtitulo, imagen, url, cerrar, children }: { titulo: string; subtitulo: string; imagen: string; url: string; cerrar: () => void; children: ReactNode }) {
   return (
@@ -148,7 +148,7 @@ function TarjetasProductos({ b, cerrar }: { b: Extract<BloqueAsistente, { tipo: 
         {b.productos.map((p) => (
           <Tarjeta key={p.id} titulo={p.nombre} subtitulo={p.marca} imagen={p.imagen} url={p.url} cerrar={cerrar}>
             <Precio precio={p.precio} normal={p.precioNormal} />
-            <p className={`text-xs ${p.estadoStock === 'agotado' ? 'text-suave' : 'text-green-400'}`}>{textoStock(p)}</p>
+            <p className={`text-xs ${p.estadoStock === 'agotado' || p.estadoStock === 'consultar' ? 'text-suave' : 'text-green-400'}`}>{textoStock(p)}</p>
             {p.compatible && <p className="text-xs text-suave">Compatible con tu moto</p>}
             {p.accion === 'cotizar' && p.cotizarUrl && <Enlace url={p.cotizarUrl} cerrar={cerrar}>Cotizar por WhatsApp</Enlace>}
           </Tarjeta>

@@ -102,8 +102,8 @@ export const ProductDetailPage: React.FC = () => {
             {producto.descripcion && <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-neutral-300">{producto.descripcion}</p>}
 
             <Price value={precioFinal(producto)} antes={producto.precioOferta ? producto.precio : undefined} size="lg" className="mt-5" />
-            <p className={`mt-3 inline-flex items-center gap-1.5 font-mono text-xs ${agotado ? 'text-red-400' : 'text-emerald-400'}`}>
-              {agotado ? 'Agotado por ahora' : <><Check size={14} /> {producto.stock === 1 ? '1 unidad disponible' : `${producto.stock} unidades disponibles`}</>}
+            <p className={`mt-3 inline-flex items-center gap-1.5 font-mono text-xs ${producto.stockPorConfirmar ? 'text-suave' : agotado ? 'text-red-400' : 'text-emerald-400'}`}>
+              {producto.stockPorConfirmar ? 'Consultar disponibilidad' : agotado ? 'Agotado por ahora' : <><Check size={14} /> {producto.stock === 1 ? '1 unidad disponible' : `${producto.stock} unidades disponibles`}</>}
             </p>
 
             {/* Compatibilidad */}

@@ -106,7 +106,7 @@ export const CarroPage: React.FC = () => {
                     <p className="mt-1 font-mono text-xs text-suave">{formatCLP(l.precio)} c/u</p>
                     {l.faltaStock && (
                       <p className="mt-1 text-xs text-amber-400">
-                        {l.tope === 0 ? 'Se agotó: quítalo del carro.' : l.tope < l.producto.stock ? `Máximo ${l.tope} por pedido: ajusta la cantidad.` : `Quedan ${l.producto.stock}: ajusta la cantidad.`}
+                        {l.producto.stockPorConfirmar ? 'Hay que consultar la disponibilidad: cotízalo por WhatsApp y quítalo del carro.' : l.tope === 0 ? 'Se agotó: quítalo del carro.' : l.tope < l.producto.stock ? `Máximo ${l.tope} por pedido: ajusta la cantidad.` : `Quedan ${l.producto.stock}: ajusta la cantidad.`}
                       </p>
                     )}
                     {!l.faltaStock && l.cantidad >= l.tope && l.tope < MAX_UNIDADES_POR_PRODUCTO && <p className="mt-1 text-xs text-suave">Máximo {l.tope} por pedido.</p>}

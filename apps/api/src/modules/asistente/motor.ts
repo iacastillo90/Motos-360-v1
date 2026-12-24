@@ -94,7 +94,7 @@ class Armado {
 function tarjetaProducto(p: Producto, a: Armado, moto?: MotoBuscada): TarjetaProductoAsistente {
   const d = a.d;
   const precio = p.precioOferta ?? p.precio;
-  const venta = d.sitio.tienda.ventaEnLinea;
+  const venta = d.sitio.tienda.ventaEnLinea && !p.stockPorConfirmar;
   return {
     id: p.id,
     nombre: p.nombre,
@@ -102,7 +102,7 @@ function tarjetaProducto(p: Producto, a: Armado, moto?: MotoBuscada): TarjetaPro
     precio: precio > 0 ? precio : null,
     precioNormal: p.precioOferta != null && p.precio > p.precioOferta ? p.precio : null,
     stock: p.stock,
-    estadoStock: p.stock <= 0 ? 'agotado' : p.stock <= 3 ? 'ultimas' : 'disponible',
+    estadoStock: p.stockPorConfirmar ? 'consultar' : p.stock <= 0 ? 'agotado' : p.stock <= 3 ? 'ultimas' : 'disponible',
     imagen: d.enlaces.imagen(p.imagenSm || p.imagen),
     url: d.enlaces.url(`/producto/${p.id}`),
     accion: venta ? 'comprar' : 'cotizar',
@@ -195,8 +195,9 @@ export function buscar(palabras: string[], d: DatosAsistente, moto?: MotoBuscada
     // Lo que se muestra como "Busqué…" son solo las palabras que sirvieron
     ws = ws.filter((w) => lista.some((x) => texto(x).includes(singular(w))));
   }
-  // Con stock primero (el orden del catálogo se mantiene dentro de cada grupo)
-  lista = [...lista.filter((x) => x.stock > 0), ...lista.filter((x) => x.stock <= 0)];
+  // Con stock primero, después los por confirmar y al final los agotados (el orden del catálogo se mantiene en cada grupo)
+  const grupo = (x: Producto) => (x.stock > 0 ? 0 : x.stockPorConfirmar ? 1 : 2);
+  lista = [0, 1, 2].flatMap((g) => lista.filter((x) => grupo(x) === g));
   const h: Hallazgo = { lista, consulta: ws.join(' '), corregida };
   if (moto && lista.length) {
     if (!lista.some(tieneCompatibilidad)) h.compat = 'sin-datos';

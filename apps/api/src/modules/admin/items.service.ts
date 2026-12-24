@@ -8,7 +8,7 @@ import { FAMILIA_SIN_ASIGNAR, NOMBRE_FAMILIA_SIN_ASIGNAR, SUBCATEGORIA_SIN_ASIGN
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { FamiliaModel } from '../catalogo/familia.model';
 import { MotoModel, type MotoDoc } from '../catalogo/moto.model';
-import { aCompatibilidad, COLACION_SKU, ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
+import { aCompatibilidad, COLACION_SKU, ProductoModel, stockPorConfirmar, type ProductoDoc } from '../catalogo/producto.model';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { reservarFotos } from '../fotos/fotos.service';
 import { ajustarDesdeFicha, anotarStockInicial } from '../inventario/inventario.service';
@@ -40,6 +40,7 @@ function productoAItem(p: ProductoDoc, fam: Familias): ItemAdmin {
     oculto: !!p.oculto,
     editado: !!p.editadoEn,
     editadoEn: fecha(p.editadoEn),
+    ...(stockPorConfirmar(p) ? { stockPorConfirmar: true as const } : {}),
     ficha: {
       categoria: p.categoria,
       subcategoria: p.subcategoria,
@@ -244,7 +245,10 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto,
   invalidarCatalogo();
   if (f.stock !== undefined) {
     const mov = await ajustarDesdeFicha(slug, f.stock, por);
-    if (mov) p.stock = mov.stockDespues;
+    if (mov) {
+      p.stock = mov.stockDespues;
+      p.stockDeMuestra = false;
+    }
   }
   return productoAItem(p, await familias());
 }
