@@ -20,7 +20,7 @@ export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
       if (grupo !== 'Todos' && i.grupo !== grupo) return false;
       if (soloEditados && !cambiosDe(cambios, i)) return false;
       if (!t) return true;
-      return normalizar(`${cambiosDe(cambios, i)?.nombre ?? ''} ${i.nombre} ${i.marca} ${i.subgrupo} ${i.id}`).includes(t);
+      return normalizar(`${cambiosDe(cambios, i)?.nombre ?? ''} ${i.nombre} ${i.marca} ${i.subgrupo} ${i.id} ${i.sku ?? ''}`).includes(t);
     });
   }, [q, grupo, soloEditados, cambios]);
 
@@ -75,18 +75,19 @@ export function ListaProductos({ cambios }: { cambios: CambiosCatalogo }) {
           const oferta = i.tipo === 'producto' ? (c && 'precioOferta' in c ? c.precioOferta ?? undefined : i.precioOferta) : undefined;
           const foto = c?.foto?.chica ?? i.imagenSm;
           const titulo = c?.nombre || i.nombre;
+          const oculto = c?.oculto ?? !!i.oculto;
           return (
             <li key={`${i.tipo}-${i.id}`}>
               <Link to={`/admin/editar/${i.tipo}/${i.id}`} className="flex items-center gap-3 p-3 transition hover:bg-tarjeta sm:gap-4 sm:p-4">
-                <img src={foto} alt="" loading="lazy" className={`h-14 w-14 shrink-0 rounded-lg bg-white object-contain sm:h-16 sm:w-16 ${c?.oculto ? 'opacity-40' : ''}`} />
+                <img src={foto} alt="" loading="lazy" className={`h-14 w-14 shrink-0 rounded-lg bg-white object-contain sm:h-16 sm:w-16 ${oculto ? 'opacity-40' : ''}`} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-texto sm:text-base">{titulo}</p>
                   <p className="truncate font-mono text-[11px] uppercase tracking-wider text-suave">
-                    {i.grupo} · {i.subgrupo}
+                    {i.grupo} · {i.subgrupo}{i.sku && ` · SKU ${i.sku}`}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    {c && !c.oculto && <Etiqueta>Editado</Etiqueta>}
-                    {c?.oculto && (
+                    {c && !oculto && <Etiqueta>Editado</Etiqueta>}
+                    {oculto && (
                       <Etiqueta>
                         <EyeOff className="h-3 w-3" aria-hidden /> Oculto
                       </Etiqueta>

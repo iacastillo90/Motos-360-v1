@@ -33,6 +33,8 @@ export interface Producto {
   sku?: string;
   descripcion?: string;
   specs?: { nombre: string; valor: string }[];
+  /** Cargado pero sin publicar: solo se ve en el panel hasta que el dueño lo muestre. */
+  oculto?: boolean;
   demo: boolean;
 }
 

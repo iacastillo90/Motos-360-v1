@@ -50,7 +50,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     setOferta(of ? String(of) : '');
     setDescripcion(c.descripcion ?? item.descripcion);
     setFoto(c.foto);
-    setOculto(!!c.oculto);
+    setOculto(c.oculto ?? !!item.oculto);
     setError('');
     setAviso('');
   }, [item?.tipo, item?.id]);
@@ -83,7 +83,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     const d = descripcion.trim();
     if (d && d !== item!.descripcion.trim()) c.descripcion = d;
     if (foto) c.foto = foto;
-    if (oculto) c.oculto = true;
+    if (oculto !== !!item!.oculto) c.oculto = oculto;
     return c;
   }
 
@@ -127,7 +127,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
     try {
       const datos = await guardarCambios(item.tipo, item.id, armarCambios());
       onGuardado(datos);
-      setAviso('Guardado. El cambio ya se ve en el sitio.');
+      setAviso(oculto ? 'Guardado. El producto está oculto del sitio.' : 'Guardado. El cambio ya se ve en el sitio.');
     } catch (err) {
       onError(err);
       setError(err instanceof Error ? err.message : 'No se pudo guardar.');
@@ -148,7 +148,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
       setOferta(item.precioOferta ? String(item.precioOferta) : '');
       setDescripcion(item.descripcion);
       setFoto(undefined);
-      setOculto(false);
+      setOculto(!!item.oculto);
       setAviso('Listo: el producto volvió a sus datos originales.');
     } catch (err) {
       onError(err);
@@ -166,7 +166,7 @@ export function EditorProducto({ cambios, onGuardado, onError }: Props) {
       <Link to="/admin" className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-suave hover:text-texto">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
       </Link>
-      <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
+      <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}{item.sku && ` · SKU ${item.sku}`}</p>
       <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{tituloVisible}</h1>
       <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
         Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden />

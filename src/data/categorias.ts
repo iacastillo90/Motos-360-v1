@@ -33,6 +33,8 @@ export const FAMILIAS: Familia[] = [
       { slug: 'bujias', nombre: 'Bujías' },
       { slug: 'cerchas-de-partida', nombre: 'Cerchas de partida' },
       { slug: 'empaquetaduras', nombre: 'Empaquetaduras' },
+      { slug: 'filtros', nombre: 'Filtros' },
+      { slug: 'transmision', nombre: 'Transmisión' },
     ],
   },
   {
