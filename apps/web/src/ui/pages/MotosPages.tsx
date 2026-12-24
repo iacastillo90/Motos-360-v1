@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Gauge, Zap, Weight, Disc3, Calendar, ShieldCheck, Truck, FileCheck2 } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
@@ -13,6 +13,7 @@ import type { Moto } from '../../data/types';
 import { SITE, saludo, whatsappLink } from '../../config/site';
 import { ReservaMoto } from '../components/molecules/ReservaMoto';
 import { useFocoPendiente } from '../hooks/useFocoPendiente';
+import { verProducto } from '../../lib/embudo';
 
 const TIPO_LABEL: Record<Moto['tipo'], string> = {
   calle: 'Calle', deportiva: 'Deportivas', touring: 'Touring', enduro: 'Enduro', custom: 'Custom', atv: 'ATV',
@@ -117,6 +118,9 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
   const [reservando, setReservando] = useState(false);
   const [fotoIdx, setFotoIdx] = useState(0);
   const enfocar = useFocoPendiente();
+  useEffect(() => {
+    if (moto) verProducto({ ...moto, categoria: 'motos' }, moto.precio);
+  }, [moto?.id]);
 
   if (!moto) {
     return (

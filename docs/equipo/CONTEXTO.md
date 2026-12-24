@@ -59,6 +59,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - **Hosting de la API:** Hostinger Node.js.
 - **Errores:** Sentry (22-dic-2026), plan gratis, sin datos personales y solo en producción y staging.
 - **Respaldos:** GitHub Actions con `mongodump` hacia un almacenamiento externo (22-dic-2026). No dependen de Atlas ni de Hostinger. El almacenamiento es **Google Drive de la cuenta original**, la misma de Hostinger (23-dic-2026).
+- **Analítica** (24-dic-2026, Andres): Google Analytics 4, solo con consentimiento, sin datos personales ni publicidad. Apagada hasta tener la cuenta.
 - **Montos del resumen** solo para el dueño; el vendedor ve los conteos.
 - **Testimonios de demostración** (23-dic-2026, Andres): se mantienen a la vista mientras se piden los reales con permiso de cada cliente; no se ocultan en ninguna rama. Su administración desde el panel es la 4.10.
 - **Promesas comerciales sin confirmar fuera del sitio** (23-dic-2026, Andres): sin envío gratis, sin cuotas sin interés y despacho sin plazo ("te cotizamos el envío") hasta que el dueño confirme; garantía como "Garantía legal de 6 meses"; Webpay Plus fuera de los medios de pago (#110 en el sitio publicado, #111 en `integracion`).
@@ -70,7 +71,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - Courier, productos que no se despachan y plazo de respuesta de una cotización.
 - Horario de atención humana y WhatsApp al que deriva el asistente; preguntas reales de clientes para la 5.6.
 - Autorizar el acceso a Google Drive de la cuenta original para los respaldos (8.3).
-- Herramienta de analítica (GA4 o Plausible, 7.3).
+- Cuenta de Google Analytics 4 de la tienda y su ID de medición (7.3, pasos en `docs/ANALITICA.md`).
 - Regla de precio mayorista, compra mínima y forma de pago (8B).
 - Revisión de un abogado de términos y privacidad (7.1).
 
