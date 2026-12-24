@@ -32,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
 | A | 4.11 SKU en todo el panel y en los pedidos, sin repetidos (toca `producto.model.ts`: índice único `sku_unico`; ver `PARA-FELIPE.md`) | #131 | 24-dic |
+| A | 8.6 productos y motos creados en el panel abren desde su enlace directo sin volver a publicar, y foto del producto en la vista previa de WhatsApp (toca `apps/web/public/_paginas/.htaccess` y `scripts/prerender.mjs` de la tienda) | #134 | 24-dic |
 | A | 8.6 migración de las ediciones del panel PHP: convive con el Excel de productos y muestra antes y después | #126 | 23-dic |
 | A (era B) | 4.7 limpiar las fotos sin uso desde el panel, solo dueño (toca `packages/shared` y `apps/api/src/app.ts`) | #128 | 23-dic |
 | A | Correcciones de la revisión completa de la tienda y el panel antes de staging: vuelta de Mercado Pago sin pagar, buscadores, carro, listas del panel y asistente (pedido por Andres) | #129 | 23-dic |
