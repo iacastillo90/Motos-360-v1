@@ -657,7 +657,7 @@ export async function listarAdmin(f: { estado?: EstadoPedido; q?: string; pagina
   else if (f.documento === 'pendiente') Object.assign(filtro, FILTRO_DOCUMENTO_PENDIENTE);
   if (f.q) {
     const q = f.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    filtro.$or = [{ numero: new RegExp(q, 'i') }, { 'cliente.nombre': new RegExp(q, 'i') }, { 'cliente.email': new RegExp(q, 'i') }];
+    filtro.$or = [{ numero: new RegExp(q, 'i') }, { 'cliente.nombre': new RegExp(q, 'i') }, { 'cliente.email': new RegExp(q, 'i') }, { 'lineas.sku': new RegExp(q, 'i') }];
   }
   const pagina = Math.max(1, f.pagina ?? 1);
   const POR_PAGINA = 30;

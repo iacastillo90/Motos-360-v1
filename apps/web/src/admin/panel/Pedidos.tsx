@@ -501,7 +501,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
         <label className="relative flex-1">
           <span className="sr-only">Buscar pedido</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-suave" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Número, nombre o correo" className="w-full rounded-xl border borde-campo bg-superficie py-3 pl-10 pr-3 text-base text-texto placeholder:text-suave focus:border-marca" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Número, nombre, correo o SKU" className="w-full rounded-xl border borde-campo bg-superficie py-3 pl-10 pr-3 text-base text-texto placeholder:text-suave focus:border-marca" />
         </label>
       </div>
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filtrar por estado">
@@ -625,7 +625,7 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
       <Bloque titulo="Productos">
         <ul className="space-y-2 text-sm">
           {p.lineas.map((l) => (
-            <li key={l.productoId} className="flex justify-between gap-3"><span>{l.cantidad} × {l.nombre}{l.sku ? <span className="font-mono text-suave"> · {l.sku}</span> : ''}</span><span className="shrink-0 font-mono">{formatCLP(l.subtotal)}</span></li>
+            <li key={l.productoId} className="flex justify-between gap-3"><span>{l.cantidad} × {l.nombre}{l.sku ? <span className="font-mono text-suave"> · SKU {l.sku}</span> : ''}</span><span className="shrink-0 font-mono">{formatCLP(l.subtotal)}</span></li>
           ))}
         </ul>
         <p className="flex justify-between gap-3 border-t border-linea pt-3 text-sm text-suave">Despacho <span className="text-right font-mono text-texto">{textoDespacho(p)}</span></p>

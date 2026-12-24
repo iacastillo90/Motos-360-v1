@@ -81,8 +81,16 @@ export async function cargarCatalogoInicial() {
 
   const rs = await SitioModel.updateOne({ _id: 'principal' }, { $setOnInsert: { contenido: SITIO_SEMILLA } }, { upsert: true });
 
-  await Promise.all([ProductoModel.syncIndexes(), MotoModel.syncIndexes()]);
+  // Con SKU repetidos en la base no se puede armar el índice que los impide: la API parte igual y lo avisa
+  let skuRepetidos = false;
+  await Promise.all([
+    ProductoModel.syncIndexes().catch((e: { code?: number }) => {
+      if (e.code !== 11000) throw e;
+      skuRepetidos = true;
+    }),
+    MotoModel.syncIndexes(),
+  ]);
   invalidarCatalogo();
   const cargado = rp.upsertedCount + rm.upsertedCount + rf.upsertedCount + rs.upsertedCount > 0;
-  return { cargado, productos: rp.upsertedCount, motos: rm.upsertedCount, familias: rf.upsertedCount, sitio: rs.upsertedCount };
+  return { cargado, productos: rp.upsertedCount, motos: rm.upsertedCount, familias: rf.upsertedCount, sitio: rs.upsertedCount, skuRepetidos };
 }

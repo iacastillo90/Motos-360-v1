@@ -236,6 +236,10 @@ describe('pedidos con Mercado Pago', () => {
     const lista = await c.get('/v1/admin/pedidos?estado=pagado').expect(200);
     expect(lista.body.pedidos.some((p: { numero: string }) => p.numero === body.numero)).toBe(true);
     expect(lista.body.porEstado.pagado).toBeGreaterThanOrEqual(1);
+    // El SKU queda guardado en el pedido y sirve para buscarlo
+    await PedidoModel.updateOne({ numero: body.numero }, { $set: { 'lineas.0.sku': 'BUSCA-77' } });
+    const porSku = await c.get('/v1/admin/pedidos?q=busca-77').expect(200);
+    expect(porSku.body.pedidos.map((p: { numero: string }) => p.numero)).toEqual([body.numero]);
     const uno = await c.get(`/v1/admin/pedidos/${body.numero}`).expect(200);
     expect(uno.body.cliente).toMatchObject({ telefono: '+56 9 1234 5678', rut: '12.345.678-5' });
 

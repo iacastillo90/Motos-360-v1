@@ -36,7 +36,7 @@ const resumen = (p: PedidoCorreo, titulo = 'Tu pedido'): Bloque => ({
   tipo: 'tabla',
   titulo,
   filas: [
-    ...p.lineas.map((l): Fila => ({ etiqueta: `${l.cantidad} × ${l.nombre}`, valor: formatearPesos(l.precioUnitario * l.cantidad) })),
+    ...p.lineas.map((l): Fila => ({ etiqueta: `${l.cantidad} × ${l.nombre}${l.sku ? ` (SKU ${l.sku})` : ''}`, valor: formatearPesos(l.precioUnitario * l.cantidad) })),
     { etiqueta: 'Subtotal', valor: formatearPesos(p.subtotal) },
     { etiqueta: 'Despacho', valor: despachoTexto(p) },
     { etiqueta: 'Total', valor: formatearPesos(p.total), fuerte: true },
