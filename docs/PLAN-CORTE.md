@@ -143,7 +143,7 @@ Procedimiento (dentro del cronograma de §7):
 
 ### 4.1 Orden con el Excel de productos (tarea 2.2)
 
-El panel PHP y el Excel del dueño traen precios. Regla propuesta (la confirma Andres):
+El panel PHP y el Excel del dueño traen precios. Regla (decidida por Andres el 24-dic-2026):
 
 | Dato | Manda | Por qué |
 |---|---|---|
