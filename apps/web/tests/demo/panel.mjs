@@ -105,6 +105,9 @@ await esperar(() => text().includes('Guardado'));
 check('base: el producto quedó oculto', (await enBase('motor-baterias-01')).oculto === true);
 await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
+// La lista se dibuja de a 100: se busca el producto, como haría el dueño
+setValor(document.querySelector('input[type="search"]'), 'motor-baterias-01');
+await sleep(150);
 check('lista: muestra la etiqueta Oculto', $$('a[href="/admin/editar/producto/motor-baterias-01"]').some((a) => /Oculto/.test(a.textContent)));
 await recargar();
 await go('/repuestos/baterias');

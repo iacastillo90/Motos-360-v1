@@ -88,7 +88,7 @@ export const MotosPage: React.FC = () => {
             </select>
           </div>
         </div>
-        <p className="mb-4 font-mono text-[11px] text-suave">{motos.length} modelos disponibles</p>
+        <p className="mb-4 font-mono text-[11px] text-suave">{motos.length} {motos.length === 1 ? 'modelo disponible' : 'modelos disponibles'}</p>
         <h2 className="sr-only">Modelos</h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {motos.map((m) => <MotoCard key={m.id} moto={m} />)}

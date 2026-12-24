@@ -1,6 +1,6 @@
 /**
  * Panel → Productos → Excel (tarea 2.2): descargar todos los productos y subir una planilla para
- * cambiar SKU, precio, oferta, stock, visibilidad y familia, y crear los SKU que no están en la tienda
+ * cambiar SKU, precio, oferta, stock, visibilidad, familia y motos compatibles, y crear los SKU que no están en la tienda
  * (quedan ocultos, salvo que el archivo diga su familia y Visible = Sí). Subir solo muestra qué cambiaría: nada se guarda hasta tocar "Aplicar".
  * Pensado para el teléfono: listas en vez de tablas.
  */
@@ -12,6 +12,7 @@ import {
   MAX_PLANILLA_MB,
   NOMBRE_CAMPO_PLANILLA,
   formatearPesos,
+  textoCompatibilidades,
   type CambioCampo,
   type CampoPlanilla,
   type ResultadoPlanilla,
@@ -25,6 +26,7 @@ const cuantos = (n: number, uno: string, varios: string) => `${n.toLocaleString(
 function valor(campo: CampoPlanilla, v: CambioCampo['antes']) {
   if (campo === 'visible') return v ? 'Sí' : 'No';
   if (campo === 'familia') return String(v);
+  if (campo === 'compatibilidad') return v === null ? 'sin motos' : String(v);
   if (v === null) return campo === 'precioOferta' ? 'sin oferta' : 'sin SKU';
   return campo === 'precio' || campo === 'precioOferta' ? formatearPesos(Number(v)) : String(v);
 }
@@ -152,7 +154,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
           Excel <span className="text-marca-claro">de productos</span>
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-suave">
-          {editable ? 'Descarga todos los productos, cambia precios, stock, SKU o familia en Excel y sube el archivo.' : 'Descarga todos los productos con su precio y stock.'} Las motos no van en la planilla.
+          {editable ? 'Descarga todos los productos, cambia precios, stock, SKU, familia o motos compatibles en Excel y sube el archivo.' : 'Descarga todos los productos con su precio y stock.'} Las motos no van en la planilla.
         </p>
       </div>
 
@@ -177,6 +179,12 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
             </li>
             <li>
               Familia y Subcategoría van juntas, con el mismo nombre que tienen en Categorías. El Excel que descargas trae la lista en la hoja "Familias".
+            </li>
+            <li>
+              Motos compatibles: escribe marca y modelo, y separa cada moto con punto y coma. Los años y la cilindrada van entre paréntesis: Honda CG125 (125 cc, 1990-2005); Yamaha FZ16. Reemplaza las que tenía el producto; escribe 0 para quitarlas.
+            </li>
+            <li>
+              "Motos sugeridas" es una propuesta según el nombre y no se guarda. Copia a "Motos compatibles" solo las que hayas confirmado.
             </li>
             <li>
               Si el archivo trae nombre y precio, puedes crear los SKU que no están en la tienda. Quedan sin foto y ocultos, salvo que la fila traiga Familia, Subcategoría y Visible = Sí. El precio queda tal como viene en el archivo.
@@ -320,6 +328,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
                     <span className="block text-suave">
                       {f.familia ?? 'Sin familia'} · {f.visible ? 'Se muestra en la tienda' : 'Oculto'}
                     </span>
+                    {f.compatibilidad && <span className="block text-suave">Motos: {textoCompatibilidades(f.compatibilidad)}</span>}
                     {f.avisos.map((a) => <span key={a} className="block text-amber-300">{a}</span>)}
                   </>
                 )}

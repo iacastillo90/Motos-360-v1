@@ -68,7 +68,7 @@ await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
 check('lista: avisa que hay 1 producto con stock bajo', text().includes('Hay 1 producto con stock bajo'));
 await click(boton(/Ver solo esos/));
-check('lista: el filtro deja solo ese producto', /1 resultados/.test(text()) && !!document.querySelector(`a[href="/admin/editar/producto/${SLUG}"]`), (text().match(/\d+ resultados/) || [])[0]);
+check('lista: el filtro deja solo ese producto', /1 resultado(?!s)/.test(text()) && !!document.querySelector(`a[href="/admin/editar/producto/${SLUG}"]`), (text().match(/\d+ resultados?/) || [])[0]);
 
 // 4. El vendedor ve el historial, sin el formulario
 await crearOActualizarAdmin(VENDEDOR.email, VENDEDOR.clave, '', 'vendedor');
@@ -77,6 +77,9 @@ await esperar(() => !!boton(/Salir/));
 await click(boton(/Salir/));
 check('vendedor: entra', await entrar(VENDEDOR, 'Consultar productos'));
 check('vendedor: ve el aviso de stock bajo', text().includes('Hay 1 producto con stock bajo'));
+// La lista se dibuja de a 100: se busca el producto, como haría el dueño
+setValor(document.querySelector('input[type="search"]'), SLUG);
+await sleep(150);
 const enlace = document.querySelector(`a[href="/admin/inventario/${SLUG}"]`);
 check('vendedor: el producto abre su inventario (no el editor)', !!enlace && !document.querySelector(`a[href="/admin/editar/producto/${SLUG}"]`));
 await go(`/admin/inventario/${SLUG}`);

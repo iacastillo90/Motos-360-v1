@@ -133,6 +133,17 @@ describe('motor de respuestas: tipeo, sinónimos y moto', () => {
     await ProductoModel.updateOne({ slug: 'repuestos-frenos-04' }, { $set: { compatibilidad: [] } });
   });
 
+  it('reconoce una moto que solo está en los repuestos confirmados, y no dice que sirve si falta el año', async () => {
+    await ProductoModel.updateOne({ slug: 'repuestos-frenos-04' }, { $set: { compatibilidad: [{ marca: 'Honda', modelo: 'CG125', anioDesde: 1990, anioHasta: 2005 }] } });
+    olvidarCache();
+    const sinAnio = await decir(c, 'pastillas de freno para honda cg125');
+    expect(productos(sinAnio).map((p) => [p.id, p.compatible])).toEqual([['repuestos-frenos-04', false]]);
+    const conAnio = await decir(cliente(), 'pastillas de freno para honda cg125 2000');
+    expect(productos(conAnio).map((p) => [p.id, p.compatible])).toEqual([['repuestos-frenos-04', true]]);
+    await ProductoModel.updateOne({ slug: 'repuestos-frenos-04' }, { $set: { compatibilidad: [] } });
+    olvidarCache();
+  });
+
   it('sinónimos iniciales y configurables', async () => {
     expect(productos(await decir(c, 'balatas'))[0].nombre).toMatch(/Pastillas de freno/);
     expect(productos(await decir(c, 'llanta 90/90-18')).map((p) => p.id)).toEqual(['repuestos-neumaticos-01']);
@@ -170,6 +181,28 @@ describe('motor de respuestas: tipeo, sinónimos y moto', () => {
     expect(sr[0]).toMatchObject({ texto: 'quien gano el partido ayer mi rut es', veces: 2, ultimaConversacion: r.conversacion.id, estado: 'pendiente' });
     // Dos "no entendí" seguidos: ofrece al vendedor
     expect(whatsapp(await decir(c, 'asdfgh qwerty', conv(r)))).toBeDefined();
+  });
+});
+
+describe('confusiones que se vieron al revisar la tienda antes de staging', () => {
+  const muestraMotos = (r: RespuestaAsistente) => r.bloques.some((b) => b.tipo === 'motos');
+
+  it('"batería para scooter" busca baterías, y "motos scooter" sigue mostrando motos', async () => {
+    const r = await decir(c, 'tienen bateria para scooter?');
+    expect(productos(r)[0]?.nombre).toMatch(/batería/i);
+    expect(muestraMotos(r)).toBe(false);
+    expect((await decir(c, 'tienen motos scooter?')).intencion).toBe('motos');
+  });
+
+  it('"casco talla L" busca cascos: "talla" no es "falla"', async () => {
+    expect(productos(await decir(c, 'quiero un casco talla L'))[0]?.nombre).toMatch(/casco/i);
+    expect((await decir(c, 'mi moto falla')).intencion).toBe('fuera:diagnostico');
+  });
+
+  it('"dónde está mi pedido" responde por el pedido, y "dónde están" por la dirección', async () => {
+    expect((await decir(c, 'donde esta mi pedido')).intencion).toBe('fuera:pedido');
+    expect((await decir(c, 'cuando llega mi compra')).intencion).toBe('fuera:pedido');
+    expect((await decir(c, 'donde estan?')).intencion).toBe('faq:ubicacion');
   });
 });
 

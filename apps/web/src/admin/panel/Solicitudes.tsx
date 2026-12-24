@@ -5,6 +5,9 @@ import { ESTADOS_SOLICITUD, ETIQUETAS_CHAT, NOMBRE_ETIQUETA, TIPOS_SOLICITUD, ty
 import { whatsappLink } from '@/config/site';
 import { archivarSolicitud, borrarConversacion, borrarSolicitud, cambiarEstadoSolicitud, listarSolicitudes, type PaginaSolicitudes } from './api';
 import { usePuede } from './permisos';
+import { useTurno } from './useTurno';
+
+const cuantas = (n: number, chats: boolean) => `${n} ${chats ? (n === 1 ? 'conversación' : 'conversaciones') : n === 1 ? 'solicitud' : 'solicitudes'}`;
 
 const TIPOS: { id: TipoSolicitud | ''; label: string }[] = [
   { id: '', label: 'Todas' },
@@ -61,23 +64,30 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
   /** Conteo de la lista: recibe el foco cuando se borra la conversación que lo tenía (WCAG 2.4.3). */
   const conteoRef = useRef<HTMLParagraphElement>(null);
 
+  const tomarTurno = useTurno();
   const cargar = useCallback(
     async (pagina = 1) => {
+      const vigente = tomarTurno();
       setCargando(true);
       setError('');
       try {
         const r = await listarSolicitudes({ tipo: tipo || undefined, estado: estado || undefined, etiqueta: (verChats && etiqueta) || undefined, archivadas, pagina });
+        if (!vigente()) return;
         setDatos((prev) => (pagina > 1 && prev ? { ...r, solicitudes: [...prev.solicitudes, ...r.solicitudes] } : r));
         onNuevas(r.nuevas);
       } catch (e) {
+        if (!vigente()) return;
         onError(e);
         setError(e instanceof Error ? e.message : 'No se pudieron cargar las solicitudes.');
       } finally {
-        setCargando(false);
+        if (vigente()) setCargando(false);
       }
     },
-    [tipo, estado, etiqueta, archivadas, verChats, onError, onNuevas],
+    [tipo, estado, etiqueta, archivadas, verChats, tomarTurno, onError, onNuevas],
   );
+  // Tras archivar o borrar se recarga el filtro que esté elegido en ese momento
+  const recargar = useRef(cargar);
+  recargar.current = cargar;
 
   useEffect(() => {
     cargar(1);
@@ -111,7 +121,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
       setError(e instanceof Error ? e.message : falla);
       return;
     }
-    await cargar(1);
+    await recargar.current(1);
     setAviso(listo);
     conteoRef.current?.focus();
   };
@@ -204,7 +214,7 @@ export function Solicitudes({ onError, onNuevas, soloChats = false }: Props) {
       <div role="status">{aviso && <p className="mt-4 rounded-lg border border-exito/50 bg-exito/10 p-3 text-sm text-exito">{aviso}</p>}</div>
 
       <p ref={conteoRef} tabIndex={-1} className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" aria-live="polite">
-        {cargando && !datos ? 'Cargando…' : `${datos?.total ?? 0} ${verChats ? 'conversaciones' : 'solicitudes'}`}
+        {cargando && !datos ? 'Cargando…' : cuantas(datos?.total ?? 0, verChats)}
       </p>
 
       <ul className="mt-2 space-y-3">

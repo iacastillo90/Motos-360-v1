@@ -40,6 +40,7 @@ import { urlImagen } from '@/lib/api';
 import { MAX_PDF_MB, cambiarPedido, cotizarPedido, listarPedidos, mensajePedido, obtenerPedido, registrarDevolucion, registrarDocumento, subirPdfDocumento, type FiltroPendiente, type MensajePedido, type PaginaPedidos } from './api';
 import { Bloque, Campo, Entrada, Mensajes, Numero, PrecioInput, Seleccion, Texto, claseInput, enfocarPrimerError } from './campos';
 import { usePuede } from './permisos';
+import { useTurno } from './useTurno';
 
 type Filtro = EstadoPedido | FiltroPendiente | '';
 
@@ -452,6 +453,11 @@ function DevolucionBloque({ p, puedeRegistrar, onListo, onError }: { p: PedidoAd
   );
 }
 
+const unidades = (p: PedidoAdmin) => {
+  const n = p.lineas.reduce((s, l) => s + l.cantidad, 0);
+  return `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
+};
+
 function Estado({ e }: { e: EstadoPedido }) {
   return <span className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${TONO[e]}`}>{NOMBRE_ESTADO_PEDIDO[e]}</span>;
 }
@@ -464,19 +470,23 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
   const [datos, setDatos] = useState<PaginaPedidos | null>(null);
   const [error, setError] = useState('');
 
+  const tomarTurno = useTurno();
   const cargar = useCallback(
     async (pagina = 1) => {
+      const vigente = tomarTurno();
       setError('');
       try {
         const r = await listarPedidos({ ...(esPendiente(filtro) ? { pendiente: filtro } : { estado: filtro || undefined }), q: q.trim() || undefined, pagina });
+        if (!vigente()) return;
         setDatos((prev) => (pagina > 1 && prev ? { ...r, pedidos: [...prev.pedidos, ...r.pedidos] } : r));
         onPorPreparar((r.porEstado.pagado ?? 0) + (r.porEstado['por-cotizar'] ?? 0));
       } catch (e) {
+        if (!vigente()) return;
         onError(e);
         setError(e instanceof Error ? e.message : 'No se pudieron cargar los pedidos.');
       }
     },
-    [filtro, q, onError, onPorPreparar],
+    [filtro, q, tomarTurno, onError, onPorPreparar],
   );
   useEffect(() => {
     const t = setTimeout(() => cargar(1), q ? 300 : 0);
@@ -511,7 +521,7 @@ export function Pedidos({ onError, onPorPreparar }: { onError: (e: unknown) => v
             <Link to={`/admin/pedidos/${p.numero}`} className="flex items-center gap-3 p-4 hover:bg-tarjeta">
               <div className="min-w-0 flex-1">
                 <p className="font-mono text-sm font-bold text-texto">{p.numero} <span className="font-normal text-suave">· {fecha(p.creadoEn)}</span></p>
-                <p className="truncate text-sm text-suave">{p.cliente.nombre} · {p.lineas.reduce((s, l) => s + l.cantidad, 0)} unidades · {p.despacho.tipo === 'retiro' ? 'Retiro' : p.despacho.comuna}</p>
+                <p className="truncate text-sm text-suave">{p.cliente.nombre} · {unidades(p)} · {p.despacho.tipo === 'retiro' ? 'Retiro' : p.despacho.comuna}</p>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   <Estado e={p.estado} />
                   {p.documentoPendiente && <span className="inline-flex rounded-full border border-amber-500/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">{NOMBRE_TIPO_DOCUMENTO[p.documentoPendiente]} pendiente</span>}

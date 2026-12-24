@@ -71,7 +71,7 @@ const productoSchema = new Schema<IProducto>(
     precioOferta: { type: Number, min: 0 },
     marca: { type: String, default: 'Genérico' },
     compatibilidad: {
-      type: [{ _id: false, marca: String, modelo: String, anioDesde: Number, anioHasta: Number }],
+      type: [{ _id: false, marca: String, modelo: String, cilindrada: Number, anioDesde: Number, anioHasta: Number }],
       default: [],
     },
     stock: { type: Number, default: 0, min: 0 },
@@ -106,6 +106,16 @@ productoSchema.index({ nombre: 'text', marca: 'text', descripcion: 'text' }, { d
 
 export type ProductoDoc = HydratedDocument<IProducto>;
 
+/** Motos compatibles sin los campos vacíos que agrega Mongo. */
+export const aCompatibilidad = (lista: Compatibilidad[] | undefined): Compatibilidad[] =>
+  (lista ?? []).map((c) => ({
+    marca: c.marca ?? '',
+    modelo: c.modelo ?? '',
+    ...(c.cilindrada != null ? { cilindrada: c.cilindrada } : {}),
+    ...(c.anioDesde != null ? { anioDesde: c.anioDesde } : {}),
+    ...(c.anioHasta != null ? { anioHasta: c.anioHasta } : {}),
+  }));
+
 /** Documento → objeto Producto que espera la tienda. */
 export function aProducto(d: IProducto): Producto {
   const p: Producto = {
@@ -115,12 +125,7 @@ export function aProducto(d: IProducto): Producto {
     subcategoria: d.subcategoria,
     precio: d.precio,
     marca: d.marca ?? 'Genérico',
-    compatibilidad: (d.compatibilidad ?? []).map((c) => ({
-      marca: c.marca ?? '',
-      modelo: c.modelo ?? '',
-      ...(c.anioDesde != null ? { anioDesde: c.anioDesde } : {}),
-      ...(c.anioHasta != null ? { anioHasta: c.anioHasta } : {}),
-    })),
+    compatibilidad: aCompatibilidad(d.compatibilidad),
     stock: d.stock ?? 0,
     imagen: d.imagen,
     imagenSm: d.imagenSm,

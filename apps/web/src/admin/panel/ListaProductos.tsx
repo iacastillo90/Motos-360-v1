@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { EyeOff, FileSpreadsheet, Plus, Search, TriangleAlert } from 'lucide-react';
+import { Bike, EyeOff, FileSpreadsheet, Images, Plus, Search, TriangleAlert } from 'lucide-react';
 import { stockBajo } from '@motos360/shared';
 import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
-import { gruposDe, normalizar, type ItemAdmin } from './items';
+import { filtroTexto } from '@/data/buscar';
+import { usePuede } from './permisos';
+import { gruposDe, type ItemAdmin } from './items';
+
+/** Filas que se dibujan por tanda: con miles de productos, dibujarlas todas deja lento el buscador. */
+const POR_TANDA = 100;
 
 /** true si el producto tiene stock mínimo y el stock llegó a él. */
 const esStockBajo = (i: ItemAdmin) => i.tipo === 'producto' && 'stockMinimo' in i.ficha && stockBajo(i.ficha.stock, i.ficha.stockMinimo);
@@ -15,6 +20,7 @@ const esStockBajo = (i: ItemAdmin) => i.tipo === 'producto' && 'stockMinimo' in 
  * enlaces al editor ni botones para crear.
  */
 export function ListaProductos({ items, editable = true }: { items: ItemAdmin[]; editable?: boolean }) {
+  const puede = usePuede();
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
@@ -23,15 +29,19 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
   const [soloStockBajo, setSoloStockBajo] = useState(() => new URLSearchParams(search).get('stock') === 'bajo');
 
   const lista = useMemo(() => {
-    const t = normalizar(q.trim());
+    const calza = filtroTexto(q);
     return items.filter((i) => {
       if (grupo !== 'Todos' && i.grupo !== grupo) return false;
       if (soloEditados && !i.editado) return false;
       if (soloStockBajo && !esStockBajo(i)) return false;
-      if (!t) return true;
-      return normalizar(`${i.nombre} ${i.original.nombre} ${i.marca} ${i.subgrupo} ${i.id}`).includes(t);
+      return calza(i.nombre, i.original.nombre, i.marca, i.subgrupo, i.id, 'sku' in i.ficha ? i.ficha.sku : undefined);
     });
   }, [q, grupo, soloEditados, soloStockBajo, items]);
+
+  // "Ver más": vuelve a la primera tanda cuando cambia cualquier filtro
+  const clave = [q, grupo, soloEditados, soloStockBajo].join('·');
+  const [tanda, setTanda] = useState({ clave: '', n: POR_TANDA });
+  const visibles = tanda.clave === clave ? tanda.n : POR_TANDA;
 
   const grupos = useMemo(() => gruposDe(items), [items]);
   const nEditados = items.filter((i) => i.editado).length;
@@ -60,6 +70,16 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         <Link to="/admin/planilla" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
           <FileSpreadsheet className="h-4 w-4" aria-hidden /> {editable ? 'Descargar o subir Excel' : 'Descargar Excel'}
         </Link>
+        {editable && (
+          <Link to="/admin/motos-compatibles" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+            <Bike className="h-4 w-4" aria-hidden /> Motos compatibles
+          </Link>
+        )}
+        {puede('fotos.limpiar') && (
+          <Link to="/admin/fotos" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+            <Images className="h-4 w-4" aria-hidden /> Fotos sin uso
+          </Link>
+        )}
       </div>
 
       {nStockBajo > 0 && (
@@ -82,7 +102,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar: batería, aceite, casco…"
+            placeholder="Buscar por nombre, marca o SKU"
             className="w-full rounded-xl border borde-campo bg-superficie py-3 pl-10 pr-3 text-base text-texto placeholder:text-suave focus:border-marca"
           />
         </label>
@@ -107,9 +127,9 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         ))}
       </div>
 
-      <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" role="status">{lista.length} resultados</p>
+      <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-suave" role="status">{lista.length} {lista.length === 1 ? 'resultado' : 'resultados'}</p>
       <ul className="mt-2 divide-y divide-linea overflow-hidden rounded-2xl border border-linea bg-superficie">
-        {lista.map((i) => {
+        {lista.slice(0, visibles).map((i) => {
           const precio = i.precio;
           const oferta = i.tipo === 'producto' ? i.precioOferta : undefined;
           const stock = i.tipo === 'producto' && 'stock' in i.ficha ? i.ficha.stock : undefined;
@@ -156,6 +176,11 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         })}
         {lista.length === 0 && <li className="p-6 text-center text-sm text-suave">No hay productos con esa búsqueda.</li>}
       </ul>
+      {lista.length > visibles && (
+        <button type="button" onClick={() => setTanda({ clave, n: visibles + POR_TANDA })} className="mt-4 w-full rounded-xl border border-linea py-3 text-sm text-suave hover:text-texto">
+          Ver más (quedan {lista.length - visibles})
+        </button>
+      )}
     </>
   );
 }

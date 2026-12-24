@@ -53,7 +53,7 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
         </span>
       </label>
 
-      <Campo etiqueta="Motos compatibles" ayuda="Deja los años vacíos si sirve para todos los años del modelo.">
+      <Campo etiqueta="Motos compatibles" ayuda="Solo motos confirmadas: el cliente compra guiándose por esto. Deja los años vacíos si sirve para todos los años del modelo. La cilindrada es opcional.">
         <ListaEditable<Compatibilidad>
           items={ficha.compatibilidad}
           onCambio={(l) => set('compatibilidad', l)}
@@ -62,9 +62,10 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
           vacio="Sin datos de compatibilidad: la ficha invita a confirmar por WhatsApp."
           nombreFila={(c) => `${c.marca} ${c.modelo}`}
           fila={(c, cambiar, i) => (
-            <div className="grid gap-2 sm:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-5">
               <Texto valor={c.marca} onCambio={(v) => cambiar({ ...c, marca: v })} placeholder="Marca (Honda)" etiqueta={`Marca de la moto ${i + 1}`} max={40} />
               <Texto valor={c.modelo} onCambio={(v) => cambiar({ ...c, modelo: v })} placeholder="Modelo (CB190R)" etiqueta={`Modelo de la moto ${i + 1}`} max={60} />
+              <Numero valor={c.cilindrada} onCambio={(v) => cambiar({ ...c, cilindrada: v })} placeholder="Cilindrada (cc)" etiqueta={`Cilindrada, moto ${i + 1}`} max={3000} />
               <Numero valor={c.anioDesde} onCambio={(v) => cambiar({ ...c, anioDesde: v })} placeholder="Desde (año)" etiqueta={`Año desde, moto ${i + 1}`} max={2100} />
               <Numero valor={c.anioHasta} onCambio={(v) => cambiar({ ...c, anioHasta: v })} placeholder="Hasta (año)" etiqueta={`Año hasta, moto ${i + 1}`} max={2100} />
             </div>
