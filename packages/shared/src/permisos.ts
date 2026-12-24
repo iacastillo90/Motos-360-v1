@@ -19,6 +19,7 @@ export const NOMBRE_ROL: Record<Rol, string> = {
 export const PERMISOS = {
   'catalogo.ver': 'Ver productos, motos, precios, stock, historial de inventario y stock bajo',
   'catalogo.editar': 'Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías',
+  'fotos.limpiar': 'Ver las fotos subidas que nada usa y borrarlas definitivamente',
   'sitio.editar': 'Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales)',
   'testimonios.gestionar': 'Revisar los testimonios que dejan los clientes: aprobarlos para la portada, rechazarlos o borrarlos',
   'pedidos.ver': 'Ver los pedidos',
@@ -40,7 +41,7 @@ export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
 
 /**
  * Qué puede hacer cada rol. Es la única lista que hay que tocar para cambiar un permiso.
- * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, borrar solicitudes, aprobar testimonios, los movimientos de
+ * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, borrar solicitudes, borrar fotos sin uso, aprobar testimonios, los movimientos de
  * inventario, la sincronización con el sistema del local y la configuración del asistente quedan
  * solo para el dueño. Las conversaciones del asistente son solicitudes de tipo "chat": las ven
  * ambos roles con solicitudes.gestionar.

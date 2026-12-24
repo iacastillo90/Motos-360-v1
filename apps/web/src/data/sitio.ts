@@ -7,7 +7,6 @@ import { aplicarVariables, variablesDe, type Sitio } from '@motos360/shared';
 import { pedir } from '../lib/api';
 import { fijarDatosSitio } from '../config/site';
 import { fijarCifras } from './contenido';
-import { fijarBuscador } from './marcas-modelos';
 
 export type { Sitio };
 
@@ -35,7 +34,6 @@ export function fijarSitio(s: Sitio) {
   variables = variablesDe(s);
   fijarDatosSitio(s);
   fijarCifras(s);
-  fijarBuscador(s);
 }
 
 export async function cargarSitio() {

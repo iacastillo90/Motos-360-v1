@@ -21,8 +21,10 @@ import { InventarioProducto } from './Inventario';
 import { Solicitudes } from './Solicitudes';
 import { Resumen } from './Resumen';
 import { Planilla } from './Planilla';
+import { MotosCompatibles } from './MotosCompatibles';
 import { NuevoItem } from './NuevoItem';
 import { Clientes } from './Clientes';
+import { Fotos } from './Fotos';
 import { Categorias } from './Categorias';
 import { SitioEditor } from './SitioEditor';
 import { DetallePedido, Pedidos } from './Pedidos';
@@ -46,11 +48,13 @@ const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin$/, 'Resumen | Panel'],
   [/^\/admin\/productos$/, 'Productos | Panel'],
   [/^\/admin\/planilla$/, 'Excel de productos | Panel'],
+  [/^\/admin\/motos-compatibles$/, 'Motos compatibles | Panel'],
   [/^\/admin\/editar\/moto\//, 'Editar moto | Panel'],
   [/^\/admin\/editar\//, 'Editar producto | Panel'],
   [/^\/admin\/nuevo\/moto/, 'Nueva moto | Panel'],
   [/^\/admin\/nuevo\//, 'Nuevo producto | Panel'],
   [/^\/admin\/inventario\//, 'Inventario | Panel'],
+  [/^\/admin\/fotos$/, 'Fotos sin uso | Panel'],
   [/^\/admin\/categorias$/, 'Categorías | Panel'],
   [/^\/admin\/pedidos\/([^/]+)$/, (m) => `Pedido ${decodeURIComponent(m[1])} | Panel`],
   [/^\/admin\/pedidos$/, 'Pedidos | Panel'],
@@ -279,9 +283,11 @@ export default function PanelApp() {
                   element={<EditorProducto items={items} onGuardado={alGuardar} onEliminado={alEliminar} onError={alFallar} />}
                 />
                 <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
+                <Route path="motos-compatibles" element={<MotosCompatibles items={items} onAplicada={recargarItems} onError={alFallar} />} />
                 <Route path="categorias" element={<Categorias onError={alFallar} />} />
               </>
             )}
+            {puede('fotos.limpiar') && <Route path="fotos" element={<Fotos onError={alFallar} />} />}
             {puede('pedidos.ver') && (
               <>
                 <Route path="pedidos" element={<Pedidos onError={alFallar} onPorPreparar={setPorPreparar} />} />

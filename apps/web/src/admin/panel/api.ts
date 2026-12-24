@@ -7,7 +7,9 @@ import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, Re
 import type { DatosFamilia, EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
 import type { CampoPlanilla, OrigenCliente, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
+import type { CompatibilidadGrupo, ResultadoCompatibilidad, SugerenciaMoto } from '@motos360/shared';
 import type { EstadoTestimonio, TestimonioPanel } from '@motos360/shared';
+import type { FotosSinUso, ResultadoLimpiezaFotos } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
 import { API_URL, ErrorApi, pedir } from '@/lib/api';
@@ -59,6 +61,12 @@ export function subirFoto(archivo: File) {
   fd.append('foto', archivo);
   return pedir<FotoSubida>('/v1/admin/fotos', { method: 'POST', body: fd, timeoutMs: 60000 });
 }
+
+/* ---------- Fotos sin uso (4.7) ---------- */
+
+export const listarFotosSinUso = () => pedir<FotosSinUso>('/v1/admin/fotos/sin-uso', { timeoutMs: 60000 });
+export const borrarFotosSinUso = (ids: string[]) =>
+  pedir<ResultadoLimpiezaFotos>('/v1/admin/fotos/sin-uso/borrar', { method: 'POST', json: { ids }, timeoutMs: 120000 });
 
 export interface PaginaSolicitudes {
   total: number;
@@ -307,6 +315,12 @@ export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlan
   fd.append('archivo', archivo);
   return pedir<ResultadoPlanilla>('/v1/admin/catalogo/importar/aplicar', { method: 'POST', body: fd, timeoutMs: 120000 }).then(refrescarTienda);
 }
+
+/* ---------- Motos compatibles en grupo (2.3) ---------- */
+
+export const listarSugerenciasMoto = () => pedir<SugerenciaMoto[]>('/v1/admin/catalogo/compatibilidad/sugerencias');
+export const cambiarMotoEnGrupo = (g: CompatibilidadGrupo) =>
+  pedir<ResultadoCompatibilidad>('/v1/admin/catalogo/compatibilidad', { method: 'POST', json: g, timeoutMs: 60000 }).then(refrescarTienda);
 
 /* ---------- Sistema de inventario del local (tarea 2.5) ---------- */
 

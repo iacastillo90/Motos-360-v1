@@ -10,6 +10,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 |---|---|:-:|:-:|
 | `catalogo.ver` | Ver productos, motos, precios, stock, historial de inventario y stock bajo | ✅ | ✅ |
 | `catalogo.editar` | Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías | ✅ | — |
+| `fotos.limpiar` | Ver las fotos subidas que nada usa y borrarlas definitivamente (4.7) | ✅ | — |
 | `sitio.editar` | Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales) | ✅ | — |
 | `pedidos.ver` | Ver los pedidos | ✅ | ✅ |
 | `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura | ✅ | ✅ |
@@ -211,18 +212,52 @@ Panel → **Categorías** (solo dueño, `catalogo.editar`).
 
 API (`catalogo.editar`): `POST /v1/admin/familias` con `{ "nombre": "…", "subcategorias": [{ "slug": "…", "nombre": "…" }] }` y `DELETE /v1/admin/familias/:id`.
 
+## Motos compatibles (2.3)
+
+Cada producto tiene una lista de motos: marca, modelo y, opcionales, cilindrada y años (sin años = todos los del modelo). Con eso el cliente filtra el catálogo por su moto. **Una moto en esa lista es una promesa al cliente: solo va lo que el dueño confirmó.** Se carga de tres formas (permiso `catalogo.editar`):
+
+1. **En grupo** (Panel → Productos → **Motos compatibles**, `/admin/motos-compatibles`): se elige una moto sugerida o se busca por nombre, subcategoría o SKU, se marcan los productos y se confirma la moto para todos juntos. Se suma a las que ya tenían. "Deshacer" la quita de esos mismos productos.
+2. **Por Excel**, columna **Motos compatibles**: marca y modelo, cada moto separada por punto y coma (o en otra línea), con cilindrada y años entre paréntesis: `Honda CG125 (125 cc, 1990-2005); Yamaha FZ16; Suzuki GN125 (desde 2010)`. Reemplaza la lista del producto. Celda vacía = no cambia; 0 = quita todas. Lo que no se entiende es un error, no se adivina. Si falta una marca, se agrega a `MARCAS_MOTO` (`packages/shared/src/compatibilidad.ts`).
+3. **De a uno**, en la ficha del producto.
+
+**Sugerencias:** salen del nombre del producto ("FILTRO AIRE GN125" → Suzuki GN125). No se guardan ni se ven en la tienda, el asistente o el MCP hasta que alguien las confirma. En el Excel van en una columna aparte que no se lee al subir. Si el nombre parece traer años, una versión (V2, NEW) u otra moto, llevan un aviso y "Marcar" no las incluye. Con los nombres del Excel del dueño (23-dic-2026) proponen moto para 1.022 de 2.012 repuestos, en 177 modelos; 166 llevan aviso. No se proponen nombres que usan muchas motos (CG150, GY6, GXT200, Express): esos se asignan buscando el texto. Los modelos reconocidos están en `apps/api/src/modules/catalogo/modelos-moto.ts`.
+
+**En la tienda:** el filtro (marca, modelo, cilindrada y año) aparece en el catálogo cuando hay al menos una moto confirmada, y ofrece solo las confirmadas. Con una moto elegida se ven solo los productos confirmados, y se dice cuántos no tienen motos cargadas, con enlace a WhatsApp. "CB 190R" y "CB190R" son el mismo modelo; "CB190" y "CB190R", no.
+
+API:
+- `GET /v1/productos?moto=Marca|Modelo|Año|Cilindrada`: solo la marca es obligatoria. El MCP (`buscar_productos`) recibe lo mismo en `moto`.
+- `GET /v1/admin/catalogo/compatibilidad/sugerencias`: `[{ id, moto, avisos }]`.
+- `POST /v1/admin/catalogo/compatibilidad`: `{ "accion": "agregar" | "quitar", "moto": { marca, modelo, cilindrada?, anioDesde?, anioHasta? }, "productos": ["…"] }`. Responde `{ cambiados }`. Queda en el Registro (`item.moto-agregada`, `item.moto-quitada`).
+
+## Fotos sin uso (4.7)
+
+Panel → **Productos** → **Fotos sin uso** (solo dueño, `fotos.limpiar`). Muestra las fotos subidas que hoy nada usa (reemplazadas o subidas y nunca guardadas), con miniatura, fecha, peso y quién la subió. Vienen marcadas; se desmarcan las que se quieran conservar y se confirma. **Nunca corre sola y no se puede deshacer.**
+
+Qué se conserva siempre:
+
+- Una foto nombrada en cualquier colección de MongoDB: productos y motos (también ocultos y borrados), su foto original para "Restaurar original", galerías, contenido del sitio, familias, pedidos y solicitudes. Se busca en toda la base, así que una pantalla nueva que guarde fotos queda cubierta sin tocar la limpieza. Lo único que no cuenta como uso es el registro de cambios.
+- Los dos tamaños, si se usa uno.
+- Lo subido o asignado a algo en los últimos 7 días (`DIAS_GRACIA_FOTOS`), por si está en un formulario sin guardar.
+
+Al confirmar, la API revisa todo otra vez y borra solo lo que sigue sin uso. Si alguien guarda una de esas fotos en ese momento, o desde una pestaña antigua, recibe "Súbela de nuevo" en vez de quedar con una foto rota. **Código nuevo que guarde fotos** tiene que llamar a `reservarFotos` (`modules/fotos/fotos.service.ts`) antes de escribir en la base.
+
+Si una foto reemplazada se borra, los datos para buscadores de las páginas ya publicadas pueden apuntar a ella hasta la próxima publicación de la tienda; lo que ve el cliente no cambia, porque viene de la API.
+
+API: `GET /v1/admin/fotos/sin-uso` y `POST /v1/admin/fotos/sin-uso/borrar` con `{ "ids": [...] }` (hasta 200 por vez).
+
 ## Excel de productos (2.2)
 
 Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vendedor solo puede descargar.
 
-**Descargar** entrega un `.xlsx` con todos los productos vigentes, también los ocultos. Las motos no van. Columnas: SKU, Nombre, Precio, Precio oferta, Stock, Visible, Familia, Subcategoría, Marca y Código web. Trae además la hoja **Familias**, con los nombres válidos para llenar Familia y Subcategoría.
+**Descargar** entrega un `.xlsx` con todos los productos vigentes, también los ocultos. Las motos no van. Columnas: SKU, Nombre, Precio, Precio oferta, Stock, Visible, Familia, Subcategoría, Marca, Motos compatibles, Motos sugeridas (sin confirmar) y Código web. Trae además la hoja **Familias**, con los nombres válidos para llenar Familia y Subcategoría.
 
 **Subir** acepta `.xlsx` y `.csv` de hasta 5 MB y 20.000 filas. Primero muestra qué cambiaría, las filas con errores y los SKU que no están en la tienda. Nada se guarda hasta tocar "Aplicar", y ahí se elige qué datos aplicar (por ejemplo, precios sí y stock no).
 
 - **A qué producto va cada fila:** si la fila trae Código web, se usa ese. Si no, el SKU, sin distinguir mayúsculas ni espacios a los lados. Para ponerle el SKU a un producto que no lo tiene, la fila necesita el Código web.
-- **Qué se cambia:** SKU, precio, precio oferta, stock, visible (Sí o No) y familia con su subcategoría. Las demás columnas son para guiarse y no se leen (salvo el Nombre al crear, abajo). Nunca borra productos.
+- **Qué se cambia:** SKU, precio, precio oferta, stock, visible (Sí o No), familia con su subcategoría y motos compatibles. Las demás columnas son para guiarse y no se leen (salvo el Nombre al crear, abajo). Nunca borra productos.
 - **Celda vacía o columna que falta:** no cambia nada. Para quitar una oferta se escribe 0.
 - **Familia y Subcategoría:** van juntas, con el nombre que tienen en Categorías (o su dirección), sin importar mayúsculas ni tildes. Si no existen, la fila es un error que muestra las opciones. Con la misma familia se puede escribir solo la subcategoría. Un producto con familia no puede volver a quedar sin ella.
+- **Motos compatibles:** ver [la sección siguiente](#motos-compatibles-23).
 - **Completar muchos productos de una vez:** descargar el Excel, filtrar Familia = "Sin familia", llenar Familia, Subcategoría y Visible = Sí, y subirlo. Un producto sin familia no se puede mostrar: hay que escribirla en la misma fila. Si se va a mostrar uno sin foto, la revisión lo avisa.
 - **Agotados:** si una fila trae stock 0 y el archivo no dice si se ve (sin columna Visible o con la celda vacía), el producto **se oculta** en la tienda; en la revisión aparece como cambio de Visible, con el aviso "Sin stock en el archivo". Si vuelve a tener stock, no se muestra solo: se desmarca Oculto en su ficha o se sube con Visible = Sí. Con la columna Visible llena, manda esa columna.
 - **Títulos:** se buscan en las primeras 20 filas, sin importar mayúsculas ni tildes. Los números pueden venir como 12990, "12.990" o "$ 12.990".
@@ -290,7 +325,7 @@ Pagar un pedido no cambia stock ni precios (el stock se descontó al crearlo), a
 ## Registro de cambios
 
 **Panel → Registro** (solo dueño, permiso `auditoria.ver`) muestra quién (correo), qué (acción, tipo e identificador) y cuándo, para:
-productos y motos (editar, ficha, crear, borrar, restaurar), movimientos de inventario (entradas, mermas y ajustes), categorías, fotos subidas, contenido del sitio, pedidos (cambio de estado, anulación, notas y seguimiento), solicitudes, usuarios (crear, cambiar rol, desactivar, reactivar) y cambios de clave.
+productos y motos (editar, ficha, crear, borrar, restaurar), movimientos de inventario (entradas, mermas y ajustes), categorías, fotos subidas y fotos borradas por falta de uso, contenido del sitio, pedidos (cambio de estado, anulación, notas y seguimiento), solicitudes, usuarios (crear, cambiar rol, desactivar, reactivar) y cambios de clave.
 
 Nunca guarda claves, hashes ni enlaces de recuperación. Se guarda en la colección `auditoria` de MongoDB y solo se agregan entradas. API: `GET /v1/admin/auditoria?entidad=&pagina=`.
 

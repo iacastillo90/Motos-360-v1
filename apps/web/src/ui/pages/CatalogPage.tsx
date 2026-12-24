@@ -7,9 +7,9 @@ import { ProductoCard } from '../components/molecules/ProductoCard';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { Icon } from '../components/atoms/Icon';
 import { SUBCATEGORIA_ALIAS, esFamilia, getFamilia, getSubcategoria } from '../../data/categorias';
-import {
-  esCompatible, motoTexto, parseMotoParam, precioFinal, productosPorFamilia, tieneDatosCompatibilidad,
-} from '../../data/catalogo';
+import { compatibilidadSegura, compatibleCon, escribirMotoParam, leerMotoParam, textoMoto, tieneCompatibilidad, type MotoBuscada } from '@motos360/shared';
+import { PRODUCTOS, precioFinal, productosPorFamilia } from '../../data/catalogo';
+import { FiltroMoto } from '../components/molecules/FiltroMoto';
 import { filtroTexto } from '../../data/buscar';
 import { saludo, whatsappLink } from '../../config/site';
 
@@ -35,7 +35,7 @@ export const CatalogPage: React.FC = () => {
 
   const familiaId = pathname.split('/')[1];
   const familia = getFamilia(esFamilia(familiaId) ? familiaId : 'repuestos');
-  const moto = parseMotoParam(params.get('moto'));
+  const moto = leerMotoParam(params.get('moto'));
 
   // Slugs antiguos → actuales; slug desconocido → familia completa
   const alias = subcategory ? SUBCATEGORIA_ALIAS[familia.id]?.[subcategory] : undefined;
@@ -54,9 +54,14 @@ export const CatalogPage: React.FC = () => {
     return sorted;
   }, [familia.id, sub?.slug, searchQuery, orden]);
 
-  // Filtro por moto: solo filtra si hay datos de compatibilidad (CONFIRMAR: los entrega el dueño)
-  const hayDatos = moto ? base.some(tieneDatosCompatibilidad) : false;
-  const items = moto && hayDatos ? base.filter((p) => esCompatible(p, moto)) : base;
+  // Filtro por moto: muestra solo lo confirmado por el dueño. Si en esta parte del catálogo nadie ha
+  // confirmado motos (aceites, por ejemplo), se muestra todo y se invita a preguntar.
+  const confirmables = moto ? base.filter(tieneCompatibilidad) : [];
+  const hayDatos = confirmables.length > 0;
+  const items = moto && hayDatos ? confirmables.filter((p) => compatibleCon(p, moto)) : base;
+  const sinConfirmar = hayDatos ? base.length - confirmables.length : 0;
+  // Faltan datos de la moto para asegurar que la pieza sirve (el modelo, o el año en piezas de ciertos años)
+  const revisarFicha = !!moto && hayDatos && items.some((p) => !compatibilidadSegura(p, moto));
 
   const clave = [familia.id, sub?.slug, searchQuery, orden, params.get('moto')].join('·');
   const visibles = tanda.clave === clave ? tanda.n : POR_PAGINA;
@@ -65,7 +70,12 @@ export const CatalogPage: React.FC = () => {
   if (subcategory && alias) return <Navigate to={`${familia.href}/${alias}${search}`} replace />;
   if (subcategory && !sub) return <Navigate to={`${familia.href}${search}`} replace />;
 
-  const quitarMoto = () => { params.delete('moto'); setParams(params, { replace: true }); };
+  const elegirMoto = (m: MotoBuscada | null) => {
+    if (m) params.set('moto', escribirMotoParam(m));
+    else params.delete('moto');
+    setParams(params, { replace: true });
+  };
+  const quitarMoto = () => elegirMoto(null);
   const reset = () => { setSearchQuery(''); setOrden('destacados'); quitarMoto(); };
   const titulo = sub ? sub.nombre : familia.nombre;
   const queBusca = (sub?.nombre ?? familia.nombre).toLowerCase();
@@ -81,6 +91,7 @@ export const CatalogPage: React.FC = () => {
           orden={orden}
           onOrdenChange={setOrden}
           onReset={reset}
+          moto={params.get('moto')}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />
@@ -106,25 +117,42 @@ export const CatalogPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Filtro por moto */}
+          <FiltroMoto productos={PRODUCTOS} moto={moto} onCambio={elegirMoto} />
           {moto && (
             hayDatos ? (
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-marca/40 bg-marca/10 px-4 py-3">
-                <p className="text-sm text-texto">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-marca-claro mr-2">Mi moto</span>
-                  {items.length} {items.length === 1 ? 'pieza compatible' : 'piezas compatibles'} con <strong>{motoTexto(moto)}</strong>.
-                </p>
+                <div className="min-w-0 text-sm text-texto" role="status">
+                  <p>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-marca-claro mr-2">Mi moto</span>
+                    {items.length} {items.length === 1 ? 'producto' : 'productos'} {moto.modelo ? 'para' : 'para algún modelo de'} <strong>{textoMoto(moto)}</strong>.
+                  </p>
+                  {revisarFicha && items.length > 0 && <p className="mt-1 text-suave">Revisa en la ficha el modelo y los años de cada uno antes de comprar.</p>}
+                  {sinConfirmar > 0 && (
+                    <p className="mt-1 text-suave">
+                      Hay {sinConfirmar} más sin motos confirmadas.{' '}
+                      <a
+                        href={whatsappLink(`${saludo()}, busco ${queBusca} para mi moto ${textoMoto(moto)}. ¿Qué tienen compatible?`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-whatsapp-texto underline"
+                      >
+                        Pregunta por WhatsApp si alguno te sirve
+                      </a>
+                      .
+                    </p>
+                  )}
+                </div>
                 <button onClick={quitarMoto} className="font-mono text-[11px] uppercase text-neutral-300 hover:text-texto">Quitar filtro ✕</button>
               </div>
             ) : (
               <div className="mb-6 rounded-lg border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-4 sm:flex sm:items-center sm:justify-between sm:gap-4" role="status">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-whatsapp-texto">Mi moto: {motoTexto(moto)}</p>
-                  <p className="mt-1 text-sm text-texto">Sin datos de compatibilidad para tu moto: consúltanos por WhatsApp.</p>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-whatsapp-texto">Mi moto: {textoMoto(moto)}</p>
+                  <p className="mt-1 text-sm text-texto">Aquí todavía no confirmamos qué sirve para tu moto: te mostramos todo. Consúltanos por WhatsApp antes de comprar.</p>
                   <button onClick={quitarMoto} className="mt-1 font-mono text-[11px] uppercase text-neutral-400 hover:text-texto">Ver todo sin filtro ✕</button>
                 </div>
                 <a
-                  href={whatsappLink(`${saludo()}, busco ${queBusca} para mi moto ${motoTexto(moto)}. ¿Qué tienen compatible?`)}
+                  href={whatsappLink(`${saludo()}, busco ${queBusca} para mi moto ${textoMoto(moto)}. ¿Qué tienen compatible?`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-3 sm:mt-0 inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-[#25D366] px-5 py-3 font-racing text-sm font-bold uppercase tracking-wider text-black hover:brightness-110"

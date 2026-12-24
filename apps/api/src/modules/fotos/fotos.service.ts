@@ -13,7 +13,7 @@ export const MAX_FOTO_BYTES = 5 * 1024 * 1024;
 export const PATRON_NOMBRE = /^[a-f0-9]{24}(-480)?\.(webp|jpg)$/;
 const FORMATOS = new Set(['jpeg', 'png', 'webp']);
 
-const bucket = () => {
+export const bucket = () => {
   const db = mongoose.connection.db;
   if (!db) throw new ErrorHttp(503, 'Base de datos no disponible');
   return new mongoose.mongo.GridFSBucket(db, { bucketName: 'fotos' });
@@ -88,6 +88,23 @@ export async function procesarYGuardar(buf: Buffer, subidaPor?: string): Promise
   await guardarArchivo(`${base}.webp`, grande, 'image/webp', { subidaPor });
   await guardarArchivo(`${base}-480.webp`, chica, 'image/webp', { subidaPor });
   return { grande: rutaFoto(`${base}.webp`), chica: rutaFoto(`${base}-480.webp`) };
+}
+
+/**
+ * Se llama antes de guardar algo que usa fotos: revisa que las que no estaban en `actual` existan y anota que se
+ * acaban de asignar. Así la limpieza de fotos sin uso (4.7) no borra una foto que se está guardando en ese momento,
+ * y un formulario que quedó abierto con una foto ya borrada recibe un error en vez de publicarla rota.
+ */
+export async function reservarFotos(nuevo: unknown, actual?: unknown) {
+  const nombresEn = (v: unknown) => new Set((JSON.stringify(v) ?? '').match(/[a-f0-9]{24}(?:-480)?\.(?:webp|jpg)/g) ?? []);
+  const yaEstaban = nombresEn(actual);
+  const db = mongoose.connection.db;
+  if (!db) throw new ErrorHttp(503, 'Base de datos no disponible');
+  for (const filename of nombresEn(nuevo)) {
+    if (yaEstaban.has(filename)) continue;
+    const r = await db.collection('fotos.files').updateOne({ filename, 'metadata.limpiandoEn': null }, { $set: { 'metadata.usadaEn': new Date() } });
+    if (!r.matchedCount) throw new ErrorHttp(400, 'Una de las fotos ya no está guardada. Súbela de nuevo.');
+  }
 }
 
 export async function abrirFoto(nombre: string) {

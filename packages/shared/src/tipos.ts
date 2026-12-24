@@ -18,10 +18,12 @@ export const RUTAS_RESERVADAS: readonly string[] = [
 export const TIPOS_MOTO = ['calle', 'deportiva', 'touring', 'enduro', 'custom', 'atv'] as const;
 export type TipoMoto = (typeof TIPOS_MOTO)[number];
 
-/** Una entrada de compatibilidad: marca, modelo y rango de años (sin años = todos). */
+/** Una entrada de compatibilidad: marca, modelo, cilindrada y rango de años (sin años = todos). */
 export interface Compatibilidad {
   marca: string;
   modelo: string;
+  /** En cc. Opcional: muchos modelos ya la dicen en el nombre. */
+  cilindrada?: number;
   anioDesde?: number;
   anioHasta?: number;
 }

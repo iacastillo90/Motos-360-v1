@@ -16,7 +16,7 @@
 | H1 | Base de trabajo (CI, repo, vulnerabilidades) | ✅ salvo 1.4 y 1.5 | A |
 | H2 | Datos reales y catálogo | 🟨 | B (+ D) |
 | H3 | Compra en línea, despacho y boleta | 🟨 casi lista | B (3.1) |
-| H4 | Panel del dueño | 🟨 casi lista: falta la 4.7 | B (4.7) |
+| H4 | Panel del dueño | ✅ lista | A |
 | H5 | Asistente de atención | 🟨 casi lista | A |
 | H6 | Calidad: seguridad, rendimiento, accesibilidad, pruebas, observabilidad | 🟨 en curso | A |
 | H7 | Legal, analítica y presencia | 🟨 | B (7.3) + D |
@@ -58,11 +58,11 @@
 | 2.2a | Exportar el catálogo a Excel/CSV desde el panel (adelantada el 21-dic como respaldo de la 2.5) | ✅ #98 | A (era B) | `modules/catalogo` (nuevo archivo), panel | 2.3c (mismo listado del panel) |
 | 2.2b | Importar: leer el archivo, validar fila por fila y mostrar vista previa sin aplicar | ✅ #98 | A (era B) | idem | 2.2a |
 | 2.2c | Importar: aplicar lo confirmado, reporte de errores, movimientos de inventario de tipo ajuste | ✅ #98 | A (era B) | idem + `modules/inventario` | 2.2b |
-| 2.3a | Compatibilidad: sumar cilindrada al modelo y al esquema en `packages/shared` | ⬜ | B | **zona compartida** | todo lo que toque `shared` o `producto.model.ts` |
-| 2.3b | Filtro en la API `/v1/catalogo?moto=` (y que el asistente y el MCP usen la misma función) | ⬜ | B | `modules/catalogo` | 5.x si cambia la firma del buscador por moto (avisar a A) |
-| 2.3c | Edición masiva de compatibilidad en el panel | ⬜ | B | panel `ListaProductos`, `EditorProducto` | 2.2a |
-| 2.3d | Buscador por moto del inicio y catálogo filtrando con la API | ⬜ | B | `apps/web/src/ui` | 7.3b (mismas páginas, coordinar) |
-| 2.3e | Cargar la compatibilidad real (con la importación 2.2) | ⬜ ⛔ datos del dueño | B + D | datos | |
+| 2.3a | Compatibilidad: sumar cilindrada al modelo y al esquema en `packages/shared` | ✅ #127 | A (era B) | **zona compartida** | todo lo que toque `shared` o `producto.model.ts` |
+| 2.3b | Filtro en la API `/v1/catalogo?moto=` (y que el asistente y el MCP usen la misma función) | ✅ #127 | A (era B) | `modules/catalogo` | 5.x si cambia la firma del buscador por moto (avisar a A) |
+| 2.3c | Edición masiva de compatibilidad en el panel | ✅ #127 | A (era B) | panel `ListaProductos`, `EditorProducto` | 2.2a |
+| 2.3d | Buscador por moto del inicio y catálogo filtrando con la API | ✅ #127 | A (era B) | `apps/web/src/ui` | 7.3b (mismas páginas, coordinar) |
+| 2.3e | Cargar la compatibilidad real (con la importación 2.2) | ⬜ ⛔ datos del dueño | A + D | datos | |
 | 2.4 | Cargar los datos reales en staging y revisarlos con el dueño | ⬜ ⛔ 8.1 | B + D | datos | |
 | 2.5a | Interfaz del conector, proveedor falso, marca "manual", pantalla "Sistema local" | ✅ #42 | — | | |
 | 2.5b | Integración real con Bsale (API v1, una sola conexión): stock por SKU y sucursal, listas de precios normal y de oferta, e informar las ventas web | 🟨 proveedor preparado y probado sin token (#113); ⛔ espera token, sucursal y uso de las listas del dueño | A | `modules/inventario-externo`, `config/env.ts`, `.env.example` | |
@@ -97,7 +97,7 @@
 | 4.4c | Exportar clientes a Excel | ✅ #105 | A (era B) | idem | 4.4b |
 | 4.5 | Ventas del local (POS) y campañas | ⬜ 👤 solo si el dueño las pide | D | | |
 | 4.6 | Crear familias y borrar las que no tengan productos | ✅ #106 | A (era B) | `modules/catalogo`, panel `Categorias.tsx` | 2.3a (modelos de familia y producto) |
-| 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ⬜ | B (A revisa: `modules/fotos` es del frente A) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
+| 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ✅ #128 | A (era B) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
 | 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | ✅ #104 | A (era B) | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
 | 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |
 | 4.10 | Testimonios reales de clientes: formulario en la tienda, filtro automático y aprobación en el panel; los de ejemplo quedan mientras no haya aprobados | ✅ #108 (por revisar) | A | `modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx`, página `/testimonio` | `packages/shared`, `app.ts`, `PanelApp.tsx` (zonas compartidas) |

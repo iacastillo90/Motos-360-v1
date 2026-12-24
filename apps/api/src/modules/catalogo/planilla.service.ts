@@ -8,6 +8,8 @@
  * - Actualiza productos que existen. Si el archivo trae nombre y precio, los SKU que no están en la
  *   tienda se pueden crear, sin foto. Quedan ocultos, salvo que la fila traiga familia y Visible = Sí.
  *   Nunca borra.
+ * - "Motos compatibles" reemplaza la lista completa del producto. "Motos sugeridas" nunca se lee: es una
+ *   propuesta a partir del nombre para que el dueño copie lo que esté bien.
  * - Familia y Subcategoría se escriben con el nombre que tienen en el panel y se guardan juntas.
  */
 import { createHash } from 'node:crypto';
@@ -22,10 +24,13 @@ import {
   MAX_STOCK,
   MIN_NOMBRE,
   MOTIVO_PLANILLA,
+  leerCompatibilidades,
   limpiarTexto,
+  textoCompatibilidades,
   type CambioCampo,
   type CampoPlanilla,
   type ClaveColumna,
+  type Compatibilidad,
   type FilaConCambios,
   type FilaConError,
   type FilaNueva,
@@ -41,7 +46,8 @@ import { claveSku } from '../inventario-externo/sincronizacion.service';
 import { fijarStock } from '../inventario/inventario.service';
 import { invalidarCatalogo } from './cache-publica';
 import { FamiliaModel, type IFamilia } from './familia.model';
-import { ProductoModel } from './producto.model';
+import { aCompatibilidad, ProductoModel } from './producto.model';
+import { motosEnNombre } from './sugerencias-moto';
 
 const vigentes = { eliminadoEn: null };
 const MAX_LISTA = 500;
@@ -64,6 +70,8 @@ export async function exportarProductos(): Promise<Uint8Array> {
       familia: f?.nombre ?? (p.categoria === FAMILIA_SIN_ASIGNAR ? NOMBRE_FAMILIA_SIN_ASIGNAR : p.categoria),
       subcategoria: f?.subcategorias?.find((s) => s.slug === p.subcategoria)?.nombre ?? p.subcategoria,
       marca: p.marca ?? '',
+      compatibilidad: textoCompatibilidades(aCompatibilidad(p.compatibilidad)),
+      sugeridas: p.compatibilidad?.length ? '' : textoCompatibilidades(motosEnNombre(p.nombre).map((s) => s.moto)),
       codigo: p.slug,
     };
     return COLUMNAS_PLANILLA.map((c) => valores[c.clave]);
@@ -113,7 +121,7 @@ function ubicarTitulos(hojas: Hoja[]): { columnas: Columnas; filas: Fila[] } {
       if ((columnas.has('sku') || columnas.has('codigo')) && columnas.size > 1) return { columnas, filas: h.filas.slice(i + 1) };
     }
   }
-  throw new ErrorHttp(400, 'No encontramos los títulos de las columnas. La planilla necesita una columna "SKU" y al menos una de Precio, Precio oferta, Stock, Visible o Familia.');
+  throw new ErrorHttp(400, 'No encontramos los títulos de las columnas. La planilla necesita una columna "SKU" y al menos una de Precio, Precio oferta, Stock, Visible, Familia o Motos compatibles.');
 }
 
 const texto = (c: Celda | undefined) => (c == null ? '' : limpiarTexto(String(c)));
@@ -129,6 +137,7 @@ export function aEntero(c: Celda): number | undefined {
 
 const SI = new Set(['si', 's', 'true', 'verdadero', '1', 'x']);
 const NO = new Set(['no', 'n', 'false', 'falso', '0']);
+const SIN_MOTOS = new Set(['0', 'no', 'ninguna', 'sin motos']);
 const SIN_OFERTA = new Set(['0', 'no', 'sin oferta']);
 
 const AVISO_SIN_FOTO = 'Se va a mostrar en la tienda sin foto';
@@ -145,6 +154,8 @@ interface Plan {
   campos: CampoPlanilla[];
   /** Familia y subcategoría elegidas, por número de fila (en la revisión va solo el nombre). */
   ubicaciones: Map<number, Ubicacion>;
+  /** Motos compatibles ya leídas, por número de fila (en la revisión va solo el texto). */
+  motos: Map<number, Compatibilidad[]>;
 }
 
 /** "Repuestos / Frenos", o la dirección si la familia ya no existe. */
@@ -192,11 +203,20 @@ function leerUbicacion(familia: string, sub: string, actual: Ubicacion | undefin
   return f._id === actual?.categoria && s.slug === actual.subcategoria ? undefined : { categoria: f._id, subcategoria: s.slug };
 }
 
+/** Lee "Motos compatibles". undefined = celda vacía, no cambia nada. Acepta una moto por línea, además del punto y coma. */
+function leerMotos(c: Celda | undefined, marcas: string[], errores: string[]): Compatibilidad[] | undefined {
+  if (texto(c) === '') return undefined;
+  if (SIN_MOTOS.has(normalizar(texto(c)))) return [];
+  const r = leerCompatibilidades(String(c), marcas);
+  errores.push(...r.errores.map((e) => `Motos compatibles: ${e}`));
+  return r.errores.length ? undefined : r.lista;
+}
+
 async function planificar(datos: Buffer): Promise<Plan> {
   const { columnas, filas } = ubicarTitulos(leerHojas(datos));
   const [familias, productos] = await Promise.all([
     FamiliaModel.find().sort({ orden: 1 }).lean<IFamilia[]>(),
-    ProductoModel.find(vigentes).select('slug nombre sku precio precioOferta stock oculto categoria subcategoria imagenLg').lean(),
+    ProductoModel.find(vigentes).select('slug nombre sku precio precioOferta stock oculto categoria subcategoria imagenLg compatibilidad').lean(),
   ]);
   const porCodigo = new Map(productos.map((p) => [p.slug, p]));
   const porSku = new Map<string, typeof productos>();
@@ -204,7 +224,8 @@ async function planificar(datos: Buffer): Promise<Plan> {
     if (p.sku?.trim()) porSku.set(claveSku(p.sku), [...(porSku.get(claveSku(p.sku)) ?? []), p]);
   }
 
-  const plan: Plan = { cambios: [], errores: [], sinProducto: [], nuevos: [], filas: filas.length, sinCambios: 0, campos: CAMPOS_PLANILLA.filter((c) => columnas.has(c) || (c === 'familia' && columnas.has('subcategoria'))), ubicaciones: new Map() };
+  const plan: Plan = { cambios: [], errores: [], sinProducto: [], nuevos: [], filas: filas.length, sinCambios: 0, campos: CAMPOS_PLANILLA.filter((c) => columnas.has(c) || (c === 'familia' && columnas.has('subcategoria'))), ubicaciones: new Map(), motos: new Map() };
+  const marcasMoto = [...new Set(productos.flatMap((p) => (p.compatibilidad ?? []).map((c) => c.marca)))];
   const vistos = new Map<string, number>();
   /** Con nombre y precio en el archivo, un SKU que no está en la tienda se puede crear. */
   const puedeCrear = columnas.has('nombre') && columnas.has('precio');
@@ -237,7 +258,7 @@ async function planificar(datos: Buffer): Promise<Plan> {
         falla();
       } else if (!puedeCrear) plan.sinProducto.push({ fila: numero, sku: sku.slice(0, 120), ...(nombre ? { nombre: nombre.slice(0, 120) } : {}) });
       else {
-        const nuevo = filaNueva(numero, sku, nombre, celda, nuevosVistos, familias, plan.ubicaciones, errores);
+        const nuevo = filaNueva(numero, sku, nombre, celda, nuevosVistos, familias, plan.ubicaciones, marcasMoto, errores);
         if (nuevo) plan.nuevos.push(nuevo);
         else falla();
       }
@@ -299,6 +320,15 @@ async function planificar(datos: Buffer): Promise<Plan> {
       plan.ubicaciones.set(numero, ubicacion);
       anotar('familia', nombreUbicacion(p, familias), nombreUbicacion(ubicacion, familias));
     }
+    // El mismo texto que entrega la descarga no es un cambio, aunque se haya escrito a mano en la ficha
+    const motosAntes = textoCompatibilidades(aCompatibilidad(p.compatibilidad));
+    if (texto(celda('compatibilidad')) !== motosAntes) {
+      const motos = leerMotos(celda('compatibilidad'), marcasMoto, errores);
+      if (motos) {
+        plan.motos.set(numero, motos);
+        anotar('compatibilidad', motosAntes || null, textoCompatibilidades(motos) || null);
+      }
+    }
     if (vacia('visible')) {
       // Agotado en el archivo y sin decir si se ve: se oculta (decisión del 23-dic-2026). Con stock no se vuelve a mostrar solo.
       if (stock === 0 && !p.oculto) {
@@ -340,6 +370,7 @@ function filaNueva(
   vistos: Map<string, number>,
   familias: IFamilia[],
   ubicaciones: Map<number, Ubicacion>,
+  marcasMoto: string[],
   errores: string[],
 ): FilaNueva | undefined {
   const avisos: string[] = [];
@@ -371,6 +402,7 @@ function filaNueva(
   if (texto(celda('precioOferta')) !== '' && !SIN_OFERTA.has(normalizar(texto(celda('precioOferta'))))) avisos.push('La oferta no se copia al crear: agrégala en su ficha');
 
   const ubicacion = leerUbicacion(texto(celda('familia')), texto(celda('subcategoria')), undefined, familias, errores);
+  const motos = leerMotos(celda('compatibilidad'), marcasMoto, errores);
   let visible = false;
   const v = normalizar(texto(celda('visible')));
   if (SI.has(v)) {
@@ -381,7 +413,7 @@ function filaNueva(
 
   if (errores.length || precio === undefined) return undefined;
   if (ubicacion) ubicaciones.set(numero, ubicacion);
-  return { fila: numero, sku, nombre, precio, stock, ...(ubicacion ? { familia: nombreUbicacion(ubicacion, familias) } : {}), visible, avisos };
+  return { fila: numero, sku, nombre, precio, stock, ...(ubicacion ? { familia: nombreUbicacion(ubicacion, familias) } : {}), ...(motos?.length ? { compatibilidad: motos } : {}), visible, avisos };
 }
 
 /** Un producto nuevo no puede usar el SKU que otra fila le pone a un producto que ya existe. */
@@ -479,7 +511,7 @@ export async function aplicarPlanilla(
     try {
       const deFicha = elegidos.filter((c) => c.campo !== 'stock');
       if (deFicha.length) {
-        await guardarDatos(f.id, deFicha, plan.ubicaciones.get(f.fila));
+        await guardarDatos(f.id, deFicha, plan.ubicaciones.get(f.fila), plan.motos.get(f.fila));
         hechos.push(...deFicha);
       }
       const stock = elegidos.find((c) => c.campo === 'stock');
@@ -515,8 +547,8 @@ export async function aplicarPlanilla(
   return r;
 }
 
-/** Guarda SKU, familia, precio, oferta y visibilidad igual que el editor del panel ("Restaurar original" sigue funcionando). */
-async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubicacion | undefined) {
+/** Guarda SKU, familia, motos compatibles, precio, oferta y visibilidad igual que el editor del panel ("Restaurar original" sigue funcionando). */
+async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubicacion | undefined, motos: Compatibilidad[] | undefined) {
   const p = await ProductoModel.findOne({ slug, ...vigentes });
   if (!p) throw new ErrorHttp(409, 'El producto se borró mientras se aplicaba');
   const nuevo = new Map(cambios.map((c) => [c.campo, c.despues]));
@@ -526,6 +558,7 @@ async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubi
     p.categoria = ubicacion.categoria;
     p.subcategoria = ubicacion.subcategoria;
   }
+  if (nuevo.has('compatibilidad') && motos) p.set('compatibilidad', motos);
   if (nuevo.has('precio') || nuevo.has('precioOferta') || nuevo.has('visible')) {
     const conFotoPropia = p.imagenLg !== p.original.imagenLg || p.imagenSm !== p.original.imagenSm;
     aplicarAProducto(p, {

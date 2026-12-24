@@ -5,7 +5,7 @@
 import type { CatalogoPublico } from '@motos360/shared';
 import { pedir, urlImagen } from '../lib/api';
 import { fijarFamilias } from './categorias';
-import type { Compatibilidad, FamiliaId, Moto, Producto } from './types';
+import type { FamiliaId, Moto, Producto } from './types';
 
 /** Evento que avisa a la tienda que el catálogo cambió y debe redibujarse. */
 export const EVENTO_CATALOGO = 'motos360:catalogo';
@@ -82,33 +82,3 @@ export function relacionados(p: Producto, n = 4): Producto[] {
   const familia = PRODUCTOS.filter((x) => x.id !== p.id && x.categoria === p.categoria && x.subcategoria !== p.subcategoria);
   return [...misma, ...familia].slice(0, n);
 }
-
-/* ---------- Compatibilidad por moto ---------- */
-
-/** La moto que el cliente eligió en el buscador. */
-export interface MotoBuscada {
-  marca: string;
-  modelo?: string;
-  anio?: number;
-}
-
-/** Interpreta el parámetro ?moto= que arma el buscador: "Marca|Modelo|Año". */
-export function parseMotoParam(valor: string | null): MotoBuscada | null {
-  if (!valor) return null;
-  const [marca, modelo, anio] = valor.split('|');
-  if (!marca) return null;
-  return { marca, modelo: modelo || undefined, anio: anio ? Number(anio) : undefined };
-}
-
-export const motoParam = (m: MotoBuscada) => [m.marca, m.modelo ?? '', m.anio ?? ''].join('|').replace(/\|+$/, '');
-
-export const motoTexto = (m: MotoBuscada) => [m.marca, m.modelo, m.anio].filter(Boolean).join(' ');
-
-const coincide = (c: Compatibilidad, m: MotoBuscada) =>
-  c.marca.toLowerCase() === m.marca.toLowerCase() &&
-  (!m.modelo || c.modelo.toLowerCase() === m.modelo.toLowerCase()) &&
-  (!m.anio || ((c.anioDesde ?? -Infinity) <= m.anio && m.anio <= (c.anioHasta ?? Infinity)));
-
-export const tieneDatosCompatibilidad = (p: Producto) => p.compatibilidad.length > 0;
-
-export const esCompatible = (p: Producto, m: MotoBuscada) => p.compatibilidad.some((c) => coincide(c, m));
