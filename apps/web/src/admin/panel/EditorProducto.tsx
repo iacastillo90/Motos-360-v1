@@ -154,6 +154,8 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     if (nombre.trim().length < MIN_NOMBRE) return fallar('nombre', `El nombre debe tener al menos ${MIN_NOMBRE} caracteres.`);
     if (nPrecio === undefined) return fallar('precio', 'Escribe un precio (0 = precio a consultar).');
     if (errorOferta) return fallar('oferta', errorOferta);
+    // Vacía, volvería la original sin decirlo. Los productos del Excel parten sin descripción y pueden seguir así
+    if (!descripcion.trim() && original.descripcion.trim()) return fallar('descripcion', 'La descripción no puede quedar vacía: escribe una o usa "Restaurar original".');
     if (descripcion.length > MAX_DESCRIPCION) return fallar('descripcion', 'La descripción es muy larga.');
     setGuardando(true);
     try {

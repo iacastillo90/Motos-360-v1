@@ -58,13 +58,33 @@ function guardar(nuevos: ItemCarro[]) {
   window.dispatchEvent(new Event(EVENTO));
 }
 
-export function agregarAlCarro(productoId: string, cantidad = 1) {
+export interface Agregado {
+  /** Unidades que de verdad entraron: menos que las pedidas si se llegó al tope. */
+  agregadas: number;
+  /** Unidades de ese producto que quedaron en el carro (0 si el carro ya no acepta más productos distintos). */
+  enCarro: number;
+}
+
+/** Agrega al carro hasta el tope por producto y dice cuánto entró, para no avisar algo que no pasó. */
+export function agregarAlCarro(productoId: string, cantidad = 1): Agregado {
   // Si el cliente está conversando con el asistente, suma a la intención de compra (si no, no manda nada)
   avisarAsistente('agregar_carro', productoId);
   const tope = topeDe(productoId);
   const actual = items.find((i) => i.productoId === productoId);
-  if (actual) guardar(items.map((i) => (i === actual ? { ...i, cantidad: Math.min(tope, i.cantidad + cantidad) } : i)));
-  else if (items.length < MAX_LINEAS_PEDIDO) guardar([...items, { productoId, cantidad: Math.min(tope, cantidad) }]);
+  const antes = actual?.cantidad ?? 0;
+  if (!actual && items.length >= MAX_LINEAS_PEDIDO) return { agregadas: 0, enCarro: 0 };
+  // Si el stock bajó, el carro puede tener más que el tope: agregar no quita unidades (el carro avisa que faltan)
+  const enCarro = Math.max(antes, Math.min(tope, antes + cantidad));
+  if (enCarro > antes) guardar(actual ? items.map((i) => (i === actual ? { ...i, cantidad: enCarro } : i)) : [...items, { productoId, cantidad: enCarro }]);
+  return { agregadas: enCarro - antes, enCarro };
+}
+
+/** Aviso después de agregar: [mensaje, título]. */
+export function avisoAgregado(nombre: string, pedidas: number, { agregadas, enCarro }: Agregado): [string, string] {
+  if (!enCarro) return [`Tu carro ya tiene ${MAX_LINEAS_PEDIDO} productos distintos, el máximo por pedido.`, 'No se agregó'];
+  if (!agregadas) return [`Ya tienes ${enCarro} de ${nombre} en tu carro: es el máximo.`, 'No se agregó'];
+  if (agregadas < pedidas) return [`Agregamos ${agregadas} de ${pedidas}: en tu carro quedaron ${enCarro} de ${nombre}, el máximo.`, 'Agregado'];
+  return [pedidas === 1 ? `${nombre} quedó en tu carro.` : `${pedidas} × ${nombre} quedaron en tu carro.`, 'Agregado'];
 }
 
 export const cambiarCantidad = (productoId: string, cantidad: number) =>

@@ -173,6 +173,28 @@ describe('motor de respuestas: tipeo, sinónimos y moto', () => {
   });
 });
 
+describe('confusiones que se vieron al revisar la tienda antes de staging', () => {
+  const muestraMotos = (r: RespuestaAsistente) => r.bloques.some((b) => b.tipo === 'motos');
+
+  it('"batería para scooter" busca baterías, y "motos scooter" sigue mostrando motos', async () => {
+    const r = await decir(c, 'tienen bateria para scooter?');
+    expect(productos(r)[0]?.nombre).toMatch(/batería/i);
+    expect(muestraMotos(r)).toBe(false);
+    expect((await decir(c, 'tienen motos scooter?')).intencion).toBe('motos');
+  });
+
+  it('"casco talla L" busca cascos: "talla" no es "falla"', async () => {
+    expect(productos(await decir(c, 'quiero un casco talla L'))[0]?.nombre).toMatch(/casco/i);
+    expect((await decir(c, 'mi moto falla')).intencion).toBe('fuera:diagnostico');
+  });
+
+  it('"dónde está mi pedido" responde por el pedido, y "dónde están" por la dirección', async () => {
+    expect((await decir(c, 'donde esta mi pedido')).intencion).toBe('fuera:pedido');
+    expect((await decir(c, 'cuando llega mi compra')).intencion).toBe('fuera:pedido');
+    expect((await decir(c, 'donde estan?')).intencion).toBe('faq:ubicacion');
+  });
+});
+
 describe('preguntas frecuentes desde el contenido del sitio', () => {
   it('horario, despacho, pagos y cambios salen del sitio y cambian cuando el dueño lo edita', async () => {
     const h = await decir(c, 'asta q ora atienden el sabado');

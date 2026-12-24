@@ -58,6 +58,9 @@ d = await col('productos').findOne({ slug });
 check('ficha: el stock queda en 0 en la base', d?.stock === 0, String(d?.stock));
 await go('/admin/productos');
 await esperar(() => text().includes('Editar productos'));
+// La lista se dibuja de a 100: se busca el producto, como haría el dueño
+setValor(document.querySelector('input[type="search"]'), slug);
+await sleep(150);
 check('lista: marca Sin stock', $$(`a[href="/admin/editar/producto/${slug}"]`).some((a) => /Sin stock/.test(a.textContent)));
 
 // 3. Borrarlo

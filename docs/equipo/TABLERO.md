@@ -32,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Correcciones de la revisión completa de la tienda y el panel antes de staging: vuelta de Mercado Pago sin pagar, buscadores, carro, listas del panel y asistente (pedido por Andres) | #129 | 23-dic |
 | A | 8.3 respaldo diario con GitHub Actions a Google Drive, cifrado (sin secretos configurados todavía no respalda) | #116 | 23-dic |
 | A | 6.6 Sentry en la API, solo producción y staging, sin datos personales | #115 | 23-dic |
 | A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 y #118 | 23-dic |

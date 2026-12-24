@@ -114,7 +114,7 @@ export function Clientes({ onError }: { onError: (e: unknown) => void }) {
               )}
               <div className="flex shrink-0 gap-2">
                 {c.telefono && (
-                  <a href={whatsappLink(`Hola ${c.nombre.split(' ')[0]}, te escribimos de Motos 360.`, numeroWhatsApp(c.telefono))} target="_blank" rel="noopener" className={claseBoton}>
+                  <a href={whatsappLink(`${c.nombre.trim() ? `Hola ${c.nombre.trim().split(' ')[0]}` : 'Hola'}, te escribimos de Motos 360.`, numeroWhatsApp(c.telefono))} target="_blank" rel="noopener" className={claseBoton}>
                     <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp<span className="sr-only"> a {quien} (abre en otra pestaña)</span>
                   </a>
                 )}

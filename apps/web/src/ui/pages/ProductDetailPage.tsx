@@ -12,7 +12,7 @@ import { SectionHeader } from '../components/home/shared';
 import { descuentoPct, getMoto, marcaVisible, getProducto, precioFinal, relacionados, tieneDatosCompatibilidad } from '../../data/catalogo';
 import { getFamilia, getSubcategoria } from '../../data/categorias';
 import { CONTACTO, SITE, saludo, whatsappLink } from '../../config/site';
-import { agregarAlCarro, sePuedeComprar, topeDe } from '../../data/carro';
+import { agregarAlCarro, avisoAgregado, sePuedeComprar, topeDe } from '../../data/carro';
 import { useProducts } from '../../core/application/useProducts';
 import { avisarAsistente } from '../../lib/asistente';
 
@@ -51,6 +51,7 @@ export const ProductDetailPage: React.FC = () => {
   const pct = descuentoPct(producto);
   const agotado = producto.stock <= 0;
   const conDatos = tieneDatosCompatibilidad(producto);
+  const parecidos = relacionados(producto);
   const sku = producto.sku ?? producto.id.toUpperCase();
 
   const filas: [string, string][] = [
@@ -97,7 +98,7 @@ export const ProductDetailPage: React.FC = () => {
 
             <Price value={precioFinal(producto)} antes={producto.precioOferta ? producto.precio : undefined} size="lg" className="mt-5" />
             <p className={`mt-3 inline-flex items-center gap-1.5 font-mono text-xs ${agotado ? 'text-red-400' : 'text-emerald-400'}`}>
-              {agotado ? 'Agotado por ahora' : <><Check size={14} /> {producto.stock} unidades disponibles</>}
+              {agotado ? 'Agotado por ahora' : <><Check size={14} /> {producto.stock === 1 ? '1 unidad disponible' : `${producto.stock} unidades disponibles`}</>}
             </p>
 
             {/* Compatibilidad */}
@@ -119,7 +120,8 @@ export const ProductDetailPage: React.FC = () => {
             </div>
 
             {/* Compra en línea (si está activa) o cotización por WhatsApp */}
-            <AgregarAlCarro id={producto.id} nombre={producto.nombre} stock={producto.stock} visible={sePuedeComprar(producto)} />
+            {/* key: al pasar a un producto relacionado, la cantidad vuelve a 1 */}
+            <AgregarAlCarro key={producto.id} id={producto.id} nombre={producto.nombre} stock={producto.stock} visible={sePuedeComprar(producto)} />
             <Button
               size="lg"
               variant={sePuedeComprar(producto) ? 'secondary' : 'primary'}
@@ -160,12 +162,12 @@ export const ProductDetailPage: React.FC = () => {
         </section>
 
         {/* Relacionados */}
-        <section className="mt-14">
+        {parecidos.length > 0 && <section className="mt-14">
           <SectionHeader eyebrow={sub?.nombre ?? familia.nombre} title="También te puede" highlight="servir" />
           <div className="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-4">
-            {relacionados(producto).map((p) => <ProductoCard key={p.id} p={p} />)}
+            {parecidos.map((p) => <ProductoCard key={p.id} p={p} />)}
           </div>
-        </section>
+        </section>}
       </div>
     </PageLayout>
   );
@@ -189,8 +191,7 @@ function AgregarAlCarro({ id, nombre, stock, visible }: { id: string; nombre: st
           size="lg"
           className="h-12 flex-1"
           onClick={() => {
-            agregarAlCarro(id, cantidad);
-            showToast(`${cantidad} × ${nombre} quedó en tu carro.`, 'Agregado');
+            showToast(...avisoAgregado(nombre, cantidad, agregarAlCarro(id, cantidad)));
           }}
         >
           Agregar al carro

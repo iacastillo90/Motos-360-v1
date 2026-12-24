@@ -60,6 +60,8 @@ const SIZES_BENTO_CHICA = '190px';
 /** La de motos ocupa 2×2 desde md: la foto se ve a ~694 px; debajo, al ancho de la tarjeta menos el padding. */
 const SIZES_BENTO_GRANDE = '(min-width: 768px) 694px, (min-width: 640px) calc(50vw - 80px), calc(100vw - 80px)';
 
+const contar = (n: number, que: string) => `${n} ${que}${n === 1 ? '' : 's'}`;
+
 /** Es una función: los contadores salen del catálogo, que llega de la API después de cargar este archivo. */
 const bento = (): {
   title: string;
@@ -76,12 +78,12 @@ const bento = (): {
   /** Foto del modo oscuro: mismo producto, recortado con transparencia real (en la de modo claro lo blanco es transparente). */
   oscuro: { img: string; srcSet: string; medida: [number, number] };
 }[] => [
-  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos-800.webp', srcSet: srcsetBento('bento-motos', [320, 480, 800], 1200), medida: [1200, 600], count: `${MOTOS_DATA.length} modelos`, big: true, imgClass: 'top-3 h-[150px] px-4 md:top-6 md:h-[400px]', oscuro: { img: '/img/bento/bento-motos-oscuro-800.webp', srcSet: srcsetBento('bento-motos-oscuro', [320, 480, 800], 1200), medida: [1200, 600] } },
-  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos-480.webp', srcSet: srcsetBento('bento-repuestos', [320, 480], 765), medida: [765, 1024], count: `${contarPorFamilia('repuestos')} productos`, imgClass: '-top-7 h-[189px]', oscuro: { img: '/img/bento/bento-repuestos-oscuro-480.webp', srcSet: srcsetBento('bento-repuestos-oscuro', [320, 480], 765), medida: [765, 1024] } },
-  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor-480.webp', srcSet: srcsetBento('bento-motor', [320, 480, 800], 1200), medida: [1200, 1097], count: `${contarPorFamilia('repuestos', ['baterias'])} productos`, imgClass: '-top-1 h-[162px]', oscuro: { img: '/img/bento/bento-motor-oscuro-480.webp', srcSet: srcsetBento('bento-motor-oscuro', [320, 480, 800], 1200), medida: [1200, 1097] } },
-  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes-480.webp', srcSet: srcsetBento('bento-lubricantes', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('lubricantes')} productos`, imgClass: '-top-1 h-[165px]', oscuro: { img: '/img/bento/bento-lubricantes-oscuro-480.webp', srcSet: srcsetBento('bento-lubricantes-oscuro', [320, 480], 768), medida: [768, 1024] } },
-  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos-480.webp', srcSet: srcsetBento('bento-cascos', [320, 480], 768), medida: [768, 1024], count: `${contarPorFamilia('accesorios', ['cascos'])} modelos`, imgClass: '-top-14 h-[245px]', oscuro: { img: '/img/bento/bento-cascos-oscuro-480.webp', srcSet: srcsetBento('bento-cascos-oscuro', [320, 480], 768), medida: [768, 1024] } },
-  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', srcSet: srcsetBento('bento-maletas', [320], 370), medida: [370, 286], count: `${contarPorFamilia('accesorios', ['maletas'])} modelos`, imgClass: 'top-4 h-[130px]', oscuro: { img: '/img/bento/bento-maletas-oscuro.webp', srcSet: srcsetBento('bento-maletas-oscuro', [320], 370), medida: [370, 276] } },
+  { title: 'Motos 0 km', sub: 'Calle, deportivas y touring con papeles al día', href: '/motos', img: '/img/bento/bento-motos-800.webp', srcSet: srcsetBento('bento-motos', [320, 480, 800], 1200), medida: [1200, 600], count: contar(MOTOS_DATA.length, 'modelo'), big: true, imgClass: 'top-3 h-[150px] px-4 md:top-6 md:h-[400px]', oscuro: { img: '/img/bento/bento-motos-oscuro-800.webp', srcSet: srcsetBento('bento-motos-oscuro', [320, 480, 800], 1200), medida: [1200, 600] } },
+  { title: 'Repuestos y frenos', sub: 'Pastillas, discos, neumáticos y ópticas', href: '/repuestos', img: '/img/bento/bento-repuestos-480.webp', srcSet: srcsetBento('bento-repuestos', [320, 480], 765), medida: [765, 1024], count: contar(contarPorFamilia('repuestos'), 'producto'), imgClass: '-top-7 h-[189px]', oscuro: { img: '/img/bento/bento-repuestos-oscuro-480.webp', srcSet: srcsetBento('bento-repuestos-oscuro', [320, 480], 765), medida: [765, 1024] } },
+  { title: 'Baterías', sub: 'AGM, gel y convencionales de 12 V', href: '/repuestos/baterias', img: '/img/bento/bento-motor-480.webp', srcSet: srcsetBento('bento-motor', [320, 480, 800], 1200), medida: [1200, 1097], count: contar(contarPorFamilia('repuestos', ['baterias']), 'producto'), imgClass: '-top-1 h-[162px]', oscuro: { img: '/img/bento/bento-motor-oscuro-480.webp', srcSet: srcsetBento('bento-motor-oscuro', [320, 480, 800], 1200), medida: [1200, 1097] } },
+  { title: 'Lubricantes y fluidos', sub: 'Aceites, líquidos de freno y refrigerantes', href: '/lubricantes', img: '/img/bento/bento-lubricantes-480.webp', srcSet: srcsetBento('bento-lubricantes', [320, 480], 768), medida: [768, 1024], count: contar(contarPorFamilia('lubricantes'), 'producto'), imgClass: '-top-1 h-[165px]', oscuro: { img: '/img/bento/bento-lubricantes-oscuro-480.webp', srcSet: srcsetBento('bento-lubricantes-oscuro', [320, 480], 768), medida: [768, 1024] } },
+  { title: 'Cascos certificados', sub: 'Integrales, modulares y abiertos', href: '/accesorios/cascos', img: '/img/bento/bento-cascos-480.webp', srcSet: srcsetBento('bento-cascos', [320, 480], 768), medida: [768, 1024], count: contar(contarPorFamilia('accesorios', ['cascos']), 'modelo'), imgClass: '-top-14 h-[245px]', oscuro: { img: '/img/bento/bento-cascos-oscuro-480.webp', srcSet: srcsetBento('bento-cascos-oscuro', [320, 480], 768), medida: [768, 1024] } },
+  { title: 'Maletas y baúles', sub: 'Top case, laterales y alforjas', href: '/accesorios/maletas', img: '/img/bento/bento-maletas.webp', srcSet: srcsetBento('bento-maletas', [320], 370), medida: [370, 286], count: contar(contarPorFamilia('accesorios', ['maletas']), 'modelo'), imgClass: 'top-4 h-[130px]', oscuro: { img: '/img/bento/bento-maletas-oscuro.webp', srcSet: srcsetBento('bento-maletas-oscuro', [320], 370), medida: [370, 276] } },
 ];
 
 export const CategoryBento: React.FC = () => (
@@ -176,7 +178,7 @@ export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
   </article>
 );
 
-export const MotoShowroom: React.FC = () => (
+export const MotoShowroom: React.FC = () => MOTOS_DATA.length === 0 ? null : (
   <section className="py-16 sm:py-20 bg-alterno border-y border-white/5">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader
@@ -186,7 +188,7 @@ export const MotoShowroom: React.FC = () => (
         description="Importación directa: papeles al día, garantía y entrega inmediata en Lira 683."
         action={
           <Button variant="ghost" size="sm" to="/motos" rightIcon={<ArrowRight size={14} />} className="text-marca">
-            Ver las {MOTOS_DATA.length} motos
+            {MOTOS_DATA.length === 1 ? 'Ver la moto' : `Ver las ${MOTOS_DATA.length} motos`}
           </Button>
         }
       />
@@ -235,6 +237,8 @@ const Countdown: React.FC = () => {
 
 export const WeeklyDeals: React.FC = () => {
   const ofertas = useMemo(() => productosEnOferta().slice(0, 8), []);
+  // Sin ofertas no se muestra la sección: quedaba el título y la cuenta regresiva sin productos
+  if (!ofertas.length) return null;
   return (
     <section className="py-16 sm:py-20 bg-fondo">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
