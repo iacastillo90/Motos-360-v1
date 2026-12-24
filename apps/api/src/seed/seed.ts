@@ -10,11 +10,12 @@ import edicionesJson from './datos/ediciones-dueno.json';
 import familiasJson from './datos/familias.json';
 import motosJson from './datos/motos.json';
 import productosJson from './datos/productos.json';
+import productosDuenoJson from './datos/productos-dueno.json';
 import sitioJson from './datos/sitio.json';
 import { SitioModel } from '../modules/sitio/sitio.model';
 import { FamiliaModel } from '../modules/catalogo/familia.model';
 import { MotoModel } from '../modules/catalogo/moto.model';
-import { ProductoModel } from '../modules/catalogo/producto.model';
+import { COLACION_SKU, ProductoModel } from '../modules/catalogo/producto.model';
 import { invalidarCatalogo } from '../modules/catalogo/cache-publica';
 
 export const PRODUCTOS_SEMILLA = productosJson as Producto[];
@@ -24,6 +25,27 @@ export const SITIO_SEMILLA = sitioJson as Sitio;
 
 /** Lo que el dueño editó en el panel PHP del sitio publicado (copia del 24-dic-2026), por id. */
 export const EDICIONES_DUENO = edicionesJson as { productos: Record<string, EdicionItem>; motos: Record<string, EdicionItem> };
+
+type ProductoInicial = Producto & { oculto?: boolean; stockDeMuestra?: boolean };
+
+/**
+ * Fotos que mandó el dueño (24-dic-2026), cruzadas con su Excel por SKU.
+ * `existentes`: foto, SKU y stock real (si calzó) para productos del catálogo de muestra.
+ * `nuevos`: título, SKU, precio y stock del Excel; los que no calzaron van ocultos como "Por Editar".
+ */
+export const PRODUCTOS_DUENO = productosDuenoJson as {
+  existentes: Record<string, Partial<Pick<Producto, 'sku' | 'stock' | 'imagen' | 'imagenSm' | 'imagenLg'>>>;
+  nuevos: ProductoInicial[];
+};
+
+/** Productos con que parte una base nueva: los de muestra, más las fotos y productos del dueño. */
+export const productosIniciales = (): ProductoInicial[] => [
+  ...PRODUCTOS_SEMILLA.map((p) => {
+    const d = PRODUCTOS_DUENO.existentes[p.id];
+    return { ...p, ...d, stockDeMuestra: d?.stock === undefined };
+  }),
+  ...PRODUCTOS_DUENO.nuevos,
+];
 
 /** Aplica una edición del dueño sobre el dato de partida. `oculto` se guarda aparte: no es parte de la ficha. */
 export function conEdicion<T extends Producto | Moto>(item: T, e: EdicionItem | undefined): T {
@@ -64,7 +86,8 @@ const originalMoto = (m: Moto) => ({
  * vuelve, porque se guarda marcado como borrado.
  *
  * `edicionesDueno`: una base nueva parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado.
- * Su stock sigue siendo inventado, así que queda marcado como de muestra y la tienda no lo publica.
+ * También trae sus fotos y los productos nuevos que salen en ellas (productos-dueno.json).
+ * El stock que no viene de su Excel es inventado: queda marcado como de muestra y la tienda no lo publica.
  * Lo usan `npm run seed` y SEED_ON_START; las pruebas trabajan con el catálogo de muestra.
  */
 export async function cargarCatalogoInicial({ edicionesDueno = false }: { edicionesDueno?: boolean } = {}) {
@@ -75,15 +98,22 @@ export async function cargarCatalogoInicial({ edicionesDueno = false }: { edicio
     })),
   );
 
+  const iniciales: ProductoInicial[] = edicionesDueno ? productosIniciales() : PRODUCTOS_SEMILLA;
+  // Si el Excel del dueño ya creó un producto con ese SKU, no se repite: el índice único haría fallar toda la carga
+  const conSku = await ProductoModel.find({ sku: { $in: iniciales.flatMap((p) => p.sku ?? []) }, eliminadoEn: null }, 'slug sku').collation(COLACION_SKU).lean();
+  const duenoDelSku = new Map(conSku.map((p) => [p.sku!.toLowerCase(), p.slug]));
+  const skuOcupado = (p: Producto) => !!p.sku && (duenoDelSku.get(p.sku.toLowerCase()) ?? p.id) !== p.id;
+
   const rp = await ProductoModel.bulkWrite(
-    PRODUCTOS_SEMILLA.map((semilla, orden) => {
+    iniciales.filter((p) => !skuOcupado(p)).map((semilla) => {
       const e = ediciones.productos[semilla.id];
-      const p = conEdicion(semilla, e);
+      const { stockDeMuestra = false, oculto = false, ...p } = conEdicion(semilla, e);
       const { id, ...resto } = p;
+      const orden = iniciales.indexOf(semilla);
       return {
         updateOne: {
           filter: { slug: id },
-          update: { $setOnInsert: { ...resto, slug: id, orden, stockDeMuestra: edicionesDueno, oculto: !!e?.oculto, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalProducto(p) } },
+          update: { $setOnInsert: { ...resto, slug: id, orden, stockDeMuestra, oculto: e?.oculto ?? oculto, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalProducto(p) } },
           upsert: true,
         },
       };

@@ -38,6 +38,14 @@
       {
         "slug": "empaquetaduras",
         "nombre": "Empaquetaduras"
+      },
+      {
+        "slug": "filtros",
+        "nombre": "Filtros"
+      },
+      {
+        "slug": "transmision",
+        "nombre": "Transmisión"
       }
     ]
   },

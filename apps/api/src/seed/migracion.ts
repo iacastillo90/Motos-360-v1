@@ -15,7 +15,10 @@ import { MotoModel, type MotoDoc } from '../modules/catalogo/moto.model';
 import { ProductoModel, type ProductoDoc } from '../modules/catalogo/producto.model';
 import { guardarArchivo, rutaFoto } from '../modules/fotos/fotos.service';
 import { invalidarCatalogo } from '../modules/catalogo/cache-publica';
-import { EDICIONES_DUENO, MOTOS_SEMILLA, PRODUCTOS_SEMILLA } from './seed';
+import { EDICIONES_DUENO, MOTOS_SEMILLA, PRODUCTOS_DUENO, PRODUCTOS_SEMILLA } from './seed';
+
+/** Productos que vienen ocultos en el catálogo del sitio publicado ("Por Editar"): solo se muestran si el dueño los publicó. */
+const PARTEN_OCULTOS = new Set(PRODUCTOS_DUENO.nuevos.filter((p) => p.oculto).map((p) => p.id));
 
 export interface CambiosPhp {
   nombre?: string;
@@ -201,6 +204,7 @@ export async function migrarDesdePhp(
         const base = originales(doc);
         const php = conRevertidos(tipo, id, c, base);
         const cambios = completar ? combinar(php, antes, base, nuevoManda) : php;
+        if (tipo === 'producto' && !nuevoManda && PARTEN_OCULTOS.has(id)) cambios.oculto = c.oculto ?? true;
         const fotoPhp = !!cambios.foto && cambios.foto === c.foto;
         const foto = fotoPhp ? { grande: await copiarFoto(c.foto!.grande), chica: await copiarFoto(c.foto!.chica) } : cambios.foto;
         const edicion: EdicionItem = edicionItemSchema.parse({
