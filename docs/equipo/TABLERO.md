@@ -16,7 +16,7 @@
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo, luego 2.3a | Ver `REPARTO.md`. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8 |
+| B | B1 diagnóstico del repo | Ver `REPARTO.md`. La 2.3 la tomó el frente A el 23-dic. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8 |
 
 ## Hallazgos para el otro frente
 
@@ -24,7 +24,6 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Para | Hallazgo | Quién lo anotó | Fecha |
 |---|---|---|---|
-| B | El dueño pidió sacar el buscador por moto del inicio (22-dic). `MotoFinder.tsx` queda en el repo sin usarse: definir en 2.3d si va en el catálogo o se borra | A | 22-dic |
 | B | El dueño por ahora no vende por mayor (22-dic): se quitó de toda la tienda y `/mayoristas` lleva a `/contacto`. La página y el formulario quedan en el código sin usarse, y el asistente responde que solo hay venta al detalle (`packages/shared/src/asistente.ts`). Confirmar con Andres antes de partir la fase 8B | A | 22-dic |
 | B | La 2.2 (Excel de productos) ya está hecha y tocó archivos compartidos y de `catalogo`. Qué cambió y qué te afecta: `REPARTO.md`, "Cambios al reparto" | A | 22-dic |
 
@@ -33,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
 | A | Correcciones de la revisión completa de la tienda y el panel antes de staging: vuelta de Mercado Pago sin pagar, buscadores, carro, listas del panel y asistente (pedido por Andres) | #129 | 23-dic |
+| A (era B) | 2.3 compatibilidad por moto: cilindrada, carga en grupo y por Excel, y filtro en el catálogo (toca `packages/shared` y `producto.model.ts`; ver `PARA-FELIPE.md`) | #127 | 23-dic |
 | A | 8.3 respaldo diario con GitHub Actions a Google Drive, cifrado (sin secretos configurados todavía no respalda) | #116 | 23-dic |
 | A | 6.6 Sentry en la API, solo producción y staging, sin datos personales | #115 | 23-dic |
 | A | 2.5b y 3.5B proveedor Bsale con una sola conexión a la API v1, probado sin token real (pedido por Andres) | #113 y #118 | 23-dic |

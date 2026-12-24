@@ -7,7 +7,7 @@
  * (el stock publicado también cambia con las ventas y el margen de la 2.5).
  */
 import {
-  asistenteConfigSchema, asistenteDelSitio, formatearPesos, variablesDe, type AsistenteSitio, type ConfigAsistente, type Familia,
+  asistenteConfigSchema, asistenteDelSitio, claveMoto, formatearPesos, mismaMoto, motosConRepuestos, variablesDe, type AsistenteSitio, type ConfigAsistente, type Familia,
   type Moto, type PreguntaFrecuente, type Producto, type Sitio,
 } from '@motos360/shared';
 import { listarFamilias, listarMotos, listarProductos, normalizarBusqueda, textoBuscable, ultimoCambio } from '../catalogo/catalogo.service';
@@ -126,7 +126,14 @@ function preparar(s: Sitio, c: ConfigAsistente, productos: Producto[], motos: Mo
     for (const sc of f.subcategorias) vocab.agregar(sc.nombre, 2);
   }
   for (const m of motos) vocab.agregar(`${m.nombre} ${m.marca} ${m.modelo} ${m.tipo}`, 2);
+  // Además de las motos del buscador, las que ya tienen repuestos confirmados (2.3)
+  const confirmadas = motosConRepuestos(productos)
+    .map((b) => ({ marca: b.marca, modelos: b.modelos.filter((m) => !s.buscador.some((x) => x.modelos.some((y) => mismaMoto({ marca: x.marca, modelo: y.modelo }, { marca: b.marca, modelo: m.modelo })))) }));
   for (const b of s.buscador) {
+    vocab.agregar(b.marca, 3);
+    for (const m of b.modelos) vocab.agregar(m.modelo, 2);
+  }
+  for (const b of confirmadas) {
     vocab.agregar(b.marca, 3);
     for (const m of b.modelos) vocab.agregar(m.modelo, 2);
   }
@@ -157,8 +164,11 @@ function preparar(s: Sitio, c: ConfigAsistente, productos: Producto[], motos: Mo
     palabras,
     preguntas: c.preguntas.map((q) => ({ ...q, frases: frases(q.palabras) })),
     fuera: c.fueraDeAlcance.map((q) => ({ id: q.id, frases: frases(q.palabras), respuesta: q.respuesta })),
-    marcasBuscador: s.buscador.map((b) => ({ marca: b.marca, tokens: frase(b.marca) })),
-    modelosBuscador: s.buscador.flatMap((b) => b.modelos.map((m) => ({ marca: b.marca, modelo: m.modelo, junto: normalizar(m.modelo).replace(/ /g, ''), anios: m.anios }))),
+    marcasBuscador: [...s.buscador, ...confirmadas.filter((b) => !s.buscador.some((x) => claveMoto(x.marca) === claveMoto(b.marca)))].map((b) => ({ marca: b.marca, tokens: frase(b.marca) })),
+    modelosBuscador: [
+      ...s.buscador.flatMap((b) => b.modelos.map((m) => ({ marca: b.marca, modelo: m.modelo, junto: normalizar(m.modelo).replace(/ /g, ''), anios: m.anios }))),
+      ...confirmadas.flatMap((b) => b.modelos.map((m) => ({ marca: b.marca, modelo: m.modelo, junto: normalizar(m.modelo).replace(/ /g, ''), anios: [] }))),
+    ],
     clavesMotos: motos.map((m) => ({ moto: m, claves: [normalizar(m.modelo).replace(/ /g, ''), normalizar(m.marca).replace(/ /g, '')] })),
   };
 }

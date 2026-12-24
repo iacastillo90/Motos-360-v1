@@ -37,7 +37,7 @@ Las fotos son reales. Los nombres, las descripciones, las fichas (potencia, peso
 Los nombres, las marcas y las descripciones de los 162 productos se escribieron según cada foto. Falta revisar:
 - los precios y el stock reales (hoy son de demostración)
 - las medidas de los neumáticos (no se leen en las fotos)
-- la compatibilidad con motos de cada repuesto. Hoy está vacía, y por eso el buscador "por moto" no filtra.
+- la compatibilidad con motos de cada repuesto. Hoy está vacía, y por eso el filtro por moto no aparece en el catálogo. Se confirma en Panel → Productos → Motos compatibles, o por Excel (ver `PANEL.md`)
 
 ## 5. Contenido
 - **Testimonios** (Panel → Sitio → Testimonios): hoy hay 3 de demostración. Se reemplazan por reseñas reales, con permiso de cada cliente.

@@ -26,6 +26,8 @@ const ACCIONES: Record<string, string> = {
   'item.restaurado': 'restauró el original de',
   'item.ficha': 'editó la ficha de',
   'item.importado': 'actualizó desde Excel',
+  'item.moto-agregada': 'agregó una moto compatible a',
+  'item.moto-quitada': 'quitó una moto compatible de',
   'item.creado': 'creó',
   'item.borrado': 'borró',
   'inventario.entrada': 'registró una entrada de stock de',

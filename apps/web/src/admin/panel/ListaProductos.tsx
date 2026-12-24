@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { EyeOff, FileSpreadsheet, Plus, Search, TriangleAlert } from 'lucide-react';
+import { Bike, EyeOff, FileSpreadsheet, Plus, Search, TriangleAlert } from 'lucide-react';
 import { stockBajo } from '@motos360/shared';
 import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
@@ -68,6 +68,11 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         <Link to="/admin/planilla" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
           <FileSpreadsheet className="h-4 w-4" aria-hidden /> {editable ? 'Descargar o subir Excel' : 'Descargar Excel'}
         </Link>
+        {editable && (
+          <Link to="/admin/motos-compatibles" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+            <Bike className="h-4 w-4" aria-hidden /> Motos compatibles
+          </Link>
+        )}
       </div>
 
       {nStockBajo > 0 && (

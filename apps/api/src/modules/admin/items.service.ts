@@ -8,7 +8,7 @@ import { FAMILIA_SIN_ASIGNAR, NOMBRE_FAMILIA_SIN_ASIGNAR, SUBCATEGORIA_SIN_ASIGN
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { FamiliaModel } from '../catalogo/familia.model';
 import { MotoModel, type MotoDoc } from '../catalogo/moto.model';
-import { ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
+import { aCompatibilidad, ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { ajustarDesdeFicha, anotarStockInicial } from '../inventario/inventario.service';
 
@@ -47,9 +47,7 @@ function productoAItem(p: ProductoDoc, fam: Familias): ItemAdmin {
       stockMinimo: p.stockMinimo ?? 0,
       ...(p.sku ? { sku: p.sku } : {}),
       manual: !!p.manual,
-      compatibilidad: (p.compatibilidad ?? []).map((c) => ({
-        marca: c.marca, modelo: c.modelo, ...(c.anioDesde != null ? { anioDesde: c.anioDesde } : {}), ...(c.anioHasta != null ? { anioHasta: c.anioHasta } : {}),
-      })),
+      compatibilidad: aCompatibilidad(p.compatibilidad),
       specs: (p.specs ?? []).map((x) => ({ nombre: x.nombre, valor: x.valor })),
     },
     original: { nombre: o.nombre, precio: o.precio, descripcion: o.descripcion ?? '', imagen: o.imagenLg || o.imagen, imagenSm: o.imagenSm || o.imagen },
@@ -291,7 +289,7 @@ export async function crearImportado(n: FilaNueva, ubicacion: Ubicacion | undefi
   const vitrina = { nombre: n.nombre, precio: n.precio, descripcion: '', imagen: SIN_FOTO, imagenLg: SIN_FOTO, imagenSm: SIN_FOTO };
   await ProductoModel.create({
     slug, ...vitrina, categoria, subcategoria, marca: 'Genérico', stock: n.stock, sku: n.sku,
-    compatibilidad: [], demo: false, oculto: !(ubicacion && n.visible), orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
+    compatibilidad: n.compatibilidad ?? [], demo: false, oculto: !(ubicacion && n.visible), orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
     original: vitrina,
   });
   await anotarStockInicial(slug, n.stock, por);

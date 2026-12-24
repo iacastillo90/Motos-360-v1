@@ -33,7 +33,7 @@ La importación y exportación de productos con Excel (2.2) también la hizo el 
 
 ## Mejoras del panel (4.4, 4.6 y 4.8): ya están hechas
 
-Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. Sigues con la 2.3 (compatibilidad por moto) y te queda la 4.7 (fotos sin uso). Actualiza tu rama antes de seguir.
+Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. La 2.3 (compatibilidad por moto) también la tomó el frente A, el 23-dic (abajo). Actualiza tu rama antes de seguir.
 
 **Lo que te afecta:**
 
@@ -43,3 +43,17 @@ Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están
 - Permisos nuevos, solo del dueño: `clientes.ver` y `solicitudes.borrar`.
 - Las solicitudes tienen un campo opcional `archivadaEn`. Si las cuentas o listas en un reporte, usa `ACTIVAS` (`solicitudes.service.ts`) para dejar fuera las archivadas.
 - La lista de clientes no tiene colección propia: `modules/clientes` la arma con los pedidos y las solicitudes. Sirve de base para la 8B.1.
+
+## Compatibilidad por moto (2.3a a 2.3d): ya está hecha
+
+Andres decidió el 23-dic que el frente A la hiciera (#127). Cómo se usa: [`docs/PANEL.md`](../PANEL.md#motos-compatibles-23).
+
+**Zona compartida que cambió:**
+
+- `packages/shared/src/compatibilidad.ts` es la única regla: `compatibleCon` (filtra) y `compatibilidadSegura` (se puede decir "sirve para tu moto"). Las copias que había en `apps/web/src/data/catalogo.ts` se borraron.
+- `Compatibilidad` y `producto.model.ts` tienen `cilindrada`, opcional. No necesita migración.
+- `CAMPOS_PLANILLA` suma `compatibilidad`, y hay una columna `sugeridas` que se descarga pero no se lee.
+- `PanelApp.tsx`: ruta `/admin/motos-compatibles`.
+- Se borraron `MotoFinder.tsx` y `marcas-modelos.ts`, que ya no se usaban.
+
+**Lo que tienes que saber:** nada que salga del nombre de un producto se guarda como compatibilidad sin que una persona lo confirme. Si haces otra carga de datos, mantén esa regla.

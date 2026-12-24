@@ -409,7 +409,7 @@ export interface TarjetaProductoAsistente {
   /** "comprar" con venta en línea; "cotizar" por WhatsApp si está apagada. */
   accion: 'comprar' | 'cotizar';
   cotizarUrl?: string;
-  /** Solo si se buscó por moto y el producto tiene compatibilidad cargada. */
+  /** Solo si se buscó por moto y el producto tiene compatibilidad cargada: true = confirmado para esa moto, sin datos por preguntar. */
   compatible?: boolean;
 }
 

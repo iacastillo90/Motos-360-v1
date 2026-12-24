@@ -6,9 +6,10 @@
  * orden del Excel descargado y `alias` son los otros títulos que se aceptan al subirlo.
  */
 import { z } from 'zod';
+import type { Compatibilidad } from './tipos';
 
 /** Lo que una importación puede cambiar de un producto. `familia` es la familia con su subcategoría: van juntas. */
-export const CAMPOS_PLANILLA = ['sku', 'precio', 'precioOferta', 'stock', 'visible', 'familia'] as const;
+export const CAMPOS_PLANILLA = ['sku', 'precio', 'precioOferta', 'stock', 'visible', 'familia', 'compatibilidad'] as const;
 export type CampoPlanilla = (typeof CAMPOS_PLANILLA)[number];
 
 export const NOMBRE_CAMPO_PLANILLA: Record<CampoPlanilla, string> = {
@@ -18,9 +19,10 @@ export const NOMBRE_CAMPO_PLANILLA: Record<CampoPlanilla, string> = {
   stock: 'Stock',
   visible: 'Visible',
   familia: 'Familia',
+  compatibilidad: 'Motos compatibles',
 };
 
-export type ClaveColumna = CampoPlanilla | 'codigo' | 'nombre' | 'subcategoria' | 'marca';
+export type ClaveColumna = CampoPlanilla | 'codigo' | 'nombre' | 'subcategoria' | 'marca' | 'sugeridas';
 
 export interface ColumnaPlanilla {
   clave: ClaveColumna;
@@ -41,6 +43,10 @@ export const COLUMNAS_PLANILLA: ColumnaPlanilla[] = [
   { clave: 'familia', titulo: 'Familia', alias: [], ancho: 14 },
   { clave: 'subcategoria', titulo: 'Subcategoría', alias: [], ancho: 20 },
   { clave: 'marca', titulo: 'Marca', alias: [], ancho: 16 },
+  /** Cada moto separada por punto y coma: "Honda CG125 (125 cc, 1990-2005); Yamaha FZ16". */
+  { clave: 'compatibilidad', titulo: 'Motos compatibles', alias: ['Compatibilidad', 'Moto compatible'], ancho: 44 },
+  /** Propuesta a partir del nombre. Al subir no se lee: vale solo lo que el dueño copie a "Motos compatibles". */
+  { clave: 'sugeridas', titulo: 'Motos sugeridas (sin confirmar)', alias: [], ancho: 34 },
   /** Dirección del producto en la tienda: nunca cambia y sirve para ponerle el SKU la primera vez. */
   { clave: 'codigo', titulo: 'Código web', alias: [], ancho: 34 },
 ];
@@ -102,6 +108,8 @@ export interface FilaNueva {
   stock: number;
   /** Familia y subcategoría del archivo, como "Repuestos / Frenos". Sin esto queda en la familia de paso. */
   familia?: string;
+  /** Motos compatibles del archivo. */
+  compatibilidad?: Compatibilidad[];
   /** Solo si el archivo dice Visible = Sí y trae familia. */
   visible: boolean;
   /** No impiden crearlo, pero conviene mirarlos (precio en 0...). */

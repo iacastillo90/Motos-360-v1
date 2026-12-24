@@ -89,6 +89,8 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object; ok: num
   { metodo: 'GET', ruta: '/v1/admin/catalogo/exportar', url: '/v1/admin/catalogo/exportar', ok: 200 },
   { metodo: 'POST', ruta: '/v1/admin/catalogo/importar/revisar', url: '/v1/admin/catalogo/importar/revisar', ok: 400 },
   { metodo: 'POST', ruta: '/v1/admin/catalogo/importar/aplicar', url: '/v1/admin/catalogo/importar/aplicar', ok: 400 },
+  { metodo: 'GET', ruta: '/v1/admin/catalogo/compatibilidad/sugerencias', url: '/v1/admin/catalogo/compatibilidad/sugerencias', ok: 200 },
+  { metodo: 'POST', ruta: '/v1/admin/catalogo/compatibilidad', url: '/v1/admin/catalogo/compatibilidad', body: {}, ok: 400 },
   { metodo: 'GET', ruta: '/v1/admin/familias', url: '/v1/admin/familias', ok: 200 },
   { metodo: 'PUT', ruta: '/v1/admin/familias/:id', url: '/v1/admin/familias/motor', body: {}, ok: 400 },
   { metodo: 'POST', ruta: '/v1/admin/familias', url: '/v1/admin/familias', body: {}, ok: 400 },

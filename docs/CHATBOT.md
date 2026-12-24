@@ -95,7 +95,7 @@ Dos "no entendí" seguidos → ofrece al vendedor y el menú.
 | Ficha (`ver_producto`) y motos (`listar_motos`) | `mcp.service.ts` | Misma lectura para "ver detalle" y "ver motos". |
 | `listarProductos()`, `listarMotos()`, `listarFamilias()` (solo visibles: ni ocultos ni borrados) | `catalogo.service.ts` | Fuente única. Lo que el dueño oculta o cambia en el panel se ve al tiro en el asistente. |
 | Buscador por moto: marcas, modelos y años | `sitio.buscador` (`GET /v1/sitio`) | Botones de marca, modelo y año, y diccionario para detectar la moto en el texto. |
-| Regla de compatibilidad (`coincide`, `esCompatible`, `tieneDatosCompatibilidad`) | Hoy en `apps/web/src/data/catalogo.ts` | Se mueve a `packages/shared` para que la usen la tienda, la API (filtro `?moto=` de la 2.3) y el asistente. Es un cambio a `packages/shared`: va solo y antes. |
+| Regla de compatibilidad (`compatibleCon`, `compatibilidadSegura`) | `packages/shared/src/compatibilidad.ts` | La usan la tienda, la API (filtro `?moto=`), el asistente y el MCP |
 | `datosSitio()` (contacto, enlaces de WhatsApp, URL de imágenes) | `mcp.service.ts` | Se exporta y se reutiliza para armar enlaces y tarjetas. |
 | `obtenerSitio()` | `sitio.service.ts` | Fuente de todas las preguntas frecuentes. |
 
