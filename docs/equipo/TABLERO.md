@@ -31,6 +31,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.6 escribir en la ficha el mismo número que traía el stock de muestra también lo confirma; el campo parte vacío | NUMPR | 24-dic |
 | A | 6.5 las pruebas de compra de punta a punta usan un producto con stock confirmado, por el cambio del #139 (`e2e/arranque.ts`) | #140 | 24-dic |
 | A | 8.6 "Consultar disponibilidad" en los productos con stock de muestra y sin SKU (toca `packages/shared` y `producto.model.ts`: campo `stockDeMuestra`; decisión de Andres) | #139 | 24-dic |
 | A | 8.6 el build de la tienda podía guardar una página con el contenido de otra en una máquina lenta (`apps/web/scripts/prerender.mjs`) | #138 | 24-dic |

@@ -7,6 +7,7 @@ import type { CatalogoPublico, Producto } from '@motos360/shared';
 import mongoose from 'mongoose';
 import { invalidarCatalogo } from '../src/modules/catalogo/cache-publica';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
+import { MovimientoModel } from '../src/modules/inventario/movimiento.model';
 import { SitioModel } from '../src/modules/sitio/sitio.model';
 import { cargarCatalogoInicial } from '../src/seed/seed';
 import { crearApp } from '../src/app';
@@ -69,5 +70,23 @@ describe('stock por confirmar', () => {
     expect(f.body.ficha.stock).toBe(7);
     expect(f.body).not.toHaveProperty('stockPorConfirmar');
     expect(await publico()).toMatchObject({ stock: 7 });
+  });
+
+  it('escribir el mismo número que traía la muestra también lo confirma, sin anotar un ajuste', async () => {
+    const dueno = await conRol('dueno', app());
+    const f = await dueno.patch(`/v1/admin/items/producto/${S}/ficha`).send({ stock: 18 }).expect(200);
+    expect(f.body.ficha.stock).toBe(18);
+    expect(f.body).not.toHaveProperty('stockPorConfirmar');
+    const p = await publico();
+    expect(p.stock).toBe(18);
+    expect(p).not.toHaveProperty('stockPorConfirmar');
+    expect(await MovimientoModel.countDocuments({ producto: S })).toBe(0);
+  });
+
+  it('guardar la ficha sin escribir el stock no lo confirma', async () => {
+    const dueno = await conRol('dueno', app());
+    const f = await dueno.patch(`/v1/admin/items/producto/${S}/ficha`).send({ stockMinimo: 2 }).expect(200);
+    expect(f.body.stockPorConfirmar).toBe(true);
+    expect(await publico()).toMatchObject({ stock: 0, stockPorConfirmar: true });
   });
 });

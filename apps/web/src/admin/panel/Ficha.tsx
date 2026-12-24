@@ -7,7 +7,7 @@ import { Campo, ListaEditable, Numero, Seleccion, Texto } from './campos';
 
 const NOMBRE_TIPO: Record<TipoMoto, string> = { calle: 'Calle', deportiva: 'Deportiva', touring: 'Touring', enduro: 'Enduro', custom: 'Custom', atv: 'ATV' };
 
-export function FichaProductoForm({ ficha, onCambio, errorSku, stockPorConfirmar }: { ficha: FichaProducto; onCambio: (f: FichaProducto) => void; errorSku?: string; stockPorConfirmar?: boolean }) {
+export function FichaProductoForm({ ficha, onCambio, errorSku, stockSinEscribir }: { ficha: FichaProducto; onCambio: (f: FichaProducto, stockEscrito?: number | null) => void; errorSku?: string; /** Stock de muestra que nadie ha confirmado: el campo parte vacío. */ stockSinEscribir?: boolean }) {
   const set = <K extends keyof FichaProducto>(k: K, v: FichaProducto[K]) => onCambio({ ...ficha, [k]: v });
   const familia = FAMILIAS.find((f) => f.id === ficha.categoria);
   // Creado desde el Excel: sigue sin familia hasta que elijan una (y no puede mostrarse en la tienda)
@@ -32,10 +32,10 @@ export function FichaProductoForm({ ficha, onCambio, errorSku, stockPorConfirmar
         <Campo id="marca" etiqueta="Marca" ayuda='"Genérico" si no tiene marca visible'>
           <Texto id="marca" valor={ficha.marca} onCambio={(v) => set('marca', v)} max={60} />
         </Campo>
-        <Campo id="stock" etiqueta="Stock (unidades)" ayuda={stockPorConfirmar
-            ? 'Este número es de muestra. La tienda dice "Consultar disponibilidad" hasta que escribas el stock real o le pongas SKU.'
+        <Campo id="stock" etiqueta="Stock (unidades)" ayuda={stockSinEscribir
+            ? 'Por confirmar. La tienda dice "Consultar disponibilidad" hasta que escribas aquí el stock real o le pongas SKU.'
             : 'Si lo cambias aquí, queda en el inventario como ajuste. Para entradas y mermas usa Inventario, más abajo.'}>
-          <Numero id="stock" valor={ficha.stock} onCambio={(v) => set('stock', v ?? 0)} max={1000000} />
+          <Numero id="stock" valor={stockSinEscribir ? undefined : ficha.stock} onCambio={(v) => onCambio({ ...ficha, stock: v ?? 0 }, v ?? null)} max={1000000} />
         </Campo>
         <Campo id="stock-minimo" etiqueta="Stock mínimo (alerta)" ayuda="Avisa cuando el stock llega a este número. 0 = sin alerta.">
           <Numero id="stock-minimo" valor={ficha.stockMinimo} onCambio={(v) => set('stockMinimo', v ?? 0)} max={1000000} />

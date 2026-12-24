@@ -48,6 +48,8 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   const [foto, setFoto] = useState<FotoSubida | undefined>();
   const [oculto, setOculto] = useState(false);
   const [ficha, setFicha] = useState<FichaProducto | FichaMoto | null>(null);
+  // Con stock por confirmar el campo parte vacío: escribirlo lo confirma, aunque sea el mismo número de muestra
+  const [stockEscrito, setStockEscrito] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -69,6 +71,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     setFoto(fotoSubida(item));
     setOculto(item.oculto);
     setFicha(structuredClone(item.ficha));
+    setStockEscrito(false);
     setError('');
     setAviso('');
   }, [item?.tipo, item?.id]);
@@ -139,7 +142,15 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     }
   };
 
-  const fichaCambio = ficha !== null && JSON.stringify(ficha) !== JSON.stringify(item.ficha);
+  const confirmaStock = !!item.stockPorConfirmar && stockEscrito;
+  const fichaCambio = ficha !== null && (confirmaStock || JSON.stringify(ficha) !== JSON.stringify(item.ficha));
+
+  /** `escrito`: lo que quedó en el campo de stock (null = lo borraron). Sin confirmar, borrarlo lo deja como estaba. */
+  const cambiarFichaProducto = (f: FichaProducto, escrito?: number | null) => {
+    if (escrito === undefined || !item.stockPorConfirmar) return setFicha(f);
+    setStockEscrito(escrito !== null);
+    setFicha(escrito === null ? { ...f, stock: (item.ficha as FichaProducto).stock } : f);
+  };
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -162,7 +173,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     try {
       // La ficha va primero: un producto creado desde el Excel necesita su familia para mostrarse, y un
       // SKU repetido se avisa antes de guardar lo demás
-      if (fichaCambio && ficha) await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha));
+      if (fichaCambio && ficha) await guardarFicha(item.tipo, item.id, confirmaStock ? ficha : sinStockIgual(ficha, item.ficha));
       onGuardado(await guardarItem(item.tipo, item.id, armarEdicion()));
       setAviso('Guardado. El cambio ya se ve en el sitio.');
     } catch (err) {
@@ -337,7 +348,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
           <div className="mt-6">
             <Bloque titulo={esProducto ? 'Ficha del producto' : 'Ficha técnica'} descripcion={esProducto ? 'Familia, marca, stock, SKU, motos compatibles y especificaciones. "Restaurar original" no cambia estos datos.' : 'Datos técnicos y galería de fotos. "Restaurar original" no cambia estos datos.'}>
               {esProducto
-                ? <FichaProductoForm ficha={ficha as FichaProducto} stockPorConfirmar={item.stockPorConfirmar} onCambio={setFicha} errorSku={errorCampo?.campo === 'sku' ? errorCampo.mensaje : undefined} />
+                ? <FichaProductoForm ficha={ficha as FichaProducto} stockSinEscribir={!!item.stockPorConfirmar && !stockEscrito} onCambio={cambiarFichaProducto} errorSku={errorCampo?.campo === 'sku' ? errorCampo.mensaje : undefined} />
                 : <FichaMotoForm ficha={ficha as FichaMoto} onCambio={setFicha} onSubirFoto={subirAGaleria} />}
             </Bloque>
           </div>
@@ -352,6 +363,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
             onItem={(nuevo) => {
               onGuardado(nuevo);
               // El stock que muestra la ficha pasa a ser el nuevo (si no, guardar la ficha lo pisaría)
+              setStockEscrito(false);
               setFicha((f) => (f && 'stock' in f ? { ...f, stock: (nuevo.ficha as FichaProducto).stock } : f));
             }}
           />
