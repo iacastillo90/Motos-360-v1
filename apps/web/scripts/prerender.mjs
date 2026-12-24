@@ -99,7 +99,9 @@ const w = dom.window;
 for (const k of ['window', 'document', 'navigator', 'localStorage', 'sessionStorage', 'HTMLElement', 'HTMLAnchorElement', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'location', 'history', 'DOMParser', 'Element', 'SVGElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLFormElement', 'FormData', 'PopStateEvent']) {
   try { Object.defineProperty(g, k, { value: w[k], configurable: true, writable: true }); } catch { /* */ }
 }
-w.scrollTo = () => {}; g.scrollTo = () => {};
+// ScrollToTop (Router.tsx) sube la página cuando React ya mostró la ruta nueva: es la señal que espera dibujar()
+let rutaMostrada = '';
+w.scrollTo = () => { rutaMostrada = w.location.pathname; }; g.scrollTo = w.scrollTo;
 w.HTMLElement.prototype.scrollIntoView = function () {};
 w.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
 w.HTMLMediaElement.prototype.pause = function () {};
@@ -113,7 +115,19 @@ Object.defineProperty(w, 'innerWidth', { value: 1440, configurable: true });
 g.fetch = fetchBuild;
 w.fetch = fetchBuild;
 
+// Solo para tests/prerender.mjs: demora la carga de cada página, como en una máquina lenta (ver dibujar)
+const DEMORA = Number(process.env.PRERENDER_DEMORA_MS) || 0;
+const cargaLenta = {
+  name: 'prerender-carga-lenta',
+  enforce: 'pre',
+  async load(id) {
+    if (/\/src\/ui\/pages\//.test(id)) await new Promise((r) => setTimeout(r, DEMORA));
+    return null;
+  },
+};
+
 const server = await createServer({
+  plugins: DEMORA ? [cargaLenta] : [],
   root: ROOT,
   configFile: join(ROOT, 'vite.config.ts'),
   logLevel: 'error',
@@ -137,7 +151,11 @@ root.render(React.createElement(App));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Navega a la ruta y espera a que la página termine de dibujarse (carga de la API y carga diferida incluidas). */
+/**
+ * Navega a la ruta y espera a que la página termine de dibujarse (carga de la API y carga diferida incluidas).
+ * Mientras baja el código de la página nueva, React deja la anterior en pantalla: sin esperar `rutaMostrada`, en
+ * una máquina lenta se guardaba la página anterior con la dirección de la nueva.
+ */
 async function dibujar(ruta) {
   w.history.pushState({}, '', ruta);
   w.dispatchEvent(new w.PopStateEvent('popstate'));
@@ -145,6 +163,7 @@ async function dibujar(ruta) {
   let iguales = 0;
   for (let i = 0; i < 600; i++) {
     await sleep(25);
+    if (rutaMostrada !== ruta) continue;
     const main = raiz.querySelector('main');
     // Se compara el texto (no el HTML): hay efectos de luz que cambian estilos todo el tiempo
     const html = main ? `${w.location.pathname}|${raiz.textContent}` : '';
