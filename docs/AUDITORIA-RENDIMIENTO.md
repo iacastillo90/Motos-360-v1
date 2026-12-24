@@ -153,13 +153,30 @@ Medido en local con 2.567 productos (los 162 de muestra más 2.405 con nombres r
 
 CLS 0 en las tres. `/v1/catalogo` pasa a 896 kB, 77 kB con brotli. **R19 queda como está:** no hace falta partir el catálogo por familia. El build dibuja 2.627 páginas en unos 5 minutos (el despliegue tiene 25) y `dist` pesa 181 MB, con 5.906 archivos: la primera subida a Hostinger va a demorar más que hoy.
 
+### Lighthouse con el catálogo grande
+
+Lighthouse 13.9.1 con los 2.567 productos (los agregados, sin foto propia). Accesibilidad, buenas prácticas y SEO dan 100 en todas las páginas públicas; `/carro` y `/checkout` bajan en SEO porque llevan noindex a propósito.
+
+| Página | Celular | Computador |
+|---|---|---|
+| Inicio | 90 (mediana de 3: 99, 90, 90) | 99 |
+| `/repuestos` | 100 | 100 |
+| `/repuestos/transmision` (193 productos) | 100 | sin medir |
+| Ficha con foto | 95 (mediana de 3) | 100 |
+| `/motos` | 91 → **100** (mediana de 3) | 100 → 99 |
+| Ficha de moto | 95 | sin medir |
+| `/contacto` | 100 | 99 |
+| `/carro` y `/checkout` | 96 | sin medir |
+
+Donde no dice mediana es una sola corrida. En `/motos` el celular bajaba una imagen de fondo de 150 kB que ahí está oculta, y la foto de la primera moto (el LCP) cargaba perezosa: corregido en #137. El LCP baja de 3,5 a 1,6 s. El inicio queda en el límite: lo que más pesa es el video del hero (341 kB), que ya parte después del póster.
+
+El panel, con el procesador 4× más lento y a 375 px, abre la lista de productos en 1,5 s y no se desborda.
+
 ## Lo que no se pudo medir
 
 - **Producción real**: Hostinger (LiteSpeed y su `mod_deflate`), la API en `api.motos360.cl` con TLS y otro origen, y MongoDB Atlas. Las mediciones son locales, con la API y Mongo en la misma máquina. El costo de conexión, del preflight (R12) y de los RTT a Atlas (R15) está estimado, no medido.
 - **Datos de campo** (CrUX, Web Vitals de usuarios reales e INP): el sitio no está publicado con este código y no hay RUM.
 - **Fotos subidas por el panel** (GridFS a través de la API): la base del seed no tiene fotos subidas, así que no se midió la latencia de `/v1/fotos/*`. Solo se revisó el código (caché inmutable, WebP de 1200 y 480).
 - **Procesamiento de fotos grandes en PNG o WebP**: solo se midió un JPEG de 10.000 px (298 ms, ~130 MB). PNG y WebP no tienen *shrink-on-load* y deberían costar bastante más (ver B1 en `AUDITORIA-SEGURIDAD.md`).
-- **Otras páginas**: `/motos`, `/motos/:id`, `/contacto` (con el iframe de mapa, vacío en el seed) y el flujo de compra no se pasaron por Lighthouse.
-- **Escritorio**: solo se midió el preset móvil, que es el del criterio.
 - **Dispositivo real**: Lighthouse simula CPU 4× más lenta y red 4G lenta. No se probó en un teléfono de gama baja.
 - **MongoDB en `localhost:27017`**: no estaba corriendo al momento de la auditoría; se usó un `mongod` 7.0 propio en el puerto 27117.
