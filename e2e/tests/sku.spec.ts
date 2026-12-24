@@ -12,7 +12,7 @@ test('SKU: crear, verlo en la lista y no poder repetirlo', async ({ page }) => {
   await expect(page.getByText('SKU MAN-77', { exact: true })).toBeVisible();
 
   // La ficha de otro producto no lo acepta: el error sale junto al campo y no se guarda nada más
-  await page.goto('/admin/editar/producto/repuestos-frenos-04');
+  await page.goto('/admin/editar/producto/repuestos-frenos-05');
   const sku = page.getByLabel('SKU o código (opcional)');
   await sku.fill('man-77');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
@@ -30,6 +30,6 @@ test('SKU: crear, verlo en la lista y no poder repetirlo', async ({ page }) => {
   await expect(page.getByText('No hay productos con esa búsqueda.')).toBeVisible();
 
   // La tienda muestra el SKU real, y no inventa uno para los que no tienen
-  await page.goto('/producto/repuestos-frenos-04');
+  await page.goto('/producto/repuestos-frenos-05');
   await expect(page.getByText('MAN-78', { exact: true })).toBeVisible();
 });

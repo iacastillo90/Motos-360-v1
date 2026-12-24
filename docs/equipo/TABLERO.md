@@ -31,6 +31,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.6 el catálogo inicial parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado (pedido por Andres) | #132 | 24-dic |
 | A | 4.11 SKU en todo el panel y en los pedidos, sin repetidos (toca `producto.model.ts`: índice único `sku_unico`; ver `PARA-FELIPE.md`) | #131 | 24-dic |
 | A | 8.6 migración de las ediciones del panel PHP: convive con el Excel de productos y muestra antes y después | #126 | 23-dic |
 | A (era B) | 4.7 limpiar las fotos sin uso desde el panel, solo dueño (toca `packages/shared` y `apps/api/src/app.ts`) | #128 | 23-dic |
