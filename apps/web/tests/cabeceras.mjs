@@ -128,6 +128,10 @@ for (const [nombre, csp] of [['nginx', cspN], ['.htaccess', cspH]]) {
   const sobran = s('script-src').filter((x) => x.startsWith("'sha256-") && !hashesIndex.includes(x));
   check(`${nombre}: CSP script-src no guarda hashes viejos`, !sobran.length, sobran.join(' '));
   check(`${nombre}: CSP connect-src permite la API (fetch del catálogo, panel, WebMCP)`, [API_PRODUCCION, API_STAGING, "'self'"].every((o) => s('connect-src').includes(o)));
+  // Google Analytics sin publicidad (7.3): solo los dominios que pide Google, y los scripts de uno solo
+  const GTM = 'https://www.googletagmanager.com', GA = 'https://*.google-analytics.com';
+  check(`${nombre}: CSP permite Google Analytics y ningún otro script externo`,
+    s('script-src').filter((x) => /^https?:/.test(x)).join() === GTM && [GTM, GA].every((o) => s('img-src').includes(o)) && [GTM, GA, 'https://*.google.com'].every((o) => s('connect-src').includes(o)));
   check(`${nombre}: CSP img-src permite las fotos de la API y data:/blob: (panel)`, [API_PRODUCCION, API_STAGING, "'self'", 'data:', 'blob:'].every((o) => s('img-src').includes(o)));
   check(`${nombre}: CSP font-src, media-src, manifest-src y worker-src solo 'self'`, ['font-src', 'media-src', 'manifest-src', 'worker-src'].every((d) => s(d).join() === "'self'"));
   check(`${nombre}: CSP frame-src solo con direcciones de Google Maps`, s('frame-src').length > 0 && s('frame-src').every((x) => x.startsWith('https://www.google.com/maps')));

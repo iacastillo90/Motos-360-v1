@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { contenido, sitioCargado } from '../../../data/sitio';
 import { EVENTO_OFERTA_ASISTENTE, leerAsistente } from '../../../lib/asistente';
+import { abrirChat } from '../../../lib/embudo';
 
 // El widget completo se descarga recién al abrirlo (chunk aparte, < 30 kB gzip: npm run tamano-js lo revisa)
 const WidgetAsistente = lazy(() => import('./WidgetAsistente'));
@@ -38,6 +39,7 @@ export function BurbujaAsistente() {
         onClick={() => {
           setAviso(false);
           setAbierto(true);
+          abrirChat();
         }}
         aria-haspopup="dialog"
         aria-expanded={abierto}

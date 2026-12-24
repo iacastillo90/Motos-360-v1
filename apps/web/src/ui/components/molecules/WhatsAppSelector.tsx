@@ -4,6 +4,7 @@ import { CONTACTO, mensajeConsulta, whatsappLink } from '../../../config/site';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { NuevaPestana } from '../atoms/NuevaPestana';
 import { useDialogo } from '../../hooks/useDialogo';
+import { escribirWhatsApp } from '../../../lib/embudo';
 import '../animaciones.css';
 
 // Lo que dura la animación de salida (anim-wa-* en animaciones.css)
@@ -47,9 +48,14 @@ export const WhatsAppSelector: React.FC = () => {
 
   useEffect(() => {
     const alHacerClic = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const enlace = (e.target as Element | null)?.closest?.('a[href^="https://wa.me/"]') as HTMLAnchorElement | null;
-      if (!enlace || enlace.dataset.waDirecto !== undefined) return;
+      if (!enlace) return;
+      // Ya eligió el número (esta ventana o el asistente): se cuenta y el enlace sigue su curso
+      if (enlace.dataset.waDirecto !== undefined) {
+        escribirWhatsApp();
+        return;
+      }
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       clearTimeout(salida.current);
       salida.current = undefined;

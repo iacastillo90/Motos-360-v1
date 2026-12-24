@@ -1,4 +1,5 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Navbar } from '../organisms/Navbar';
 import { Footer } from '../organisms/Footer';
 import { TopBars } from '../home/TopBars';
@@ -7,6 +8,7 @@ import { Toast } from '../molecules/Toast';
 import { WhatsAppSelector } from '../molecules/WhatsAppSelector';
 import { Cookies } from '../molecules/Cookies';
 import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
+import { pagina } from '../../../lib/analytics';
 
 export interface PageLayoutProps extends PageMeta {
   children: ReactNode;
@@ -16,6 +18,9 @@ export interface PageLayoutProps extends PageMeta {
 /** Plantilla común de las páginas públicas: barras superiores, menú, footer y avisos. */
 export const PageLayout: React.FC<PageLayoutProps> = ({ children, className = '', title, description, noindex }) => {
   usePageMeta({ title, description, noindex });
+  // Página vista (solo con consentimiento). Después de usePageMeta, para que lleve el título nuevo
+  const { pathname } = useLocation();
+  useEffect(pagina, [pathname]);
 
   return (
     <div className={`min-h-screen bg-fondo text-texto flex flex-col selection:bg-marca selection:text-sobre-marca overflow-x-hidden ${className}`}>
