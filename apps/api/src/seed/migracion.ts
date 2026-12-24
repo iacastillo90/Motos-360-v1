@@ -6,11 +6,13 @@
  * sin escribir nada. Solo escribe con `escribir: true` (en el script, `--confirmar`).
  * Hallazgo M8: no pisa un producto o moto que el dueño ya editó en el panel nuevo después de su último
  * cambio en el panel PHP; lo informa en `saltados` (con `forzar: true` lo pisa igual).
+ * El Excel de productos también cuenta como edición en el panel nuevo: si se subió antes que esta migración,
+ * `completar: true` conserva lo que ya cambió ahí (por ejemplo, el precio) y trae el resto campo por campo.
  */
 import { edicionItemSchema, type EdicionItem, type TipoItem } from '@motos360/shared';
-import { editarItem } from '../modules/admin/items.service';
-import { MotoModel } from '../modules/catalogo/moto.model';
-import { ProductoModel } from '../modules/catalogo/producto.model';
+import { aplicarAMoto, aplicarAProducto, editarItem } from '../modules/admin/items.service';
+import { MotoModel, type MotoDoc } from '../modules/catalogo/moto.model';
+import { ProductoModel, type ProductoDoc } from '../modules/catalogo/producto.model';
 import { guardarArchivo, rutaFoto } from '../modules/fotos/fotos.service';
 import { invalidarCatalogo } from '../modules/catalogo/cache-publica';
 
@@ -39,8 +41,10 @@ export interface ResumenMigracion {
   noEncontrados: string[];
   /** Editados en el panel nuevo después del último cambio en el PHP: no se tocaron (M8). */
   saltados: string[];
-  /** Qué campos se aplican (o aplicarían) a cada ítem, para revisarlo con el dueño. */
+  /** Qué cambia (o cambiaría) en cada ítem, con el valor de antes y el de después, para revisarlo con el dueño. */
   detalle: string[];
+  /** Se aplican igual, pero conviene mirarlos: ofertas de muestra que quedaron muy por debajo del precio nuevo. */
+  avisos: string[];
   errores: string[];
 }
 
@@ -49,6 +53,79 @@ export interface OpcionesMigracion {
   escribir?: boolean;
   /** Pisa también lo editado en el panel nuevo después del panel PHP. */
   forzar?: boolean;
+  /**
+   * Para cuando el Excel u otras ediciones llegaron antes al panel nuevo: no salta esos ítems, sino que
+   * decide campo por campo. Lo que el panel nuevo cambió después se conserva y el resto viene del PHP.
+   */
+  completar?: boolean;
+}
+
+/** Lo que se puede editar de un producto o moto, en un formato común. */
+interface Valores {
+  nombre: string;
+  precio: number;
+  precioOferta: number | null;
+  descripcion: string;
+  foto: { grande: string; chica: string };
+  oculto: boolean;
+}
+
+const valores = (d: ProductoDoc | MotoDoc): Valores => ({
+  nombre: d.nombre,
+  precio: d.precio,
+  precioOferta: 'precioOferta' in d ? (d.precioOferta ?? null) : null,
+  descripcion: d.descripcion ?? '',
+  foto: { grande: d.imagenLg, chica: d.imagenSm },
+  oculto: !!d.oculto,
+});
+
+const originales = (d: ProductoDoc | MotoDoc): Omit<Valores, 'oculto'> => ({
+  nombre: d.original.nombre,
+  precio: d.original.precio,
+  precioOferta: 'precioOferta' in d.original ? (d.original.precioOferta ?? null) : null,
+  descripcion: d.original.descripcion ?? '',
+  foto: { grande: d.original.imagenLg, chica: d.original.imagenSm },
+});
+
+const mismaFoto = (a: Valores['foto'], b: Valores['foto']) => a.grande === b.grande && a.chica === b.chica;
+
+/**
+ * Cambios del PHP que se aplican sin perder lo que ya cambió en el panel nuevo.
+ * `nuevoManda`: el ítem se editó en el panel nuevo después, así que ahí solo se llenan los campos sin tocar.
+ */
+function combinar(php: CambiosPhp, a: Valores, o: Omit<Valores, 'oculto'>, nuevoManda: boolean): CambiosPhp {
+  const cambio = {
+    nombre: a.nombre !== o.nombre,
+    precio: a.precio !== o.precio,
+    descripcion: a.descripcion !== o.descripcion,
+    foto: !mismaFoto(a.foto, o.foto),
+  };
+  const r: Record<string, unknown> = { ...php };
+  for (const campo of ['nombre', 'precio', 'descripcion', 'foto'] as const) {
+    if (cambio[campo] && (nuevoManda || php[campo] === undefined)) r[campo] = a[campo];
+  }
+  // El Excel del dueño no trae ofertas: las del PHP se conservan si siguen bajo el precio que queda.
+  // Solo gana la del panel nuevo si ahí se puso otra (que falte no cuenta: el Excel quita las de muestra).
+  const ofertaNueva = a.precioOferta !== o.precioOferta;
+  const precio = (r.precio as number | undefined) ?? o.precio;
+  if (ofertaNueva && (php.precioOferta === undefined || (nuevoManda && a.precioOferta !== null))) r.precioOferta = a.precioOferta;
+  else if (php.precioOferta != null && php.precioOferta >= precio) r.precioOferta = null;
+  if (a.oculto) r.oculto = true;
+  return r as CambiosPhp;
+}
+
+const pesos = (n: number | null) => (n === null ? 'sin oferta' : `$${n.toLocaleString('es-CL')}`);
+
+/** "precio $20.000 → $10.000, oculto" */
+function describirCambio(a: Valores, d: Valores): string {
+  const partes: string[] = [];
+  if (a.nombre !== d.nombre) partes.push(`nombre "${a.nombre}" → "${d.nombre}"`);
+  if (a.precio !== d.precio) partes.push(`precio ${pesos(a.precio)} → ${pesos(d.precio)}`);
+  if (a.precioOferta !== d.precioOferta) partes.push(`oferta ${pesos(a.precioOferta)} → ${pesos(d.precioOferta)}`);
+  if (a.descripcion !== d.descripcion) partes.push('descripción');
+  if (!mismaFoto(a.foto, d.foto)) partes.push('foto');
+  if (a.oculto !== d.oculto) partes.push(d.oculto ? 'se oculta' : 'se muestra');
+  return partes.join(', ') || 'sin cambios';
 }
 
 /** ¿El ítem se editó en el panel nuevo después del cambio guardado en el PHP? */
@@ -68,7 +145,7 @@ export function editadoDespues(editadoEnMongo: Date | null | undefined, editadoP
 export async function migrarDesdePhp(
   datos: ArchivoPhp,
   obtenerFoto: (nombre: string) => Promise<Buffer>,
-  { escribir = false, forzar = false }: OpcionesMigracion = {},
+  { escribir = false, forzar = false, completar = false }: OpcionesMigracion = {},
 ): Promise<ResumenMigracion> {
   const probar = !escribir;
   const copiadas = new Map<string, string>();
@@ -84,38 +161,53 @@ export async function migrarDesdePhp(
     return copiadas.get(nombre)!;
   }
 
-  const r: ResumenMigracion = { modo: probar ? 'prueba' : 'escritura', aplicados: 0, fotos: 0, ocultos: 0, noEncontrados: [], saltados: [], detalle: [], errores: [] };
+  const r: ResumenMigracion = { modo: probar ? 'prueba' : 'escritura', aplicados: 0, fotos: 0, ocultos: 0, noEncontrados: [], saltados: [], detalle: [], avisos: [], errores: [] };
   const grupos: [TipoItem, Record<string, CambiosPhp> | undefined][] = [['producto', datos.productos], ['moto', datos.motos]];
 
   for (const [tipo, lista] of grupos) {
     const Modelo = (tipo === 'producto' ? ProductoModel : MotoModel) as typeof ProductoModel;
     for (const [id, c] of Object.entries(lista ?? {})) {
       try {
-        const actual = await Modelo.findOne({ slug: id }, { editadoEn: 1 }).lean();
-        if (!actual) {
+        const doc = (await Modelo.findOne({ slug: id, eliminadoEn: null })) as ProductoDoc | MotoDoc | null;
+        if (!doc) {
           r.noEncontrados.push(`${tipo}:${id}`);
           continue;
         }
-        if (!forzar && editadoDespues(actual.editadoEn, c.editado)) {
-          r.saltados.push(`${tipo}:${id} (editado en el panel nuevo el ${actual.editadoEn!.toISOString()})`);
+        const fechaNueva = doc.editadoEn;
+        const nuevoManda = !forzar && editadoDespues(fechaNueva, c.editado);
+        if (nuevoManda && !completar) {
+          r.saltados.push(`${tipo}:${id} (editado en el panel nuevo el ${fechaNueva!.toISOString()})`);
           continue;
         }
+        const antes = valores(doc);
+        // La foto se valida y copia solo si es la del PHP; la que ya está en el panel nuevo se deja igual
+        const cambios = completar ? combinar(c, antes, originales(doc), nuevoManda) : c;
+        const fotoPhp = !!cambios.foto && cambios.foto === c.foto;
+        const foto = fotoPhp ? { grande: await copiarFoto(c.foto!.grande), chica: await copiarFoto(c.foto!.chica) } : cambios.foto;
         const edicion: EdicionItem = edicionItemSchema.parse({
-          ...(c.nombre !== undefined ? { nombre: c.nombre } : {}),
-          ...(c.precio !== undefined ? { precio: c.precio } : {}),
-          ...(tipo === 'producto' && c.precioOferta !== undefined ? { precioOferta: c.precioOferta } : {}),
-          ...(c.descripcion ? { descripcion: c.descripcion } : {}),
-          ...(c.foto ? { foto: { grande: await copiarFoto(c.foto.grande), chica: await copiarFoto(c.foto.chica) } } : {}),
-          ...(c.oculto ? { oculto: true } : {}),
+          ...(cambios.nombre !== undefined ? { nombre: cambios.nombre } : {}),
+          ...(cambios.precio !== undefined ? { precio: cambios.precio } : {}),
+          ...(tipo === 'producto' && cambios.precioOferta !== undefined ? { precioOferta: cambios.precioOferta } : {}),
+          ...(cambios.descripcion ? { descripcion: cambios.descripcion } : {}),
+          ...(foto ? { foto } : {}),
+          ...(cambios.oculto ? { oculto: true } : {}),
         });
+        // Se aplica primero en memoria: así la prueba muestra lo mismo que se guardaría, con sus errores
+        if (tipo === 'producto') aplicarAProducto(doc as ProductoDoc, edicion);
+        else aplicarAMoto(doc as MotoDoc, edicion);
+        const despues = valores(doc);
         if (!probar) {
           await editarItem(tipo, id, edicion);
-          // Se conserva la fecha en que el dueño hizo el cambio.
-          const fecha = c.editado ? new Date(c.editado) : null;
+          // Se conserva la fecha en que el dueño hizo el cambio (o la del panel nuevo, si es la que manda)
+          const fecha = nuevoManda ? fechaNueva : c.editado ? new Date(c.editado) : null;
           if (fecha && !Number.isNaN(fecha.getTime())) await Modelo.updateOne({ slug: id, editadoEn: { $ne: null } }, { $set: { editadoEn: fecha } });
         }
-        r.detalle.push(`${tipo}:${id}: ${Object.keys(edicion).join(', ') || 'vuelve al original'}`);
-        if (c.foto) r.fotos++;
+        r.detalle.push(`${tipo}:${id}: ${describirCambio(antes, despues)}`);
+        // El dueño cambió el precio pero no la oferta que traía el catálogo de muestra
+        if (!despues.oculto && c.precio !== undefined && c.precioOferta === undefined && despues.precioOferta !== null && despues.precioOferta < despues.precio / 2) {
+          r.avisos.push(`${tipo}:${id}: queda con la oferta de muestra de ${pesos(despues.precioOferta)} y su precio es ${pesos(despues.precio)}`);
+        }
+        if (fotoPhp) r.fotos++;
         if (c.oculto) r.ocultos++;
         r.aplicados++;
       } catch (e) {

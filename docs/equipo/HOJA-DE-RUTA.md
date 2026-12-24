@@ -146,7 +146,7 @@
 | 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 scripts; workflow a Google Drive listo (faltan los secretos y la prueba en staging) | A | `scripts/`, `.github/workflows/respaldo.yml`, docs | |
 | 8.4 | SPF, DKIM y DMARC del dominio | ⬜ 👤 | A | DNS | |
 | 8.5 | Despliegue con aprobación manual (GitHub Environments) | ✅ #79 preparado, sin ejecutar | A | `.github/workflows` | 6.5 (mismo directorio) |
-| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`); falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |
+| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`), migración del panel PHP probada en local con los datos reales; falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |
 | 8.7 | Checklist de salida y merge de `integracion` a `main` (con "sí") | ⬜ 👤 | A | | |
 
 ## H8B. Mayoristas en línea (después del lanzamiento)
