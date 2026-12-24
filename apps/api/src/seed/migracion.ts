@@ -15,6 +15,7 @@ import { MotoModel, type MotoDoc } from '../modules/catalogo/moto.model';
 import { ProductoModel, type ProductoDoc } from '../modules/catalogo/producto.model';
 import { guardarArchivo, rutaFoto } from '../modules/fotos/fotos.service';
 import { invalidarCatalogo } from '../modules/catalogo/cache-publica';
+import { EDICIONES_DUENO, MOTOS_SEMILLA, PRODUCTOS_SEMILLA } from './seed';
 
 export interface CambiosPhp {
   nombre?: string;
@@ -114,6 +115,22 @@ function combinar(php: CambiosPhp, a: Valores, o: Omit<Valores, 'oculto'>, nuevo
   return r as CambiosPhp;
 }
 
+/**
+ * El catálogo inicial ya trae las ediciones del dueño hasta el 24-dic-2026. Si después volvió un campo a como
+ * estaba, el PHP deja de mencionarlo: aquí se repone el valor de partida, para no quedarse con la edición vieja.
+ */
+function conRevertidos(tipo: TipoItem, id: string, php: CambiosPhp, o: Omit<Valores, 'oculto'>): CambiosPhp {
+  const e = (tipo === 'producto' ? EDICIONES_DUENO.productos : EDICIONES_DUENO.motos)[id];
+  const base = (tipo === 'producto' ? PRODUCTOS_SEMILLA : MOTOS_SEMILLA).find((x) => x.id === id);
+  if (!e || !base) return php;
+  const r = { ...php };
+  if (php.nombre === undefined && e.nombre === o.nombre) r.nombre = base.nombre;
+  if (php.precio === undefined && e.precio === o.precio) r.precio = base.precio;
+  if (!php.descripcion && e.descripcion !== undefined && e.descripcion === o.descripcion) r.descripcion = base.descripcion;
+  if (php.precioOferta === undefined && e.precioOferta != null && e.precioOferta === o.precioOferta) r.precioOferta = ('precioOferta' in base && base.precioOferta) || null;
+  return r;
+}
+
 const pesos = (n: number | null) => (n === null ? 'sin oferta' : `$${n.toLocaleString('es-CL')}`);
 
 /** "precio $20.000 → $10.000, oculto" */
@@ -181,7 +198,9 @@ export async function migrarDesdePhp(
         }
         const antes = valores(doc);
         // La foto se valida y copia solo si es la del PHP; la que ya está en el panel nuevo se deja igual
-        const cambios = completar ? combinar(c, antes, originales(doc), nuevoManda) : c;
+        const base = originales(doc);
+        const php = conRevertidos(tipo, id, c, base);
+        const cambios = completar ? combinar(php, antes, base, nuevoManda) : php;
         const fotoPhp = !!cambios.foto && cambios.foto === c.foto;
         const foto = fotoPhp ? { grande: await copiarFoto(c.foto!.grande), chica: await copiarFoto(c.foto!.chica) } : cambios.foto;
         const edicion: EdicionItem = edicionItemSchema.parse({
@@ -203,6 +222,8 @@ export async function migrarDesdePhp(
           if (fecha && !Number.isNaN(fecha.getTime())) await Modelo.updateOne({ slug: id, editadoEn: { $ne: null } }, { $set: { editadoEn: fecha } });
         }
         r.detalle.push(`${tipo}:${id}: ${describirCambio(antes, despues)}`);
+        const inicial = (tipo === 'producto' ? EDICIONES_DUENO.productos : EDICIONES_DUENO.motos)[id];
+        if (despues.oculto && !c.oculto && inicial?.oculto) r.avisos.push(`${tipo}:${id}: el dueño lo volvió a mostrar, pero aquí sigue oculto (partió oculto o se ocultó después)`);
         // El dueño cambió el precio pero no la oferta que traía el catálogo de muestra
         if (!despues.oculto && c.precio !== undefined && c.precioOferta === undefined && despues.precioOferta !== null && despues.precioOferta < despues.precio / 2) {
           r.avisos.push(`${tipo}:${id}: queda con la oferta de muestra de ${pesos(despues.precioOferta)} y su precio es ${pesos(despues.precio)}`);
@@ -214,6 +235,12 @@ export async function migrarDesdePhp(
         r.errores.push(`${tipo}:${id}: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
+  }
+  // Restaurado por completo en el PHP (solo si la base partió con las ediciones del dueño): no se deshace solo, porque una lista incompleta borraría precios reales
+  const [slugConPrecio] = Object.entries(EDICIONES_DUENO.productos).find(([id, e]) => e.precio !== undefined && e.precio !== PRODUCTOS_SEMILLA.find((p) => p.id === id)?.precio) ?? [];
+  const conEdiciones = !!slugConPrecio && !!(await ProductoModel.exists({ slug: slugConPrecio, 'original.precio': EDICIONES_DUENO.productos[slugConPrecio].precio }));
+  for (const [tipo, lista, iniciales] of !conEdiciones ? [] : [['producto', datos.productos, EDICIONES_DUENO.productos], ['moto', datos.motos, EDICIONES_DUENO.motos]] as const) {
+    for (const id of Object.keys(iniciales)) if (!lista?.[id]) r.avisos.push(`${tipo}:${id}: ya no está en el panel PHP; revisa si el dueño lo restauró`);
   }
   // editarItem ya invalida la caché del catálogo; la fecha corregida con updateOne también cuenta
   if (!probar) invalidarCatalogo();

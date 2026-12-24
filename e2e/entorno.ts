@@ -23,7 +23,7 @@ export const WEB = `http://localhost:${PUERTO_WEB}`;
 export const DUENO = { email: 'dueno@motos360.cl', clave: 'clave-e2e-solo-para-pruebas' };
 
 /** Producto del catálogo inicial que se compra en las pruebas (batería YTX5L-BS, $34.000). */
-export const PRODUCTO_COMPRA = { slug: 'motor-baterias-02', nombre: /YTX5L-BS/ };
+export const PRODUCTO_COMPRA = { slug: 'motor-baterias-07', nombre: /YTX6.5L-BS/ };
 
 /** Aviso de cookies ya respondido (sin analítica), para que no tape los botones. */
 export const ESTADO_INICIAL = {

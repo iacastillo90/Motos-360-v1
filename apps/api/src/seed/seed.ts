@@ -5,7 +5,8 @@
  * lo que el dueño editó desde el panel (sus cambios de nombre, precio, foto, etc. se conservan)
  * y nunca borra productos.
  */
-import type { Familia, Moto, Producto, Sitio } from '@motos360/shared';
+import type { EdicionItem, Familia, Moto, Producto, Sitio } from '@motos360/shared';
+import edicionesJson from './datos/ediciones-dueno.json';
 import familiasJson from './datos/familias.json';
 import motosJson from './datos/motos.json';
 import productosJson from './datos/productos.json';
@@ -20,6 +21,22 @@ export const PRODUCTOS_SEMILLA = productosJson as Producto[];
 export const MOTOS_SEMILLA = motosJson as Moto[];
 export const FAMILIAS_SEMILLA = familiasJson as Omit<Familia, 'href'>[];
 export const SITIO_SEMILLA = sitioJson as Sitio;
+
+/** Lo que el dueño editó en el panel PHP del sitio publicado (copia del 24-dic-2026), por id. */
+export const EDICIONES_DUENO = edicionesJson as { productos: Record<string, EdicionItem>; motos: Record<string, EdicionItem> };
+
+/** Aplica una edición del dueño sobre el dato de partida. `oculto` se guarda aparte: no es parte de la ficha. */
+export function conEdicion<T extends Producto | Moto>(item: T, e: EdicionItem | undefined): T {
+  if (!e) return item;
+  const r = { ...item, nombre: e.nombre ?? item.nombre, precio: e.precio ?? item.precio, descripcion: e.descripcion ?? item.descripcion };
+  if ('categoria' in r) {
+    const oferta = e.precioOferta === undefined ? r.precioOferta : e.precioOferta;
+    // Igual que en el panel: una oferta que no baja el precio no es oferta
+    if (oferta != null && oferta < r.precio) r.precioOferta = oferta;
+    else delete r.precioOferta;
+  }
+  return r;
+}
 
 const originalProducto = (p: Producto) => ({
   nombre: p.nombre,
@@ -45,8 +62,12 @@ const originalMoto = (m: Moto) => ({
  * Solo agrega lo que falta: nunca cambia ni borra lo que ya está en la base, porque desde el panel
  * se edita todo (precios, stock, fichas, subcategorías). Un producto borrado en el panel tampoco
  * vuelve, porque se guarda marcado como borrado.
+ *
+ * `edicionesDueno`: una base nueva parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado.
+ * Lo usan `npm run seed` y SEED_ON_START; las pruebas trabajan con el catálogo de muestra.
  */
-export async function cargarCatalogoInicial() {
+export async function cargarCatalogoInicial({ edicionesDueno = false }: { edicionesDueno?: boolean } = {}) {
+  const ediciones = edicionesDueno ? EDICIONES_DUENO : { productos: {}, motos: {} };
   const rf = await FamiliaModel.bulkWrite(
     FAMILIAS_SEMILLA.map((f, orden) => ({
       updateOne: { filter: { _id: f.id }, update: { $setOnInsert: { nombre: f.nombre, orden, subcategorias: f.subcategorias } }, upsert: true },
@@ -54,12 +75,14 @@ export async function cargarCatalogoInicial() {
   );
 
   const rp = await ProductoModel.bulkWrite(
-    PRODUCTOS_SEMILLA.map((p, orden) => {
+    PRODUCTOS_SEMILLA.map((semilla, orden) => {
+      const e = ediciones.productos[semilla.id];
+      const p = conEdicion(semilla, e);
       const { id, ...resto } = p;
       return {
         updateOne: {
           filter: { slug: id },
-          update: { $setOnInsert: { ...resto, slug: id, orden, oculto: false, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalProducto(p) } },
+          update: { $setOnInsert: { ...resto, slug: id, orden, oculto: !!e?.oculto, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalProducto(p) } },
           upsert: true,
         },
       };
@@ -67,12 +90,14 @@ export async function cargarCatalogoInicial() {
   );
 
   const rm = await MotoModel.bulkWrite(
-    MOTOS_SEMILLA.map((m, orden) => {
+    MOTOS_SEMILLA.map((semilla, orden) => {
+      const e = ediciones.motos[semilla.id];
+      const m = conEdicion(semilla, e);
       const { id, ...resto } = m;
       return {
         updateOne: {
           filter: { slug: id },
-          update: { $setOnInsert: { ...resto, slug: id, orden, oculto: false, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalMoto(m) } },
+          update: { $setOnInsert: { ...resto, slug: id, orden, oculto: !!e?.oculto, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalMoto(m) } },
           upsert: true,
         },
       };
