@@ -11,12 +11,13 @@
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A (era B) | 7.3 analítica con consentimiento (Andres la tomó el 24-dic; Felipe no había empezado) | `claude/project-thread-snps6m` | `apps/web/src/lib/analytics.ts`, eventos en las páginas de la tienda, aviso de cookies, `docs/` | `apps/web/public/.htaccess`, `apps/web/nginx.conf`, `.env.example`, `docker-compose.yml`, `.github/workflows/deploy.yml` | 24-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo | Ver `REPARTO.md`. La 2.3 la tomó el frente A el 23-dic. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8 |
+| B | B1 diagnóstico del repo | Ver `REPARTO.md`. La 2.3 la tomó el frente A el 23-dic. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8. La 7.3 (analítica) la tomó el 24-dic. Al frente B le queda la 3.1d, la prueba manual de pagos, cuando exista staging |
 
 ## Hallazgos para el otro frente
 

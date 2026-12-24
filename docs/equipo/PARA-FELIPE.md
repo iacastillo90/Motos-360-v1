@@ -72,3 +72,7 @@ Andres lo decidió el 23-dic. Está en el #128: **no la tomes**. Lo que te afect
 - Si guardas una foto en una pantalla o un modelo nuevo, llama a `reservarFotos(nuevo, actual)` (`modules/fotos/fotos.service.ts`) antes de escribir. La limpieza busca usos en toda la base, así que no hay que registrar el campo en ninguna lista.
 - Permiso nuevo, solo del dueño: `fotos.limpiar`.
 - Cómo funciona: [`docs/PANEL.md`](../PANEL.md#fotos-sin-uso-47).
+
+## Analítica (7.3): la tomó el frente A
+
+Andres lo decidió el 24-dic, cuando todavía no habías empezado: **no la tomes**. Son los pasos B13 y B14 de [`REPARTO.md`](REPARTO.md). A tu frente le queda la 3.1d, la prueba manual de Mercado Pago, cuando exista staging (8.1).
