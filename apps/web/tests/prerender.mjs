@@ -76,13 +76,18 @@ const paginasHtml = () => {
 const robotsDe = (html) => [...html.matchAll(/<meta name="robots" content="([^"]*)"/g)].map((m) => m[1]);
 
 // --- Staging (8.1): noindex en todas las páginas, robots.txt que bloquea todo y sin sitemap ---
-const buildStaging = await compilar({ VITE_AMBIENTE: 'staging' });
+// Con la carga de las páginas demorada: en una máquina lenta se guardaba una página con el contenido de la anterior
+const buildStaging = await compilar({ VITE_AMBIENTE: 'staging', PRERENDER_DEMORA_MS: '400' });
 check('staging: el build termina bien', buildStaging.code === 0, buildStaging.salida.split('\n').slice(-15).join('\n'));
 console.log('     ', lineaDe(buildStaging));
 {
   const htmls = paginasHtml();
   const sinNoindex = htmls.filter((f) => { const r = robotsDe(leer(f)); return r.length !== 1 || r[0] !== 'noindex, nofollow'; });
   check(`staging: las ${htmls.length} páginas dibujadas traen una sola <meta name="robots" content="noindex, nofollow">`, htmls.length > visibles && !sinNoindex.length, sinNoindex.slice(0, 5).join(', '));
+  const h1 = (f) => (leer(f).match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1] ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const h1Inicio = h1('index.html');
+  const primeras = ['motos', 'repuestos', 'nosotros', 'contacto', 'terminos', 'motos/motorrad-ttx250', 'producto/motor-baterias-02'].map((p) => [p, h1(`_paginas/${p}.html`)]);
+  check('carga lenta: cada página guarda su propio contenido y no el de la anterior', h1Inicio && new Set([h1Inicio, ...primeras.map(([, t]) => t)]).size === primeras.length + 1 && /^Motos 0 km$/i.test(primeras[0][1]) && /YTX5L-BS/.test(primeras[6][1]), JSON.stringify([['inicio', h1Inicio], ...primeras]));
   check('staging: el producto también tiene noindex', robotsDe(leer('_paginas/producto/motor-baterias-02.html'))[0] === 'noindex, nofollow');
   check('staging: spa.html no autoriza a ficha.php a indexar', !leer('spa.html').includes('data-indexar'));
   const robots = leer('robots.txt');
