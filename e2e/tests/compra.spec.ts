@@ -18,8 +18,8 @@ test('retiro en el local: carro, checkout, pago y pedido pagado', async ({ page 
   await expect(page).toHaveURL(/\/pedido\/[^/?]+\?t=/);
   await expect(page.getByRole('heading', { level: 1, name: 'Pagado' })).toBeVisible();
   await expect(page.getByText(/Recibimos tu pago\. Te escribimos a pedro\.retiro@correo\.cl/)).toBeVisible();
-  await expect(page.getByText(/YTX5L-BS/)).toBeVisible();
-  await expect(page.getByText('$34.000').first()).toBeVisible();
+  await expect(page.getByText(/YTX6.5L-BS/)).toBeVisible();
+  await expect(page.getByText('$28.500').first()).toBeVisible();
   // El carro quedó vacío
   await expect(page.getByRole('link', { name: /Carro: \d/ })).toHaveCount(0);
 });
@@ -46,7 +46,7 @@ test('despacho por cotizar: el cliente pide, el dueño cotiza en el panel y el c
   await panel.getByLabel('Costo del envío (0 = gratis)').fill('4990');
   await panel.getByLabel('Forma de envío').fill('Starken a domicilio');
   await panel.getByLabel(/Nota para el cliente/).fill('Llega en 2 a 3 días hábiles.');
-  await expect(panel.getByText('$38.990').first()).toBeVisible();
+  await expect(panel.getByText('$33.490').first()).toBeVisible();
   await panel.getByRole('button', { name: 'Guardar cotización y avisar al cliente' }).click();
   await expect(panel.getByText('Cotización guardada')).toBeVisible();
   const enlace = await panel.getByRole('textbox', { name: 'Enlace privado del pedido' }).inputValue();
@@ -56,7 +56,7 @@ test('despacho por cotizar: el cliente pide, el dueño cotiza en el panel y el c
   await page.goto(enlace);
   await expect(page.getByRole('heading', { level: 1, name: 'Esperando el pago' })).toBeVisible();
   await expect(page.getByText('Starken a domicilio').first()).toBeVisible();
-  await expect(page.getByText('$38.990').first()).toBeVisible();
+  await expect(page.getByText('$33.490').first()).toBeVisible();
   await page.getByRole('link', { name: 'Pagar con Mercado Pago' }).click();
   await aprobarPagoSimulado(page);
 

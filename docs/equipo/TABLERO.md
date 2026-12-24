@@ -31,6 +31,8 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 6.1 segunda revisión de seguridad: el stock de despachos por cotizar ya no vuelve a la venta al sincronizar, y el panel no pisa un pago que entra a la vez (toca `modules/pedidos` y `modules/inventario-externo`) | #133 | 24-dic |
+| A | 8.6 el catálogo inicial parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado (pedido por Andres) | #132 | 24-dic |
 | A | 4.11 SKU en todo el panel y en los pedidos, sin repetidos (toca `producto.model.ts`: índice único `sku_unico`; ver `PARA-FELIPE.md`) | #131 | 24-dic |
 | A | 8.6 productos y motos creados en el panel abren desde su enlace directo sin volver a publicar, y foto del producto en la vista previa de WhatsApp (toca `apps/web/public/_paginas/.htaccess` y `scripts/prerender.mjs` de la tienda) | #134 | 24-dic |
 | A | 8.6 migración de las ediciones del panel PHP: convive con el Excel de productos y muestra antes y después | #126 | 23-dic |

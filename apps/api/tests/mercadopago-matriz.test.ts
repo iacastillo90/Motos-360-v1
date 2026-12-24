@@ -4,7 +4,7 @@
  * Los casos 1, 2, 7, 14 y 15 también se prueban en pedidos.test.ts y webhook-secreto.test.ts.
  */
 import supertest from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
 import { PedidoModel } from '../src/modules/pedidos/pedido.model';
 import { aplicarPago, liberarVencidos } from '../src/modules/pedidos/pedidos.service';
@@ -132,6 +132,28 @@ describe('pago tardío', () => {
     const dueno = await conRol('dueno', e.app);
     await dueno.patch(`/v1/admin/pedidos/${numero}`).send({ estado: 'cancelado' }).expect(200);
     expect(await stock()).toBe(0);
+  });
+});
+
+describe('el pago entra mientras alguien edita el pedido en el panel', () => {
+  it('anular un pedido que se acaba de pagar no pisa el pago ni devuelve el stock', async () => {
+    const { numero, total } = await e.crear();
+    const dueno = await conRol('dueno', e.app);
+    const id = e.pago(numero, total);
+    // El pago se confirma justo entre que el panel lee el pedido y lo guarda
+    const guardar = PedidoModel.prototype.save;
+    const espia = vi.spyOn(PedidoModel.prototype, 'save').mockImplementationOnce(async function (this: InstanceType<typeof PedidoModel>) {
+      await e.avisar(id).expect(200);
+      return guardar.call(this);
+    });
+    try {
+      const r = await dueno.patch(`/v1/admin/pedidos/${numero}`).send({ estado: 'cancelado' }).expect(409);
+      expect(r.body.error).toMatch(/cambió mientras lo editabas/);
+      expect(espia).toHaveBeenCalled();
+    } finally {
+      espia.mockRestore();
+    }
+    await pagadoConStock(numero, id, 99);
   });
 });
 

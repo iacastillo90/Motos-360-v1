@@ -10,6 +10,7 @@
 import {
   MOTIVO_SINCRONIZACION,
   QUIEN_SINCRONIZACION,
+  estadosConReserva,
   type CambioSincronizado,
   type InformeVenta,
   type PaginaSincronizaciones,
@@ -88,7 +89,7 @@ function limpiarFilas(filas: unknown) {
 /**
  * Unidades de pedidos en línea que ya se descontaron de nuestro stock pero el sistema del local no
  * conoce. Se restan del stock que trae el sistema para no venderlas dos veces:
- * - Siempre, las de pedidos que esperan el pago.
+ * - Siempre, las de pedidos con reserva: los que esperan el pago y los despachos por cotizar.
  * - Si el sistema no recibe las ventas, también las de pedidos pagados sin boleta ni factura registrada:
  *   el local las descuenta recién al emitir el documento.
  */
@@ -98,7 +99,7 @@ async function reservadasPorPedidos(recibeVentas: boolean): Promise<Map<string, 
       $match: {
         stockDevuelto: false,
         $or: [
-          { estado: 'pendiente-pago' },
+          { estado: { $in: estadosConReserva() } },
           ...(recibeVentas ? [] : [{ 'pago.estado': 'approved', estado: { $ne: 'cancelado' as const }, 'documentos.tipo': { $nin: ['boleta' as const, 'factura' as const] } }]),
         ],
       },

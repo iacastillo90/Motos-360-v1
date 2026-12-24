@@ -157,6 +157,18 @@ describe('sincronización por SKU', () => {
     expect((await producto(A)).stock).toBe(7);
   });
 
+  it('descuenta también las de un despacho por cotizar: no vuelven a la venta con la sincronización', async () => {
+    const r = await supertest(appCon(inv))
+      .post('/v1/pedidos')
+      .set('Origin', ORIGEN)
+      .set('X-Motos360', '1')
+      .send({ ...pedido([{ productoId: A, cantidad: 2 }]), despacho: { tipo: 'despacho', direccion: 'Av. Siempre Viva 742', comuna: 'Valparaíso', region: 'Valparaíso' } });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.estado).toBe('por-cotizar');
+    await dueno.post('/v1/admin/inventario-externo/sincronizar').expect(200);
+    expect((await producto(A)).stock).toBe(7);
+  });
+
   it('ignora filas mal formadas y SKU repetidos, sin romper la sincronización', async () => {
     falso.fijarProductos([
       { sku: 'BAT-A', precio: 11_000, stock: 1 },
