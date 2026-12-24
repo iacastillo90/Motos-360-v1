@@ -22,7 +22,7 @@ npm run e2e -- tests/panel.spec.ts --headed   # una sola prueba, viendo el naveg
 
 Qué hace cada corrida:
 
-1. Compila la API (`apps/api/dist`) y la tienda (en `e2e/.web-dist`, sin el prerender) y las levanta en los puertos 4610 (API) y 4611 (tienda). La API corre con `PAGO_SIMULADO=true` (una página propia reemplaza a Mercado Pago) y `SEED_ON_START=true`.
+1. Compila la API (`apps/api/dist`) y la tienda (en `e2e/.web-dist`, sin el prerender) y las levanta en los puertos 4610 (API) y 4611 (tienda). La API corre con `PAGO_SIMULADO=true` (una página propia reemplaza a Mercado Pago) y `SEED_ON_START=true`. `arranque.ts` confirma el stock del producto que se compra, porque el de muestra sin SKU no se vende en línea.
 2. Usa una base nueva, `e2e_<marca de tiempo>`, y enciende en ella la venta en línea y el asistente (`arranque.ts`).
 3. Al terminar borra esa base (`cierre.ts`). Solo borra bases con ese nombre.
 
