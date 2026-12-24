@@ -108,9 +108,17 @@ export async function registrarMovimiento(slug: string, m: MovimientoManual, qui
 /**
  * Stock escrito a mano en la ficha del producto: se guarda tal cual y queda como ajuste.
  * Se lee el stock anterior en la misma operación, así el movimiento cuadra aunque haya ventas a la vez.
+ * Escribir el mismo número que traía el stock de muestra también lo confirma, sin anotar un ajuste.
  * Devuelve null si el stock no cambió.
  */
-export const ajustarDesdeFicha = (slug: string, stockNuevo: number, quien: string) => fijarStock(slug, stockNuevo, quien, MOTIVO_AJUSTE_FICHA);
+export async function ajustarDesdeFicha(slug: string, stockNuevo: number, quien: string) {
+  const mov = await fijarStock(slug, stockNuevo, quien, MOTIVO_AJUSTE_FICHA);
+  if (!mov) {
+    const r = await ProductoModel.updateOne({ slug, ...vigente, stock: stockNuevo, stockDeMuestra: true }, { $set: { stockDeMuestra: false } });
+    if (r.modifiedCount) invalidarCatalogo();
+  }
+  return mov;
+}
 
 /**
  * Deja el stock de un producto en un número exacto y lo anota como ajuste (ficha del panel o

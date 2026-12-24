@@ -25,6 +25,9 @@ async function entrar(cuenta, espera) {
 const formMovimiento = () => document.querySelector('#mov-tipo')?.closest('form');
 
 await col('productos').updateOne({ slug: SLUG }, { $set: { stock: 4, stockMinimo: 0 } });
+// Con stock de muestra sin confirmar (se marca antes de entrar: la lista del panel se carga una vez)
+const MUESTRA = 'motor-baterias-04';
+await col('productos').updateOne({ slug: MUESTRA }, { $set: { stock: 5, stockDeMuestra: true }, $unset: { sku: 1 } });
 
 // 1. El dueño registra una entrada desde el editor
 check('dueño: entra', await entrar(ADMIN, 'Editar productos'));
@@ -70,7 +73,31 @@ check('lista: avisa que hay 1 producto con stock bajo', text().includes('Hay 1 p
 await click(boton(/Ver solo esos/));
 check('lista: el filtro deja solo ese producto', /1 resultado(?!s)/.test(text()) && !!document.querySelector(`a[href="/admin/editar/producto/${SLUG}"]`), (text().match(/\d+ resultados?/) || [])[0]);
 
-// 4. El vendedor ve el historial, sin el formulario
+// 4. Stock por confirmar: el campo parte vacío y escribir el mismo número de la muestra lo confirma
+const deMuestra = async () => (await col('productos').findOne({ slug: MUESTRA }))?.stockDeMuestra;
+const campoStock = () => document.querySelector('#stock');
+await go(`/admin/editar/producto/${MUESTRA}`);
+await esperar(() => !!campoStock());
+check('por confirmar: el campo parte vacío y lo explica', campoStock()?.value === '' && text().includes('Por confirmar. La tienda dice'), campoStock()?.value);
+setValor(document.querySelector('#stock-minimo'), '1');
+await sleep(100);
+await enviar(campoStock().closest('form'));
+await esperar(() => text().includes('Guardado'));
+check('por confirmar: guardar otro dato no lo confirma', (await deMuestra()) === true && campoStock()?.value === '');
+setValor(campoStock(), '5');
+await sleep(100);
+setValor(campoStock(), '');
+await sleep(100);
+check('por confirmar: borrar lo escrito lo deja como estaba', campoStock()?.value === '' && text().includes('Por confirmar. La tienda dice'));
+setValor(campoStock(), '5');
+await sleep(100);
+await enviar(campoStock().closest('form'));
+await esperar(() => text().includes('Guardado'));
+const conf = await col('productos').findOne({ slug: MUESTRA });
+check('por confirmar: escribir el mismo número lo confirma', conf?.stockDeMuestra === false && conf?.stock === 5 && campoStock()?.value === '5' && !text().includes('Por confirmar. La tienda dice'), JSON.stringify({ m: conf?.stockDeMuestra, s: conf?.stock, v: campoStock()?.value }));
+await col('productos').updateOne({ slug: MUESTRA }, { $set: { stockMinimo: 0 } });
+
+// 5. El vendedor ve el historial, sin el formulario
 await crearOActualizarAdmin(VENDEDOR.email, VENDEDOR.clave, '', 'vendedor');
 await go('/admin/cuenta');
 await esperar(() => !!boton(/Salir/));

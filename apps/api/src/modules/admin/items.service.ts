@@ -245,10 +245,8 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto,
   invalidarCatalogo();
   if (f.stock !== undefined) {
     const mov = await ajustarDesdeFicha(slug, f.stock, por);
-    if (mov) {
-      p.stock = mov.stockDespues;
-      p.stockDeMuestra = false;
-    }
+    if (mov) p.stock = mov.stockDespues;
+    p.stockDeMuestra = false;
   }
   return productoAItem(p, await familias());
 }
