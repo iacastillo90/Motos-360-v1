@@ -19,7 +19,7 @@
 | H4 | Panel del dueño | ✅ lista | A |
 | H5 | Asistente de atención | 🟨 casi lista | A |
 | H6 | Calidad: seguridad, rendimiento, accesibilidad, pruebas, observabilidad | 🟨 en curso | A |
-| H7 | Legal, analítica y presencia | 🟨 | B (7.3) + D |
+| H7 | Legal, analítica y presencia | 🟨 | A (7.3) + D |
 | H8 | Infraestructura y **salida a producción** | 🟨 | A |
 | H8B | Mayoristas en línea | ⬜ | B |
 | H9 | Después del lanzamiento | ⬜ | A + B |
@@ -122,7 +122,7 @@
 |---|---|---|---|---|---|
 | 6.1 | Seguridad de la API: hallazgos medios y bajos (S1) | ✅ medios #71, bajos #95, segunda revisión #133 | A | `app.ts`, `config/env.ts`, `middlewares`, `auth`, `fotos`, `pedidos.routes.ts`, `agentes` | 3.1b, 4.4a (registro en `app.ts`) |
 | 6.2 | Cabeceras de seguridad de la tienda: CSP, HSTS (S2) | ✅ #73 | A | `public/.htaccess`, `nginx.conf` | 7.3c (la CSP debe permitir la analítica) |
-| 6.3 | Rendimiento (bundle 120 kB, imágenes, fuentes, caché) | ✅ T1–T7 | — | | |
+| 6.3 | Rendimiento (bundle 120 kB, imágenes, fuentes, caché) | ✅ T1–T7, medido con el catálogo grande #137 | — | | |
 | 6.4 | Accesibilidad: falta el panel (A7) | ✅ #74 | A | `apps/web/src/admin/panel/**` | 2.2, 2.3c, 4.4b (panel) |
 | 6.5 | Pruebas de punta a punta con Playwright (E) | ✅ #75 | A | `e2e/`, `.github/workflows` | |
 | 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | ✅ #77; Sentry conectado en el código, falta cargar `ERRORES_DSN` | A | `server.ts`, `lib/logger.ts`, web | |
@@ -133,9 +133,9 @@
 |---|---|---|---|---|---|
 | 7.1 | Razón social, RUT, términos, privacidad, cambios y devoluciones; revisión del abogado | 🟨 propuesta lista; ⛔ abogado y datos | D (Andres) | `LegalPages.tsx`, contenido del sitio | |
 | 7.2 | Aviso de cookies con consentimiento real | ✅ #52 | — | | |
-| 7.3a | Conectar la herramienta de analítica en `apps/web/src/lib/analytics.ts` | ⬜ ⛔ elegir GA4 o Plausible | B | `lib/analytics.ts` | |
-| 7.3b | Eventos del embudo: ver producto, agregar al carro, iniciar pago, compra, cotizar por WhatsApp, abrir el chat | ⬜ | B | páginas de la tienda | 2.3d |
-| 7.3c | Permitir el dominio de la analítica en la CSP | ⬜ | B | `.htaccess`, `nginx.conf` | 6.2 (esperar su merge) |
+| 7.3a | Conectar la herramienta de analítica en `apps/web/src/lib/analytics.ts` | 🟨 Google Analytics 4 programado en #136; ⛔ falta la cuenta (`VITE_GA4_ID`) | A | `lib/analytics.ts` | |
+| 7.3b | Eventos del embudo: ver producto, agregar al carro, iniciar pago, compra, cotizar por WhatsApp, abrir el chat | ✅ #136 | A | páginas de la tienda | 2.3d |
+| 7.3c | Permitir el dominio de la analítica en la CSP | ✅ #136 | A | `.htaccess`, `nginx.conf` | 6.2 (esperar su merge) |
 | 7.4 | Search Console, Bing, Google Business, Merchant Center | ⬜ 👤 | A + D | fuera del repo | |
 
 ## H8. Infraestructura y salida a producción
@@ -147,7 +147,7 @@
 | 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 scripts; workflow a Google Drive listo (faltan los secretos y la prueba en staging) | A | `scripts/`, `.github/workflows/respaldo.yml`, docs | |
 | 8.4 | SPF, DKIM y DMARC del dominio | ⬜ 👤 | A | DNS | |
 | 8.5 | Despliegue con aprobación manual (GitHub Environments) | ✅ #79 preparado, sin ejecutar | A | `.github/workflows` | 6.5 (mismo directorio) |
-| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`), migración del panel PHP probada en local con los datos reales; fichas nuevas sin volver a publicar (#134); falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |
+| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`), ensayo completo en local con los datos reales (24-dic); fichas nuevas sin volver a publicar (#134); falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |
 | 8.7 | Checklist de salida y merge de `integracion` a `main` (con "sí") | ⬜ 👤 | A | | |
 
 ## H8B. Mayoristas en línea (después del lanzamiento)

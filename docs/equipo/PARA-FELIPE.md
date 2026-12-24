@@ -72,3 +72,22 @@ Andres lo decidió el 23-dic. Está en el #128: **no la tomes**. Lo que te afect
 - Si guardas una foto en una pantalla o un modelo nuevo, llama a `reservarFotos(nuevo, actual)` (`modules/fotos/fotos.service.ts`) antes de escribir. La limpieza busca usos en toda la base, así que no hay que registrar el campo en ninguna lista.
 - Permiso nuevo, solo del dueño: `fotos.limpiar`.
 - Cómo funciona: [`docs/PANEL.md`](../PANEL.md#fotos-sin-uso-47).
+
+## Analítica (7.3): la tomó el frente A
+
+Andres lo decidió el 24-dic, cuando todavía no habías empezado: **no la tomes**. Son los pasos B13 y B14 de [`REPARTO.md`](REPARTO.md). A tu frente le queda la 3.1d, la prueba manual de Mercado Pago, cuando exista staging (8.1).
+
+**Lo que tienes que saber:**
+
+- Está en el #136, con Google Analytics 4, apagada hasta cargar `VITE_GA4_ID`. Cómo funciona: [`docs/ANALITICA.md`](../ANALITICA.md).
+- Si agregas un evento, va en `apps/web/src/lib/embudo.ts`, sin datos de la persona.
+- `agregarAlCarro` ya mide sola: no agregues el evento en los botones.
+- **Zona compartida que cambió:** la CSP (`.htaccess` y `nginx.conf`), `.env.example`, `docker-compose.yml` y `deploy.yml`, por la variable nueva.
+
+## Stock por confirmar (8.6, 24-dic)
+
+Los productos del catálogo inicial tienen un stock inventado. Por decisión de Andres, mientras no tengan SKU ni un stock escrito por alguien, la tienda dice "Consultar disponibilidad" y no los vende en línea. Se integró sin tu revisión previa: revísalo cuando puedas.
+
+- `apps/api/src/modules/catalogo/producto.model.ts`: campo `stockDeMuestra` (lo pone `npm run seed`, lo apaga `fijarStock`) y la función `stockPorConfirmar`. No necesita migración: sin el campo, todo sigue igual.
+- `packages/shared/src/tipos.ts`: `stockPorConfirmar` opcional en `Producto` y en `ItemAdmin`. En `Producto`, `stock` llega en 0 cuando está puesto: si haces algo con los agotados, míralo primero.
+- `packages/shared/src/asistente.ts`: `estadoStock` suma el valor `consultar`.

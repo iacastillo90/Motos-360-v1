@@ -142,10 +142,11 @@ export const CategoryBento: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /* 5 · Showroom de motos                                                */
 /* ------------------------------------------------------------------ */
-export const MotoCard: React.FC<{ moto: Moto }> = ({ moto }) => (
+/** `prioridad`: la foto no carga perezosa (en /motos, la primera es el LCP en el celular). */
+export const MotoCard: React.FC<{ moto: Moto; prioridad?: boolean }> = ({ moto, prioridad }) => (
   <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
     <Link to={`/motos/${moto.id}`} tabIndex={-1} aria-hidden="true">
-      <ProductImage src={moto.imagenSm} srcSm={moto.imagenSm} srcLg={moto.imagenLg} alt="" ratio="4/3" zoom>
+      <ProductImage src={moto.imagenSm} srcSm={moto.imagenSm} srcLg={moto.imagenLg} alt="" ratio="4/3" prioridad={prioridad} zoom>
         <Badge className="absolute left-3 top-3">{moto.tipo}</Badge>
         <Badge variant="dark" className="absolute right-3 top-3">{moto.anio}</Badge>
       </ProductImage>

@@ -42,7 +42,7 @@ Todo marcado **antes** de pedir el "sí". Responsable entre corchetes.
 
 - [ ] **[Andres + dueño]** Staging funcionando (8.1) con la versión que se va a publicar, y el dueño lo revisó (§0, punto 4).
 - [ ] **[Andres]** `api.motos360.cl` creada en hPanel como app Node.js (8.2, [DESPLIEGUE §3](DESPLIEGUE.md#3-la-api-en-hostinger-apimotos360cl)), con SSL, **al menos 48 horas antes** (el subdominio nuevo y su certificado tienen que estar listos; no afecta al sitio actual).
-- [ ] **[Andres]** `curl https://api.motos360.cl/salud` responde `{"ok":true,"db":"conectada"}` y `/v1/catalogo` trae los 162 productos.
+- [ ] **[Andres]** `curl https://api.motos360.cl/salud` responde `{"ok":true,"db":"conectada"}` y `/v1/catalogo` trae los productos y motos visibles. Recién cargado el `seed` son **110 productos y 9 motos**, no 162 y 10: el catálogo inicial ya parte con los que el dueño ocultó.
 - [ ] **[Andres]** Variables de producción cargadas en hPanel ([DESPLIEGUE §3.2](DESPLIEGUE.md#32-variables-de-entorno-de-la-api)), en especial:
   - `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=1`, `CORS_ORIGINS=https://motos360.cl,https://www.motos360.cl`, `TIENDA_URL`, `API_PUBLIC_URL`.
   - `JWT_SECRET` de **64 caracteres o más** al azar (`openssl rand -hex 32`); con menos, la API no arranca en producción (hallazgo M7).
@@ -154,11 +154,35 @@ El panel PHP y el Excel del dueño traen precios. Regla (decidida por Andres el 
 
 El catálogo inicial (`seed`) ya trae lo que el dueño editó hasta el 24-dic-2026 (`apps/api/src/seed/datos/ediciones-dueno.json`): una base nueva parte con sus precios, nombres y ocultos. El dueño puede seguir editando en el panel PHP; la migración trae lo posterior, también si devolvió un campo a como estaba. Si restauró un producto completo, sale en `avisos` para revisarlo a mano.
 
-Orden recomendado: **1)** `seed`, **2)** esta migración, **3)** archivo de cruce de SKU, **4)** Excel del dueño, siempre al final.
+Orden recomendado: **1)** `seed`, **2)** esta migración, **3)** archivo de cruce de SKU, **4)** Excel del dueño, siempre al final en precio y stock, **5)** subcategorías nuevas y archivo de familias. El paso a paso con tiempos está en §4.2.
 
 - En el archivo de cruce, la columna "Precio oferta" va en 0 solo donde hay que quitar una oferta **de muestra**; donde el dueño puso una oferta en el panel PHP se deja vacía, o se borra.
 - Si el Excel ya se subió (por ejemplo, para preparar la base antes del día D), usar `--completar` en la prueba y en la migración, y volver a subir el Excel al final. **No usar `--forzar`**: devuelve al precio del panel PHP o al de muestra los productos que ya tenían el del Excel.
 - Los productos creados por el Excel no están en el panel PHP: la migración no los toca.
+
+### 4.2 Carga completa de la base, paso a paso
+
+Ensayada entera el 24-dic-2026 en local (§9.5). Se hace **antes del día D** (T-1): la base nueva no la ve nadie hasta publicar la tienda. Los archivos de Excel no van en el repo.
+
+| # | Paso | Dónde | Resultado en el ensayo | Demora |
+|---|---|---|---|---|
+| 1 | `npm run seed` y `crear-admin` | Terminal | 162 productos (110 visibles) y 10 motos (9 visibles) | 1 s |
+| 2 | Respaldo de la base (`respaldo-mongo.sh`) | Terminal | Archivo y manifiesto | 1 s |
+| 3 | Migración del panel PHP: prueba y `--confirmar` | Terminal | Todo aplicado, 0 errores | 2 s |
+| 4 | Subir el cruce de SKU, marcando SKU y Precio oferta | Panel → Productos | 34 aplicados | 1 s |
+| 5 | Subir el Excel del dueño, marcando Precio, Stock y **Crear productos nuevos** | Panel → Productos | 34 actualizados, 2.383 creados y ocultos, 0 errores | 14 s |
+| 6 | Crear las 22 subcategorías nuevas | Panel → Categorías | 19 en Repuestos y 3 en Accesorios | a mano, unos 10 min |
+| 7 | Subir la propuesta de familias, marcando Familia | Panel → Productos | 2.371 con familia; quedan 12 sin familia (motos y camiones), ocultos | 8 s |
+| 8 | Respaldo de la base ya cargada y anotar cuántos productos visibles hay | Terminal | 2.545 productos, 111 visibles (el ensayo volvió a mostrar uno) | 1 s |
+
+Contra Atlas, los pasos 3, 5 y 7 demoran más, porque cada producto viaja por la red.
+
+**El día D, con la base ya cargada:** migración con `--completar` (prueba y `--confirmar`) para traer lo que el dueño editó desde T-1 y, al final, subir de nuevo el Excel del dueño más reciente, marcando solo Precio y Stock. Ensayado: el precio con SKU que cambió en el panel PHP vuelve al del Excel, y el nombre, la oferta y el oculto quedan como los dejó el dueño.
+
+**Lo que hay que mirar después de cargar:**
+
+- Los productos visibles **sin SKU** (82 de los 110 del catálogo inicial) tienen un **stock inventado**, el del catálogo de muestra. La tienda no lo publica: dice "Consultar disponibilidad" y solo deja cotizar por WhatsApp, también con la venta en línea encendida (decisión de Andres, 24-dic-2026). Cada uno pasa a mostrar su stock al ponerle SKU o al escribir el stock real en el panel ([PANEL.md](PANEL.md)).
+- Si en el panel PHP el dueño restauró un producto que estaba oculto o editado, la migración no lo deshace: sale en `avisos` y se corrige a mano en el panel nuevo.
 
 Las fotos migradas conservan su nombre, así que la dirección antigua `/api/foto.php?f=<nombre>` redirige con 301 a `https://api.motos360.cl/v1/fotos/<nombre>` (§5).
 
@@ -235,11 +259,11 @@ Como la tienda no cambia de DNS, no hay que bajar TTL ni esperar propagación el
 |---|---|---|---|---|
 | 07:45 (T-15) | Dueño deja de editar en el panel PHP (congelamiento) | Dueño | — | Dueño confirma por WhatsApp |
 | 07:45 | Abrir registro del corte (hora, commit de `chore/deploy-hostinger`, commit que se publica, quién hace qué) | Andres | 2 min | Registro abierto |
-| 07:50 | `curl https://api.motos360.cl/salud` y `/v1/catalogo` | Andres | 1 min | `ok`, 162 productos |
-| 07:52 | Respaldo del sitio estático (§3) y de la base (§4.3) | Andres | 8 min | Carpetas con fecha y `du -sh` coherente; manifiesto del respaldo de Mongo |
-| 08:00 (T0) | Migración: prueba en seco contra producción (§4.4). Si no hay panel PHP en uso, saltar a 08:15 | Andres | 5 min | `errores: []` |
-| 08:05 | Migración con `--confirmar` (§4.5) y comprobación (§4.6) | Andres | 10 min | 3 productos revisados en la API |
-| 08:15 | Compilar y subir la tienda: `VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh --prueba` (revisar la lista) y luego sin `--prueba`. **Sin `--limpiar`** | Andres | 10 min | El script termina con "✔ Listo" |
+| 07:50 | `curl https://api.motos360.cl/salud` y `/v1/catalogo` | Andres | 1 min | `ok` y el mismo número de productos visibles que quedó anotado al preparar la base (§4.2) |
+| 07:52 | Respaldo del sitio estático (§3) y de la base (§4, paso 3) | Andres | 8 min | Carpetas con fecha y `du -sh` coherente; manifiesto del respaldo de Mongo |
+| 08:00 (T0) | Migración: prueba en seco contra producción (§4, paso 4), con `--completar` si la base ya tiene el Excel. Si no hay panel PHP en uso, saltar a 08:15 | Andres | 5 min | `errores: []` |
+| 08:05 | Migración con `--confirmar` (§4, pasos 5 y 6) y subir el Excel más reciente (§4.2) | Andres | 10 min | 3 productos revisados en la API; el Excel termina sin errores |
+| 08:15 | Compilar y subir la tienda: `VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh --prueba` (revisar la lista) y luego con `--sin-build`, para no compilar dos veces. **Sin `--limpiar`**. Compilar toma medio minuto con unos 110 productos a la vista y **unos 5 minutos (176 MB) con los 2.500**; en ese caso, sumar el tiempo de subida medido en staging | Andres | 10 min | El script termina con "✔ Listo" |
 | 08:25 | Purgar CDN/caché si está activa (§6) | Andres | 2 min | — |
 | 08:27 | Verificación inmediata (§8.1) | Andres | 10 min | Todo marcado |
 | 08:37 | El dueño revisa en su teléfono: inicio, 2 fichas que conoce, WhatsApp, y entra a `/admin` con su usuario | Dueño | 10 min | Dueño confirma |
@@ -255,7 +279,7 @@ Si un paso pasa de su tiempo en más de 10 minutos, o algo falla antes de subir 
 
 ### 8.1 Inmediata (T+0, 10 minutos)
 
-- [ ] `node apps/web/scripts/verificar-corte.mjs https://motos360.cl --sin-archivos` termina en ✔ (227 URL: páginas, fichas, `/catalog`, PHP en 410, foto del PHP en 301 a la API). Después, sin `--sin-archivos` (777 URL, unos minutos más).
+- [ ] `node apps/web/scripts/verificar-corte.mjs https://motos360.cl --sin-archivos` termina en ✔ (227 URL: páginas, fichas, `/catalog`, PHP en 410, foto del PHP en 301 a la API). Le pregunta a la API qué fichas están ocultas y espera 404 en esas (52 en el ensayo). Después, sin `--sin-archivos` (777 URL, unos minutos más).
 - [ ] La revisión final de [DESPLIEGUE §6](DESPLIEGUE.md#6-revisión-final): catálogo carga, producto editado con precio/título/foto nuevos, ocultos no aparecen, `/admin` entra y un cambio se ve, formulario de contacto entrega su número, 404 real, `sitemap.xml`, cabeceras de seguridad.
 - [ ] `curl -sI https://motos360.cl/api/cambios.php` → `410`; `curl -sI 'https://motos360.cl/api/foto.php?f=<una foto real de cambios.json>'` → `301` a `api.motos360.cl/v1/fotos/…` y esa dirección da 200.
 - [ ] Logs de la API en hPanel sin errores 5xx nuevos ([OBSERVABILIDAD §2](OBSERVABILIDAD.md#2-ver-los-logs-en-hostinger-app-nodejs)).
@@ -307,6 +331,8 @@ ls ~/respaldos-corte/estatico-$FECHA/index.html         # que exista antes de se
 # Deja public_html exactamente como estaba (incluye .htaccess y api/). La / final del origen es importante.
 rsync -a --delete --filter='protect .well-known/' \
   ~/respaldos-corte/estatico-$FECHA/ ~/domains/motos360.cl/public_html/
+# Lo único del sitio nuevo que sobrevive, porque .well-known/ está protegida por el SSL: la ficha del servidor MCP
+rm -rf ~/domains/motos360.cl/public_html/.well-known/mcp
 ```
 
 Comprobar:
@@ -318,6 +344,8 @@ curl -sI https://motos360.cl/producto/repuestos-frenos-01 | head -1      # 200
 ```
 
 Sin terminal: en el Administrador de archivos de hPanel, renombrar `public_html` a `public_html-nuevo` y copiar `~/respaldos-corte/estatico-FECHA` como `public_html` (más lento, unos 10 minutos).
+
+**La base no hace falta tocarla para volver atrás**: el sitio estático no la usa. Si lo que salió mal es la carga (un Excel equivocado), se restaura el respaldo con `restaurar-mongo.sh` ([RESPALDOS.md](RESPALDOS.md)) y se repite desde el paso que falló. Con la API encendida, la tienda muestra los datos restaurados en 30 segundos o menos. Las fotos subidas después del respaldo quedan en la base sin uso; no molestan.
 
 ### 9.3 Después de volver atrás
 
@@ -334,6 +362,7 @@ En T-2, con `staging.motos360.cl`: publicar ahí el sitio estático (build de `c
 
 | Fecha | Ambiente | Quién | Minutos | Observaciones |
 |---|---|---|---|---|
+| 24-dic-2026 | Local: Apache con PHP, HTTPS y MongoDB 7, con datos reales del panel PHP y el Excel del dueño | Claude, para Andres | Restaurar los archivos: menos de 1 segundo. Restaurar la base: 2 segundos | Sitio idéntico al respaldo, archivo por archivo, salvo `.well-known/mcp/`; el panel PHP conserva sus datos y la sesión. No mide la conexión a Hostinger ni la purga de caché: eso se cronometra en staging |
 | | staging | | | |
 
 ---
@@ -383,6 +412,6 @@ A los clientes no hace falta avisarles: las direcciones, los teléfonos y WhatsA
 | `apps/web/scripts/relevar-urls-estatico.mjs` | Releva las URL públicas de `chore/deploy-hostinger` (solo lectura con `git show`) |
 | `apps/web/tests/corte/urls-sitio-estatico.json` | El inventario relevado (777 URL, commit `00ec5ec`) |
 | `apps/web/tests/redirecciones-corte.mjs` | Prueba: cada URL vieja tiene destino válido; nginx coincide (en `npm test`) |
-| `apps/web/scripts/verificar-corte.mjs` | Revisión del día D contra staging o producción (solo GET) |
+| `apps/web/scripts/verificar-corte.mjs` | Revisión del día D contra staging o producción (solo GET); las fichas ocultas tienen que dar 404. Prueba: `apps/web/tests/verificar-corte.mjs` |
 | `apps/api/src/scripts/migrar-hostinger.ts`, `apps/api/src/seed/migracion.ts` | Migración del panel PHP: prueba en seco por defecto, `--confirmar`, `--completar`, `--forzar` (M8) |
 | `apps/api/tests/migracion.test.ts` | Pruebas de la migración |

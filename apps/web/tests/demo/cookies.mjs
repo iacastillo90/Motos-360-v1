@@ -12,7 +12,7 @@ const check = (nombre, cond, extra = '') => { if (cond) { ok++; console.log('OK 
 const analytics = await server.ssrLoadModule('/src/lib/analytics.ts');
 const consentimiento = await server.ssrLoadModule('/src/lib/consentimiento.ts');
 
-// Herramienta falsa: cuenta lo que la tienda le pide (en la 7.3 será GA4 o Plausible)
+// Herramienta falsa: cuenta lo que la tienda le pide (la real, Google Analytics, se prueba en analitica.mjs)
 const registro = { cargas: 0, eventos: [], detenciones: 0 };
 analytics.usarHerramienta({
   cargar: () => { registro.cargas++; },

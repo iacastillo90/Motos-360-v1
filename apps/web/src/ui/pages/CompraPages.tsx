@@ -22,6 +22,7 @@ import { formatCLP, whatsappLink } from '../../config/site';
 import { crearPedido, leerPedido, verificarPago } from '../../lib/pedidos';
 import { CampoTrampa, leerTrampa, useEnvio } from '../../lib/solicitudes';
 import { ErrorApi } from '../../lib/api';
+import { compra, iniciarPago } from '../../lib/embudo';
 
 const input =
   'w-full rounded-md border borde-campo bg-hundido/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
@@ -172,6 +173,11 @@ export const CheckoutPage: React.FC = () => {
     window.scrollTo(0, 0);
     tituloEspera.current?.focus({ preventScroll: true });
   }, [urlPago]);
+  const conProductos = ventaEnLinea() && lineas.length > 0;
+  useEffect(() => {
+    if (conProductos) iniciarPago(lineas);
+    // Solo al abrir el checkout: cambiar las líneas después no es otro inicio
+  }, [conProductos]);
   const total = subtotal;
   // Mensaje de error de un campo, enlazado al control con envio.campo(c) (aria-invalid + aria-describedby)
   const err = (c: string) => envio.campos[c] && <span id={envio.idError(c)} className="mt-1 block text-xs text-marca-claro">{envio.campos[c]}</span>;
@@ -415,7 +421,12 @@ export const PedidoPage: React.FC = () => {
     // pedido con su estado: el aviso de Mercado Pago a la API lo pone al día después
     const cargar = idPago ? verificarPago(numero, token, idPago).catch(() => leerPedido(numero, token)) : leerPedido(numero, token);
     cargar
-      .then((p) => vivo && setPedido(p))
+      .then((p) => {
+        if (!vivo) return;
+        setPedido(p);
+        // Solo al volver de pagar: abrir después el enlace del correo no es otra compra
+        if (idPago) compra(p);
+      })
       .catch((e) => vivo && setError(e instanceof ErrorApi && e.status === 404 ? 'No encontramos ese pedido. Revisa el enlace que te llegó por correo.' : e instanceof Error ? e.message : 'No se pudo cargar el pedido.'));
     return () => {
       vivo = false;

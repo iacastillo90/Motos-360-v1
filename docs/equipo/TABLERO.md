@@ -16,7 +16,7 @@
 
 | Frente | Tarea | Notas |
 |---|---|---|
-| B | B1 diagnóstico del repo | Ver `REPARTO.md`. La 2.3 la tomó el frente A el 23-dic. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8 |
+| B | B1 diagnóstico del repo | Ver `REPARTO.md`. La 2.3 la tomó el frente A el 23-dic. La 2.2, 3.1a, 3.1b y 3.1c las tomó el frente A (22-dic, decisión de Andres), y también la 4.4, la 4.6 y la 4.8. La 7.3 (analítica) la tomó el 24-dic. Al frente B le queda la 3.1d, la prueba manual de pagos, cuando exista staging |
 
 ## Hallazgos para el otro frente
 
@@ -32,9 +32,12 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
 | A | 8.6 "Consultar disponibilidad" en los productos con stock de muestra y sin SKU (toca `packages/shared` y `producto.model.ts`: campo `stockDeMuestra`; decisión de Andres) | NUMPR | 24-dic |
+| A | 8.6 ensayo completo del corte en local: el verificador entiende las fichas ocultas, subcategorías vacías fuera del menú y del sitemap, menú largo con desplazamiento, y plan con la carga paso a paso | #135 | 24-dic |
+| A (era B) | 7.3 Google Analytics 4 con consentimiento y eventos de compra, apagada hasta tener la cuenta (toca la CSP, `.env.example`, `docker-compose.yml` y `deploy.yml`; ver `PARA-FELIPE.md`) | #136 | 24-dic |
 | A | 6.1 segunda revisión de seguridad: el stock de despachos por cotizar ya no vuelve a la venta al sincronizar, y el panel no pisa un pago que entra a la vez (toca `modules/pedidos` y `modules/inventario-externo`) | #133 | 24-dic |
 | A | 8.6 el catálogo inicial parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado (pedido por Andres) | #132 | 24-dic |
 | A | 4.11 SKU en todo el panel y en los pedidos, sin repetidos (toca `producto.model.ts`: índice único `sku_unico`; ver `PARA-FELIPE.md`) | #131 | 24-dic |
+| A | 6.3 Lighthouse con 2.567 productos y `/motos` más liviana en el celular | #137 | 24-dic |
 | A | 8.6 productos y motos creados en el panel abren desde su enlace directo sin volver a publicar, y foto del producto en la vista previa de WhatsApp (toca `apps/web/public/_paginas/.htaccess` y `scripts/prerender.mjs` de la tienda) | #134 | 24-dic |
 | A | 8.6 migración de las ediciones del panel PHP: convive con el Excel de productos y muestra antes y después | #126 | 23-dic |
 | A (era B) | 4.7 limpiar las fotos sin uso desde el panel, solo dueño (toca `packages/shared` y `apps/api/src/app.ts`) | #128 | 23-dic |

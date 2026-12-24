@@ -35,6 +35,10 @@ await cargarCatalogoInicial();
 const productos = mongoose.connection.collection('productos');
 await productos.updateOne({ slug: 'motor-baterias-02' }, { $set: { precio: 45990, editadoEn: new Date() } });
 await productos.updateOne({ slug: 'motor-baterias-01' }, { $set: { oculto: true } });
+// Stock de muestra sin confirmar: la tienda no publica el número
+await productos.updateOne({ slug: 'motor-baterias-04' }, { $set: { stockDeMuestra: true, stock: 777, oculto: false } });
+// Una subcategoría completa oculta: no se ofrece vacía
+await productos.updateMany({ subcategoria: 'reloj-velocimetro' }, { $set: { oculto: true } });
 // Hallazgo B8: patrones especiales de String.replace escritos en el panel no deben romper el prerender
 const NOMBRE_RARO = "Batería $& $1 $` $' $$ prueba";
 await productos.updateOne({ slug: 'motor-baterias-03' }, { $set: { nombre: NOMBRE_RARO, editadoEn: new Date() } });
@@ -131,12 +135,28 @@ check('404: página de error sin canónica y noindex', n404.includes('noindex') 
 check('spa.html para /admin', leer('spa.html').includes('noindex'));
 check('spa.html: trae la dirección del sitio y el permiso de indexar que usa ficha.php', leer('spa.html').includes('<meta name="motos360:sitio" content="https://motos360.cl" data-indexar />') && existsSync(join(DIST, 'ficha.php')));
 check('producto: og:image con la foto y la dirección completa', /<meta property="og:image" content="https:\/\/motos360\.cl\/img\/motor\/baterias\/bateria-02-1200\.webp"/.test(bateria), bateria.match(/<meta property="og:image"[^>]*>/)?.[0]);
+{
+  const motos = leer('_paginas/motos.html');
+  check('/motos: la imagen de fondo, oculta en el celular, carga perezosa y con su srcset', /<img[^>]*bento-motos-800\.webp"[^>]*>/.test(motos) && /loading="lazy"/.test(motos.match(/<img[^>]*bento-motos-800\.webp"[^>]*>/)[0]));
+  const fotos = [...motos.matchAll(/<img[^>]*-480\.webp 480w[^>]*>/g)].map((m) => m[0]).filter((x) => !x.includes('bento'));
+  check('/motos: solo la primera foto va con prioridad alta', /fetchpriority="high"/.test(fotos[0]) && !/loading="lazy"/.test(fotos[0]) && fotos.slice(1).every((x) => /loading="lazy"/.test(x)), String(fotos.length));
+}
 check('inicio: og:image con la dirección completa', inicio.includes('<meta property="og:image" content="https://motos360.cl/brand/og-image.jpg"'));
 
 // --- Índices ---
 const sitemap = leer('sitemap.xml');
 const urls = (sitemap.match(/<loc>/g) || []).length;
 check('sitemap: una URL por página pública', urls > visibles && sitemap.includes('https://motos360.cl/producto/motor-baterias-02') && !sitemap.includes('motor-baterias-01<'), String(urls));
+{
+  const f = leer('_paginas/producto/motor-baterias-04.html');
+  const otra = leer('_paginas/producto/motor-baterias-02.html');
+  check('stock por confirmar: la ficha y la tarjeta dicen "Consultar disponibilidad", sin número ni disponibilidad para Google', f.includes('Consultar disponibilidad') && !f.includes('777') && !f.includes('"availability"')
+    && otra.includes('"availability"') && leer('_paginas/repuestos/baterias.html').includes('Consultar disponibilidad'));
+}
+check('subcategoría sin productos: conserva su página, pero sin sitemap, llms.txt ni menú', existsSync(join(DIST, '_paginas/repuestos/reloj-velocimetro.html'))
+  && !sitemap.includes('/repuestos/reloj-velocimetro<') && sitemap.includes('/repuestos/bujias<')
+  && !leer('llms.txt').includes('/repuestos/reloj-velocimetro.md') && !leer('index.html').includes('href="/repuestos/reloj-velocimetro"')
+  && !leer('_paginas/repuestos.html').includes('href="/repuestos/reloj-velocimetro"') && leer('_paginas/repuestos.html').includes('href="/repuestos/bujias"'));
 const llms = leer('llms.txt');
 check('llms.txt: contacto, motos y el MCP de la API', llms.startsWith('# Motos 360 Importadora') && llms.includes('## Motos 0 km') && llms.includes(`${PUBLICA}/mcp`));
 const ficha = JSON.parse(leer('.well-known/mcp/server-card.json') || '{}');
