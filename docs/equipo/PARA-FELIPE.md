@@ -60,7 +60,7 @@ Andres decidió el 23-dic que el frente A la hiciera (#127). Cómo se usa: [`doc
 
 ## SKU sin repetir (4.11)
 
-Está en el #NUM. **Zona compartida que cambió:** `producto.model.ts` cambia el índice de `sku` por `sku_unico`, único entre los productos vigentes y sin distinguir mayúsculas. No hay campos nuevos ni migración.
+Está en el #131. **Zona compartida que cambió:** `producto.model.ts` cambia el índice de `sku` por `sku_unico`, único entre los productos vigentes y sin distinguir mayúsculas. No hay campos nuevos ni migración.
 
 - Si guardas un SKU en código nuevo, usa `guardarConSku` (`admin/items.service.ts`): convierte el choque en un 409 con el error en el campo.
 - En las pruebas, no dejes el mismo SKU en dos productos: la base lo rechaza.
