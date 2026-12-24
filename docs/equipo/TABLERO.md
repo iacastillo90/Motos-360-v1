@@ -31,6 +31,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.6 el build de la tienda podía guardar una página con el contenido de otra en una máquina lenta (`apps/web/scripts/prerender.mjs`) | #138 | 24-dic |
 | A (era B) | 7.3 Google Analytics 4 con consentimiento y eventos de compra, apagada hasta tener la cuenta (toca la CSP, `.env.example`, `docker-compose.yml` y `deploy.yml`; ver `PARA-FELIPE.md`) | #136 | 24-dic |
 | A | 6.1 segunda revisión de seguridad: el stock de despachos por cotizar ya no vuelve a la venta al sincronizar, y el panel no pisa un pago que entra a la vez (toca `modules/pedidos` y `modules/inventario-externo`) | #133 | 24-dic |
 | A | 8.6 el catálogo inicial parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado (pedido por Andres) | #132 | 24-dic |
