@@ -68,7 +68,7 @@ export const ProductDetailPage: React.FC = () => {
   ];
 
   return (
-    <PageLayout title={producto.nombre} description={producto.descripcion || `${producto.nombre} ${producto.marca} en Motos 360. ${sub?.nombre ?? familia.nombre} con despacho a todo Chile y retiro en Lira 683, Santiago Centro.`}>
+    <PageLayout title={producto.nombre} description={producto.descripcion || `${[producto.nombre, marcaVisible(producto)].filter(Boolean).join(' ')} en Motos 360. ${sub?.nombre ?? familia.nombre} con despacho a todo Chile y retiro en ${CONTACTO.direccion}.`}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Migas de pan */}
         <nav aria-label="Ruta" className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-suave">

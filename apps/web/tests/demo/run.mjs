@@ -3,7 +3,7 @@
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
-const pruebas = ['recorridos', 'tema', 'navegador-antiguo', 'formularios', 'testimonios', 'sin-precio', 'seo', 'panel', 'panel-catalogo', 'panel-fotos', 'panel-roles', 'panel-inventario', 'panel-resumen', 'panel-asistente', 'compra', 'compra-bordes', 'busqueda', 'contacto', 'sin-api', 'webmcp', 'accesibilidad', 'cookies', 'analitica', 'asistente', 'errores', '../prerender', '../cabeceras', '../redirecciones-corte'];
+const pruebas = ['recorridos', 'tema', 'navegador-antiguo', 'formularios', 'testimonios', 'sin-precio', 'seo', 'panel', 'panel-catalogo', 'panel-fotos', 'panel-roles', 'panel-inventario', 'panel-resumen', 'panel-asistente', 'compra', 'compra-bordes', 'busqueda', 'contacto', 'sin-api', 'webmcp', 'accesibilidad', 'cookies', 'analitica', 'asistente', 'errores', '../prerender', '../fichas-nuevas', '../cabeceras', '../redirecciones-corte'];
 let fallas = 0;
 for (const p of pruebas) {
   const archivo = fileURLToPath(new URL(`./${p}.mjs`, import.meta.url));

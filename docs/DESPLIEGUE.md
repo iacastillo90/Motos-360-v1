@@ -145,7 +145,7 @@ VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh            # 
 
 El script sube `apps/web/dist/` a `public_html` por SSH (las instrucciones de la clave SSH están en el README) y se detiene si faltan las páginas dibujadas. Sin terminal: `VITE_API_URL=https://api.motos360.cl PRERENDER_REQUERIDO=1 npm run build -w @motos360/web`, comprime el contenido de `apps/web/dist/` (incluidos `.htaccess`, `.well-known/` y `_paginas/`) y súbelo a `public_html` con el Administrador de archivos.
 
-Lo que el dueño cambia en el panel se ve al tiro en la tienda y en el servidor MCP. Las páginas para buscadores se ponen al día cada vez que se vuelve a publicar la tienda, así que conviene publicar de nuevo después de cambios grandes en el catálogo.
+Lo que el dueño cambia en el panel se ve al tiro en la tienda y en el servidor MCP. Las páginas para buscadores se ponen al día cada vez que se vuelve a publicar la tienda, así que conviene publicar de nuevo después de cambios grandes en el catálogo. Un producto o una moto nueva abre desde su enlace directo sin volver a publicar (`ficha.php` consulta la API); una familia o subcategoría nueva, no.
 
 La carpeta vieja `public_html/api/` (el PHP) ya no se usa: el `.htaccess` nuevo responde 410 a `/api/*.php` y redirige las fotos del panel PHP a la API ([PLAN-CORTE.md §5](PLAN-CORTE.md#5-mapa-de-redirecciones)). Bórrala a los 14 días, con el visto bueno del dueño. **No uses `--limpiar` el día del corte**: borraría el PHP y el sitio anterior, que sirven para volver atrás.
 

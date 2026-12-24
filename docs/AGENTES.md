@@ -11,6 +11,7 @@ que entrega la API en ese momento** (`GET /v1/sitio` y `GET /v1/catalogo`).
 | `index.html`, `_paginas/<ruta>.html` | Cada página ya dibujada, con título, descripción, canónica y JSON-LD (negocio, sitio, migas, producto o moto). El `.htaccess` las sirve en su URL limpia (`/contacto`, `/producto/<id>`). |
 | `_paginas/<ruta>.md` | La misma página en Markdown: `/contacto.md`, `/index.md`, o la URL normal con `Accept: text/markdown`. |
 | `404.html` + `404.php` | Las rutas que no existen responden 404 real. |
+| `ficha.php` | Productos y motos creados en el panel después de publicar: responde 200 con su título, descripción, foto y canonical, preguntándole a la API. |
 | `spa.html` | La app sin dibujar, para `/admin` y las rutas antiguas `/catalog`. |
 | `sitemap.xml`, `llms.txt` | Índices para buscadores y agentes (`robots.txt` declara el sitemap y las Content-Signal). |
 | `.well-known/mcp/server-card.json` | Ficha del servidor MCP, que vive en la API (`https://api.motos360.cl/mcp`). |
@@ -39,6 +40,11 @@ La dirección anterior `motos360.cl/api/mcp` redirige ahí (308, conserva el POS
 
 Por eso conviene volver a publicar la tienda (`scripts/deploy-hostinger.sh`) después de cambios
 grandes en el catálogo, por ejemplo una tanda de productos nuevos.
+
+Mientras tanto, la ficha de un producto o una moto nueva abre igual desde su enlace directo, con su título
+y su foto en la vista previa de WhatsApp (`ficha.php`). Lo que sí espera a la publicación es el texto completo
+para buscadores, el Markdown, el sitemap y las páginas de familias o subcategorías nuevas, que hasta
+entonces responden 404 al abrirlas con su enlace directo.
 
 ## Variables del build
 | Variable | Para qué |
