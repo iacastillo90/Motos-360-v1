@@ -76,3 +76,10 @@ Andres lo decidió el 23-dic. Está en el #128: **no la tomes**. Lo que te afect
 ## Analítica (7.3): la tomó el frente A
 
 Andres lo decidió el 24-dic, cuando todavía no habías empezado: **no la tomes**. Son los pasos B13 y B14 de [`REPARTO.md`](REPARTO.md). A tu frente le queda la 3.1d, la prueba manual de Mercado Pago, cuando exista staging (8.1).
+
+**Lo que tienes que saber:**
+
+- Está en el #136, con Google Analytics 4, apagada hasta cargar `VITE_GA4_ID`. Cómo funciona: [`docs/ANALITICA.md`](../ANALITICA.md).
+- Si agregas un evento, va en `apps/web/src/lib/embudo.ts`, sin datos de la persona.
+- `agregarAlCarro` ya mide sola: no agregues el evento en los botones.
+- **Zona compartida que cambió:** la CSP (`.htaccess` y `nginx.conf`), `.env.example`, `docker-compose.yml` y `deploy.yml`, por la variable nueva.

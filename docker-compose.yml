@@ -53,6 +53,7 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+        VITE_GA4_ID: ${VITE_GA4_ID:-}
     restart: unless-stopped
     ports:
       - "8080:80"

@@ -16,6 +16,7 @@ import { CONTACTO, SITE, saludo, whatsappLink } from '../../config/site';
 import { agregarAlCarro, avisoAgregado, sePuedeComprar, topeDe } from '../../data/carro';
 import { useProducts } from '../../core/application/useProducts';
 import { avisarAsistente } from '../../lib/asistente';
+import { verProducto } from '../../lib/embudo';
 
 /** Ancho de la foto de la ficha sin el padding: media columna desde lg (máx. 486 px) y el ancho de la pantalla menos márgenes debajo. */
 const SIZES_FICHA = '(min-width: 1280px) 486px, (min-width: 1024px) calc(50vw - 154px), (min-width: 640px) calc(100vw - 146px), calc(100vw - 98px)';
@@ -26,7 +27,9 @@ export const ProductDetailPage: React.FC = () => {
   const producto = getProducto(id);
   // Con una conversación del asistente abierta en la pestaña, ver la ficha suma a la intención de compra
   React.useEffect(() => {
-    if (producto) avisarAsistente('ver_ficha', producto.id);
+    if (!producto) return;
+    avisarAsistente('ver_ficha', producto.id);
+    verProducto(producto, precioFinal(producto));
   }, [producto?.id]);
 
   // Las motos tienen su propia ficha

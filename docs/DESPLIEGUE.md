@@ -160,7 +160,7 @@ La carpeta vieja `public_html/api/` (el PHP) ya no se usa: el `.htaccess` nuevo 
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | cámara, micrófono, ubicación, pago, USB, etc. apagados (solo `autoplay=(self)` para el video de portada) |
 | `X-Frame-Options` | `DENY` (y `frame-ancestors 'none'` en la CSP): nadie puede incrustar la tienda ni el panel |
-| `Content-Security-Policy-Report-Only` | solo la propia tienda, la API (`api.motos360.cl` y `api-staging.motos360.cl`) para datos y fotos, y el mapa de Google (`www.google.com/maps...`) en iframes. Los dos `<script>` en línea de `index.html` van por su hash `sha256` |
+| `Content-Security-Policy-Report-Only` | solo la propia tienda, la API (`api.motos360.cl` y `api-staging.motos360.cl`) para datos y fotos, y el mapa de Google (`www.google.com/maps...`) en iframes, y los dominios de Google Analytics ([`ANALITICA.md`](ANALITICA.md)). Los dos `<script>` en línea de `index.html` van por su hash `sha256` |
 
 Revisarlas:
 
@@ -235,6 +235,7 @@ En el repositorio → **Settings → Environments → New environment**, dos env
    | Variable | `produccion` | `staging` |
    |---|---|---|
    | `VITE_API_URL` | `https://api.motos360.cl` | `https://api-staging.motos360.cl` |
+   | `VITE_GA4_ID` | Opcional. ID de medición de Google Analytics 4 ([`ANALITICA.md`](ANALITICA.md)). Vacía = sin analítica | El de una propiedad de prueba, o vacía |
    | `HOSTINGER_WEB_DIR` | `/home/u126572341/domains/motos360.cl/public_html` | `/home/u126572341/domains/staging.motos360.cl/public_html` |
    | `HOSTINGER_API_DIR` | Carpeta de la app Node.js de `api.motos360.cl` (la que tiene `package.json` y `dist/`; **confirmar por SSH**, ver abajo) | La de `api-staging.motos360.cl` (tiene que contener `staging`) |
    | `HOSTINGER_API_REINICIO` | Comando que reinicia la app, corrido dentro de `HOSTINGER_API_DIR` (**confirmar con Hostinger**, ver abajo) | El mismo de staging |

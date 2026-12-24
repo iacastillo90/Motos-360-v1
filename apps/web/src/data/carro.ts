@@ -8,6 +8,7 @@ import { PRODUCTOS, precioFinal } from './catalogo';
 import { contenido, sitioCargado } from './sitio';
 import type { Producto } from './types';
 import { avisarAsistente } from '../lib/asistente';
+import { agregarProducto } from '../lib/embudo';
 
 const CLAVE = 'motos360:carro';
 const EVENTO = 'motos360:carro';
@@ -75,7 +76,11 @@ export function agregarAlCarro(productoId: string, cantidad = 1): Agregado {
   if (!actual && items.length >= MAX_LINEAS_PEDIDO) return { agregadas: 0, enCarro: 0 };
   // Si el stock bajó, el carro puede tener más que el tope: agregar no quita unidades (el carro avisa que faltan)
   const enCarro = Math.max(antes, Math.min(tope, antes + cantidad));
-  if (enCarro > antes) guardar(actual ? items.map((i) => (i === actual ? { ...i, cantidad: enCarro } : i)) : [...items, { productoId, cantidad: enCarro }]);
+  if (enCarro > antes) {
+    guardar(actual ? items.map((i) => (i === actual ? { ...i, cantidad: enCarro } : i)) : [...items, { productoId, cantidad: enCarro }]);
+    const producto = PRODUCTOS.find((p) => p.id === productoId);
+    if (producto) agregarProducto(producto, precioFinal(producto), enCarro - antes);
+  }
   return { agregadas: enCarro - antes, enCarro };
 }
 
