@@ -152,6 +152,8 @@ El panel PHP y el Excel del dueño traen precios. Regla (decidida por Andres el 
 | Nombre, descripción, oferta, foto y oculto | Panel PHP | El Excel del dueño no los trae (o el dueño los escribió para la web). |
 | Motos | Panel PHP | No van en el Excel de productos. |
 
+El catálogo inicial (`seed`) ya trae lo que el dueño editó hasta el 24-dic-2026 (`apps/api/src/seed/datos/ediciones-dueno.json`): una base nueva parte con sus precios, nombres y ocultos. El dueño puede seguir editando en el panel PHP; la migración trae lo posterior, también si devolvió un campo a como estaba. Si restauró un producto completo, sale en `avisos` para revisarlo a mano.
+
 Orden recomendado: **1)** `seed`, **2)** esta migración, **3)** archivo de cruce de SKU, **4)** Excel del dueño, siempre al final.
 
 - En el archivo de cruce, la columna "Precio oferta" va en 0 solo donde hay que quitar una oferta **de muestra**; donde el dueño puso una oferta en el panel PHP se deja vacía, o se borra.

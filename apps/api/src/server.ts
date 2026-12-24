@@ -45,7 +45,7 @@ async function iniciar() {
 
   if (env.SEED_ON_START) {
     // Solo agrega lo que falta; nunca pisa lo editado en el panel.
-    const r = await cargarCatalogoInicial();
+    const r = await cargarCatalogoInicial({ edicionesDueno: true });
     if (r.cargado) log.info(r, 'Catálogo inicial cargado');
     if (r.skuRepetidos) log.warn('Hay productos con el mismo SKU: corrígelos en el panel y reinicia para que la base impida repetirlos');
   }
