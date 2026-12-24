@@ -82,6 +82,7 @@ console.log('     ', lineaDe(buildStaging));
   const sinNoindex = htmls.filter((f) => { const r = robotsDe(leer(f)); return r.length !== 1 || r[0] !== 'noindex, nofollow'; });
   check(`staging: las ${htmls.length} páginas dibujadas traen una sola <meta name="robots" content="noindex, nofollow">`, htmls.length > visibles && !sinNoindex.length, sinNoindex.slice(0, 5).join(', '));
   check('staging: el producto también tiene noindex', robotsDe(leer('_paginas/producto/motor-baterias-02.html'))[0] === 'noindex, nofollow');
+  check('staging: spa.html no autoriza a ficha.php a indexar', !leer('spa.html').includes('data-indexar'));
   const robots = leer('robots.txt');
   check('staging: robots.txt bloquea todo y no declara sitemap', /^User-agent: \*$/m.test(robots) && /^Disallow: \/$/m.test(robots) && !/^Allow:/m.test(robots) && !/Sitemap:/i.test(robots), robots);
   check('staging: no se publica sitemap.xml ni se enlaza', !existsSync(join(DIST, 'sitemap.xml')) && !leer('index.html').includes('rel="sitemap"') && !leer('llms.txt').includes('sitemap.xml'));
@@ -130,6 +131,9 @@ check('Markdown de contacto: trae los WhatsApp y el correo, sin teléfono fijo',
 const n404 = leer('404.html');
 check('404: página de error sin canónica y noindex', n404.includes('noindex') && !n404.includes('rel="canonical"'));
 check('spa.html para /admin', leer('spa.html').includes('noindex'));
+check('spa.html: trae la dirección del sitio y el permiso de indexar que usa ficha.php', leer('spa.html').includes('<meta name="motos360:sitio" content="https://motos360.cl" data-indexar />') && existsSync(join(DIST, 'ficha.php')));
+check('producto: og:image con la foto y la dirección completa', /<meta property="og:image" content="https:\/\/motos360\.cl\/img\/motor\/baterias\/bateria-02-1200\.webp"/.test(bateria), bateria.match(/<meta property="og:image"[^>]*>/)?.[0]);
+check('inicio: og:image con la dirección completa', inicio.includes('<meta property="og:image" content="https://motos360.cl/brand/og-image.jpg"'));
 
 // --- Índices ---
 const sitemap = leer('sitemap.xml');

@@ -13,7 +13,7 @@
 //   _paginas/<ruta>.html     el resto de las páginas (el .htaccess las sirve en su URL limpia)
 //   _paginas/<ruta>.md       la misma página en Markdown (para agentes)
 //   404.html                 página de error (la sirve 404.php con código 404)
-//   spa.html                 la app sin dibujar, para /admin
+//   spa.html                 la app sin dibujar, para /admin y para las fichas creadas después de publicar (ficha.php)
 //   sitemap.xml, llms.txt    índices para buscadores y agentes
 //   .well-known/mcp/server-card.json   ficha del servidor MCP (que vive en la API: <API>/mcp)
 //
@@ -457,7 +457,9 @@ function precargarPoster(cuerpo) {
 }
 
 // ---------- Plantilla ----------
-writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', () => `<head>\n    ${metaNoindex}`));
+// motos360:sitio lo lee ficha.php (fichas creadas después de publicar): la dirección del sitio y, fuera de staging, si se indexa
+const metaSitio = `<meta name="motos360:sitio" content="${esc(WEB)}"${STAGING ? '' : ' data-indexar'} />`;
+writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', () => `<head>\n    ${metaNoindex}\n    ${metaSitio}`));
 
 /**
  * Los íconos SVG se dejan vacíos en el HTML dibujado: pesan más de la mitad de la página y no
@@ -465,7 +467,7 @@ writeFileSync(join(DIST, 'spa.html'), plantilla.replace('<head>', () => `<head>\
  */
 const aligerar = (html) => html.replace(/(<svg\b[^>]*>)[\s\S]*?<\/svg>/g, '$1</svg>');
 
-function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld, md, precargas = [] }) {
+function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld, md, precargas = [], imagen = '/brand/og-image.jpg' }) {
   const cuerpo = aligerar(completo);
   const cabeza = [
     ...precargas,
@@ -484,6 +486,8 @@ function armarHtml({ ruta, titulo, descripcion, robots, contenido: completo, ld,
     .replace(/(<meta name="description" content=")[^"]*(")/, (_, a, b) => `${a}${esc(descripcion)}${b}`)
     .replace(/(<meta property="og:title" content=")[^"]*(")/, (_, a, b) => `${a}${esc(titulo)}${b}`)
     .replace(/(<meta property="og:description" content=")[^"]*(")/, (_, a, b) => `${a}${esc(descripcion)}${b}`)
+    // Dirección completa y, en las fichas, la foto del producto: WhatsApp y Facebook no leen rutas relativas
+    .replace(/(<meta property="og:image" content=")[^"]*(")/, (_, a, b) => `${a}${esc(img(imagen))}${b}`)
     .replace('</head>', () => `    ${cabeza}\n  </head>`)
     .replace('<div id="root"></div>', () => `<div id="root">${cuerpo}</div>`);
   if (!html.includes(cuerpo.slice(0, 50))) throw new Error(`prerender: no se pudo insertar el contenido de ${ruta}`);
@@ -515,7 +519,8 @@ for (const r of rutas) {
     if (!pagina) throw new Error(`prerender: falta la página de ${r.ruta} (tipo ${r.tipo}) en PAGINA_DE`);
     precargas = precargarChunk(pagina);
   }
-  const html = armarHtml({ ruta: r.ruta, titulo, descripcion, robots, contenido: raiz.innerHTML, ld: grafo(r, titulo, descripcion), md: mdDe(r.ruta), precargas });
+  const imagen = r.tipo === 'producto' ? r.item.imagenLg || r.item.imagen : r.tipo === 'moto' ? r.item.imagenLg || r.item.imagenes[0] : undefined;
+  const html = armarHtml({ ruta: r.ruta, titulo, descripcion, robots, contenido: raiz.innerHTML, ld: grafo(r, titulo, descripcion), md: mdDe(r.ruta), precargas, imagen });
   const md = `<!-- ${titulo} · ${abs(r.ruta)} -->\n> ${descripcion}\n\n${markdown}`;
   if (r.ruta === '/') {
     escribir(join(DIST, 'index.html'), html);

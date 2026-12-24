@@ -1,6 +1,11 @@
-# Páginas dibujadas en el build. Si la página pedida no existe, 404 real (ver /404.php).
+# Páginas dibujadas en el build.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Producto o moto sin página dibujada: puede ser nuevo (creado en el panel después de publicar).
+  # ficha.php le pregunta a la API y responde la ficha o un 404 real.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(producto|motos)/[a-z0-9-]+\.html$ /ficha.php [L]
+  # Cualquier otra página que no existe: 404 real (ver /404.php).
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^ /404.php [L]
 </IfModule>

@@ -141,6 +141,18 @@ Después de la ola 1 y la T5, volver a correr el protocolo de esta auditoría. L
 
 Ya estaban bien y no se tocaron: `{ categoria, subcategoria, orden }` (familia y subcategoría), el índice de texto (búsqueda `q`), `sku` (desde la 4.11, `sku_unico`), `{ estado, venceEn }` (vencimientos), `{ ipHash, estado }` y `cliente.email` (tope de pedidos pendientes). La búsqueda por familia sin subcategoría todavía ordena en memoria; con 162 productos no vale un índice más. Prueba: `apps/api/tests/indices.test.ts` (8) corre `explain()` de cada consulta con datos de relleno y exige el índice y que no haya `SORT` ni `COLLSCAN`; sin los índices nuevos fallan 6 de las 8.
 
+## Ensayo con el tamaño del catálogo real (24-dic-2026)
+
+Medido en local con 2.567 productos (los 162 de muestra más 2.405 con nombres reales, y stock y precios inventados), API con `NODE_ENV=production` y celular simulado (4G lenta, CPU 4× más lenta, mediana de 3):
+
+| Página | LCP 162 → 2.567 | Catálogo listo 162 → 2.567 |
+|---|---|---|
+| Inicio | 1.132 → 1.124 ms | 2.230 → 2.665 ms |
+| `/repuestos` | 1.004 → 1.024 ms | 3.385 → 3.707 ms |
+| Ficha | 960 → 1.000 ms | 2.567 → 2.906 ms |
+
+CLS 0 en las tres. `/v1/catalogo` pasa a 896 kB, 77 kB con brotli. **R19 queda como está:** no hace falta partir el catálogo por familia. El build dibuja 2.627 páginas en unos 5 minutos (el despliegue tiene 25) y `dist` pesa 181 MB, con 5.906 archivos: la primera subida a Hostinger va a demorar más que hoy.
+
 ## Lo que no se pudo medir
 
 - **Producción real**: Hostinger (LiteSpeed y su `mod_deflate`), la API en `api.motos360.cl` con TLS y otro origen, y MongoDB Atlas. Las mediciones son locales, con la API y Mongo en la misma máquina. El costo de conexión, del preflight (R12) y de los RTT a Atlas (R15) está estimado, no medido.
