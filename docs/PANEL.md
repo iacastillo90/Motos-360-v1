@@ -245,6 +245,17 @@ Si una foto reemplazada se borra, los datos para buscadores de las páginas ya p
 
 API: `GET /v1/admin/fotos/sin-uso` y `POST /v1/admin/fotos/sin-uso/borrar` con `{ "ids": [...] }` (hasta 200 por vez).
 
+## SKU de los productos (4.11)
+
+El SKU es el mismo código del sistema del local. Es un campo del producto en MongoDB (`productos.sku`, opcional) y es la llave del Excel y de la sincronización del inventario.
+
+- **Dónde se escribe:** al crear un producto, en su ficha, o para muchos a la vez con el Excel (columnas Código web y SKU).
+- **Dónde se ve:** en la lista de productos, la ficha, el inventario, los pedidos del panel, los correos del pedido, la página del pedido del cliente y la ficha de la tienda. Un producto sin SKU no muestra uno inventado.
+- **Buscar:** la lista de productos y la de pedidos buscan por SKU. El filtro **Sin SKU** muestra los que faltan por completar.
+- **No se repite** entre los productos vigentes, sin distinguir mayúsculas. El panel dice qué producto ya lo tiene (409, error en el campo `sku`) y la base lo impide con el índice `sku_unico`. Los productos sin SKU no chocan entre sí, y borrar un producto deja libre el suyo.
+- **En los pedidos** queda el SKU que tenía el producto al comprar: cambiarlo después no cambia los pedidos anteriores.
+- **Si la base ya traía SKU repetidos**, el índice no se puede crear: la API parte igual y, con `SEED_ON_START`, lo avisa en el log. Se corrigen en el panel y se reinicia.
+
 ## Excel de productos (2.2)
 
 Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vendedor solo puede descargar.

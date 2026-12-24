@@ -32,7 +32,7 @@ export const familiaIdSchema = z.string({ error: 'Elige la familia' }).regex(/^[
 const textoCorto = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
 const anio = z.number().int('El año debe ser un número entero').min(1950, 'Año no válido').max(2100, 'Año no válido');
 
-/** Lo que el panel puede cambiar de un producto o moto. El id y el SKU nunca cambian. */
+/** Lo que el panel puede cambiar de un producto o moto. El id nunca cambia; el SKU va en la ficha. */
 export const edicionItemSchema = z
   .object({
     nombre: z

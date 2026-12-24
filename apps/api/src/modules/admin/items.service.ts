@@ -8,7 +8,7 @@ import { FAMILIA_SIN_ASIGNAR, NOMBRE_FAMILIA_SIN_ASIGNAR, SUBCATEGORIA_SIN_ASIGN
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { FamiliaModel } from '../catalogo/familia.model';
 import { MotoModel, type MotoDoc } from '../catalogo/moto.model';
-import { aCompatibilidad, ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
+import { aCompatibilidad, COLACION_SKU, ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { reservarFotos } from '../fotos/fotos.service';
 import { ajustarDesdeFicha, anotarStockInicial } from '../inventario/inventario.service';
@@ -195,6 +195,29 @@ async function exigirSubcategoria(familia: FamiliaId, sub: string) {
   }
 }
 
+const skuUsado = (sku: string, nombre?: string) =>
+  new ErrorHttp(409, `El SKU ${sku} ya lo tiene ${nombre ? `"${nombre}"` : 'otro producto'}`, { sku: `Ya lo tiene ${nombre ? `"${nombre}"` : 'otro producto'}` });
+
+/** El producto vigente que ya usa ese SKU (sin distinguir mayúsculas), aparte de `slug`. */
+export const conSku = (sku: string, slug?: string) =>
+  ProductoModel.findOne({ sku, ...vigentes, ...(slug ? { slug: { $ne: slug } } : {}) }).collation(COLACION_SKU).select('slug nombre').lean();
+
+async function exigirSkuLibre(sku: string, slug?: string) {
+  const otro = await conSku(sku, slug);
+  if (otro) throw skuUsado(sku, otro.nombre);
+}
+
+/** Guarda y, si otra persona tomó el mismo SKU en ese segundo (índice sku_unico), responde el mismo 409. */
+export async function guardarConSku<T>(sku: string | undefined, guardar: () => Promise<T>): Promise<T> {
+  try {
+    return await guardar();
+  } catch (e) {
+    const { code, keyPattern } = e as { code?: number; keyPattern?: Record<string, unknown> };
+    if (code === 11000 && keyPattern?.sku) throw skuUsado(sku ?? '');
+    throw e;
+  }
+}
+
 /**
  * Ficha del producto. Si cambia el stock, se guarda con el servicio de inventario y queda como
  * ajuste ("Editado en la ficha del producto") a nombre de `por`.
@@ -202,6 +225,7 @@ async function exigirSubcategoria(familia: FamiliaId, sub: string) {
 export async function editarFichaProducto(slug: string, f: EdicionFichaProducto, por: string): Promise<ItemAdmin> {
   const p = await ProductoModel.findOne({ slug, ...vigentes });
   if (!p) throw noEncontrado('Producto');
+  if (f.sku && f.sku !== p.sku) await exigirSkuLibre(f.sku, slug);
   const categoria = f.categoria ?? p.categoria;
   const subcategoria = f.subcategoria ?? p.subcategoria;
   // Un producto creado desde el Excel sigue "sin familia" mientras no le elijan una: se puede guardar igual
@@ -216,7 +240,7 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto,
   if (f.compatibilidad) p.set('compatibilidad', f.compatibilidad);
   if (f.specs) p.set('specs', f.specs.length ? f.specs : undefined);
   // El stock no se guarda con save(): pasa por el inventario para quedar registrado como ajuste
-  await p.save();
+  await guardarConSku(p.sku, () => p.save());
   invalidarCatalogo();
   if (f.stock !== undefined) {
     const mov = await ajustarDesdeFicha(slug, f.stock, por);
@@ -257,6 +281,7 @@ export const SIN_FOTO = '/img/placeholder.webp';
 /** Producto nuevo. Si trae stock, queda como primera entrada del inventario a nombre de `por`. */
 export async function crearProducto(n: NuevoProducto, por: string): Promise<ItemAdmin> {
   await exigirSubcategoria(n.categoria, n.subcategoria);
+  if (n.sku) await exigirSkuLibre(n.sku);
   const slug = await slugLibre(n.nombre, ProductoModel);
   const ultimo = await ProductoModel.findOne({ categoria: n.categoria }).sort({ orden: -1 }).select('orden').lean();
   await reservarFotos(n.foto);
@@ -266,12 +291,12 @@ export async function crearProducto(n: NuevoProducto, por: string): Promise<Item
     nombre: n.nombre, precio: n.precio, ...(n.precioOferta ? { precioOferta: n.precioOferta } : {}),
     descripcion: n.descripcion, imagen, imagenLg: imagen, imagenSm,
   };
-  const p = await ProductoModel.create({
+  const p = await guardarConSku(n.sku, () => ProductoModel.create({
     slug, ...vitrina, categoria: n.categoria, subcategoria: n.subcategoria, marca: n.marca, stock: n.stock,
     ...(n.sku ? { sku: n.sku } : {}), compatibilidad: n.compatibilidad, ...(n.specs.length ? { specs: n.specs } : {}),
     demo: false, oculto: false, orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
     original: vitrina,
-  });
+  }));
   invalidarCatalogo();
   await anotarStockInicial(slug, n.stock, por);
   return productoAItem(p, await familias());
@@ -292,11 +317,11 @@ export async function crearImportado(n: FilaNueva, ubicacion: Ubicacion | undefi
   const slug = await slugLibre(n.nombre, ProductoModel);
   const ultimo = await ProductoModel.findOne({ categoria }).sort({ orden: -1 }).select('orden').lean();
   const vitrina = { nombre: n.nombre, precio: n.precio, descripcion: '', imagen: SIN_FOTO, imagenLg: SIN_FOTO, imagenSm: SIN_FOTO };
-  await ProductoModel.create({
+  await guardarConSku(n.sku, () => ProductoModel.create({
     slug, ...vitrina, categoria, subcategoria, marca: 'Genérico', stock: n.stock, sku: n.sku,
     compatibilidad: n.compatibilidad ?? [], demo: false, oculto: !(ubicacion && n.visible), orden: (ultimo?.orden ?? 0) + 1, editadoEn: null, eliminadoEn: null, creadoEnPanel: true,
     original: vitrina,
-  });
+  }));
   await anotarStockInicial(slug, n.stock, por);
   return slug;
 }

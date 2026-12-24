@@ -23,7 +23,7 @@ const hora = (d: Date) => d.toLocaleTimeString('es-CL', { hour: '2-digit', minut
 const fecha = (d: Date) => d.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', timeZone: 'America/Santiago' });
 const hasta = (d?: Date) => (d ? ` hasta las ${hora(d)} del ${fecha(d)}` : '');
 
-const productos = (p: PedidoCotizable): Fila[] => p.lineas.map((l) => ({ etiqueta: `${l.cantidad} × ${l.nombre}`, valor: formatearPesos(l.precioUnitario * l.cantidad) }));
+const productos = (p: PedidoCotizable): Fila[] => p.lineas.map((l) => ({ etiqueta: `${l.cantidad} × ${l.nombre}${l.sku ? ` (SKU ${l.sku})` : ''}`, valor: formatearPesos(l.precioUnitario * l.cantidad) }));
 
 const COTIZACION_EJEMPLO = { costo: 4990, forma: 'Starken a domicilio', nota: 'Llega en 2 a 3 días hábiles.', por: 'vendedor@motos360.cl', en: new Date() };
 

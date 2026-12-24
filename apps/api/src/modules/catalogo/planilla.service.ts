@@ -41,7 +41,7 @@ import {
 } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { ErrorPlanilla, escribirXlsx, leerCsv, leerXlsx, type Celda, type Fila, type Hoja } from '../../lib/xlsx';
-import { aplicarAProducto, crearImportado, SIN_FOTO, type Ubicacion } from '../admin/items.service';
+import { aplicarAProducto, conSku, crearImportado, guardarConSku, SIN_FOTO, type Ubicacion } from '../admin/items.service';
 import { claveSku } from '../inventario-externo/sincronizacion.service';
 import { fijarStock } from '../inventario/inventario.service';
 import { invalidarCatalogo } from './cache-publica';
@@ -503,6 +503,8 @@ export async function aplicarPlanilla(
     throw new ErrorHttp(409, 'La tienda cambió desde que revisaste el archivo (por ejemplo, por una venta). Revísalo de nuevo antes de aplicar.');
   }
   const r: ResultadoPlanilla = { aplicados: 0, creados: 0, fallidos: [] };
+  // Los que cambian de SKU en este archivo: pueden soltar el suyo para que lo tome otra fila (intercambios)
+  const cambianSku = new Set(campos.includes('sku') ? plan.cambios.filter((f) => skuNuevo(f)).map((f) => f.id) : []);
   for (const f of plan.cambios) {
     const elegidos = f.cambios.filter((c) => campos.includes(c.campo));
     if (!elegidos.length) continue;
@@ -511,7 +513,8 @@ export async function aplicarPlanilla(
     try {
       const deFicha = elegidos.filter((c) => c.campo !== 'stock');
       if (deFicha.length) {
-        await guardarDatos(f.id, deFicha, plan.ubicaciones.get(f.fila), plan.motos.get(f.fila));
+        await guardarDatos(f.id, deFicha, plan.ubicaciones.get(f.fila), plan.motos.get(f.fila), cambianSku);
+        cambianSku.delete(f.id);
         hechos.push(...deFicha);
       }
       const stock = elegidos.find((c) => c.campo === 'stock');
@@ -548,7 +551,7 @@ export async function aplicarPlanilla(
 }
 
 /** Guarda SKU, familia, motos compatibles, precio, oferta y visibilidad igual que el editor del panel ("Restaurar original" sigue funcionando). */
-async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubicacion | undefined, motos: Compatibilidad[] | undefined) {
+async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubicacion | undefined, motos: Compatibilidad[] | undefined, cambianSku: Set<string>) {
   const p = await ProductoModel.findOne({ slug, ...vigentes });
   if (!p) throw new ErrorHttp(409, 'El producto se borró mientras se aplicaba');
   const nuevo = new Map(cambios.map((c) => [c.campo, c.despues]));
@@ -570,6 +573,12 @@ async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubi
       oculto: nuevo.has('visible') ? !nuevo.get('visible') : p.oculto,
     });
   }
-  await p.save();
+  const sku = nuevo.get('sku') as string | undefined;
+  if (sku) {
+    // Lo tiene otro producto que recibe el suyo más abajo en el mismo archivo: lo suelta ahora
+    const otro = await conSku(sku, slug);
+    if (otro && cambianSku.has(otro.slug)) await ProductoModel.updateOne({ slug: otro.slug }, { $unset: { sku: 1 } });
+  }
+  await guardarConSku(p.sku, () => p.save());
   invalidarCatalogo();
 }

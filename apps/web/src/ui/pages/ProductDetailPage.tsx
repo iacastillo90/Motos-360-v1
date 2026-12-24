@@ -53,10 +53,11 @@ export const ProductDetailPage: React.FC = () => {
   const agotado = producto.stock <= 0;
   const conDatos = tieneCompatibilidad(producto);
   const parecidos = relacionados(producto);
+  // Sin SKU, los mensajes de WhatsApp llevan el código web del producto
   const sku = producto.sku ?? producto.id.toUpperCase();
 
   const filas: [string, string][] = [
-    ['SKU', sku],
+    ...(producto.sku ? [['SKU', producto.sku] as [string, string]] : []),
     ...(marcaVisible(producto) ? [['Marca', producto.marca] as [string, string]] : []),
     ['Familia', familia.nombre],
     ['Subcategoría', sub?.nombre ?? producto.subcategoria],

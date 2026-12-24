@@ -58,6 +58,13 @@ Andres decidió el 23-dic que el frente A la hiciera (#127). Cómo se usa: [`doc
 
 **Lo que tienes que saber:** nada que salga del nombre de un producto se guarda como compatibilidad sin que una persona lo confirme. Si haces otra carga de datos, mantén esa regla.
 
+## SKU sin repetir (4.11)
+
+Está en el #131. **Zona compartida que cambió:** `producto.model.ts` cambia el índice de `sku` por `sku_unico`, único entre los productos vigentes y sin distinguir mayúsculas. No hay campos nuevos ni migración.
+
+- Si guardas un SKU en código nuevo, usa `guardarConSku` (`admin/items.service.ts`): convierte el choque en un 409 con el error en el campo.
+- En las pruebas, no dejes el mismo SKU en dos productos: la base lo rechaza.
+
 ## Fotos sin uso (4.7): la tomó el frente A
 
 Andres lo decidió el 23-dic. Está en el #128: **no la tomes**. Lo que te afecta:
