@@ -38,6 +38,8 @@ const apiServer = crearApp({ env, log: crearLogger('silent', false), factorLimit
 await new Promise((r) => apiServer.once('listening', r));
 export const API_URL = `http://127.0.0.1:${apiServer.address().port}`;
 process.env.VITE_API_URL = API_URL;
+// Sin analítica real aunque el .env tenga un ID: las pruebas que la necesitan la conectan a mano
+process.env.VITE_GA4_ID = '';
 export { mongoose };
 
 // Node no guarda cookies: el navegador de prueba las lleva a mano, y manda el Origin como lo haría un navegador.

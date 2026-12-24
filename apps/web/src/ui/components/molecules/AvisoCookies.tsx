@@ -63,8 +63,8 @@ export default function AvisoCookies() {
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
         <p className="min-w-0 flex-1 text-[13px] leading-snug text-neutral-200 sm:text-sm">
-          Usamos cookies necesarias para que la tienda funcione. Si aceptas, también usaremos cookies de analítica para saber
-          cómo se usa el sitio y mejorarlo. Puedes cambiar tu elección en el pie de página.{' '}
+          Usamos cookies necesarias para que la tienda funcione. Si aceptas, también usaremos cookies de Google Analytics
+          para contar visitas y compras, sin tu nombre ni tus datos de contacto. Puedes cambiar tu elección en el pie de página.{' '}
           <Link to="/privacidad" className="font-semibold text-texto underline underline-offset-2 hover:text-marca-claro">
             Política de privacidad
           </Link>

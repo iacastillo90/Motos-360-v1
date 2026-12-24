@@ -591,6 +591,14 @@
         ]
       },
       {
+        "titulo": "Cookies y medición",
+        "parrafos": [
+          "Usamos cookies y datos guardados en tu navegador que son necesarios para que la tienda funcione, como tu carro.",
+          "Si aceptas el aviso de cookies, usamos además Google Analytics para contar visitas y compras: páginas y productos vistos, número y monto del pedido, y datos técnicos de tu navegador. No le enviamos tu nombre, correo, teléfono, RUT ni dirección. Google procesa esa información en sus servidores, que pueden estar fuera de Chile.",
+          "Si rechazas, no se carga. Puedes cambiar tu elección cuando quieras en \"Preferencias de cookies\", al pie de la página."
+        ]
+      },
+      {
         "titulo": "Tus derechos",
         "parrafos": [
           "Puedes pedir acceder, corregir o eliminar tus datos escribiendo a {{email}}, según la Ley 19.628 y la Ley 21.719 sobre protección de datos personales."

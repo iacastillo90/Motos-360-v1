@@ -121,8 +121,8 @@ ErrorDocument 404 /404.php
   # Nadie puede incrustar la tienda ni el panel en un iframe (X-Frame-Options para navegadores viejos, frame-ancestors en la CSP)
   Header always set X-Frame-Options "DENY"
   # CSP en modo Report-Only: el navegador solo avisa en la consola, no bloquea nada. Cómo pasarla a obligatoria:
-  # docs/DESPLIEGUE.md. Los sha256 son los <script> en línea de index.html (WebMCP y el aviso de cookies).
-  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-Zinjid9qr4tFSFPfW+e4RCR2qNioNC8IIlWrYVK3bqs=' 'sha256-j+UYpWojVGY+JcGkRvR8DPm7HPSm1YT/vDYK/MEoKJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.motos360.cl https://api-staging.motos360.cl; font-src 'self'; connect-src 'self' https://api.motos360.cl https://api-staging.motos360.cl; media-src 'self'; frame-src https://www.google.com/maps https://www.google.com/maps/embed https://www.google.com/maps/embed/v1/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  # docs/DESPLIEGUE.md. Los sha256 son los <script> en línea de index.html (WebMCP y el aviso de cookies). Los dominios de Google son los de Analytics sin publicidad (docs/ANALITICA.md).
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-Zinjid9qr4tFSFPfW+e4RCR2qNioNC8IIlWrYVK3bqs=' 'sha256-rOeXceg6g5h0LWhhRTtkq2qAaSXgz4ZbLgqSKh2O1Nk=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.motos360.cl https://api-staging.motos360.cl https://www.googletagmanager.com https://*.google-analytics.com; font-src 'self'; connect-src 'self' https://api.motos360.cl https://api-staging.motos360.cl https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com; media-src 'self'; frame-src https://www.google.com/maps https://www.google.com/maps/embed https://www.google.com/maps/embed/v1/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 </IfModule>
 
 <IfModule mod_mime.c>
