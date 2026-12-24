@@ -3,6 +3,7 @@
  * stock mientras el cliente paga, y lo devuelven si el pedido se anula o vence sin pago.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { Error as MongooseError } from 'mongoose';
 import {
   ESTADOS_QUE_EXIGEN_DOCUMENTO,
   NOMBRE_ESTADO_PEDIDO,
@@ -721,7 +722,14 @@ export async function cambiarPedido(numero: string, c: CambioPedido, por: string
     // La reserva se recalcula al cambiar de estado: vence con el plazo del estado nuevo, o deja de vencer
     d.venceEn = await venceEnPara(c.estado);
   }
-  await d.save();
+  // Si un pago u otra persona cambió el estado mientras tanto, no se pisa: se avisa y no se guarda nada
+  d.$where = { estado: anterior };
+  try {
+    await d.save();
+  } catch (err) {
+    if (err instanceof MongooseError.DocumentNotFoundError) throw new ErrorHttp(409, 'El pedido cambió mientras lo editabas. Vuelve a abrirlo para ver cómo quedó.', { estado: 'El pedido cambió' });
+    throw err;
+  }
   if (c.estado === 'cancelado' && anterior !== 'cancelado') await devolverStockDe(d._id, por, 'Pedido anulado en el panel');
   return { pedido: d, anterior };
 }
