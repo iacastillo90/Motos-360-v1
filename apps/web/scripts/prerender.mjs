@@ -178,6 +178,11 @@ const rutas = [
   { ruta: '/cambios-y-devoluciones', tipo: 'pagina', prioridad: '0.3' },
 ];
 
+// Una subcategoría sin productos a la venta conserva su página (su dirección puede estar enlazada), pero no se le
+// ofrece a buscadores ni agentes: sería una página vacía
+const cuantos = (f, s) => PRODUCTOS.filter((p) => p.categoria === f.id && p.subcategoria === s.slug).length;
+const vacia = (r) => !!r.sub && !cuantos(r.familia, r.sub);
+
 // ---------- Utilidades ----------
 const WEB = SITE.url.replace(/\/$/, '');
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -543,7 +548,7 @@ const hoy = new Date().toISOString().slice(0, 10);
 if (!STAGING) escribir(join(DIST, 'sitemap.xml'), [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...paginas.map((p) => `  <url><loc>${esc(abs(p.ruta))}</loc><lastmod>${hoy}</lastmod><priority>${p.prioridad}</priority></url>`),
+  ...paginas.filter((p) => !vacia(p)).map((p) => `  <url><loc>${esc(abs(p.ruta))}</loc><lastmod>${hoy}</lastmod><priority>${p.prioridad}</priority></url>`),
   '</urlset>',
   '',
 ].join('\n'));
@@ -574,7 +579,7 @@ const llms = [
   '## Catálogo de productos',
   ...FAMILIAS.flatMap((f) => [
     `- [${f.nombre}](${WEB}${f.href}.md): ${PRODUCTOS.filter((p) => p.categoria === f.id).length} productos`,
-    ...f.subcategorias.map((s) => `  - [${s.nombre}](${WEB}${f.href}/${s.slug}.md): ${PRODUCTOS.filter((p) => p.categoria === f.id && p.subcategoria === s.slug).length} productos`),
+    ...f.subcategorias.filter((s) => cuantos(f, s)).map((s) => `  - [${s.nombre}](${WEB}${f.href}/${s.slug}.md): ${cuantos(f, s)} productos`),
   ]),
   '',
   '## Herramientas para agentes',

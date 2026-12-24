@@ -35,6 +35,8 @@ await cargarCatalogoInicial();
 const productos = mongoose.connection.collection('productos');
 await productos.updateOne({ slug: 'motor-baterias-02' }, { $set: { precio: 45990, editadoEn: new Date() } });
 await productos.updateOne({ slug: 'motor-baterias-01' }, { $set: { oculto: true } });
+// Una subcategoría completa oculta: no se ofrece vacía
+await productos.updateMany({ subcategoria: 'reloj-velocimetro' }, { $set: { oculto: true } });
 // Hallazgo B8: patrones especiales de String.replace escritos en el panel no deben romper el prerender
 const NOMBRE_RARO = "Batería $& $1 $` $' $$ prueba";
 await productos.updateOne({ slug: 'motor-baterias-03' }, { $set: { nombre: NOMBRE_RARO, editadoEn: new Date() } });
@@ -143,6 +145,10 @@ check('inicio: og:image con la dirección completa', inicio.includes('<meta prop
 const sitemap = leer('sitemap.xml');
 const urls = (sitemap.match(/<loc>/g) || []).length;
 check('sitemap: una URL por página pública', urls > visibles && sitemap.includes('https://motos360.cl/producto/motor-baterias-02') && !sitemap.includes('motor-baterias-01<'), String(urls));
+check('subcategoría sin productos: conserva su página, pero sin sitemap, llms.txt ni menú', existsSync(join(DIST, '_paginas/repuestos/reloj-velocimetro.html'))
+  && !sitemap.includes('/repuestos/reloj-velocimetro<') && sitemap.includes('/repuestos/bujias<')
+  && !leer('llms.txt').includes('/repuestos/reloj-velocimetro.md') && !leer('index.html').includes('href="/repuestos/reloj-velocimetro"')
+  && !leer('_paginas/repuestos.html').includes('href="/repuestos/reloj-velocimetro"') && leer('_paginas/repuestos.html').includes('href="/repuestos/bujias"'));
 const llms = leer('llms.txt');
 check('llms.txt: contacto, motos y el MCP de la API', llms.startsWith('# Motos 360 Importadora') && llms.includes('## Motos 0 km') && llms.includes(`${PUBLICA}/mcp`));
 const ficha = JSON.parse(leer('.well-known/mcp/server-card.json') || '{}');

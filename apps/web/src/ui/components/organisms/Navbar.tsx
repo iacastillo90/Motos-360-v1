@@ -6,6 +6,7 @@ import { Logo } from '../atoms/Logo';
 import { BotonTema } from '../atoms/BotonTema';
 import { FAMILIAS_BASE } from '@motos360/shared';
 import { FAMILIAS } from '../../../data/categorias';
+import { subcategoriasConProductos } from '../../../data/catalogo';
 import { useCarro, ventaEnLinea } from '../../../data/carro';
 import { useDialogo } from '../../hooks/useDialogo';
 
@@ -35,7 +36,7 @@ const familiaItem = (id: 'repuestos' | 'lubricantes' | 'accesorios', verTodos: s
     label: f.id === 'lubricantes' ? 'Lubricantes' : f.nombre,
     children: [
       { label: verTodos, href: f.href },
-      ...f.subcategorias.map((s) => ({ label: s.nombre, href: `${f.href}/${s.slug}` })),
+      ...subcategoriasConProductos(f).map((s) => ({ label: s.nombre, href: `${f.href}/${s.slug}` })),
     ],
   };
 };
@@ -143,7 +144,8 @@ export const Navbar: React.FC = () => {
                           ${isActive ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-2 pointer-events-none'}
                         `}
                       >
-                        <div className="bg-superficie border border-white/10 rounded-sm shadow-xl py-2">
+                        {/* Con muchas subcategorías la lista se desplaza por dentro: el encabezado es fijo y lo que quede bajo la pantalla no se alcanza */}
+                        <div className="max-h-[calc(100vh-11rem)] overflow-y-auto overscroll-contain bg-superficie border border-white/10 rounded-sm shadow-xl py-2">
                         {item.children.map((child) => (
                           <Link
                             key={child.label}

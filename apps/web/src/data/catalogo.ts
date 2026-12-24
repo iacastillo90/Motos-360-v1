@@ -5,7 +5,7 @@
 import type { CatalogoPublico } from '@motos360/shared';
 import { pedir, urlImagen } from '../lib/api';
 import { fijarFamilias } from './categorias';
-import type { FamiliaId, Moto, Producto } from './types';
+import type { Familia, FamiliaId, Moto, Producto } from './types';
 
 /** Evento que avisa a la tienda que el catálogo cambió y debe redibujarse. */
 export const EVENTO_CATALOGO = 'motos360:catalogo';
@@ -73,6 +73,9 @@ export const productosPorFamilia = (familia: FamiliaId, subcategoria?: string) =
 
 export const contarPorFamilia = (familia: FamiliaId, subcategorias?: string[]) =>
   PRODUCTOS.filter((p) => p.categoria === familia && (!subcategorias || subcategorias.includes(p.subcategoria))).length;
+
+/** Subcategorías que tienen algo a la venta: una con todo oculto no se ofrece en el menú ni en los filtros. */
+export const subcategoriasConProductos = (f: Familia) => f.subcategorias.filter((s) => contarPorFamilia(f.id, [s.slug]) > 0);
 
 export const productosEnOferta = () => PRODUCTOS.filter((p) => p.precioOferta);
 
