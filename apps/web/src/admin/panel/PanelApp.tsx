@@ -24,6 +24,7 @@ import { Planilla } from './Planilla';
 import { MotosCompatibles } from './MotosCompatibles';
 import { NuevoItem } from './NuevoItem';
 import { Clientes } from './Clientes';
+import { Fotos } from './Fotos';
 import { Categorias } from './Categorias';
 import { SitioEditor } from './SitioEditor';
 import { DetallePedido, Pedidos } from './Pedidos';
@@ -53,6 +54,7 @@ const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin\/nuevo\/moto/, 'Nueva moto | Panel'],
   [/^\/admin\/nuevo\//, 'Nuevo producto | Panel'],
   [/^\/admin\/inventario\//, 'Inventario | Panel'],
+  [/^\/admin\/fotos$/, 'Fotos sin uso | Panel'],
   [/^\/admin\/categorias$/, 'Categorías | Panel'],
   [/^\/admin\/pedidos\/([^/]+)$/, (m) => `Pedido ${decodeURIComponent(m[1])} | Panel`],
   [/^\/admin\/pedidos$/, 'Pedidos | Panel'],
@@ -285,6 +287,7 @@ export default function PanelApp() {
                 <Route path="categorias" element={<Categorias onError={alFallar} />} />
               </>
             )}
+            {puede('fotos.limpiar') && <Route path="fotos" element={<Fotos onError={alFallar} />} />}
             {puede('pedidos.ver') && (
               <>
                 <Route path="pedidos" element={<Pedidos onError={alFallar} onPorPreparar={setPorPreparar} />} />

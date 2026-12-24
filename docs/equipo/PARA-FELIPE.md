@@ -33,7 +33,7 @@ La importación y exportación de productos con Excel (2.2) también la hizo el 
 
 ## Mejoras del panel (4.4, 4.6 y 4.8): ya están hechas
 
-Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. La 2.3 (compatibilidad por moto) también la tomó el frente A, el 23-dic (abajo). Actualiza tu rama antes de seguir.
+Andres decidió el 22-dic que el frente A también hiciera estas tres. Ya están en `integracion` (#104, #105 y #106): **no las tomes**. La 2.3 (compatibilidad por moto) y la 4.7 (fotos sin uso) también las tomó el frente A, el 23-dic (abajo). Actualiza tu rama antes de seguir.
 
 **Lo que te afecta:**
 
@@ -57,3 +57,11 @@ Andres decidió el 23-dic que el frente A la hiciera (#127). Cómo se usa: [`doc
 - Se borraron `MotoFinder.tsx` y `marcas-modelos.ts`, que ya no se usaban.
 
 **Lo que tienes que saber:** nada que salga del nombre de un producto se guarda como compatibilidad sin que una persona lo confirme. Si haces otra carga de datos, mantén esa regla.
+
+## Fotos sin uso (4.7): la tomó el frente A
+
+Andres lo decidió el 23-dic. Está en el #128: **no la tomes**. Lo que te afecta:
+
+- Si guardas una foto en una pantalla o un modelo nuevo, llama a `reservarFotos(nuevo, actual)` (`modules/fotos/fotos.service.ts`) antes de escribir. La limpieza busca usos en toda la base, así que no hay que registrar el campo en ninguna lista.
+- Permiso nuevo, solo del dueño: `fotos.limpiar`.
+- Cómo funciona: [`docs/PANEL.md`](../PANEL.md#fotos-sin-uso-47).

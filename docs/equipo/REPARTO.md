@@ -54,7 +54,7 @@
 | B10 | Pruebas automáticas de la matriz de Mercado Pago | 3.1b | La tomó el frente A (22-dic) |
 | B11 | Reembolsos y contracargos en el pedido | 3.1c | La tomó el frente A (22-dic) |
 | B12 | Clientes y mayoristas: API, pantalla y exportación | 4.4a–c | Las tomó el frente A (22-dic) |
-| B12b | Familias, limpieza de fotos sin uso y archivo de solicitudes | 4.6, 4.7, 4.8 | La 4.6 y la 4.8 las tomó el frente A (22-dic); queda la 4.7. 4.7 toca `modules/fotos` (frente A): esperar S1 y pedir revisión de A |
+| B12b | Familias, limpieza de fotos sin uso y archivo de solicitudes | 4.6, 4.7, 4.8 | La 4.6 y la 4.8 las tomó el frente A (22-dic); la 4.7 también (23-dic, #128) |
 | B13 | Analítica conectada y eventos del embudo (cuando el dueño elija herramienta) | 7.3a–b | |
 | B14 | Dominio de la analítica en la CSP | 7.3c | Esperar que S2 (6.2) esté integrado |
 | B15 | Cargar datos reales en staging con el dueño | 2.3e, 2.4 | Necesita staging (A5) y los datos del dueño |

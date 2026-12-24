@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Bike, EyeOff, FileSpreadsheet, Plus, Search, TriangleAlert } from 'lucide-react';
+import { Bike, EyeOff, FileSpreadsheet, Images, Plus, Search, TriangleAlert } from 'lucide-react';
 import { stockBajo } from '@motos360/shared';
 import { formatCLP } from '@/config/site';
 import { urlImagen } from '@/lib/api';
 import { filtroTexto } from '@/data/buscar';
+import { usePuede } from './permisos';
 import { gruposDe, type ItemAdmin } from './items';
 
 /** Filas que se dibujan por tanda: con miles de productos, dibujarlas todas deja lento el buscador. */
@@ -19,6 +20,7 @@ const esStockBajo = (i: ItemAdmin) => i.tipo === 'producto' && 'stockMinimo' in 
  * enlaces al editor ni botones para crear.
  */
 export function ListaProductos({ items, editable = true }: { items: ItemAdmin[]; editable?: boolean }) {
+  const puede = usePuede();
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
@@ -71,6 +73,11 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
         {editable && (
           <Link to="/admin/motos-compatibles" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
             <Bike className="h-4 w-4" aria-hidden /> Motos compatibles
+          </Link>
+        )}
+        {puede('fotos.limpiar') && (
+          <Link to="/admin/fotos" className="inline-flex items-center gap-1.5 rounded-xl border border-linea px-4 py-2.5 text-sm font-semibold hover:border-marca">
+            <Images className="h-4 w-4" aria-hidden /> Fotos sin uso
           </Link>
         )}
       </div>

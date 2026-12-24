@@ -9,7 +9,8 @@ import { ArrowLeft, TriangleAlert, Undo2 } from 'lucide-react';
 import { claveMoto, mismaMoto, textoCompatibilidad, textoCompatibilidades, type Compatibilidad, type SugerenciaMoto } from '@motos360/shared';
 import { cambiarMotoEnGrupo, listarSugerenciasMoto } from './api';
 import { Bloque, Campo, Mensajes, Numero, Texto, primerError } from './campos';
-import { normalizar, type ItemAdmin } from './items';
+import { filtroTexto } from '@/data/buscar';
+import type { ItemAdmin } from './items';
 
 const POR_TANDA = 100;
 const productos = (n: number) => `${n.toLocaleString('es-CL')} ${n === 1 ? 'producto' : 'productos'}`;
@@ -51,13 +52,12 @@ export function MotosCompatibles({ items, onAplicada, onError }: { items: ItemAd
 
   const avisos = useMemo(() => new Map((sugerencias ?? []).filter((s) => claveDe(s.moto) === grupo).map((s) => [s.id, s.avisos])), [sugerencias, grupo]);
 
-  const palabras = normalizar(q).split(/\s+/).filter(Boolean);
+  const calza = filtroTexto(q);
   const lista = items.filter((i) => {
     if (i.tipo !== 'producto') return false;
     if (grupo && !avisos.has(i.id)) return false;
-    if (!grupo && !palabras.length) return false;
-    const t = normalizar(`${i.nombre} ${i.subgrupo} ${'sku' in i.ficha ? (i.ficha.sku ?? '') : ''}`);
-    return palabras.every((p) => t.includes(p));
+    if (!grupo && !q.trim()) return false;
+    return calza(i.nombre, i.subgrupo, 'sku' in i.ficha ? i.ficha.sku : undefined);
   });
   const visibles = lista.slice(0, tanda);
   const conAviso = (i: ItemAdmin) => (avisos.get(i.id) ?? []).length > 0;
@@ -141,7 +141,7 @@ export function MotosCompatibles({ items, onAplicada, onError }: { items: ItemAd
           <Texto id="buscar-productos" valor={q} onCambio={(v) => { setQ(v); limpiar(); }} placeholder="GXT200, filtro, 5511…" max={80} />
         </Campo>
 
-        {(grupo || palabras.length > 0) && (
+        {(grupo || q.trim()) && (
           <>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p role="status" className="text-sm text-suave">{productos(lista.length)} · {marcados.size} marcados</p>
@@ -171,7 +171,7 @@ export function MotosCompatibles({ items, onAplicada, onError }: { items: ItemAd
                   </li>
                 );
               })}
-              {lista.length === 0 && <li className="p-4 text-suave">{grupo && !palabras.length ? 'No queda nada por confirmar en esta moto.' : 'No hay productos con esa búsqueda.'}</li>}
+              {lista.length === 0 && <li className="p-4 text-suave">{grupo && !q.trim() ? 'No queda nada por confirmar en esta moto.' : 'No hay productos con esa búsqueda.'}</li>}
             </ul>
             {lista.length > visibles.length && (
               <button type="button" onClick={() => setTanda((n) => n + POR_TANDA)} className="w-full rounded-lg border border-linea px-4 py-2 text-sm hover:border-marca sm:w-auto">

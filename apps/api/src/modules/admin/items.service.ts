@@ -10,6 +10,7 @@ import { FamiliaModel } from '../catalogo/familia.model';
 import { MotoModel, type MotoDoc } from '../catalogo/moto.model';
 import { aCompatibilidad, ProductoModel, type ProductoDoc } from '../catalogo/producto.model';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
+import { reservarFotos } from '../fotos/fotos.service';
 import { ajustarDesdeFicha, anotarStockInicial } from '../inventario/inventario.service';
 
 type Familias = Map<string, { nombre: string; subs: Map<string, string> }>;
@@ -167,6 +168,7 @@ export async function editarItem(tipo: TipoItem, slug: string, e: EdicionItem): 
   if (tipo === 'producto') {
     const p = await ProductoModel.findOne({ slug, ...vigentes });
     if (!p) throw noEncontrado('Producto');
+    await reservarFotos(e.foto, p);
     aplicarAProducto(p, e);
     await p.save();
     invalidarCatalogo();
@@ -175,6 +177,7 @@ export async function editarItem(tipo: TipoItem, slug: string, e: EdicionItem): 
   if (e.precioOferta != null) throw new ErrorHttp(400, 'Las motos no tienen precio de oferta');
   const m = await MotoModel.findOne({ slug, ...vigentes });
   if (!m) throw noEncontrado('Moto');
+  await reservarFotos(e.foto, m);
   aplicarAMoto(m, e);
   await m.save();
   invalidarCatalogo();
@@ -226,6 +229,7 @@ export async function editarFichaMoto(slug: string, f: EdicionFichaMoto): Promis
   const m = await MotoModel.findOne({ slug, ...vigentes });
   if (!m) throw noEncontrado('Moto');
   const { galeria, ...resto } = f;
+  await reservarFotos(galeria, m);
   m.set(resto);
   if (galeria) {
     const o = m.original!;
@@ -255,6 +259,7 @@ export async function crearProducto(n: NuevoProducto, por: string): Promise<Item
   await exigirSubcategoria(n.categoria, n.subcategoria);
   const slug = await slugLibre(n.nombre, ProductoModel);
   const ultimo = await ProductoModel.findOne({ categoria: n.categoria }).sort({ orden: -1 }).select('orden').lean();
+  await reservarFotos(n.foto);
   const imagen = n.foto?.grande ?? SIN_FOTO;
   const imagenSm = n.foto?.chica ?? SIN_FOTO;
   const vitrina = {
@@ -299,6 +304,7 @@ export async function crearImportado(n: FilaNueva, ubicacion: Ubicacion | undefi
 export async function crearMoto(n: NuevaMoto): Promise<ItemAdmin> {
   const slug = await slugLibre(n.nombre, MotoModel);
   const ultimo = await MotoModel.findOne().sort({ orden: -1 }).select('orden').lean();
+  await reservarFotos(n.foto);
   const principal = n.foto?.grande ?? SIN_FOTO;
   const chica = n.foto?.chica ?? SIN_FOTO;
   const vitrina = { nombre: n.nombre, precio: n.precio, descripcion: n.descripcion, imagenPrincipal: principal, imagenLg: principal, imagenSm: chica, imagenes: [principal] };

@@ -16,7 +16,7 @@
 | H1 | Base de trabajo (CI, repo, vulnerabilidades) | ✅ salvo 1.4 y 1.5 | A |
 | H2 | Datos reales y catálogo | 🟨 | B (+ D) |
 | H3 | Compra en línea, despacho y boleta | 🟨 casi lista | B (3.1) |
-| H4 | Panel del dueño | 🟨 casi lista: falta la 4.7 | B (4.7) |
+| H4 | Panel del dueño | ✅ lista | A |
 | H5 | Asistente de atención | 🟨 casi lista | A |
 | H6 | Calidad: seguridad, rendimiento, accesibilidad, pruebas, observabilidad | 🟨 en curso | A |
 | H7 | Legal, analítica y presencia | 🟨 | B (7.3) + D |
@@ -97,7 +97,7 @@
 | 4.4c | Exportar clientes a Excel | ✅ #105 | A (era B) | idem | 4.4b |
 | 4.5 | Ventas del local (POS) y campañas | ⬜ 👤 solo si el dueño las pide | D | | |
 | 4.6 | Crear familias y borrar las que no tengan productos | ✅ #106 | A (era B) | `modules/catalogo`, panel `Categorias.tsx` | 2.3a (modelos de familia y producto) |
-| 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ⬜ | B (A revisa: `modules/fotos` es del frente A) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
+| 4.7 | Borrar fotos que ningún producto ni moto use, limpieza manual desde el panel (solo dueño) | ✅ #128 | A (era B) | `modules/fotos`, panel | 6.1 (S1 toca `modules/fotos`: esperar su merge) |
 | 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | ✅ #104 | A (era B) | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
 | 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |
 | 4.10 | Testimonios reales de clientes: formulario en la tienda, filtro automático y aprobación en el panel; los de ejemplo quedan mientras no haya aprobados | ✅ #108 (por revisar) | A | `modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx`, página `/testimonio` | `packages/shared`, `app.ts`, `PanelApp.tsx` (zonas compartidas) |

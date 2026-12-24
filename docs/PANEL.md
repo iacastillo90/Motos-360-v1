@@ -10,6 +10,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 |---|---|:-:|:-:|
 | `catalogo.ver` | Ver productos, motos, precios, stock, historial de inventario y stock bajo | ✅ | ✅ |
 | `catalogo.editar` | Crear, editar, ocultar y borrar productos y motos (precios, ofertas, fotos, ficha y stock) y editar categorías | ✅ | — |
+| `fotos.limpiar` | Ver las fotos subidas que nada usa y borrarlas definitivamente (4.7) | ✅ | — |
 | `sitio.editar` | Editar el contenido del sitio (textos, contacto, despacho, venta en línea, legales) | ✅ | — |
 | `pedidos.ver` | Ver los pedidos | ✅ | ✅ |
 | `pedidos.gestionar` | Preparar, despachar con seguimiento, marcar como entregado, anotar pedidos y registrar su boleta o factura | ✅ | ✅ |
@@ -228,6 +229,22 @@ API:
 - `GET /v1/admin/catalogo/compatibilidad/sugerencias`: `[{ id, moto, avisos }]`.
 - `POST /v1/admin/catalogo/compatibilidad`: `{ "accion": "agregar" | "quitar", "moto": { marca, modelo, cilindrada?, anioDesde?, anioHasta? }, "productos": ["…"] }`. Responde `{ cambiados }`. Queda en el Registro (`item.moto-agregada`, `item.moto-quitada`).
 
+## Fotos sin uso (4.7)
+
+Panel → **Productos** → **Fotos sin uso** (solo dueño, `fotos.limpiar`). Muestra las fotos subidas que hoy nada usa (reemplazadas o subidas y nunca guardadas), con miniatura, fecha, peso y quién la subió. Vienen marcadas; se desmarcan las que se quieran conservar y se confirma. **Nunca corre sola y no se puede deshacer.**
+
+Qué se conserva siempre:
+
+- Una foto nombrada en cualquier colección de MongoDB: productos y motos (también ocultos y borrados), su foto original para "Restaurar original", galerías, contenido del sitio, familias, pedidos y solicitudes. Se busca en toda la base, así que una pantalla nueva que guarde fotos queda cubierta sin tocar la limpieza. Lo único que no cuenta como uso es el registro de cambios.
+- Los dos tamaños, si se usa uno.
+- Lo subido o asignado a algo en los últimos 7 días (`DIAS_GRACIA_FOTOS`), por si está en un formulario sin guardar.
+
+Al confirmar, la API revisa todo otra vez y borra solo lo que sigue sin uso. Si alguien guarda una de esas fotos en ese momento, o desde una pestaña antigua, recibe "Súbela de nuevo" en vez de quedar con una foto rota. **Código nuevo que guarde fotos** tiene que llamar a `reservarFotos` (`modules/fotos/fotos.service.ts`) antes de escribir en la base.
+
+Si una foto reemplazada se borra, los datos para buscadores de las páginas ya publicadas pueden apuntar a ella hasta la próxima publicación de la tienda; lo que ve el cliente no cambia, porque viene de la API.
+
+API: `GET /v1/admin/fotos/sin-uso` y `POST /v1/admin/fotos/sin-uso/borrar` con `{ "ids": [...] }` (hasta 200 por vez).
+
 ## Excel de productos (2.2)
 
 Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vendedor solo puede descargar.
@@ -308,7 +325,7 @@ Pagar un pedido no cambia stock ni precios (el stock se descontó al crearlo), a
 ## Registro de cambios
 
 **Panel → Registro** (solo dueño, permiso `auditoria.ver`) muestra quién (correo), qué (acción, tipo e identificador) y cuándo, para:
-productos y motos (editar, ficha, crear, borrar, restaurar), movimientos de inventario (entradas, mermas y ajustes), categorías, fotos subidas, contenido del sitio, pedidos (cambio de estado, anulación, notas y seguimiento), solicitudes, usuarios (crear, cambiar rol, desactivar, reactivar) y cambios de clave.
+productos y motos (editar, ficha, crear, borrar, restaurar), movimientos de inventario (entradas, mermas y ajustes), categorías, fotos subidas y fotos borradas por falta de uso, contenido del sitio, pedidos (cambio de estado, anulación, notas y seguimiento), solicitudes, usuarios (crear, cambiar rol, desactivar, reactivar) y cambios de clave.
 
 Nunca guarda claves, hashes ni enlaces de recuperación. Se guarda en la colección `auditoria` de MongoDB y solo se agregan entradas. API: `GET /v1/admin/auditoria?entidad=&pagina=`.
 

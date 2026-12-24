@@ -84,6 +84,7 @@ Base: `https://api.motos360.cl/v1` (en local `http://localhost:4000/v1`). Todo l
 | `GET /v1/admin/sitio` · `PUT /v1/admin/sitio` | Edita el contenido del sitio |
 | `GET /v1/admin/pedidos` · `GET/PATCH /v1/admin/pedidos/:numero` | Pedidos: preparar, despachar con seguimiento, entregar o anular (devuelve el stock); cada cambio avisa al cliente |
 | `POST /v1/admin/fotos` | Sube una foto (JPG, PNG o WEBP, máx. 5 MB); la guarda en 1200 y 480 px |
+| `GET /v1/admin/fotos/sin-uso`, `POST /v1/admin/fotos/sin-uso/borrar` | Fotos que nada usa, y borrar las confirmadas (solo dueño) |
 | `GET /v1/admin/solicitudes` · `PATCH /v1/admin/solicitudes/:id` | Solicitudes recibidas y su estado (cada una nueva avisa por correo si hay SMTP) |
 
 Estructura de `apps/api/src`: `config/` (variables de entorno validadas), `db/`, `middlewares/` (errores, validación, CSRF, límites), `modules/` (un módulo por tema: `catalogo`, `auth`, `admin`, `usuarios`, `auditoria`, `fotos`, `solicitudes`, `sitio`, `pedidos`, `agentes`, cada uno con su modelo, servicio y rutas), `seed/` (datos iniciales y migración) y `scripts/`.

@@ -31,6 +31,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A (era B) | 4.7 limpiar las fotos sin uso desde el panel, solo dueño (toca `packages/shared` y `apps/api/src/app.ts`) | #128 | 23-dic |
 | A | Correcciones de la revisión completa de la tienda y el panel antes de staging: vuelta de Mercado Pago sin pagar, buscadores, carro, listas del panel y asistente (pedido por Andres) | #129 | 23-dic |
 | A (era B) | 2.3 compatibilidad por moto: cilindrada, carga en grupo y por Excel, y filtro en el catálogo (toca `packages/shared` y `producto.model.ts`; ver `PARA-FELIPE.md`) | #127 | 23-dic |
 | A | 8.3 respaldo diario con GitHub Actions a Google Drive, cifrado (sin secretos configurados todavía no respalda) | #116 | 23-dic |
