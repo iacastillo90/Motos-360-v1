@@ -115,12 +115,12 @@ export const ajustarDesdeFicha = (slug: string, stockNuevo: number, quien: strin
 /**
  * Deja el stock de un producto en un número exacto y lo anota como ajuste (ficha del panel o
  * sincronización con el sistema del local). `filtro` agrega condiciones (por ejemplo, que no sea manual).
- * Devuelve null si el stock no cambió o el producto no cumple el filtro.
+ * Desde aquí el stock deja de ser el de muestra. Devuelve null si el stock no cambió o el producto no cumple el filtro.
  */
 export async function fijarStock(slug: string, stockNuevo: number, quien: string, motivo: string, filtro: Record<string, unknown> = {}) {
   const antes = await ProductoModel.findOneAndUpdate(
     { ...filtro, slug, ...vigente, stock: { $ne: stockNuevo } },
-    { $set: { stock: stockNuevo } },
+    { $set: { stock: stockNuevo, stockDeMuestra: false } },
     { returnDocument: 'before', projection: { stock: 1 } },
   ).lean();
   if (!antes) return null;

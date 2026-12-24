@@ -270,7 +270,7 @@ function nodoProducto(p) {
             '@type': 'Offer',
             price: precio,
             priceCurrency: 'CLP',
-            availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            ...(p.stockPorConfirmar ? {} : { availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }),
             url: abs(`/producto/${p.id}`),
             seller: { '@id': ID_NEGOCIO },
           },

@@ -31,6 +31,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.6 "Consultar disponibilidad" en los productos con stock de muestra y sin SKU (toca `packages/shared` y `producto.model.ts`: campo `stockDeMuestra`; decisión de Andres) | NUMPR | 24-dic |
 | A | 6.1 segunda revisión de seguridad: el stock de despachos por cotizar ya no vuelve a la venta al sincronizar, y el panel no pisa un pago que entra a la vez (toca `modules/pedidos` y `modules/inventario-externo`) | #133 | 24-dic |
 | A | 8.6 el catálogo inicial parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado (pedido por Andres) | #132 | 24-dic |
 | A | 4.11 SKU en todo el panel y en los pedidos, sin repetidos (toca `producto.model.ts`: índice único `sku_unico`; ver `PARA-FELIPE.md`) | #131 | 24-dic |

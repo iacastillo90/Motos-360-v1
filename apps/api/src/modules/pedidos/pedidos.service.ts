@@ -32,7 +32,7 @@ import {
 } from '@motos360/shared';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
-import { ProductoModel } from '../catalogo/producto.model';
+import { ProductoModel, stockPorConfirmar } from '../catalogo/producto.model';
 import { asignarPedido, moverStock } from '../inventario/inventario.service';
 import { hayMargen, informarVenta, margenDe, stockPublicado } from '../inventario-externo/inventario-externo';
 import { obtenerSitio } from '../sitio/sitio.service';
@@ -251,6 +251,7 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
     if (!p) throw new ErrorHttp(409, 'Uno de los productos del carro ya no está disponible. Revisa el carro.', { [`items.${slug}`]: 'Ya no está disponible' });
     const precio = p.precioOferta && p.precioOferta > 0 && p.precioOferta < p.precio ? p.precioOferta : p.precio;
     if (!(precio > 0)) throw new ErrorHttp(409, `"${p.nombre}" se cotiza por WhatsApp y no se puede comprar en línea.`, { [`items.${slug}`]: 'Precio a consultar' });
+    if (stockPorConfirmar(p)) throw new ErrorHttp(409, `Hay que consultar la disponibilidad de "${p.nombre}": cotízalo por WhatsApp.`, { [`items.${slug}`]: 'Consultar disponibilidad' });
     if (cantidad > 20) throw new ErrorHttp(400, 'Máximo 20 unidades por producto.');
     // Tope por línea según el stock a la venta (si no alcanza el stock, lo avisa la reserva con cuántos quedan)
     const disponible = stockPublicado(p);

@@ -64,6 +64,7 @@ const originalMoto = (m: Moto) => ({
  * vuelve, porque se guarda marcado como borrado.
  *
  * `edicionesDueno`: una base nueva parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado.
+ * Su stock sigue siendo inventado, así que queda marcado como de muestra y la tienda no lo publica.
  * Lo usan `npm run seed` y SEED_ON_START; las pruebas trabajan con el catálogo de muestra.
  */
 export async function cargarCatalogoInicial({ edicionesDueno = false }: { edicionesDueno?: boolean } = {}) {
@@ -82,7 +83,7 @@ export async function cargarCatalogoInicial({ edicionesDueno = false }: { edicio
       return {
         updateOne: {
           filter: { slug: id },
-          update: { $setOnInsert: { ...resto, slug: id, orden, oculto: !!e?.oculto, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalProducto(p) } },
+          update: { $setOnInsert: { ...resto, slug: id, orden, stockDeMuestra: edicionesDueno, oculto: !!e?.oculto, editadoEn: null, eliminadoEn: null, creadoEnPanel: false, original: originalProducto(p) } },
           upsert: true,
         },
       };

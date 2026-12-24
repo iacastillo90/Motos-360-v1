@@ -7,7 +7,7 @@ import { Campo, ListaEditable, Numero, Seleccion, Texto } from './campos';
 
 const NOMBRE_TIPO: Record<TipoMoto, string> = { calle: 'Calle', deportiva: 'Deportiva', touring: 'Touring', enduro: 'Enduro', custom: 'Custom', atv: 'ATV' };
 
-export function FichaProductoForm({ ficha, onCambio, errorSku }: { ficha: FichaProducto; onCambio: (f: FichaProducto) => void; errorSku?: string }) {
+export function FichaProductoForm({ ficha, onCambio, errorSku, stockPorConfirmar }: { ficha: FichaProducto; onCambio: (f: FichaProducto) => void; errorSku?: string; stockPorConfirmar?: boolean }) {
   const set = <K extends keyof FichaProducto>(k: K, v: FichaProducto[K]) => onCambio({ ...ficha, [k]: v });
   const familia = FAMILIAS.find((f) => f.id === ficha.categoria);
   // Creado desde el Excel: sigue sin familia hasta que elijan una (y no puede mostrarse en la tienda)
@@ -32,7 +32,9 @@ export function FichaProductoForm({ ficha, onCambio, errorSku }: { ficha: FichaP
         <Campo id="marca" etiqueta="Marca" ayuda='"Genérico" si no tiene marca visible'>
           <Texto id="marca" valor={ficha.marca} onCambio={(v) => set('marca', v)} max={60} />
         </Campo>
-        <Campo id="stock" etiqueta="Stock (unidades)" ayuda="Si lo cambias aquí, queda en el inventario como ajuste. Para entradas y mermas usa Inventario, más abajo.">
+        <Campo id="stock" etiqueta="Stock (unidades)" ayuda={stockPorConfirmar
+            ? 'Este número es de muestra. La tienda dice "Consultar disponibilidad" hasta que escribas el stock real o le pongas SKU.'
+            : 'Si lo cambias aquí, queda en el inventario como ajuste. Para entradas y mermas usa Inventario, más abajo.'}>
           <Numero id="stock" valor={ficha.stock} onCambio={(v) => set('stock', v ?? 0)} max={1000000} />
         </Campo>
         <Campo id="stock-minimo" etiqueta="Stock mínimo (alerta)" ayuda="Avisa cuando el stock llega a este número. 0 = sin alerta.">

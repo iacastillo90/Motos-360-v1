@@ -402,7 +402,8 @@ export interface TarjetaProductoAsistente {
   precioNormal: number | null;
   /** Stock publicado (ya descuenta el margen de seguridad de la tarea 2.5). */
   stock: number;
-  estadoStock: 'disponible' | 'ultimas' | 'agotado';
+  /** "consultar": nadie ha confirmado el stock (Producto.stockPorConfirmar). */
+  estadoStock: 'disponible' | 'ultimas' | 'agotado' | 'consultar';
   imagen: string;
   /** Ficha del producto en la tienda. */
   url: string;

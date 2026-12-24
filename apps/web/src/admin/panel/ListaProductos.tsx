@@ -178,7 +178,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
                   ) : (
                     <p className="font-mono text-sm font-bold">{precio > 0 ? formatCLP(precio) : 'A consultar'}</p>
                   )}
-                  {stock !== undefined && stock > 0 && <p className={`font-mono text-[11px] ${bajo ? 'text-amber-300' : 'text-suave'}`}>Stock {stock}</p>}
+                  {stock !== undefined && stock > 0 && <p className={`font-mono text-[11px] ${bajo ? 'text-amber-300' : 'text-suave'}`}>{i.stockPorConfirmar ? 'Stock por confirmar' : `Stock ${stock}`}</p>}
                 </div>
               </Fila>
             </li>

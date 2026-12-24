@@ -337,7 +337,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
           <div className="mt-6">
             <Bloque titulo={esProducto ? 'Ficha del producto' : 'Ficha técnica'} descripcion={esProducto ? 'Familia, marca, stock, SKU, motos compatibles y especificaciones. "Restaurar original" no cambia estos datos.' : 'Datos técnicos y galería de fotos. "Restaurar original" no cambia estos datos.'}>
               {esProducto
-                ? <FichaProductoForm ficha={ficha as FichaProducto} onCambio={setFicha} errorSku={errorCampo?.campo === 'sku' ? errorCampo.mensaje : undefined} />
+                ? <FichaProductoForm ficha={ficha as FichaProducto} stockPorConfirmar={item.stockPorConfirmar} onCambio={setFicha} errorSku={errorCampo?.campo === 'sku' ? errorCampo.mensaje : undefined} />
                 : <FichaMotoForm ficha={ficha as FichaMoto} onCambio={setFicha} onSubirFoto={subirAGaleria} />}
             </Bloque>
           </div>

@@ -3,10 +3,10 @@ import { noEncontrado } from '../../lib/errores';
 import { stockPublicado } from '../inventario-externo/inventario-externo';
 import { aFamilia, FamiliaModel } from './familia.model';
 import { aMoto, MotoModel } from './moto.model';
-import { aProducto, ProductoModel, type IProducto } from './producto.model';
+import { aProducto, ProductoModel, stockPorConfirmar, type IProducto } from './producto.model';
 
-/** Producto público: el stock es el que se puede vender en línea (descuenta el margen de seguridad de la tarea 2.5). */
-const aPublico = (d: IProducto): Producto => ({ ...aProducto(d), stock: stockPublicado(d) });
+/** Producto público: el stock es el que se puede vender en línea (descuenta el margen de seguridad de la tarea 2.5). El de muestra no se publica. */
+const aPublico = (d: IProducto): Producto => ({ ...aProducto(d), ...(stockPorConfirmar(d) ? { stock: 0, stockPorConfirmar: true as const } : { stock: stockPublicado(d) }) });
 
 /** Lo que ve la tienda: ni oculto ni borrado. */
 export const visibles = { oculto: { $ne: true }, eliminadoEn: null };

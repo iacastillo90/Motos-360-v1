@@ -79,7 +79,8 @@ function resumen(p: Producto, url: (r: string) => string) {
     familia: p.categoria,
     subcategoria: p.subcategoria,
     precioCLP: precio > 0 ? precio : null,
-    disponible: p.stock > 0,
+    // null: hay que consultar la disponibilidad
+    disponible: p.stockPorConfirmar ? null : p.stock > 0,
     url: url(`/producto/${p.id}`),
   };
 }
@@ -91,7 +92,7 @@ export async function herramientas(ctx?: Contexto) {
       name: 'buscar_productos',
       title: 'Buscar productos',
       description:
-        'Busca repuestos, lubricantes y accesorios del catálogo de Motos 360 por texto (nombre, marca o tipo). Devuelve nombre, precio en pesos chilenos (CLP), disponibilidad y enlace a la ficha.',
+        'Busca repuestos, lubricantes y accesorios del catálogo de Motos 360 por texto (nombre, marca o tipo). Devuelve nombre, precio en pesos chilenos (CLP), disponibilidad (null = hay que consultarla) y enlace a la ficha.',
       inputSchema: {
         type: 'object',
         properties: {
