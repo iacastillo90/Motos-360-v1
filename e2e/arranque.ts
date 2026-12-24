@@ -3,9 +3,11 @@
  * Enciende en la base de esta corrida lo que el catálogo inicial trae apagado: la venta en línea
  * (como en docs/AUDITORIA-ACCESIBILIDAD.md) y el asistente. Nadie ha pedido todavía GET /v1/sitio,
  * así que la caché de la API no tiene la versión vieja.
+ * También confirma el stock del producto que se compra: el catálogo inicial trae stock de muestra y, sin SKU,
+ * la tienda dice "Consultar disponibilidad" y no lo vende en línea.
  */
 import { MongoClient } from 'mongodb';
-import { BASE, MONGO, PATRON_BASE } from './entorno';
+import { BASE, MONGO, PATRON_BASE, PRODUCTO_COMPRA } from './entorno';
 
 export default async function arranque() {
   if (!PATRON_BASE.test(BASE)) throw new Error(`Base de pruebas con nombre inesperado: ${BASE}`);
@@ -16,6 +18,11 @@ export default async function arranque() {
       .collection('sitio')
       .updateOne({}, { $set: { 'contenido.tienda.ventaEnLinea': true, 'contenido.asistente.activo': true } });
     if (r.matchedCount !== 1) throw new Error(`La API no cargó el contenido del sitio en ${BASE} (¿SEED_ON_START?)`);
+    const p = await cliente
+      .db(BASE)
+      .collection('productos')
+      .updateOne({ slug: PRODUCTO_COMPRA.slug, stock: { $gt: 0 } }, { $set: { stockDeMuestra: false } });
+    if (p.matchedCount !== 1) throw new Error(`No está el producto de la compra con stock: ${PRODUCTO_COMPRA.slug}`);
   } finally {
     await cliente.close();
   }
