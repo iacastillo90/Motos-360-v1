@@ -54,8 +54,10 @@ await correr('migrar-hostinger', async ({ log, args }) => {
   };
 
   const r = await migrarDesdePhp(datos, obtenerFoto, { escribir, forzar, completar });
-  log.info(r, escribir ? 'Migración terminada' : 'Prueba terminada: no se guardó nada. Para migrar, repite con --confirmar');
+  // Solo lo que cambia: el catálogo inicial ya trae casi todo y una lista de 170 "sin cambios" esconde lo importante
+  const detalle = r.detalle.filter((d) => !d.endsWith(': sin cambios'));
+  log.info({ ...r, detalle, sinCambios: r.detalle.length - detalle.length }, escribir ? 'Migración terminada' : 'Prueba terminada: no se guardó nada. Para migrar, repite con --confirmar');
   if (r.saltados.length) log.warn({ saltados: r.saltados }, 'Se dejaron sin tocar porque se editaron en el panel nuevo, a mano o con el Excel (con --completar se trae lo que falta sin pisar; con --forzar se pisan)');
-  if (r.avisos.length) log.warn({ avisos: r.avisos }, 'Revisa estas ofertas con el dueño');
+  if (r.avisos.length) log.warn({ avisos: r.avisos }, 'Revisa estos productos con el dueño');
   if (r.errores.length) process.exitCode = 1;
 });

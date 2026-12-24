@@ -10,7 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 8.6 ensayo completo del corte en local con base de prueba | `claude/project-thread-o74gr0` | `docs/PLAN-CORTE.md` y lo que el ensayo obligue a corregir | — | 24-dic |
 | A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
@@ -32,6 +31,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.6 ensayo completo del corte en local: el verificador entiende las fichas ocultas, subcategorías vacías fuera del menú y del sitemap, menú largo con desplazamiento, y plan con la carga paso a paso | #135 | 24-dic |
 | A | 6.1 segunda revisión de seguridad: el stock de despachos por cotizar ya no vuelve a la venta al sincronizar, y el panel no pisa un pago que entra a la vez (toca `modules/pedidos` y `modules/inventario-externo`) | #133 | 24-dic |
 | A | 8.6 el catálogo inicial parte con los precios, nombres y ocultos que el dueño puso en el sitio publicado (pedido por Andres) | #132 | 24-dic |
 | A | 4.11 SKU en todo el panel y en los pedidos, sin repetidos (toca `producto.model.ts`: índice único `sku_unico`; ver `PARA-FELIPE.md`) | #131 | 24-dic |

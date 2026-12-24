@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bike } from 'lucide-react';
 import { FAMILIAS, type Familia } from '../../../data/categorias';
-import { contarPorFamilia } from '../../../data/catalogo';
+import { contarPorFamilia, subcategoriasConProductos } from '../../../data/catalogo';
 import { Icon } from '../atoms/Icon';
 import { Button } from '../atoms/Button';
 import { useDialogo } from '../../hooks/useDialogo';
@@ -30,6 +30,9 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
   // En celular el panel se abre encima de la página: se porta como diálogo (foco al buscador, Tab dentro,
   // Escape cierra y el foco vuelve a "Filtros y orden"). En computador es una columna fija y isOpen no cambia.
   const panel = useDialogo<HTMLElement>(isOpen, onClose, '#catalogo-buscar');
+  // La que se está viendo se mantiene en la lista aunque no tenga productos (se puede llegar por un enlace antiguo)
+  const conProductos = new Set(subcategoriasConProductos(familia).map((s) => s.slug));
+  const subcategorias = familia.subcategorias.filter((s) => conProductos.has(s.slug) || s.slug === subcategoria);
   const conMoto = (href: string) => (moto ? `${href}?moto=${encodeURIComponent(moto)}` : href);
   const linkCls = (activo: boolean) =>
     `flex items-center justify-between w-full px-3 py-2 text-xs font-mono uppercase tracking-wider rounded-xs border transition-colors ${
@@ -89,7 +92,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
                   Todo {familia.nombre.toLowerCase()}
                 </Link>
               </li>
-              {familia.subcategorias.map((s) => (
+              {subcategorias.map((s) => (
                 <li key={s.slug}>
                   <Link
                     to={conMoto(`${familia.href}/${s.slug}`)}
