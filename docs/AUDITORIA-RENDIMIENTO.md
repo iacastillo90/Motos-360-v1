@@ -139,7 +139,7 @@ Después de la ola 1 y la T5, volver a correr el protocolo de esta auditoría. L
 | solicitudes | `{ estado: 1, creadaEn: -1 }`, `{ tipo: 1, creadaEn: -1 }` | Bandeja del panel filtrada por estado o por tipo |
 | movimientos_inventario | `{ producto: 1, en: -1, _id: -1 }` (reemplaza a `{ producto: 1, en: -1 }`) | Historial de un producto, que ordena por `{ en: -1, _id: -1 }` |
 
-Ya estaban bien y no se tocaron: `{ categoria, subcategoria, orden }` (familia y subcategoría), el índice de texto (búsqueda `q`), `sku` (sincronización), `{ estado, venceEn }` (vencimientos), `{ ipHash, estado }` y `cliente.email` (tope de pedidos pendientes). La búsqueda por familia sin subcategoría todavía ordena en memoria; con 162 productos no vale un índice más. Prueba: `apps/api/tests/indices.test.ts` (8) corre `explain()` de cada consulta con datos de relleno y exige el índice y que no haya `SORT` ni `COLLSCAN`; sin los índices nuevos fallan 6 de las 8.
+Ya estaban bien y no se tocaron: `{ categoria, subcategoria, orden }` (familia y subcategoría), el índice de texto (búsqueda `q`), `sku` (desde la 4.11, `sku_unico`), `{ estado, venceEn }` (vencimientos), `{ ipHash, estado }` y `cliente.email` (tope de pedidos pendientes). La búsqueda por familia sin subcategoría todavía ordena en memoria; con 162 productos no vale un índice más. Prueba: `apps/api/tests/indices.test.ts` (8) corre `explain()` de cada consulta con datos de relleno y exige el índice y que no haya `SORT` ni `COLLSCAN`; sin los índices nuevos fallan 6 de las 8.
 
 ## Lo que no se pudo medir
 

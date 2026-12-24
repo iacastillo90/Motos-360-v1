@@ -473,7 +473,7 @@ export const PedidoPage: React.FC = () => {
         <div className="mt-8 rounded-xl border border-white/10 bg-superficie p-5">
           <ul className="space-y-2 text-sm">
             {pedido.lineas.map((l) => (
-              <li key={l.productoId} className="flex justify-between gap-3"><span className="text-suave">{l.cantidad} × {l.nombre}</span><span className="shrink-0 font-mono">{formatCLP(l.subtotal)}</span></li>
+              <li key={l.productoId} className="flex justify-between gap-3"><span className="text-suave">{l.cantidad} × {l.nombre}{l.sku ? <span className="font-mono text-xs"> · SKU {l.sku}</span> : ''}</span><span className="shrink-0 font-mono">{formatCLP(l.subtotal)}</span></li>
             ))}
           </ul>
           <p className="mt-3 flex justify-between gap-3 border-t border-white/10 pt-3 text-sm text-suave">

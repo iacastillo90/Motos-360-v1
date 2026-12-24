@@ -79,7 +79,8 @@ const productoSchema = new Schema<IProducto>(
     imagen: { type: String, required: true },
     imagenSm: { type: String, required: true },
     imagenLg: { type: String, required: true },
-    sku: { type: String, index: { sparse: true } },
+    /** Código del sistema del local. No se repite entre los productos vigentes (índice de abajo). */
+    sku: { type: String },
     /** Manual: la sincronización con el sistema de inventario del local no lo toca. */
     manual: { type: Boolean, default: false },
     descripcion: { type: String, default: '' },
@@ -98,6 +99,10 @@ const productoSchema = new Schema<IProducto>(
 );
 
 productoSchema.index({ categoria: 1, subcategoria: 1, orden: 1 });
+/** Compara los SKU sin distinguir mayúsculas, igual que claveSku de la planilla y la sincronización. */
+export const COLACION_SKU = { locale: 'en', strength: 2 } as const;
+// Un SKU no puede quedar en dos productos vigentes. Los sin SKU y los borrados no cuentan
+productoSchema.index({ sku: 1 }, { name: 'sku_unico', unique: true, collation: COLACION_SKU, partialFilterExpression: { sku: { $type: 'string' }, eliminadoEn: null } });
 // Catálogo público y búsqueda: los vigentes en su orden, sin ordenar en memoria (auditoría R17)
 productoSchema.index({ eliminadoEn: 1, orden: 1 });
 // ultimoCambio(): el último producto editado (catálogo público y cada mensaje del asistente)

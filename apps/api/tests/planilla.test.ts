@@ -33,6 +33,8 @@ beforeEach(async () => {
   await MovimientoModel.deleteMany({});
   await CambioModel.deleteMany({ accion: { $in: ['item.importado', 'item.creado'] } });
   await ProductoModel.deleteMany({ categoria: FAMILIA_SIN_ASIGNAR });
+  // Primero sin SKU: una prueba los deja intercambiados y no se pueden repetir ni por un momento
+  await ProductoModel.updateMany({}, { $unset: { sku: 1 } });
   for (const p of PRODUCTOS_SEMILLA.slice(0, 4)) {
     await ProductoModel.updateOne({ slug: p.id }, { $set: { sku: `SKU-${p.id}`, precio: 10000, 'original.precio': 10000, stock: 5, oculto: false, editadoEn: null }, $unset: { precioOferta: 1, 'original.precioOferta': 1 } });
   }
@@ -178,6 +180,11 @@ describe('importar', () => {
     const cambio = xlsx([['Código web', 'SKU'], [A, `SKU-${B}`], [B, `SKU-${A}`]]);
     await aplicar(cambio, (await revision(cambio)).huella).expect(200);
     expect([(await producto(A)).sku, (await producto(B)).sku]).toEqual([`SKU-${B}`, `SKU-${A}`]);
+    // En ronda de tres, y con uno que toma el que otro deja
+    const ronda = xlsx([['Código web', 'SKU'], [A, `SKU-${A}`], [B, `SKU-${C}`], [C, `SKU-${B}`], [D, 'OTRO']]);
+    const r = await aplicar(ronda, (await revision(ronda)).huella).expect(200);
+    expect(r.body).toMatchObject({ aplicados: 4, fallidos: [] });
+    expect((await Promise.all([A, B, C, D].map(producto))).map((p) => p.sku)).toEqual([`SKU-${A}`, `SKU-${C}`, `SKU-${B}`, 'OTRO']);
   });
 
   it('archivo de 160 filas con errores: los informa por fila y aplica solo las buenas', async () => {

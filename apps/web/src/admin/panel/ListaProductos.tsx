@@ -14,6 +14,8 @@ const POR_TANDA = 100;
 /** true si el producto tiene stock mínimo y el stock llegó a él. */
 const esStockBajo = (i: ItemAdmin) => i.tipo === 'producto' && 'stockMinimo' in i.ficha && stockBajo(i.ficha.stock, i.ficha.stockMinimo);
 
+const skuDe = (i: ItemAdmin) => ('sku' in i.ficha ? i.ficha.sku : undefined);
+
 /**
  * Lista de todo lo publicado, con buscador, filtro por familia y aviso de stock bajo. Sin `editable`
  * (rol sin catalogo.editar) solo se consulta: cada producto abre su historial de inventario, sin
@@ -24,6 +26,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('Todos');
   const [soloEditados, setSoloEditados] = useState(false);
+  const [soloSinSku, setSoloSinSku] = useState(false);
   // ?stock=bajo: enlace de la tarjeta "Stock bajo" del resumen
   const { search } = useLocation();
   const [soloStockBajo, setSoloStockBajo] = useState(() => new URLSearchParams(search).get('stock') === 'bajo');
@@ -34,17 +37,19 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
       if (grupo !== 'Todos' && i.grupo !== grupo) return false;
       if (soloEditados && !i.editado) return false;
       if (soloStockBajo && !esStockBajo(i)) return false;
-      return calza(i.nombre, i.original.nombre, i.marca, i.subgrupo, i.id, 'sku' in i.ficha ? i.ficha.sku : undefined);
+      if (soloSinSku && (i.tipo !== 'producto' || skuDe(i))) return false;
+      return calza(i.nombre, i.original.nombre, i.marca, i.subgrupo, i.id, skuDe(i));
     });
-  }, [q, grupo, soloEditados, soloStockBajo, items]);
+  }, [q, grupo, soloEditados, soloStockBajo, soloSinSku, items]);
 
   // "Ver más": vuelve a la primera tanda cuando cambia cualquier filtro
-  const clave = [q, grupo, soloEditados, soloStockBajo].join('·');
+  const clave = [q, grupo, soloEditados, soloStockBajo, soloSinSku].join('·');
   const [tanda, setTanda] = useState({ clave: '', n: POR_TANDA });
   const visibles = tanda.clave === clave ? tanda.n : POR_TANDA;
 
   const grupos = useMemo(() => gruposDe(items), [items]);
   const nEditados = items.filter((i) => i.editado).length;
+  const nSinSku = items.filter((i) => i.tipo === 'producto' && !skuDe(i)).length;
   const nStockBajo = items.filter(esStockBajo).length;
 
   return (
@@ -110,6 +115,10 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
           <input type="checkbox" checked={soloEditados} onChange={(e) => setSoloEditados(e.target.checked)} className="h-4 w-4 accent-[var(--color-marca)]" />
           Solo editados ({nEditados})
         </label>
+        <label className="flex items-center gap-2 text-sm text-suave">
+          <input type="checkbox" checked={soloSinSku} onChange={(e) => setSoloSinSku(e.target.checked)} className="h-4 w-4 accent-[var(--color-marca)]" />
+          Sin SKU ({nSinSku})
+        </label>
       </div>
 
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filtrar por familia">
@@ -144,6 +153,7 @@ export function ListaProductos({ items, editable = true }: { items: ItemAdmin[];
                   <p className="truncate font-mono text-[11px] uppercase tracking-wider text-suave">
                     {i.grupo} · {i.subgrupo}
                   </p>
+                  {i.tipo === 'producto' && <p className="truncate font-mono text-[11px] text-suave">{skuDe(i) ? `SKU ${skuDe(i)}` : 'Sin SKU'}</p>}
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {i.editado && !i.oculto && <Etiqueta>Editado</Etiqueta>}
                     {stock === 0 && <Etiqueta>Sin stock</Etiqueta>}

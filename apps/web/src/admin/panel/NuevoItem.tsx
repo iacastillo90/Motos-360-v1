@@ -20,6 +20,7 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
   const [familia, setFamilia] = useState<FamiliaId>(FAMILIAS[0]?.id ?? 'repuestos');
   const [sub, setSub] = useState(FAMILIAS[0]?.subcategorias[0]?.slug ?? '');
   const [marca, setMarca] = useState('');
+  const [sku, setSku] = useState('');
   const [stock, setStock] = useState<number | undefined>(0);
   const [tipoMoto, setTipoMoto] = useState<TipoMoto>('calle');
   const [modelo, setModelo] = useState('');
@@ -47,7 +48,7 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
       const base = { nombre: nombre.trim(), precio: Number(precio || 0), descripcion: descripcion.trim() };
       const item = esMoto
         ? await crearMoto({ ...base, tipo: tipoMoto, marca: marca.trim(), modelo: modelo.trim(), anio, cilindrada: cc ?? 0 })
-        : await crearProducto({ ...base, categoria: familia, subcategoria: sub, marca: marca.trim() || 'Genérico', stock: stock ?? 0 });
+        : await crearProducto({ ...base, categoria: familia, subcategoria: sub, marca: marca.trim() || 'Genérico', stock: stock ?? 0, ...(sku.trim() ? { sku: sku.trim() } : {}) });
       onCreado(item);
       navigate(`/admin/editar/${item.tipo}/${item.id}`, { replace: true, state: { creado: true } });
     } catch (err) {
@@ -55,7 +56,7 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
       setError(err instanceof Error ? err.message : 'No se pudo crear.');
       const errores = (err as { campos?: Record<string, string> }).campos ?? {};
       setCampos(errores);
-      enfocarPrimerError(errores, [['nombre', 'nombre'], ['tipo', 'tipo'], ['marca', 'marca'], ['modelo', 'modelo'], ['anio', 'anio'], ['cilindrada', 'cc'], ['subcategoria', 'subcategoria'], ['precio', 'precio']]);
+      enfocarPrimerError(errores, [['nombre', 'nombre'], ['tipo', 'tipo'], ['marca', 'marca'], ['modelo', 'modelo'], ['anio', 'anio'], ['cilindrada', 'cc'], ['subcategoria', 'subcategoria'], ['precio', 'precio'], ['sku', 'sku']]);
     } finally {
       setGuardando(false);
     }
@@ -93,6 +94,7 @@ export function NuevoItem({ onCreado, onError }: { onCreado: (i: ItemAdmin) => v
                 <Seleccion id="subcategoria" valor={sub} onCambio={setSub} opciones={subcats.map((s) => ({ valor: s.slug, etiqueta: s.nombre }))} />
               </Campo>
               <Campo id="marca" etiqueta="Marca" ayuda='Vacío = "Genérico"'><Texto id="marca" valor={marca} onCambio={setMarca} max={60} /></Campo>
+              <Campo id="sku" etiqueta="SKU o código (opcional)" ayuda="El del sistema de inventario del local." error={campos.sku}><Texto id="sku" valor={sku} onCambio={setSku} max={60} /></Campo>
               <Campo id="stock" etiqueta="Stock (unidades)"><Numero id="stock" valor={stock} onCambio={setStock} max={1000000} /></Campo>
             </>
           )}

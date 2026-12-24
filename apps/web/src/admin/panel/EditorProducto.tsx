@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
 import { ArrowLeft, ExternalLink, ImageUp, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { formatCLP } from '@/config/site';
-import { FAMILIA_SIN_ASIGNAR, MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FichaMoto, type FichaProducto, type FotoSubida } from '@motos360/shared';
+import { MAX_DESCRIPCION, MAX_NOMBRE, MIN_NOMBRE, type EdicionItem, type FichaMoto, type FichaProducto, type FotoSubida } from '@motos360/shared';
 import { urlImagen } from '@/lib/api';
 import { eliminarItem, guardarFicha, guardarItem, MAX_FOTO_MB, restaurarItem, subirFoto } from './api';
 import { Bloque, Campo, Mensajes, useAriaCampo } from './campos';
@@ -53,9 +53,10 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   /** Error de un campo al guardar: se muestra junto al campo y el foco va a él (WCAG 3.3.1). */
-  const [errorCampo, setErrorCampo] = useState<{ campo: 'nombre' | 'precio' | 'descripcion'; mensaje: string } | null>(null);
+  const [errorCampo, setErrorCampo] = useState<{ campo: 'nombre' | 'precio' | 'descripcion' | 'sku'; mensaje: string } | null>(null);
   // Al corregir el campo, el error se va
-  useEffect(() => setErrorCampo(null), [nombre, precio, descripcion]);
+  const skuFicha = ficha && 'sku' in ficha ? ficha.sku : undefined;
+  useEffect(() => setErrorCampo(null), [nombre, precio, descripcion, skuFicha]);
   const inputFoto = useRef<HTMLInputElement>(null);
 
   // Carga los valores vigentes (lo que hoy se ve en la tienda) al abrir el producto.
@@ -159,16 +160,19 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
     if (descripcion.length > MAX_DESCRIPCION) return fallar('descripcion', 'La descripción es muy larga.');
     setGuardando(true);
     try {
-      // Un producto creado desde el Excel solo se puede mostrar con familia: si se la eligen ahora, la ficha va primero
-      const asignaFamilia = fichaCambio && ficha && 'categoria' in ficha && 'categoria' in item.ficha && item.ficha.categoria === FAMILIA_SIN_ASIGNAR && ficha.categoria !== FAMILIA_SIN_ASIGNAR;
-      let nuevo = asignaFamilia ? await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha)) : null;
-      nuevo = await guardarItem(item.tipo, item.id, armarEdicion());
-      if (fichaCambio && ficha && !asignaFamilia) nuevo = await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha));
-      onGuardado(nuevo);
+      // La ficha va primero: un producto creado desde el Excel necesita su familia para mostrarse, y un
+      // SKU repetido se avisa antes de guardar lo demás
+      if (fichaCambio && ficha) await guardarFicha(item.tipo, item.id, sinStockIgual(ficha, item.ficha));
+      onGuardado(await guardarItem(item.tipo, item.id, armarEdicion()));
       setAviso('Guardado. El cambio ya se ve en el sitio.');
     } catch (err) {
       onError(err);
       setError(err instanceof Error ? err.message : 'No se pudo guardar.');
+      const errorSku = (err as { campos?: Record<string, string> }).campos?.sku;
+      if (errorSku) {
+        setErrorCampo({ campo: 'sku', mensaje: errorSku });
+        document.getElementById('sku')?.focus();
+      }
     } finally {
       setGuardando(false);
     }
@@ -223,6 +227,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
         </Link>
         <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
         <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
+        {esProducto && <p className="mt-1 font-mono text-xs text-suave">{'sku' in item.ficha && item.ficha.sku ? `SKU ${item.ficha.sku}` : 'Sin SKU'}</p>}
         <a href={item.href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-marca-claro hover:underline">
           Ver en el sitio <ExternalLink className="h-3.5 w-3.5" aria-hidden /><span className="sr-only"> (abre en otra pestaña)</span>
         </a>
@@ -265,7 +270,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
             <Campo
               id="nombre"
               etiqueta="Nombre"
-              ayuda={nombre.trim() !== original.nombre ? `Original: ${original.nombre}` : 'La dirección de la página y el SKU no cambian'}
+              ayuda={nombre.trim() !== original.nombre ? `Original: ${original.nombre}` : 'La dirección de la página no cambia'}
               error={errorCampo?.campo === 'nombre' ? errorCampo.mensaje : undefined}
             >
               <EntradaTexto id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={MAX_NOMBRE} autoComplete="off" />
@@ -332,7 +337,7 @@ export function EditorProducto({ items, onGuardado, onEliminado, onError }: Prop
           <div className="mt-6">
             <Bloque titulo={esProducto ? 'Ficha del producto' : 'Ficha técnica'} descripcion={esProducto ? 'Familia, marca, stock, SKU, motos compatibles y especificaciones. "Restaurar original" no cambia estos datos.' : 'Datos técnicos y galería de fotos. "Restaurar original" no cambia estos datos.'}>
               {esProducto
-                ? <FichaProductoForm ficha={ficha as FichaProducto} onCambio={setFicha} />
+                ? <FichaProductoForm ficha={ficha as FichaProducto} onCambio={setFicha} errorSku={errorCampo?.campo === 'sku' ? errorCampo.mensaje : undefined} />
                 : <FichaMotoForm ficha={ficha as FichaMoto} onCambio={setFicha} onSubirFoto={subirAGaleria} />}
             </Bloque>
           </div>

@@ -7,7 +7,7 @@ import { Campo, ListaEditable, Numero, Seleccion, Texto } from './campos';
 
 const NOMBRE_TIPO: Record<TipoMoto, string> = { calle: 'Calle', deportiva: 'Deportiva', touring: 'Touring', enduro: 'Enduro', custom: 'Custom', atv: 'ATV' };
 
-export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; onCambio: (f: FichaProducto) => void }) {
+export function FichaProductoForm({ ficha, onCambio, errorSku }: { ficha: FichaProducto; onCambio: (f: FichaProducto) => void; errorSku?: string }) {
   const set = <K extends keyof FichaProducto>(k: K, v: FichaProducto[K]) => onCambio({ ...ficha, [k]: v });
   const familia = FAMILIAS.find((f) => f.id === ficha.categoria);
   // Creado desde el Excel: sigue sin familia hasta que elijan una (y no puede mostrarse en la tienda)
@@ -38,7 +38,7 @@ export function FichaProductoForm({ ficha, onCambio }: { ficha: FichaProducto; o
         <Campo id="stock-minimo" etiqueta="Stock mínimo (alerta)" ayuda="Avisa cuando el stock llega a este número. 0 = sin alerta.">
           <Numero id="stock-minimo" valor={ficha.stockMinimo} onCambio={(v) => set('stockMinimo', v ?? 0)} max={1000000} />
         </Campo>
-        <Campo id="sku" etiqueta="SKU o código (opcional)" ayuda="El mismo código del sistema de inventario del local: así se actualizan solos el precio y el stock.">
+        <Campo id="sku" etiqueta="SKU o código (opcional)" ayuda="El mismo código del sistema de inventario del local, para actualizar su precio y stock. No se puede repetir en otro producto." error={errorSku}>
           <Texto id="sku" valor={ficha.sku ?? ''} onCambio={(v) => set('sku', v)} max={60} />
         </Campo>
       </div>

@@ -58,6 +58,39 @@ describe('catálogo completo desde el panel', () => {
     await c.patch(`/v1/admin/items/producto/${p0.id}/ficha`).send({ precio: 5 }).expect(400);
   });
 
+  it('un SKU no se repite: ni al crear, ni en la ficha, ni con dos guardados a la vez', async () => {
+    const c = await admin();
+    const [a, b] = [PRODUCTOS_SEMILLA[5].id, PRODUCTOS_SEMILLA[6].id];
+    const ficha = (id: string, sku: string) => c.patch(`/v1/admin/items/producto/${id}/ficha`).send({ sku });
+    await ficha(a, ' Rep-1 ').expect(200);
+    const r = await ficha(b, 'REP-1').expect(409);
+    expect(r.body.campos.sku).toBe(`Ya lo tiene "${PRODUCTOS_SEMILLA[5].nombre}"`);
+    const nuevo = { nombre: 'Producto con SKU usado', categoria: 'repuestos', subcategoria: 'frenos', precio: 100, sku: 'rep-1' };
+    expect((await c.post('/v1/admin/productos').send(nuevo).expect(409)).body.campos.sku).toMatch(/Ya lo tiene/);
+    // El mismo producto puede guardar su SKU otra vez o cambiarle las mayúsculas
+    await ficha(a, 'REP-1').expect(200);
+    // Dos personas al mismo tiempo: la base deja pasar solo a una
+    const juntos = await Promise.all([ficha(a, 'REP-2'), ficha(b, 'rep-2')]);
+    expect(juntos.map((x) => x.status).sort()).toEqual([200, 409]);
+    await expect(ProductoModel.updateMany({ slug: { $in: [a, b] } }, { $set: { sku: 'REP-3' } })).rejects.toMatchObject({ code: 11000 });
+    // Varios sin SKU no chocan, y el de un producto borrado queda libre
+    await ficha(a, '').expect(200);
+    await ficha(b, '').expect(200);
+    const id = (await c.post('/v1/admin/productos').send({ ...nuevo, sku: 'REP-4' }).expect(201)).body.id;
+    await c.delete(`/v1/admin/items/producto/${id}`).expect(200);
+    await ficha(a, 'REP-4').expect(200);
+    await ficha(a, '').expect(200);
+  });
+
+  it('con SKU repetidos de antes, la carga inicial no se cae y lo informa', async () => {
+    const [a, b] = [PRODUCTOS_SEMILLA[5].id, PRODUCTOS_SEMILLA[6].id];
+    await ProductoModel.collection.dropIndex('sku_unico');
+    await ProductoModel.updateMany({ slug: { $in: [a, b] } }, { $set: { sku: 'DOBLE' } });
+    expect((await cargarCatalogoInicial()).skuRepetidos).toBe(true);
+    await ProductoModel.updateMany({ slug: { $in: [a, b] } }, { $unset: { sku: 1 } });
+    expect((await cargarCatalogoInicial()).skuRepetidos).toBe(false);
+  });
+
   it('crea y edita una moto con su ficha técnica y galería', async () => {
     const c = await admin();
     const r = await c.post('/v1/admin/motos').send({ nombre: 'Motorrad TT 300 Rally', tipo: 'enduro', marca: 'Motorrad', modelo: 'TT 300', anio: 2026, cilindrada: 292, precio: 3490000, potencia: '27 HP' }).expect(201);

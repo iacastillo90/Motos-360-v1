@@ -101,6 +101,7 @@
 | 4.8 | Archivar y borrar solicitudes (spam y pedidos de eliminación de datos), con registro en la auditoría | ✅ #104 | A (era B) | `modules/solicitudes`, `modules/auditoria`, panel `Solicitudes.tsx` | 6.4 (A7 toca el panel) |
 | 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |
 | 4.10 | Testimonios reales de clientes: formulario en la tienda, filtro automático y aprobación en el panel; los de ejemplo quedan mientras no haya aprobados | ✅ #108 (por revisar) | A | `modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx`, página `/testimonio` | `packages/shared`, `app.ts`, `PanelApp.tsx` (zonas compartidas) |
+| 4.11 | SKU en todo el panel y en los pedidos, sin repetidos | ✅ #NUM (por revisar) | A | `producto.model.ts` (índice), `admin/items.service.ts`, `catalogo/planilla.service.ts`, panel | `producto.model.ts`, `packages/shared` (solo un comentario) (zonas compartidas) |
 
 ## H5. Asistente de atención (sin IA)
 

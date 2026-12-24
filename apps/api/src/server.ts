@@ -47,6 +47,7 @@ async function iniciar() {
     // Solo agrega lo que falta; nunca pisa lo editado en el panel.
     const r = await cargarCatalogoInicial();
     if (r.cargado) log.info(r, 'Catálogo inicial cargado');
+    if (r.skuRepetidos) log.warn('Hay productos con el mismo SKU: corrígelos en el panel y reinicia para que la base impida repetirlos');
   }
   if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD && !(await hayAdmins())) {
     await crearOActualizarAdmin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, 'Dueño');

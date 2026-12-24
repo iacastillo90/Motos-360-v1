@@ -182,7 +182,8 @@ export function InventarioProducto({ items, onError }: { items: ItemAdmin[]; onE
         <ArrowLeft className="h-4 w-4" aria-hidden /> Productos
       </Link>
       <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-suave">{item.grupo} · {item.subgrupo}</p>
-      <h1 className="mb-6 font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
+      <h1 className="font-titulo text-2xl font-extrabold uppercase leading-tight sm:text-4xl">{item.nombre}</h1>
+      <p className="mb-6 mt-1 font-mono text-xs text-suave">{'sku' in item.ficha && item.ficha.sku ? `SKU ${item.ficha.sku}` : 'Sin SKU'}</p>
       <Inventario item={item} onError={onError} />
     </>
   );
