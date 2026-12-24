@@ -133,6 +133,12 @@ check('404: página de error sin canónica y noindex', n404.includes('noindex') 
 check('spa.html para /admin', leer('spa.html').includes('noindex'));
 check('spa.html: trae la dirección del sitio y el permiso de indexar que usa ficha.php', leer('spa.html').includes('<meta name="motos360:sitio" content="https://motos360.cl" data-indexar />') && existsSync(join(DIST, 'ficha.php')));
 check('producto: og:image con la foto y la dirección completa', /<meta property="og:image" content="https:\/\/motos360\.cl\/img\/motor\/baterias\/bateria-02-1200\.webp"/.test(bateria), bateria.match(/<meta property="og:image"[^>]*>/)?.[0]);
+{
+  const motos = leer('_paginas/motos.html');
+  check('/motos: la imagen de fondo, oculta en el celular, carga perezosa y con su srcset', /<img[^>]*bento-motos-800\.webp"[^>]*>/.test(motos) && /loading="lazy"/.test(motos.match(/<img[^>]*bento-motos-800\.webp"[^>]*>/)[0]));
+  const fotos = [...motos.matchAll(/<img[^>]*-480\.webp 480w[^>]*>/g)].map((m) => m[0]).filter((x) => !x.includes('bento'));
+  check('/motos: solo la primera foto va con prioridad alta', /fetchpriority="high"/.test(fotos[0]) && !/loading="lazy"/.test(fotos[0]) && fotos.slice(1).every((x) => /loading="lazy"/.test(x)), String(fotos.length));
+}
 check('inicio: og:image con la dirección completa', inicio.includes('<meta property="og:image" content="https://motos360.cl/brand/og-image.jpg"'));
 
 // --- Índices ---
