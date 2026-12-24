@@ -121,7 +121,7 @@ npm run migrar-hostinger -w @motos360/api
 npm run migrar-hostinger -w @motos360/api -- --confirmar
 ```
 
-Al terminar muestra cuántos productos aplicó, cuántas fotos copió, cuántos ocultos hay, qué cambia en cada uno y si algún id ya no existe en el catálogo. Se puede repetir sin problema: deja cada producto como está en el panel PHP, **salvo los que el dueño ya editó en el panel nuevo después** (salen en `saltados`; con `--forzar` se pisan igual). El orden y las comprobaciones del día del corte están en [PLAN-CORTE.md §4](PLAN-CORTE.md#4-ediciones-del-panel-php--mongodb-solo-si-el-panel-php-está-en-uso).
+Al terminar muestra cuántos productos aplicó, cuántas fotos copió, cuántos ocultos hay, qué cambia en cada uno y si algún id ya no existe en el catálogo. Se puede repetir sin problema: deja cada producto como está en el panel PHP, **salvo los que el dueño ya editó en el panel nuevo después** (salen en `saltados`; con `--forzar` se pisan igual). Si ya subiste el Excel de productos a esa base, usa `--completar`: conserva sus precios y trae lo demás ([PLAN-CORTE.md §4.1](PLAN-CORTE.md#41-orden-con-el-excel-de-productos-tarea-22)). El orden y las comprobaciones del día del corte están en [PLAN-CORTE.md §4](PLAN-CORTE.md#4-ediciones-del-panel-php--mongodb-solo-si-el-panel-php-está-en-uso).
 
 Alternativa sin internet hacia motos360.cl: descarga desde el Administrador de archivos `motos360-privado/cambios.json` y la carpeta `motos360-privado/fotos/`, y corre:
 

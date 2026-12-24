@@ -8,6 +8,7 @@
  *   npm run migrar-hostinger -- --confirmar          # migra de verdad (respalda la base antes: docs/RESPALDOS.md)
  *   npm run migrar-hostinger -- --desde https://...  # otro sitio
  *   npm run migrar-hostinger -- --archivo cambios.json --fotos ./fotos   # copia bajada del hPanel
+ *   ... --completar  # si el Excel se subió antes: conserva lo que ya cambió en el panel nuevo y trae el resto
  *   ... --forzar     # pisa también lo que el dueño ya editó en el panel nuevo (hallazgo M8)
  *   ... --probar     # igual que sin opciones (se mantiene por compatibilidad)
  *
@@ -28,6 +29,8 @@ const opcion = (args: string[], nombre: string) => {
 await correr('migrar-hostinger', async ({ log, args }) => {
   const escribir = args.includes('--confirmar');
   const forzar = args.includes('--forzar');
+  const completar = args.includes('--completar');
+  if (completar && forzar) throw new Error('--completar y --forzar no van juntos: el primero conserva lo del panel nuevo y el segundo lo pisa');
   if (escribir && args.includes('--probar')) throw new Error('--probar y --confirmar no van juntos: elige uno');
   const archivo = opcion(args, 'archivo');
   const dirFotos = opcion(args, 'fotos');
@@ -50,8 +53,9 @@ await correr('migrar-hostinger', async ({ log, args }) => {
     return Buffer.from(await r.arrayBuffer());
   };
 
-  const r = await migrarDesdePhp(datos, obtenerFoto, { escribir, forzar });
+  const r = await migrarDesdePhp(datos, obtenerFoto, { escribir, forzar, completar });
   log.info(r, escribir ? 'Migración terminada' : 'Prueba terminada: no se guardó nada. Para migrar, repite con --confirmar');
-  if (r.saltados.length) log.warn({ saltados: r.saltados }, 'Se dejaron sin tocar porque el dueño los editó en el panel nuevo (con --forzar se pisan)');
+  if (r.saltados.length) log.warn({ saltados: r.saltados }, 'Se dejaron sin tocar porque se editaron en el panel nuevo, a mano o con el Excel (con --completar se trae lo que falta sin pisar; con --forzar se pisan)');
+  if (r.avisos.length) log.warn({ avisos: r.avisos }, 'Revisa estas ofertas con el dueño');
   if (r.errores.length) process.exitCode = 1;
 });
