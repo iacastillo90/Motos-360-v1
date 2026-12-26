@@ -33,6 +33,7 @@ export const PERMISOS = {
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
   'auditoria.ver': 'Ver el registro de cambios',
   'clientes.ver': 'Ver la lista de clientes con sus datos de contacto y sus compras, y descargarla a Excel',
+  'clientes.datos': 'Entregar a una persona los datos que la tienda guarda de ella, y borrarlos o anonimizarlos cuando lo pide',
   'asistente.configurar': 'Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, y convertir las preguntas sin respuesta',
 } as const satisfies Record<string, string>;
 
@@ -41,7 +42,7 @@ export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
 
 /**
  * Qué puede hacer cada rol. Es la única lista que hay que tocar para cambiar un permiso.
- * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, borrar solicitudes, borrar fotos sin uso, aprobar testimonios, los movimientos de
+ * Decisiones del dueño (ver docs/PANEL.md): anular pedidos, borrar solicitudes, entregar o borrar los datos de una persona, borrar fotos sin uso, aprobar testimonios, los movimientos de
  * inventario, la sincronización con el sistema del local y la configuración del asistente quedan
  * solo para el dueño. Las conversaciones del asistente son solicitudes de tipo "chat": las ven
  * ambos roles con solicitudes.gestionar.

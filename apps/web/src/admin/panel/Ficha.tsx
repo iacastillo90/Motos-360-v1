@@ -33,7 +33,7 @@ export function FichaProductoForm({ ficha, onCambio, errorSku, stockSinEscribir 
           <Texto id="marca" valor={ficha.marca} onCambio={(v) => set('marca', v)} max={60} />
         </Campo>
         <Campo id="stock" etiqueta="Stock (unidades)" ayuda={stockSinEscribir
-            ? 'Por confirmar. La tienda dice "Consultar disponibilidad" hasta que escribas aquí el stock real o le pongas SKU.'
+            ? `Por confirmar. La tienda dice "Consultar disponibilidad" hasta que escribas aquí el stock real${ficha.sku ? '' : ' o le pongas SKU'}.`
             : 'Si lo cambias aquí, queda en el inventario como ajuste. Para entradas y mermas usa Inventario, más abajo.'}>
           <Numero id="stock" valor={stockSinEscribir ? undefined : ficha.stock} onCambio={(v) => onCambio({ ...ficha, stock: v ?? 0 }, v ?? null)} max={1000000} />
         </Campo>

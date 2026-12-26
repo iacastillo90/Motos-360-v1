@@ -28,11 +28,41 @@ export async function aprobarPagoSimulado(page: Page) {
   await page.getByRole('button', { name: 'Aprobar pago' }).click();
 }
 
-/** Entra al panel con el usuario dueño. */
-export async function entrarAlPanel(page: Page, ruta = '/admin/productos') {
+/** Entra al panel, con el usuario dueño si no se indica otro. */
+export async function entrarAlPanel(page: Page, ruta = '/admin/productos', usuario = DUENO) {
   await page.goto(ruta);
-  await page.getByLabel('Correo').fill(DUENO.email);
-  await page.getByLabel('Clave', { exact: true }).fill(DUENO.clave);
+  await page.getByLabel('Correo').fill(usuario.email);
+  await page.getByLabel('Clave', { exact: true }).fill(usuario.clave);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByLabel('Clave', { exact: true })).toBeHidden();
+}
+
+/** Compra una unidad con retiro en el local, la paga y devuelve el número del pedido y su enlace privado. */
+export async function comprarYPagar(page: Page, cliente: { nombre: string; email: string; telefono: string }) {
+  await agregarYIrAlCheckout(page);
+  await llenarCliente(page, cliente);
+  await page.getByRole('button', { name: 'Pagar con Mercado Pago' }).click();
+  await aprobarPagoSimulado(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Pagado' })).toBeVisible();
+  const url = new URL(page.url());
+  return { numero: url.pathname.split('/').pop()!, enlace: `${url.pathname}?t=${url.searchParams.get('t')}` };
+}
+
+/** Crea un vendedor desde Panel → Usuarios (la página ya tiene la sesión del dueño). */
+export async function crearVendedor(page: Page, nombre: string) {
+  const usuario = { nombre, email: `vendedor-${Date.now()}@correo.cl`, clave: 'clave-inicial-del-vendedor' };
+  await page.goto('/admin/usuarios');
+  await page.getByLabel('Correo', { exact: true }).fill(usuario.email);
+  await page.getByLabel('Nombre (opcional)').fill(usuario.nombre);
+  await expect(page.getByLabel('Rol', { exact: true })).toHaveValue('vendedor');
+  await page.getByLabel(/^Clave inicial/).fill(usuario.clave);
+  await page.getByRole('button', { name: 'Crear usuario' }).click();
+  await expect(page.getByRole('status').getByText(`Usuario ${usuario.email} creado`)).toBeVisible();
+  return usuario;
+}
+
+/** La página no se sale por el lado: en el celular eso obliga a moverla en horizontal y corta botones. */
+export async function sinDesborde(page: Page) {
+  const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sobra, `píxeles de más a lo ancho en ${new URL(page.url()).pathname}`).toBeLessThanOrEqual(0);
 }

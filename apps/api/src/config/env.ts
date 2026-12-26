@@ -149,6 +149,17 @@ const esquema = z
     PEDIDOS_VENCER_MINUTOS: z.coerce.number().int('PEDIDOS_VENCER_MINUTOS debe ser un número entero').min(1).max(60).default(5),
     /** Pedidos con stock reservado (sin pagar) que puede tener a la vez una misma IP o un mismo correo (hallazgo A2). */
     PEDIDOS_PENDIENTES_MAX: z.coerce.number().int('PEDIDOS_PENDIENTES_MAX debe ser un número entero').min(1).max(1000).default(MAX_PEDIDOS_PENDIENTES),
+    /**
+     * Meses que se guardan las solicitudes de contacto, mayoristas y reservas de moto desde su último cambio.
+     * Pasado el plazo se borran solas, una vez al día. 0 (por defecto) = no se borra nada. Mínimo 6, para que
+     * un número mal escrito no borre lo reciente.
+     */
+    SOLICITUDES_CONSERVAR_MESES: z.coerce
+      .number()
+      .int('SOLICITUDES_CONSERVAR_MESES debe ser un número entero')
+      .max(120)
+      .refine((n) => n === 0 || n >= 6, 'SOLICITUDES_CONSERVAR_MESES debe ser 0 (apagado) o 6 o más')
+      .default(0),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
      * DSN del proyecto de Sentry (tarea 6.6, docs/OBSERVABILIDAD.md §4). Vacío (por defecto) = sin Sentry.

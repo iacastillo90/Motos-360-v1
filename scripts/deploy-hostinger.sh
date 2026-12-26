@@ -5,7 +5,7 @@
 # Uso (VITE_API_URL es obligatorio: queda fijo en el sitio compilado):
 #   VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh             # build + subir
 #   ... --prueba    # build + mostrar qué se subiría, sin subir nada
-#   ... --limpiar   # además borra en el servidor archivos que ya no están en dist/
+#   ... --limpiar   # además borra en el servidor archivos que ya no están en dist/ (los de _paginas/ se borran siempre)
 #   ... --sin-build # sube el dist/ actual sin volver a compilar
 #
 # El build dibuja cada página con los datos de la API (scripts/prerender.mjs), así que la API debe
@@ -81,6 +81,13 @@ echo "▶ Subiendo $DIST/ → ${USUARIO}@${HOST}:${DESTINO} (puerto ${PUERTO})"
 [ "$PRUEBA" = 1 ] && echo "  (modo prueba: no se cambia nada en el servidor)"
 
 rsync "${OPCIONES[@]}" -e "ssh -p ${PUERTO}" "$DIST/" "${USUARIO}@${HOST}:${DESTINO}/"
+
+# Las páginas dibujadas que ya no están en el build se borran siempre, y solo en esa carpeta: si quedan, un producto
+# que el dueño ocultó se sigue viendo con su precio antiguo. Con --limpiar ya se borraron arriba.
+if [ "$LIMPIAR" = 0 ]; then
+  echo "▶ Quitando del servidor las páginas viejas de _paginas/"
+  rsync "${OPCIONES[@]}" --delete -e "ssh -p ${PUERTO}" "$DIST/_paginas/" "${USUARIO}@${HOST}:${DESTINO}/_paginas/"
+fi
 
 if [ "$DESTINO_STAGING" = 1 ]; then SITIO=https://staging.motos360.cl; else SITIO=https://motos360.cl; fi
 echo "✔ Listo. Revisa ${SITIO} (si no ves cambios, recarga con Ctrl+Shift+R)."

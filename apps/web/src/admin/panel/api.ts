@@ -6,7 +6,7 @@ import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, P
 import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { DatosFamilia, EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
 import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
-import type { CampoPlanilla, OrigenCliente, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
+import type { CampoPlanilla, DatosPersona, OrigenCliente, ResultadoBorradoDatos, SeleccionDatosPersona, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
 import type { CompatibilidadGrupo, ResultadoCompatibilidad, SugerenciaMoto } from '@motos360/shared';
 import type { EstadoTestimonio, TestimonioPanel } from '@motos360/shared';
 import type { FotosSinUso, ResultadoLimpiezaFotos } from '@motos360/shared';
@@ -279,10 +279,14 @@ export const listarStockBajo = () => pedir<ProductoStockBajo[]>('/v1/admin/inven
 /* ---------- Planilla de productos (tarea 2.2) ---------- */
 
 /** Baja un Excel de la API y lo guarda como motos360-<nombre>-<fecha>.xlsx. */
-async function descargarExcel(ruta: string, nombre: string) {
+async function descargarExcel(ruta: string, nombre: string, json?: unknown) {
   let r: Response;
   try {
-    r = await fetch(`${API_URL}${ruta}`, { credentials: 'include', signal: AbortSignal.timeout(60000) });
+    r = await fetch(`${API_URL}${ruta}`, {
+      credentials: 'include',
+      signal: AbortSignal.timeout(60000),
+      ...(json ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Motos360': '1' }, body: JSON.stringify(json) } : {}),
+    });
   } catch {
     throw new ErrorApi('No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.', 0);
   }
@@ -299,19 +303,21 @@ async function descargarExcel(ruta: string, nombre: string) {
 /** Descarga el Excel con todos los productos. */
 export const descargarPlanilla = () => descargarExcel('/v1/admin/catalogo/exportar', 'productos');
 
-/** Vista previa de una planilla: no cambia nada. */
-export function revisarPlanilla(archivo: File) {
+/** Vista previa de una planilla: no cambia nada. Con `crearSubs`, cuenta con las subcategorías que faltan. */
+export function revisarPlanilla(archivo: File, crearSubs = false) {
   const fd = new FormData();
+  fd.append('crearSubcategorias', crearSubs ? 'si' : 'no');
   fd.append('archivo', archivo);
   return pedir<RevisionPlanilla>('/v1/admin/catalogo/importar/revisar', { method: 'POST', body: fd, timeoutMs: 60000 });
 }
 
-/** Aplica la planilla ya revisada, solo con los datos elegidos. Con `crear`, también crea los productos nuevos. */
-export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlanilla[], crear = false) {
+/** Aplica la planilla ya revisada, solo con los datos elegidos. Con `crear`, también crea los productos nuevos. `crearSubs` va igual que en la revisión. */
+export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlanilla[], crear = false, crearSubs = false) {
   const fd = new FormData();
   fd.append('huella', huella);
   fd.append('campos', campos.join(','));
   fd.append('crear', crear ? 'si' : 'no');
+  fd.append('crearSubcategorias', crearSubs ? 'si' : 'no');
   fd.append('archivo', archivo);
   return pedir<ResultadoPlanilla>('/v1/admin/catalogo/importar/aplicar', { method: 'POST', body: fd, timeoutMs: 120000 }).then(refrescarTienda);
 }
@@ -351,6 +357,11 @@ const consultaClientes = (f: BusquedaClientes & { pagina?: number }) => {
 
 export const listarClientes = (f: BusquedaClientes & { pagina: number }) => pedir<PaginaClientes>(`/v1/admin/clientes${consultaClientes(f)}`);
 export const descargarClientes = (f: BusquedaClientes) => descargarExcel(`/v1/admin/clientes/exportar${consultaClientes(f)}`, 'clientes');
+
+/** Lo que la tienda guarda de una persona. Va por POST para que su correo no quede en los registros de acceso. */
+export const buscarDatosPersona = (id: string) => pedir<DatosPersona>('/v1/admin/clientes/datos', { method: 'POST', json: { id } });
+export const descargarDatosPersona = (s: SeleccionDatosPersona) => descargarExcel('/v1/admin/clientes/datos/exportar', 'datos-personales', s);
+export const borrarDatosPersona = (s: SeleccionDatosPersona) => pedir<ResultadoBorradoDatos>('/v1/admin/clientes/datos/borrar', { method: 'POST', json: s });
 
 /* ---------- Asistente (5.5) ---------- */
 

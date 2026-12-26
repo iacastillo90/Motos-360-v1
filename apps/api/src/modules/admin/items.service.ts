@@ -236,6 +236,8 @@ export async function editarFichaProducto(slug: string, f: EdicionFichaProducto,
   p.subcategoria = subcategoria;
   if (f.marca !== undefined) p.marca = f.marca;
   if (f.stockMinimo !== undefined) p.stockMinimo = f.stockMinimo;
+  // Ponerle SKU confirma el stock de muestra; volver a guardar el que ya tenía, no
+  if (f.sku && f.sku !== p.sku) p.stockDeMuestra = false;
   if (f.sku !== undefined) p.sku = f.sku || undefined;
   if (f.manual !== undefined) p.manual = f.manual;
   if (f.compatibilidad) p.set('compatibilidad', f.compatibilidad);

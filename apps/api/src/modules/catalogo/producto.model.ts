@@ -12,6 +12,14 @@ export interface OriginalProducto {
   imagenLg: string;
 }
 
+/** Marca de un movimiento de stock de un pedido, guardada en el mismo cambio que mueve el stock (pedidos/stock-pedidos.ts). */
+export interface OperacionStock {
+  op: string;
+  /** Con signo: negativo en una reserva, positivo en una devolución. */
+  cantidad: number;
+  en: Date;
+}
+
 /** Documento de la colección "productos". */
 export interface IProducto {
   slug: string;
@@ -25,7 +33,7 @@ export interface IProducto {
   stock: number;
   /** Alerta de stock bajo cuando el stock llega a este número (0 = sin alerta). */
   stockMinimo: number;
-  /** El stock viene del catálogo de muestra. Se apaga al fijar un stock (ficha, Excel, sincronización). Ver stockPorConfirmar. */
+  /** El stock viene del catálogo de muestra. Se apaga al ponerle SKU o al fijar un stock (ficha, Excel, sincronización). Ver stockPorConfirmar. */
   stockDeMuestra: boolean;
   imagen: string;
   imagenSm: string;
@@ -44,6 +52,8 @@ export interface IProducto {
   /** true si se creó desde el panel (no viene del catálogo inicial). */
   creadoEnPanel: boolean;
   original: OriginalProducto;
+  /** Movimientos de pedidos de los últimos minutos. No sale en las consultas (select false). */
+  operacionesStock?: OperacionStock[];
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -97,6 +107,7 @@ const productoSchema = new Schema<IProducto>(
     eliminadoEn: { type: Date, default: null, index: true },
     creadoEnPanel: { type: Boolean, default: false },
     original: { type: originalSchema, required: true },
+    operacionesStock: { type: [{ _id: false, op: String, cantidad: Number, en: Date }], default: undefined, select: false },
   },
   { timestamps: true, versionKey: false },
 );
@@ -125,10 +136,11 @@ export const aCompatibilidad = (lista: Compatibilidad[] | undefined): Compatibil
   }));
 
 /**
- * Nadie ha confirmado el stock: es el de muestra y el producto no tiene SKU para traerlo del local. La tienda no
- * publica el número ni lo vende en línea; dice "Consultar disponibilidad" (decisión de Andres, 24-dic-2026).
+ * Nadie ha confirmado el stock: es el de muestra. La tienda no publica el número ni lo vende en línea; dice
+ * "Consultar disponibilidad" (decisión de Andres, 24-dic-2026). Se confirma al ponerle SKU o al fijar su stock.
+ * Tener SKU no basta: el catálogo inicial trae productos con un SKU que no está en el Excel del dueño.
  */
-export const stockPorConfirmar = (p: { stockDeMuestra?: boolean | null; sku?: string | null }) => !!p.stockDeMuestra && !p.sku;
+export const stockPorConfirmar = (p: { stockDeMuestra?: boolean | null }) => !!p.stockDeMuestra;
 
 /** Documento → objeto Producto que espera la tienda. */
 export function aProducto(d: IProducto): Producto {

@@ -10,6 +10,8 @@ import { ProductoModel } from '../src/modules/catalogo/producto.model';
 import { MovimientoModel } from '../src/modules/inventario/movimiento.model';
 import { SitioModel } from '../src/modules/sitio/sitio.model';
 import { cargarCatalogoInicial } from '../src/seed/seed';
+import { crearProveedorFalso } from '../src/modules/inventario-externo/proveedor-falso';
+import { sincronizarCon } from '../src/modules/inventario-externo/sincronizacion.service';
 import { crearApp } from '../src/app';
 import { leerEnv } from '../src/config/env';
 import { crearLogger } from '../src/lib/logger';
@@ -54,9 +56,19 @@ describe('stock por confirmar', () => {
     expect(r.body.result.structuredContent.disponible).toBeNull();
   });
 
-  it('con SKU se publica el stock', async () => {
-    await ProductoModel.updateOne({ slug: S }, { $set: { sku: '8783' } });
-    invalidarCatalogo();
+  it('un SKU que ya venía en el catálogo inicial, sin stock del Excel del dueño, no lo confirma', async () => {
+    const conSku = await ProductoModel.find({ slug: { $in: ['repuestos-frenos-08', 'repuestos-frenos-13'] } }).lean();
+    expect(conSku.map((p) => p.sku).sort()).toEqual(['2685', '8580']);
+    for (const p of conSku) expect(await publico(p.slug)).toMatchObject({ stock: 0, stockPorConfirmar: true });
+    // Guardar la ficha manda el mismo SKU: sigue por confirmar
+    const dueno = await conRol('dueno', app());
+    const f = await dueno.patch('/v1/admin/items/producto/repuestos-frenos-08/ficha').send({ sku: '2685', stockMinimo: 2 }).expect(200);
+    expect(f.body.stockPorConfirmar).toBe(true);
+  });
+
+  it('al ponerle SKU en el panel se publica el stock', async () => {
+    const dueno = await conRol('dueno', app());
+    await dueno.patch(`/v1/admin/items/producto/${S}/ficha`).send({ sku: 'NUEVO-8783' }).expect(200);
     const p = await publico();
     expect(p.stock).toBe(18);
     expect(p).not.toHaveProperty('stockPorConfirmar');
@@ -88,5 +100,13 @@ describe('stock por confirmar', () => {
     const f = await dueno.patch(`/v1/admin/items/producto/${S}/ficha`).send({ stockMinimo: 2 }).expect(200);
     expect(f.body.stockPorConfirmar).toBe(true);
     expect(await publico()).toMatchObject({ stock: 0, stockPorConfirmar: true });
+  });
+
+  it('la sincronización con el sistema del local lo confirma, aunque traiga el mismo número', async () => {
+    const { stock, precio } = (await ProductoModel.findOne({ slug: 'repuestos-frenos-08' }).lean())!;
+    await sincronizarCon(crearProveedorFalso({ productos: [{ sku: '2685', precio, stock }] }), 'prueba@motos360.cl');
+    const p = await publico('repuestos-frenos-08');
+    expect(p.stock).toBe(stock);
+    expect(p).not.toHaveProperty('stockPorConfirmar');
   });
 });

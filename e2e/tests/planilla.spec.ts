@@ -68,3 +68,25 @@ test('planilla: crea los SKU nuevos del Excel del dueño, ocultos y sin familia'
   await page.goto('/producto/bateria-de-prueba-e2e');
   await expect(page.getByRole('heading', { level: 1, name: /bater.a de prueba e2e/i })).toBeVisible();
 });
+
+test('planilla: crea las subcategorías que faltan solo al aceptarlo', async ({ page }) => {
+  await entrarAlPanel(page);
+  await page.goto('/admin/planilla');
+  const csv = 'Producto;SKU;Precio;Visible;Familia;Subcategoría\nTENSOR DE PRUEBA E2E;E2E-002;5.000;Sí;Repuestos;Tensores e2e\n';
+  await page.getByLabel('Archivo de Excel o CSV').setInputFiles({ name: 'familias.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.getByRole('button', { name: 'Revisar cambios' }).click();
+  const casilla = page.getByRole('checkbox', { name: 'Crear 1 subcategoría' });
+  await expect(casilla).not.toBeChecked();
+  await expect(page.getByText('no existe "Tensores e2e" en Repuestos')).toBeVisible();
+
+  // Al marcarla se revisa de nuevo: la fila deja de ser un error y el producto se puede crear
+  await casilla.click();
+  await expect(casilla).toBeChecked();
+  await expect(page.getByText('no existe "Tensores e2e"')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Crear 1 producto nuevo' }).check();
+  await page.getByRole('button', { name: /^Crear 1 producto$/ }).click();
+  await expect(page.getByRole('status').getByText('1 subcategoría creada')).toBeVisible();
+
+  await page.goto('/producto/tensor-de-prueba-e2e');
+  await expect(page.getByRole('heading', { level: 1, name: /tensor de prueba e2e/i })).toBeVisible();
+});

@@ -10,7 +10,8 @@
  *   Nunca borra.
  * - "Motos compatibles" reemplaza la lista completa del producto. "Motos sugeridas" nunca se lee: es una
  *   propuesta a partir del nombre para que el dueño copie lo que esté bien.
- * - Familia y Subcategoría se escriben con el nombre que tienen en el panel y se guardan juntas.
+ * - Familia y Subcategoría se escriben con el nombre que tienen en el panel y se guardan juntas. Una
+ *   subcategoría que no existe es un error, salvo que se acepte crear las que faltan. Las familias nunca se crean.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -20,12 +21,15 @@ import {
   NOMBRE_FAMILIA_SIN_ASIGNAR,
   MAX_FILAS_PLANILLA,
   MAX_NOMBRE,
+  MAX_NOMBRE_FAMILIA,
   MAX_PRECIO,
   MAX_STOCK,
+  MAX_SUBCATEGORIAS,
   MIN_NOMBRE,
   MOTIVO_PLANILLA,
   leerCompatibilidades,
   limpiarTexto,
+  slugDe,
   textoCompatibilidades,
   type CambioCampo,
   type CampoPlanilla,
@@ -36,6 +40,7 @@ import {
   type FilaNueva,
   type FilaSinProducto,
   type Subcategoria,
+  type SubcategoriaNueva,
   type ResultadoPlanilla,
   type RevisionPlanilla,
 } from '@motos360/shared';
@@ -144,6 +149,24 @@ const AVISO_SIN_FOTO = 'Se va a mostrar en la tienda sin foto';
 
 /* ---------- Revisar ---------- */
 
+interface SubPorCrear {
+  familia: string;
+  slug: string;
+  nombre: string;
+  /** Filas que la usan. */
+  filas: number[];
+}
+
+/** Familias de la tienda, más las subcategorías que faltan (se agregan a `familias` al encontrarlas). */
+interface Arbol {
+  familias: IFamilia[];
+  porCrear: Map<string, SubPorCrear>;
+  /** false = usar una subcategoría que falta es un error de la fila. */
+  crearSubs: boolean;
+}
+
+const claveSub = (u: Ubicacion) => `${u.categoria}/${u.subcategoria}`;
+
 interface Plan {
   cambios: FilaConCambios[];
   errores: FilaConError[];
@@ -154,6 +177,8 @@ interface Plan {
   campos: CampoPlanilla[];
   /** Familia y subcategoría elegidas, por número de fila (en la revisión va solo el nombre). */
   ubicaciones: Map<number, Ubicacion>;
+  /** Subcategorías que faltan en la tienda, en el orden en que se crean. */
+  porCrear: (SubPorCrear & { nombreFamilia: string })[];
   /** Motos compatibles ya leídas, por número de fila (en la revisión va solo el texto). */
   motos: Map<number, Compatibilidad[]>;
 }
@@ -169,7 +194,8 @@ function nombreUbicacion(u: Ubicacion, familias: IFamilia[]): string {
  * Lee Familia y Subcategoría de una fila, por nombre o por dirección. undefined = no cambia nada.
  * `actual` es dónde está hoy el producto (no viene en los nuevos). Los problemas quedan en `errores`.
  */
-function leerUbicacion(familia: string, sub: string, actual: Ubicacion | undefined, familias: IFamilia[], errores: string[]): Ubicacion | undefined {
+function leerUbicacion(fila: number, familia: string, sub: string, actual: Ubicacion | undefined, arbol: Arbol, errores: string[]): Ubicacion | undefined {
+  const { familias, porCrear } = arbol;
   if (!familia && !sub) return undefined;
   const sinFamilia = !actual || actual.categoria === FAMILIA_SIN_ASIGNAR;
   if ([NOMBRE_FAMILIA_SIN_ASIGNAR, FAMILIA_SIN_ASIGNAR].some((x) => normalizar(x) === normalizar(familia))) {
@@ -195,12 +221,36 @@ function leerUbicacion(familia: string, sub: string, actual: Ubicacion | undefin
     errores.push(`Subcategoría: falta escribirla. Opciones en ${f.nombre}: ${listar(f.subcategorias.map((s: Subcategoria) => s.nombre))}`);
     return undefined;
   }
-  const s = f.subcategorias.find((x) => es(x.nombre, x.slug, sub));
+  let s = f.subcategorias.find((x) => es(x.nombre, x.slug, sub));
   if (!s) {
-    errores.push(`Subcategoría: no existe "${sub.slice(0, 60)}" en ${f.nombre}. Opciones: ${listar(f.subcategorias.map((x: Subcategoria) => x.nombre))}`);
-    return undefined;
+    if (!normalizar(sub)) errores.push(`Subcategoría: "${sub.slice(0, 60)}" no es un nombre válido`);
+    else if (sub.length > MAX_NOMBRE_FAMILIA) errores.push(`Subcategoría: máximo ${MAX_NOMBRE_FAMILIA} caracteres`);
+    else if (f.subcategorias.length >= MAX_SUBCATEGORIAS) errores.push(`Subcategoría: no existe "${sub}" y ${f.nombre} ya llega al máximo de ${MAX_SUBCATEGORIAS}`);
+    else {
+      s = { slug: slugLibreEn(f, sub), nombre: sub };
+      f.subcategorias.push(s);
+      porCrear.set(claveSub({ categoria: f._id, subcategoria: s.slug }), { familia: f._id, ...s, filas: [] });
+    }
+    if (!s) return undefined;
+  }
+  const nueva = porCrear.get(claveSub({ categoria: f._id, subcategoria: s.slug }));
+  if (nueva) {
+    nueva.filas.push(fila);
+    if (!arbol.crearSubs) {
+      const existentes = f.subcategorias.filter((x) => !porCrear.has(claveSub({ categoria: f._id, subcategoria: x.slug })));
+      errores.push(`Subcategoría: no existe "${sub}" en ${f.nombre}. Opciones: ${listar(existentes.map((x) => x.nombre))}`);
+    }
   }
   return f._id === actual?.categoria && s.slug === actual.subcategoria ? undefined : { categoria: f._id, subcategoria: s.slug };
+}
+
+/** Dirección para una subcategoría nueva. Puede estar tomada por otra a la que después le cambiaron el nombre. */
+function slugLibreEn(f: IFamilia, nombre: string): string {
+  const base = slugDe(nombre).slice(0, 56).replace(/-+$/, '');
+  const usado = (s: string) => f.subcategorias.some((x) => x.slug === s);
+  let slug = base;
+  for (let n = 2; usado(slug); n++) slug = `${base}-${n}`;
+  return slug;
 }
 
 /** Lee "Motos compatibles". undefined = celda vacía, no cambia nada. Acepta una moto por línea, además del punto y coma. */
@@ -212,19 +262,20 @@ function leerMotos(c: Celda | undefined, marcas: string[], errores: string[]): C
   return r.errores.length ? undefined : r.lista;
 }
 
-async function planificar(datos: Buffer): Promise<Plan> {
+async function planificar(datos: Buffer, crearSubs: boolean): Promise<Plan> {
   const { columnas, filas } = ubicarTitulos(leerHojas(datos));
   const [familias, productos] = await Promise.all([
     FamiliaModel.find().sort({ orden: 1 }).lean<IFamilia[]>(),
     ProductoModel.find(vigentes).select('slug nombre sku precio precioOferta stock oculto categoria subcategoria imagenLg compatibilidad').lean(),
   ]);
+  const arbol: Arbol = { familias, porCrear: new Map(), crearSubs };
   const porCodigo = new Map(productos.map((p) => [p.slug, p]));
   const porSku = new Map<string, typeof productos>();
   for (const p of productos) {
     if (p.sku?.trim()) porSku.set(claveSku(p.sku), [...(porSku.get(claveSku(p.sku)) ?? []), p]);
   }
 
-  const plan: Plan = { cambios: [], errores: [], sinProducto: [], nuevos: [], filas: filas.length, sinCambios: 0, campos: CAMPOS_PLANILLA.filter((c) => columnas.has(c) || (c === 'familia' && columnas.has('subcategoria'))), ubicaciones: new Map(), motos: new Map() };
+  const plan: Plan = { cambios: [], errores: [], sinProducto: [], nuevos: [], filas: filas.length, sinCambios: 0, campos: CAMPOS_PLANILLA.filter((c) => columnas.has(c) || (c === 'familia' && columnas.has('subcategoria'))), ubicaciones: new Map(), porCrear: [], motos: new Map() };
   const marcasMoto = [...new Set(productos.flatMap((p) => (p.compatibilidad ?? []).map((c) => c.marca)))];
   const vistos = new Map<string, number>();
   /** Con nombre y precio en el archivo, un SKU que no está en la tienda se puede crear. */
@@ -258,7 +309,7 @@ async function planificar(datos: Buffer): Promise<Plan> {
         falla();
       } else if (!puedeCrear) plan.sinProducto.push({ fila: numero, sku: sku.slice(0, 120), ...(nombre ? { nombre: nombre.slice(0, 120) } : {}) });
       else {
-        const nuevo = filaNueva(numero, sku, nombre, celda, nuevosVistos, familias, plan.ubicaciones, marcasMoto, errores);
+        const nuevo = filaNueva(numero, sku, nombre, celda, nuevosVistos, arbol, plan.ubicaciones, marcasMoto, errores);
         if (nuevo) plan.nuevos.push(nuevo);
         else falla();
       }
@@ -315,7 +366,7 @@ async function planificar(datos: Buffer): Promise<Plan> {
       stock = entero('stock', MAX_STOCK);
       if (stock !== undefined) anotar('stock', p.stock ?? 0, stock);
     }
-    const ubicacion = leerUbicacion(texto(celda('familia')), texto(celda('subcategoria')), p, familias, errores);
+    const ubicacion = leerUbicacion(numero, texto(celda('familia')), texto(celda('subcategoria')), p, arbol, errores);
     if (ubicacion) {
       plan.ubicaciones.set(numero, ubicacion);
       anotar('familia', nombreUbicacion(p, familias), nombreUbicacion(ubicacion, familias));
@@ -358,7 +409,21 @@ async function planificar(datos: Buffer): Promise<Plan> {
   rechazarSkuRepetidos(plan, productos);
   rechazarNuevosConSkuUsado(plan);
   plan.errores.sort((a, b) => a.fila - b.fila);
+  plan.porCrear = subcategoriasUtiles(arbol, plan.errores);
   return plan;
+}
+
+/** Las que faltan y usa al menos una fila que se aplicaría al crearlas, por familia y en orden alfabético. */
+function subcategoriasUtiles({ familias, porCrear, crearSubs }: Arbol, errores: FilaConError[]): Plan['porCrear'] {
+  // Sin aceptar crearlas, la subcategoría que falta es en sí un error de la fila: ese no cuenta
+  const malas = new Set(errores.filter((e) => e.errores.length > (crearSubs ? 0 : 1)).map((e) => e.fila));
+  return familias.flatMap((f) =>
+    [...porCrear.values()]
+      .filter((s) => s.familia === f._id)
+      .map((s) => ({ ...s, nombreFamilia: f.nombre, filas: s.filas.filter((n) => !malas.has(n)) }))
+      .filter((s) => s.filas.length)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+  );
 }
 
 /** Revisa una fila con un SKU que no está en la tienda. Devuelve el producto a crear o deja los motivos en `errores`. */
@@ -368,7 +433,7 @@ function filaNueva(
   nombre: string,
   celda: (c: ClaveColumna) => Celda | undefined,
   vistos: Map<string, number>,
-  familias: IFamilia[],
+  arbol: Arbol,
   ubicaciones: Map<number, Ubicacion>,
   marcasMoto: string[],
   errores: string[],
@@ -401,7 +466,7 @@ function filaNueva(
   }
   if (texto(celda('precioOferta')) !== '' && !SIN_OFERTA.has(normalizar(texto(celda('precioOferta'))))) avisos.push('La oferta no se copia al crear: agrégala en su ficha');
 
-  const ubicacion = leerUbicacion(texto(celda('familia')), texto(celda('subcategoria')), undefined, familias, errores);
+  const ubicacion = leerUbicacion(numero, texto(celda('familia')), texto(celda('subcategoria')), undefined, arbol, errores);
   const motos = leerMotos(celda('compatibilidad'), marcasMoto, errores);
   let visible = false;
   const v = normalizar(texto(celda('visible')));
@@ -413,7 +478,7 @@ function filaNueva(
 
   if (errores.length || precio === undefined) return undefined;
   if (ubicacion) ubicaciones.set(numero, ubicacion);
-  return { fila: numero, sku, nombre, precio, stock, ...(ubicacion ? { familia: nombreUbicacion(ubicacion, familias) } : {}), ...(motos?.length ? { compatibilidad: motos } : {}), visible, avisos };
+  return { fila: numero, sku, nombre, precio, stock, ...(ubicacion ? { familia: nombreUbicacion(ubicacion, arbol.familias) } : {}), ...(motos?.length ? { compatibilidad: motos } : {}), visible, avisos };
 }
 
 /** Un producto nuevo no puede usar el SKU que otra fila le pone a un producto que ya existe. */
@@ -450,11 +515,11 @@ function rechazarSkuRepetidos(plan: Plan, productos: { slug: string; nombre: str
   }
 }
 
-const huellaDe = (p: Plan) => createHash('sha256').update(JSON.stringify([p.cambios, p.nuevos, [...p.ubicaciones]])).digest('hex');
+const huellaDe = (p: Plan) => createHash('sha256').update(JSON.stringify([p.cambios, p.nuevos, [...p.ubicaciones], p.porCrear])).digest('hex');
 
 /** Vista previa: qué cambiaría, qué filas tienen errores y qué SKU no están en la tienda. No escribe nada. */
-export async function revisarPlanilla(datos: Buffer, archivo: string): Promise<RevisionPlanilla> {
-  const p = await planificar(datos);
+export async function revisarPlanilla(datos: Buffer, archivo: string, crearSubcategorias: boolean): Promise<RevisionPlanilla> {
+  const p = await planificar(datos, crearSubcategorias);
   return {
     archivo,
     filas: p.filas,
@@ -466,6 +531,8 @@ export async function revisarPlanilla(datos: Buffer, archivo: string): Promise<R
     totalSinProducto: p.sinProducto.length,
     nuevos: p.nuevos.slice(0, MAX_LISTA),
     totalNuevos: p.nuevos.length,
+    subcategoriasNuevas: p.porCrear.map((s): SubcategoriaNueva => ({ fila: s.filas[0], familia: s.nombreFamilia, nombre: s.nombre, productos: s.filas.length })),
+    crearSubcategorias,
     campos: p.campos,
     huella: huellaDe(p),
   };
@@ -485,24 +552,28 @@ export interface ProductoCreado {
 
 /**
  * Aplica los cambios revisados, solo de los `campos` elegidos, y crea los productos nuevos si `crear`.
- * `alAplicar` y `alCrear` reciben cada producto (para el registro de cambios) y `alFallar`, cada
- * error inesperado. Un producto que falla no detiene a los demás.
+ * Con `crearSubcategorias` (igual que en la revisión), antes crea las subcategorías que usan esos productos.
+ * `alAplicar`, `alCrear` y `alCrearSubs` reciben cada producto o familia (para el registro de cambios) y
+ * `alFallar`, cada error inesperado. Un producto que falla no detiene a los demás.
  */
 export async function aplicarPlanilla(
   datos: Buffer,
   huella: string,
   campos: CampoPlanilla[],
   crear: boolean,
+  crearSubcategorias: boolean,
   por: string,
   alAplicar: (p: ProductoAplicado) => Promise<void>,
   alCrear: (p: ProductoCreado) => Promise<void>,
+  alCrearSubs: (familia: string, nombres: string[]) => Promise<void>,
   alFallar: (err: unknown, id: string) => void,
 ): Promise<ResultadoPlanilla> {
-  const plan = await planificar(datos);
+  const plan = await planificar(datos, crearSubcategorias);
   if (huellaDe(plan) !== huella) {
     throw new ErrorHttp(409, 'La tienda cambió desde que revisaste el archivo (por ejemplo, por una venta). Revísalo de nuevo antes de aplicar.');
   }
-  const r: ResultadoPlanilla = { aplicados: 0, creados: 0, fallidos: [] };
+  const r: ResultadoPlanilla = { aplicados: 0, creados: 0, subcategoriasCreadas: 0, fallidos: [] };
+  if (crearSubcategorias) r.subcategoriasCreadas = await crearSubs(plan, campos, crear, alCrearSubs);
   // Los que cambian de SKU en este archivo: pueden soltar el suyo para que lo tome otra fila (intercambios)
   const cambianSku = new Set(campos.includes('sku') ? plan.cambios.filter((f) => skuNuevo(f)).map((f) => f.id) : []);
   for (const f of plan.cambios) {
@@ -550,12 +621,29 @@ export async function aplicarPlanilla(
   return r;
 }
 
+/** Crea las subcategorías que faltan, solo las que usan los productos que se van a guardar. */
+async function crearSubs(plan: Plan, campos: CampoPlanilla[], crear: boolean, alCrearSubs: (familia: string, nombres: string[]) => Promise<void>): Promise<number> {
+  const filas = new Set([...(campos.includes('familia') ? plan.cambios : []), ...(crear ? plan.nuevos : [])].map((f) => f.fila));
+  const creadas = new Map<string, string[]>();
+  for (const s of plan.porCrear.filter((x) => x.filas.some((n) => filas.has(n)))) {
+    // La condición evita repetirla si otra persona la creó recién
+    const w = await FamiliaModel.updateOne({ _id: s.familia, 'subcategorias.slug': { $ne: s.slug } }, { $push: { subcategorias: { slug: s.slug, nombre: s.nombre } } });
+    if (w.modifiedCount) creadas.set(s.familia, [...(creadas.get(s.familia) ?? []), s.nombre]);
+  }
+  if (creadas.size) invalidarCatalogo();
+  for (const [familia, nombres] of creadas) await alCrearSubs(familia, nombres);
+  return [...creadas.values()].flat().length;
+}
+
 /** Guarda SKU, familia, motos compatibles, precio, oferta y visibilidad igual que el editor del panel ("Restaurar original" sigue funcionando). */
 async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubicacion | undefined, motos: Compatibilidad[] | undefined, cambianSku: Set<string>) {
   const p = await ProductoModel.findOne({ slug, ...vigentes });
   if (!p) throw new ErrorHttp(409, 'El producto se borró mientras se aplicaba');
   const nuevo = new Map(cambios.map((c) => [c.campo, c.despues]));
-  if (nuevo.has('sku')) p.sku = nuevo.get('sku') as string;
+  if (nuevo.has('sku')) {
+    p.sku = nuevo.get('sku') as string;
+    p.stockDeMuestra = false;
+  }
   // Antes que la visibilidad: un producto sin familia no se puede mostrar
   if (nuevo.has('familia') && ubicacion) {
     p.categoria = ubicacion.categoria;

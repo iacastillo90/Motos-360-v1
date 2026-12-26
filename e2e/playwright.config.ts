@@ -4,13 +4,16 @@
  */
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { API, BASE, DUENO, ESTADO_INICIAL, MONGO, PUERTO_API, PUERTO_WEB, WEB } from './entorno';
+import { API, BASE, DUENO, ESTADO_INICIAL, MONGO, PUERTO_API, PUERTO_SMTP, PUERTO_WEB, WEB } from './entorno';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const DIST_WEB = fileURLToPath(new URL('./.web-dist', import.meta.url));
 /** E2E_SIN_BUILD=1 reutiliza lo compilado en la corrida anterior (para iterar más rápido en local). */
 const compilar = process.env.E2E_SIN_BUILD !== '1';
 const CI = !!process.env.CI;
+// Solo en local, si el Chromium instalado no es el de esta versión de Playwright:
+// E2E_CHROMIUM=/ruta/al/chromium npm run e2e
+const launchOptions = process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {};
 
 export default defineConfig({
   testDir: './tests',
@@ -35,12 +38,13 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        // Solo en local, si el Chromium instalado no es el de esta versión de Playwright:
-        // E2E_CHROMIUM=/ruta/al/chromium npm run e2e
-        launchOptions: process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {},
-      },
+      use: { ...devices['Desktop Chrome'], launchOptions },
+    },
+    {
+      // Los recorridos que un cliente o el local hacen desde el teléfono, en pantalla de celular
+      name: 'celular',
+      testMatch: /(anular|clave|compra|formularios|reserva|testimonio|vendedor)\.spec\.ts$/,
+      use: { ...devices['Pixel 7'], launchOptions },
     },
   ],
   webServer: [
@@ -64,7 +68,11 @@ export default defineConfig({
         SEED_ON_START: 'true',
         PAGO_SIMULADO: 'true',
         MP_ACCESS_TOKEN: '',
-        SMTP_HOST: '',
+        SMTP_HOST: 'localhost',
+        SMTP_PORT: String(PUERTO_SMTP),
+        SMTP_USER: '',
+        // Cada sesión de las pruebas trae su propia IP (tests/base.ts), como detrás del proxy del hosting
+        TRUST_PROXY: '1',
         ADMIN_EMAIL: DUENO.email,
         ADMIN_PASSWORD: DUENO.clave,
         PEDIDOS_PENDIENTES_MAX: '20',

@@ -10,7 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
@@ -31,6 +30,13 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.7 preparación: unión de las piezas de abajo, sin conflictos con `main`, jsdom sin vulnerabilidad, dos pastillas con stock de muestra ya no se venden y `deploy-hostinger.sh` borra las páginas viejas (toca `producto.model.ts`, `package-lock.json` y `scripts/`) | #150 | 26-dic |
+| A | 8.6 segundo ensayo del corte, con las fotos del dueño: 1.266 URL y Excel de cruce al día | #156 | 26-dic |
+| A | 2.5b una venta hecha durante la sincronización con Bsale ya no se pierde | #155 | 26-dic |
+| A | 6.5 pruebas de punta a punta de reserva, clave, vendedor, anulación y testimonio, también en tamaño celular | #154 | 26-dic |
+| A | 8.6 el stock no se pierde con compras simultáneas ni si la API se cae (toca `producto.model.ts`, `pedido.model.ts` y `server.ts`; ensayo en `scripts/ensayo-stock.mjs`) | #153 | 26-dic |
+| A | 2.2 crear desde el Excel las subcategorías que faltan (toca `packages/shared`) | #152 | 26-dic |
+| A | 4.12 entregar y borrar los datos personales de una persona (toca `packages/shared`, `pedido.model.ts`, `app.ts` y `env.ts`) | #151 | 26-dic |
 | A | Ola de verano del Hero más baja, 5 s y en bucle (pedido por Andres) | #148 | 26-dic |
 | A | 8.6 fotos del dueño cruzadas con su Excel por SKU: 100 productos nuevos en el catálogo inicial, 19 ocultos "Por Editar", y subcategorías Filtros y Transmisión (pedido por Andres; toca `seed` y `migrar-hostinger`) | #143 | 26-dic |
 | A | Ola de verano "Hello Summer !!" sobre el video del Hero, del 21-dic al 20-mar (pedido del dueño) | #146 | 26-dic |

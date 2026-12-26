@@ -218,13 +218,18 @@ export const nuevaMotoSchema = z
 export type NuevaMoto = z.infer<typeof nuevaMotoSchema>;
 
 /** Familias: el nombre y la lista de subcategorías (en orden). */
+/** Tope de subcategorías por familia. */
+export const MAX_SUBCATEGORIAS = 40;
+/** Largo máximo del nombre de una familia o subcategoría. */
+export const MAX_NOMBRE_FAMILIA = 60;
+
 export const familiaSchema = z
   .object({
-    nombre: textoCorto(60),
+    nombre: textoCorto(MAX_NOMBRE_FAMILIA),
     subcategorias: z
-      .array(z.object({ slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Dirección de subcategoría no válida'), nombre: textoCorto(60) }).strict())
+      .array(z.object({ slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, 'Dirección de subcategoría no válida'), nombre: textoCorto(MAX_NOMBRE_FAMILIA) }).strict())
       .min(1, 'Cada familia necesita al menos una subcategoría')
-      .max(40)
+      .max(MAX_SUBCATEGORIAS)
       .refine((l) => new Set(l.map((s) => s.slug)).size === l.length, 'Hay dos subcategorías con la misma dirección'),
   })
   .strict();

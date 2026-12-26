@@ -5,7 +5,7 @@
 import { RESERVA_POR_ESTADO, type EstadoPedido } from '@motos360/shared';
 import type { Cartero } from '../../lib/correo';
 import type { Logger } from '../../lib/logger';
-import { PedidoModel, type PedidoDoc } from '../pedidos/pedido.model';
+import { EMAIL_ANONIMO, PedidoModel, type PedidoDoc } from '../pedidos/pedido.model';
 import { urlPedido } from '../pedidos/pedidos.service';
 import type { CorreoArmado } from './diseno';
 import { armar, type IdPlantilla } from './registro';
@@ -65,7 +65,9 @@ export function crearAvisosPedido({ cartero, tienda, avisarA, log, puedeRecibir 
     return urlPedido(tienda(), d.numero, token);
   };
   const enviar = async (para: string[], c: CorreoArmado, responderA?: string) => {
-    if (para.length) await cartero.enviar({ para, ...c, responderA });
+    // Un pedido anonimizado ya no tiene a quién escribirle (por ejemplo, si llega un pago muy atrasado)
+    const reales = para.filter((x) => x !== EMAIL_ANONIMO);
+    if (reales.length) await cartero.enviar({ para: reales, ...c, responderA: responderA === EMAIL_ANONIMO ? undefined : responderA });
   };
   /**
    * Lee los datos de la tienda y manda; nada de esto puede romper la respuesta al cliente.

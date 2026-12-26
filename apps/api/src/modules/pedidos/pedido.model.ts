@@ -16,6 +16,9 @@ import {
   type TipoDocumentoTributario,
 } from '@motos360/shared';
 
+/** Reemplazo del correo en un pedido anonimizado. ".invalid" nunca existe: no le puede llegar nada a nadie. */
+export const EMAIL_ANONIMO = 'datos-eliminados@motos360.invalid';
+
 export interface ILineaPedido {
   productoId: string;
   nombre: string;
@@ -46,6 +49,14 @@ export interface IDocumento {
   referencia?: { tipo: 'boleta' | 'factura'; folio: number };
   registradoPor: string;
   registradoEn: Date;
+}
+
+/** Movimiento de stock de un pedido que todavía no termina. */
+export interface IPendienteStock {
+  op: string;
+  en: Date;
+  quien: string;
+  motivo: string;
 }
 
 export interface IPedido {
@@ -81,8 +92,14 @@ export interface IPedido {
   documentos: IDocumento[];
   /** Devolución del dinero en Mercado Pago (pedido pagado y anulado), registrada por el dueño. */
   devolucion?: IDevolucion;
-  /** true cuando el stock reservado ya se devolvió (pedido anulado o vencido). */
+  /** true cuando el pedido ya no tiene stock guardado (anulado o vencido). Lo que falte por mover está en stockPorDevolver. */
   stockDevuelto: boolean;
+  /** Reservas de stock confirmadas de este pedido (ver stock-pedidos.ts). */
+  reservas?: string[];
+  /** Devolución de stock que empezó y no ha terminado. Se borra al terminar. */
+  stockPorDevolver?: IPendienteStock;
+  /** Pago recibido después de vencer: stock que falta volver a reservar. Se borra al terminar. */
+  stockPorReservar?: IPendienteStock;
   /**
    * Vencimiento de la reserva de stock: si a esta hora el pedido sigue en el mismo estado, se anula y
    * el stock vuelve. Se fija al entrar a un estado que reserva (tabla RESERVA_POR_ESTADO de
@@ -92,6 +109,8 @@ export interface IPedido {
   historial: { estado: EstadoPedido; en: Date; por: string; nota?: string }[];
   nota?: string;
   ipHash?: string;
+  /** Se quitaron los datos de la persona a pedido suyo (modules/clientes/datos-persona.service.ts). */
+  anonimizadoEn?: Date;
   creadoEn: Date;
   actualizadoEn: Date;
 }
@@ -176,6 +195,16 @@ const reversaSchema = new Schema<IReversa>(
   { _id: false },
 );
 
+const pendienteStockSchema = new Schema<IPendienteStock>(
+  {
+    op: { type: String, required: true },
+    en: { type: Date, required: true },
+    quien: { type: String, required: true },
+    motivo: { type: String, required: true },
+  },
+  { _id: false },
+);
+
 const pedidoSchema = new Schema<IPedido>(
   {
     numero: { type: String, required: true, unique: true },
@@ -215,10 +244,14 @@ const pedidoSchema = new Schema<IPedido>(
     documentos: { type: [documentoSchema], default: [] },
     devolucion: { type: devolucionSchema, default: undefined },
     stockDevuelto: { type: Boolean, default: false },
+    reservas: { type: [String], default: undefined },
+    stockPorDevolver: { type: pendienteStockSchema, default: undefined },
+    stockPorReservar: { type: pendienteStockSchema, default: undefined },
     venceEn: { type: Date, index: true },
     historial: [{ _id: false, estado: { type: String, enum: ESTADOS_PEDIDO }, en: Date, por: String, nota: String }],
     nota: String,
     ipHash: String,
+    anonimizadoEn: Date,
   },
   { timestamps: { createdAt: 'creadoEn', updatedAt: 'actualizadoEn' }, versionKey: false },
 );
@@ -233,6 +266,10 @@ pedidoSchema.index({ ipHash: 1, estado: 1 });
 pedidoSchema.index({ 'pago.estado': 1, estado: 1 });
 // Documentos pendientes en el orden del pago, sin ordenar en memoria todos los pagados de la historia
 pedidoSchema.index({ 'pago.estado': 1, 'pago.pagadoEn': 1, creadoEn: 1 });
+
+// Movimientos de stock a medias (repararStock): casi ningún pedido los tiene
+pedidoSchema.index({ 'stockPorDevolver.en': 1 }, { sparse: true });
+pedidoSchema.index({ 'stockPorReservar.en': 1 }, { sparse: true });
 
 export type PedidoDoc = HydratedDocument<IPedido>;
 export const PedidoModel = model<IPedido>('Pedido', pedidoSchema, 'pedidos');

@@ -39,17 +39,25 @@ export interface CambioStock {
    * de la sincronización con el sistema del local, tarea 2.5). Por defecto 0.
    */
   reservar?: number;
+  /**
+   * Movimientos de pedidos: identificador que queda marcado en el producto en el mismo cambio. La misma
+   * operación no se aplica dos veces al mismo producto (ver pedidos/stock-pedidos.ts).
+   */
+  operacion?: string;
 }
 
-/** Anota el movimiento; si no se puede anotar, deshace el cambio de stock para no dejarlo sin registro. */
-async function anotar(datos: Omit<IMovimiento, 'en'>) {
+/**
+ * Anota el movimiento; si no se puede anotar, deshace el cambio de stock para no dejarlo sin registro.
+ * `marca`: cómo deshacer también la marca de la operación, en el mismo cambio.
+ */
+async function anotar(datos: Omit<IMovimiento, 'en'>, marca?: { filtro: Record<string, unknown>; cambio: Record<string, unknown> }) {
   try {
     return await MovimientoModel.create(datos);
   } catch (err) {
     const deshacer = -datos.cantidad;
     await ProductoModel.updateOne(
-      { slug: datos.producto, ...(deshacer < 0 ? { stock: { $gte: -deshacer } } : {}) },
-      { $inc: { stock: deshacer } },
+      { slug: datos.producto, ...(deshacer < 0 ? { stock: { $gte: -deshacer } } : {}), ...marca?.filtro },
+      { $inc: { stock: deshacer }, ...marca?.cambio },
     )
       .then(() => invalidarCatalogo())
       .catch(() => {});
@@ -59,28 +67,54 @@ async function anotar(datos: Omit<IMovimiento, 'en'>) {
 
 /**
  * Suma o resta stock de un producto de forma atómica y anota el movimiento.
- * Devuelve null (sin tocar nada) si el producto no existe, no cumple el filtro o no alcanza el stock.
+ * Devuelve null (sin tocar nada) si el producto no existe, no cumple el filtro, no alcanza el stock o la
+ * `operacion` ya pasó por él.
  */
 export async function moverStock(c: CambioStock): Promise<MovimientoDoc | null> {
   if (!Number.isInteger(c.cantidad) || c.cantidad === 0) throw new Error(`Cantidad de stock no válida: ${c.cantidad}`);
   const condicion = c.cantidad < 0 ? { stock: { $gte: -c.cantidad + Math.max(0, c.reservar ?? 0) } } : {};
   const p = await ProductoModel.findOneAndUpdate(
-    { slug: c.producto, ...c.filtro, ...condicion },
-    { $inc: { stock: c.cantidad } },
+    { slug: c.producto, ...c.filtro, ...condicion, ...(c.operacion ? { 'operacionesStock.op': { $ne: c.operacion } } : {}) },
+    { $inc: { stock: c.cantidad }, ...(c.operacion ? { $push: { operacionesStock: { op: c.operacion, cantidad: c.cantidad, en: new Date() } } } : {}) },
     { returnDocument: 'after', projection: { stock: 1 } },
   ).lean();
   if (!p) return null;
   invalidarCatalogo();
-  return anotar({
-    producto: c.producto,
-    tipo: c.tipo,
-    cantidad: c.cantidad,
-    stockAntes: p.stock - c.cantidad,
-    stockDespues: p.stock,
-    quien: c.quien,
-    ...(c.motivo ? { motivo: c.motivo } : {}),
-    ...(c.pedido ? { pedido: c.pedido } : {}),
-  });
+  return anotar(
+    {
+      producto: c.producto,
+      tipo: c.tipo,
+      cantidad: c.cantidad,
+      stockAntes: p.stock - c.cantidad,
+      stockDespues: p.stock,
+      quien: c.quien,
+      ...(c.motivo ? { motivo: c.motivo } : {}),
+      ...(c.pedido ? { pedido: c.pedido } : {}),
+    },
+    c.operacion ? { filtro: { 'operacionesStock.op': c.operacion }, cambio: { $pull: { operacionesStock: { op: c.operacion } } } } : undefined,
+  );
+}
+
+/**
+ * Deshace la reserva `op` de un producto: devuelve sus unidades y borra la marca en un solo cambio, así nunca
+ * se devuelve dos veces. Devuelve null si esa reserva no pasó por el producto o ya se deshizo.
+ */
+export async function revertirReserva(slug: string, op: string, origen: Pick<CambioStock, 'quien' | 'motivo' | 'pedido'>): Promise<MovimientoDoc | null> {
+  const conMarca = { slug, operacionesStock: { $elemMatch: { op, cantidad: { $lt: 0 } } } };
+  const antes = await ProductoModel.findOne(conMarca).select('+operacionesStock').lean();
+  const marca = antes?.operacionesStock?.find((o) => o.op === op);
+  if (!marca) return null;
+  const p = await ProductoModel.findOneAndUpdate(
+    conMarca,
+    { $inc: { stock: -marca.cantidad }, $pull: { operacionesStock: { op } } },
+    { returnDocument: 'after', projection: { stock: 1 } },
+  ).lean();
+  if (!p) return null;
+  invalidarCatalogo();
+  return anotar(
+    { producto: slug, tipo: 'devolucion', cantidad: -marca.cantidad, stockAntes: p.stock + marca.cantidad, stockDespues: p.stock, ...origen },
+    { filtro: { 'operacionesStock.op': { $ne: op } }, cambio: { $push: { operacionesStock: marca } } },
+  );
 }
 
 /** Anota el número de pedido en movimientos hechos antes de tener el número (la reserva del carro). */
@@ -113,22 +147,26 @@ export async function registrarMovimiento(slug: string, m: MovimientoManual, qui
  */
 export async function ajustarDesdeFicha(slug: string, stockNuevo: number, quien: string) {
   const mov = await fijarStock(slug, stockNuevo, quien, MOTIVO_AJUSTE_FICHA);
-  if (!mov) {
-    const r = await ProductoModel.updateOne({ slug, ...vigente, stock: stockNuevo, stockDeMuestra: true }, { $set: { stockDeMuestra: false } });
-    if (r.modifiedCount) invalidarCatalogo();
-  }
+  if (!mov) await confirmarStockDeMuestra(slug, stockNuevo);
   return mov;
+}
+
+/** El stock real resultó ser el mismo número de la muestra: queda confirmado, sin anotar un ajuste. */
+export async function confirmarStockDeMuestra(slug: string, stock: number) {
+  const r = await ProductoModel.updateOne({ slug, ...vigente, stock, stockDeMuestra: true }, { $set: { stockDeMuestra: false } });
+  if (r.modifiedCount) invalidarCatalogo();
 }
 
 /**
  * Deja el stock de un producto en un número exacto y lo anota como ajuste (ficha del panel o
  * sincronización con el sistema del local). `filtro` agrega condiciones (por ejemplo, que no sea manual).
+ * Es la cuenta real: una reserva que quedó a medias antes de contar ya no se devuelve encima (se borra su marca).
  * Desde aquí el stock deja de ser el de muestra. Devuelve null si el stock no cambió o el producto no cumple el filtro.
  */
 export async function fijarStock(slug: string, stockNuevo: number, quien: string, motivo: string, filtro: Record<string, unknown> = {}) {
   const antes = await ProductoModel.findOneAndUpdate(
     { ...filtro, slug, ...vigente, stock: { $ne: stockNuevo } },
-    { $set: { stock: stockNuevo, stockDeMuestra: false } },
+    { $set: { stock: stockNuevo, stockDeMuestra: false }, $pull: { operacionesStock: { cantidad: { $lt: 0 } } } },
     { returnDocument: 'before', projection: { stock: 1 } },
   ).lean();
   if (!antes) return null;

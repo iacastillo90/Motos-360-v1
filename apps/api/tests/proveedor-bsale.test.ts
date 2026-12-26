@@ -251,6 +251,30 @@ describe('Bsale: sincronización con la tienda', () => {
     await PedidoModel.deleteOne({ _id });
   });
 
+  it('una venta con boleta registrada mientras Bsale entrega las páginas se descuenta igual', async () => {
+    const linea = { productoId: 'motor-baterias-01', nombre: 'Batería', sku: 'BAT-12N7', precioUnitario: 24990, cantidad: 2 };
+    const { fetch } = fetchBsale(rutasInventario);
+    let vendida = false;
+    const conVenta: typeof globalThis.fetch = async (...args) => {
+      const r = await fetch(...args);
+      if (!vendida) {
+        vendida = true;
+        await PedidoModel.create({
+          numero: 'P-2612-0098', token: 't'.repeat(32), estado: 'pagado', lineas: [linea], subtotal: 49980, total: 49980,
+          cliente: { nombre: 'Cliente de prueba', email: 'cliente@correo.cl', telefono: '+56912345678' }, despacho: { tipo: 'retiro' }, pago: { estado: 'approved' },
+          documentos: [{ tipo: 'boleta', folio: 2, fecha: '2026-12-26', registradoPor: 'v@motos360.cl', registradoEn: new Date() }],
+        });
+      }
+      return r;
+    };
+    const stock = async () => (await ProductoModel.findOne({ slug: 'motor-baterias-01' }).lean())!.stock;
+    await crearInventarioExterno({ proveedor: conexion(conVenta).proveedor }).sincronizar('prueba');
+    expect(await stock()).toBe(8); // la página con las 10 unidades salió antes de la boleta
+    await crearInventarioExterno({ proveedor: conexion(fetch).proveedor }).sincronizar('prueba');
+    expect(await stock()).toBe(10); // en la siguiente, lo que diga Bsale ya incluye la boleta
+    await PedidoModel.deleteOne({ numero: 'P-2612-0098' });
+  });
+
   it('si Bsale falla, no se toca ningún producto', async () => {
     const antes = await ProductoModel.findOne({ slug: 'motor-baterias-01' }).lean();
     const { fetch } = fetchBsale(() => [500, { error: 'Error interno' }]);

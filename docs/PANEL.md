@@ -24,6 +24,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
 | `auditoria.ver` | Ver el registro de cambios | ✅ | — |
 | `clientes.ver` | Ver la lista de clientes con sus datos de contacto y sus compras, y descargarla a Excel | ✅ | — |
+| `clientes.datos` | Entregar a una persona los datos que la tienda guarda de ella, y borrarlos o anonimizarlos cuando lo pide | ✅ | — |
 | `asistente.configurar` | Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, convertir las preguntas sin respuesta, probarlo y borrar conversaciones (ver `docs/CHATBOT.md`) | ✅ | — |
 
 Todos los usuarios, con cualquier rol, pueden cambiar su propia clave en **Mi cuenta**.
@@ -128,7 +129,7 @@ API: `GET /v1/admin/resumen` (`pedidos.ver`):
 ## Solicitudes: archivar y borrar (4.8)
 
 - **Archivar** (dueño y vendedor, `solicitudes.gestionar`): la solicitud sale de la lista, del contador de nuevas y del resumen, pero se guarda. Se ve con el filtro Mostrar → Archivadas, y desde ahí se devuelve a la lista. Si la persona vuelve a escribir en un chat archivado o se suscribe de nuevo, vuelve sola.
-- **Borrar** (solo dueño, `solicitudes.borrar`): para spam y para quien pide eliminar sus datos (Ley 21.719). Pide confirmación, borra de verdad y no se puede deshacer. En el Registro quedan quién, cuándo, el número y el tipo, nunca los datos de la persona.
+- **Borrar** (solo dueño, `solicitudes.borrar`): para spam y para quien pide eliminar una solicitud (para todos sus datos, ver [Clientes](#cuando-una-persona-pide-sus-datos)). Pide confirmación, borra de verdad y no se puede deshacer. En el Registro quedan quién, cuándo, el número y el tipo, nunca los datos de la persona.
 - **Lo que borrar no alcanza:** el correo de aviso que ya llegó a la tienda, los pedidos de esa persona y los respaldos de MongoDB hasta que vencen (ver [RESPALDOS.md](RESPALDOS.md)).
 
 API:
@@ -155,6 +156,30 @@ Panel → **Clientes** (solo dueño, `clientes.ver`). La lista se arma sola con 
 - **Para mandar ofertas** usa solo a quienes tienen "Sí" en la última columna: los demás no las pidieron.
 
 API (`clientes.ver`): `GET /v1/admin/clientes?q=&origen=&pagina=` (50 por página) y `GET /v1/admin/clientes/exportar?q=&origen=`.
+
+### Cuando una persona pide sus datos
+
+La ley le da derecho a pedir una copia de sus datos y a que se borren. Hoy rige la Ley 19.628, que da **2 días hábiles** para responder (art. 16). La Ley 21.719 da 30 días corridos (art. 11) y rige desde el **15 de octubre de 2027** (la Ley 21.855, publicada el 23-nov-2026, postergó la fecha original del 1 de diciembre de 2026).
+
+1. Confirma que quien pide es la misma persona (que escriba desde ese correo o teléfono).
+2. Panel → Clientes → **Sus datos** en la persona. Si no está en la lista, búscala abajo por su correo o teléfono completo: también encuentra lo archivado.
+3. Revisa lo marcado. Lo que coincide con su correo viene marcado; lo que coincide solo por teléfono o por nombre (los testimonios no guardan correo ni teléfono) viene sin marcar, porque puede ser de otra persona.
+4. **Descargar sus datos** entrega un Excel con un dato por fila, incluidas las notas de la tienda. **Borrar sus datos** pide confirmación y no se puede deshacer.
+
+| Registro | Al borrar |
+|---|---|
+| Solicitud, suscripción a ofertas, chat, testimonio | Se elimina |
+| Pedido anulado que nunca se pagó, 7 días después de su último cambio | Queda sin nombre, correo, teléfono, RUT, dirección, factura ni notas, y su enlace privado deja de abrir. Se conservan productos, montos, región y fechas |
+| Pedido con pago (aunque se haya devuelto) o con documento tributario | No se toca. El plazo para borrarlo está por confirmar con el contador |
+| Pedido en curso | No se toca hasta que termine |
+
+**Lo que el panel no alcanza:** los correos y WhatsApp de la tienda, Mercado Pago, el sistema del local y los respaldos (30 días). En el Registro quedan los números de lo borrado, no de quién era: si se restaura un respaldo, hay que volver a borrar esos números.
+
+API (`clientes.datos`, por POST para que el correo no quede en los logs): `POST /v1/admin/clientes/datos` con `{ id }`; `POST /v1/admin/clientes/datos/exportar` y `/borrar` con `{ id, claves }`.
+
+### Plazo de conservación de las solicitudes
+
+`SOLICITUDES_CONSERVAR_MESES` (variable de entorno de la API) borra solas, una vez al día, las solicitudes de contacto, mayoristas y reservas de moto que llevan esos meses sin cambios, también las archivadas. **Viene en 0: no se borra nada** hasta que la tienda decida el plazo. No incluye las suscripciones (valen hasta que la persona pide salir) ni los chats (su plazo está en Panel → Asistente). En el Registro queda cuántas se borraron.
 
 ## Asistente de la tienda (5.5)
 
@@ -192,8 +217,11 @@ Cada producto tiene su **historial de inventario** (Panel → Productos → el p
 | Devolución | La API (`sistema`) o quien anula | El pedido vence sin pago, se anula o no se pudo crear el cobro. |
 
 - **El stock nunca queda negativo.** Todo cambio de stock pasa por un solo servicio (`apps/api/src/modules/inventario/inventario.service.ts`) que lo hace en una sola operación de MongoDB (`$inc` con la condición `stock >= lo que se resta`). Una merma o ajuste mayor que el stock responde **409** con el stock que queda, aunque lleguen varias a la vez.
+- **Compras simultáneas:** si varios clientes van por la última unidad, se vende una sola vez y los demás reciben el aviso de que no queda stock. Los productos de un carro se reservan siempre en el mismo orden, así dos carros con los mismos productos no se rechazan entre sí.
+- **Si la API se cae a la mitad de un pedido, el stock no se pierde.** Cada reserva o devolución deja una marca en el producto en el mismo cambio que mueve su stock (`operacionesStock`), y el pedido guarda lo que le falta por mover. El barrido de vencimientos (cada `PEDIDOS_VENCER_MINUTOS`) revisa lo que lleva más de 5 minutos a medias: devuelve las reservas sin pedido (motivo "Reserva sin pedido: la compra se cortó antes de guardarse"), termina las devoluciones y reservas cortadas, y lo deja en el log como advertencia. Si el dueño escribe el stock en la ficha antes de eso, queda el número que escribió. El detalle está en `apps/api/src/modules/pedidos/stock-pedidos.ts`.
+- **Ensayo local:** `docker compose up -d mongo` y `node scripts/ensayo-stock.mjs` prueban las compras simultáneas, la API muerta en medio de una ráfaga de pedidos y la carga con 2.567 productos (cerca de un minuto, en una base propia que se borra al terminar).
 - Los movimientos manuales también quedan en el **Registro de cambios** (`inventario.entrada`, `inventario.merma`, `inventario.ajuste`).
-- **Stock de muestra:** los productos del catálogo inicial parten con un stock inventado (`stockDeMuestra`, lo pone `npm run seed`). Mientras no tengan SKU, la tienda, el asistente y el MCP no publican el número, dicen "Consultar disponibilidad" y solo dejan cotizar por WhatsApp; la API tampoco los vende en línea (409). Se confirma al poner el SKU, al escribir el stock en la ficha (aunque sea el mismo número: el campo parte vacío) o al cambiarlo con el Excel o la sincronización. Una entrada o merma en Inventario no lo confirma, porque suma o resta sobre el número inventado (decisión de Andres, 24-dic-2026).
+- **Stock de muestra:** los productos del catálogo inicial parten con un stock inventado (`stockDeMuestra`, lo pone `npm run seed`). Mientras nadie lo confirme, la tienda, el asistente y el MCP no publican el número, dicen "Consultar disponibilidad" y solo dejan cotizar por WhatsApp; la API tampoco los vende en línea (409). Se confirma al ponerle un SKU (si ya venía con uno en el catálogo inicial, no basta), al escribir el stock en la ficha (aunque sea el mismo número: el campo parte vacío) o al cambiarlo con el Excel o la sincronización. Una entrada o merma en Inventario no lo confirma, porque suma o resta sobre el número inventado (decisión de Andres, 24-dic-2026).
 - **Stock mínimo:** en la ficha del producto (`stockMinimo`, 0 = sin alerta). Cuando el stock llega al mínimo o baja de él, la lista de productos muestra el aviso "Stock bajo" y un filtro.
 - Los productos que ya existían quedan con mínimo 0 y su historial parte vacío: no se migró ni borró nada. Se guarda en la colección `movimientos_inventario` y solo se agregan entradas.
 
@@ -268,7 +296,8 @@ Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vend
 - **A qué producto va cada fila:** si la fila trae Código web, se usa ese. Si no, el SKU, sin distinguir mayúsculas ni espacios a los lados. Para ponerle el SKU a un producto que no lo tiene, la fila necesita el Código web.
 - **Qué se cambia:** SKU, precio, precio oferta, stock, visible (Sí o No), familia con su subcategoría y motos compatibles. Las demás columnas son para guiarse y no se leen (salvo el Nombre al crear, abajo). Nunca borra productos.
 - **Celda vacía o columna que falta:** no cambia nada. Para quitar una oferta se escribe 0.
-- **Familia y Subcategoría:** van juntas, con el nombre que tienen en Categorías (o su dirección), sin importar mayúsculas ni tildes. Si no existen, la fila es un error que muestra las opciones. Con la misma familia se puede escribir solo la subcategoría. Un producto con familia no puede volver a quedar sin ella.
+- **Familia y Subcategoría:** van juntas, con el nombre que tienen en Categorías (o su dirección), sin importar mayúsculas ni tildes. Si no existen, la fila es un error que muestra las opciones (una subcategoría que falta se puede crear, ver abajo). Con la misma familia se puede escribir solo la subcategoría. Un producto con familia no puede volver a quedar sin ella.
+- **Subcategorías que faltan:** la revisión las lista con su familia, la primera fila que las usa y cuántos productos tienen. Al marcar **Crear N subcategorías** se revisa de nuevo contando con ellas; se crean al aplicar, solo las que usen los productos que se guardan, y aparecen en el menú de la tienda. Sin marcarla, esas filas son errores. No se crean familias, y una familia admite hasta 40 subcategorías. Queda en el Registro de cambios como `familia.editada` con el nombre del archivo.
 - **Motos compatibles:** ver [la sección siguiente](#motos-compatibles-23).
 - **Completar muchos productos de una vez:** descargar el Excel, filtrar Familia = "Sin familia", llenar Familia, Subcategoría y Visible = Sí, y subirlo. Un producto sin familia no se puede mostrar: hay que escribirla en la misma fila. Si se va a mostrar uno sin foto, la revisión lo avisa.
 - **Agotados:** si una fila trae stock 0 y el archivo no dice si se ve (sin columna Visible o con la celda vacía), el producto **se oculta** en la tienda; en la revisión aparece como cambio de Visible, con el aviso "Sin stock en el archivo". Si vuelve a tener stock, no se muestra solo: se desmarca Oculto en su ficha o se sube con Visible = Sí. Con la columna Visible llena, manda esa columna.
@@ -286,8 +315,8 @@ Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vend
 
 API:
 - `GET /v1/admin/catalogo/exportar` (`catalogo.ver`).
-- `POST /v1/admin/catalogo/importar/revisar` (`catalogo.editar`): multipart con `archivo`. Responde la revisión y su `huella`. No escribe nada.
-- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella`, `campos` separados por comas y `crear` (`si` para crear los productos nuevos; por defecto `no`). Responde `{ aplicados, creados, fallidos }`.
+- `POST /v1/admin/catalogo/importar/revisar` (`catalogo.editar`): multipart con `archivo` y, opcional, `crearSubcategorias` (`si` para contar con las subcategorías que faltan). Responde la revisión y su `huella`. No escribe nada.
+- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella`, `campos` separados por comas y `crear` (`si` para crear los productos nuevos; por defecto `no`) y `crearSubcategorias` con el mismo valor de la revisión. Responde `{ aplicados, creados, subcategoriasCreadas, fallidos }`.
 
 ## Caché del catálogo público
 

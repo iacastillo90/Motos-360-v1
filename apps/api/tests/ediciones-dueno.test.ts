@@ -42,8 +42,8 @@ describe('catálogo inicial con las ediciones del dueño', () => {
     expect(c.motos).toHaveLength(MOTOS_SEMILLA.filter((m) => !EDICIONES_DUENO.motos[m.id]?.oculto).length);
     for (const p of c.productos) {
       const { stockDeMuestra, oculto: _, ...inicial } = visibles.find((x) => x.id === p.id)!;
-      // Con SKU se muestra el stock; sin SKU y con stock de muestra, "Consultar disponibilidad"
-      expect(p).toEqual({ ...conEdicion(inicial, EDICIONES_DUENO.productos[p.id]), ...(stockDeMuestra && !inicial.sku ? { stock: 0, stockPorConfirmar: true } : {}) });
+      // Con stock de muestra, tenga o no SKU, "Consultar disponibilidad"
+      expect(p).toEqual({ ...conEdicion(inicial, EDICIONES_DUENO.productos[p.id]), ...(stockDeMuestra ? { stock: 0, stockPorConfirmar: true } : {}) });
     }
     // Ninguna oferta de muestra quedó pegada a un precio del dueño
     expect(c.productos.filter((p) => p.precioOferta && p.precioOferta < p.precio / 2)).toEqual([]);

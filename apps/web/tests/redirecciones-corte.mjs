@@ -26,7 +26,11 @@ const G = inventario.grupos;
 const YA_ERAN_404 = new Set(['/login', '/cuenta']);
 
 // ---------- Páginas del sitio nuevo (las mismas rutas que dibuja scripts/prerender.mjs, con los datos del seed) ----------
-const productos = JSON.parse(readFileSync(join(SEED, 'productos.json'), 'utf8'));
+// Los de muestra más los que se crearon con las fotos del dueño (los ocultos también cuentan: su id existe)
+const productos = [
+  ...JSON.parse(readFileSync(join(SEED, 'productos.json'), 'utf8')),
+  ...JSON.parse(readFileSync(join(SEED, 'productos-dueno.json'), 'utf8')).nuevos,
+];
 const motos = JSON.parse(readFileSync(join(SEED, 'motos.json'), 'utf8'));
 const familias = JSON.parse(readFileSync(join(SEED, 'familias.json'), 'utf8'));
 const paginasSeed = new Set([
@@ -158,8 +162,8 @@ function validar(destino, paginas, existe, viejo) {
 }
 
 const todas = Object.entries(G).flatMap(([grupo, urls]) => urls.map((url) => ({ grupo, url })));
-check(`inventario: ${todas.length} URL del sitio estático (${inventario.commit}), con las 162 fichas de producto y 10 de motos`,
-  G.productos.length === 162 && G.motos.length === 10 && G.paginas.includes('/') && G.php.includes('/api/cambios.php'), JSON.stringify(Object.fromEntries(Object.entries(G).map(([k, v]) => [k, v.length]))));
+check(`inventario: ${todas.length} URL del sitio estático (${inventario.commit}), con las ${productos.length} fichas de producto y ${motos.length} de motos del catálogo inicial`,
+  G.productos.length === productos.length && G.motos.length === motos.length && G.paginas.includes('/') && G.php.includes('/api/cambios.php'), JSON.stringify(Object.fromEntries(Object.entries(G).map(([k, v]) => [k, v.length]))));
 check('inventario: las fichas del sitio estático conservan su id en el seed del sitio nuevo',
   G.productos.every((u) => paginasSeed.has(u)) && G.motos.every((u) => paginasSeed.has(u)),
   [...G.productos, ...G.motos].filter((u) => !paginasSeed.has(u)).join(' '));
