@@ -13,6 +13,7 @@ import { crearBusquedaDePagos } from './modules/pedidos/pagos-perdidos';
 import { crearPagos } from './modules/pedidos/pedidos.routes';
 import { liberarVencidos } from './modules/pedidos/pedidos.service';
 import { revisarPagosAlArrancar } from './modules/pedidos/revisar-pagos';
+import { revisarStock } from './modules/pedidos/stock-pedidos';
 import { programarVencimientos } from './modules/pedidos/vencimientos';
 import { programarRetencion } from './modules/solicitudes/retencion.service';
 import { cargarCatalogoInicial } from './seed/seed';
@@ -63,9 +64,10 @@ async function iniciar() {
   await revisarPagosAlArrancar(env, log);
 
   // Cada PEDIDOS_VENCER_MINUTOS (5 por defecto) se anulan los pedidos cuya reserva venció y su stock vuelve a la venta.
-  // Antes se buscan en Mercado Pago los pagos que se quedaron sin aviso: un pedido pagado no se anula
+  // Antes se buscan en Mercado Pago los pagos que se quedaron sin aviso (un pedido pagado no se anula) y se termina
+  // o deshace el stock que quedó a medias si la API se cayó durante un pedido
   const buscarPagos = crearBusquedaDePagos(pagos, log);
-  detener.push(programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS, async () => (await buscarPagos(), liberarVencidos())));
+  detener.push(programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS, async () => (await buscarPagos(), await revisarStock(log), liberarVencidos())));
   // Sincronización con el sistema de inventario del local cada INVENTARIO_SYNC_MINUTOS (apagada por defecto)
   detener.push(inventarioExterno.programar(log));
   // Borrado de solicitudes antiguas (apagado por defecto: SOLICITUDES_CONSERVAR_MESES=0)
