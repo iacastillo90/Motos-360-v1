@@ -135,7 +135,7 @@
 |---|---|---|---|---|---|
 | 7.1 | Razón social, RUT, términos, privacidad, cambios y devoluciones; revisión del abogado | 🟨 propuesta lista; ⛔ abogado y datos | D (Andres) | `LegalPages.tsx`, contenido del sitio | |
 | 7.2 | Aviso de cookies con consentimiento real | ✅ #52 | — | | |
-| 7.3a | Conectar la herramienta de analítica en `apps/web/src/lib/analytics.ts` | 🟨 Google Analytics 4 programado en #136; ⛔ falta la cuenta (`VITE_GA4_ID`) | A | `lib/analytics.ts` | |
+| 7.3a | Conectar la herramienta de analítica en `apps/web/src/lib/analytics.ts` | 🟨 Google Analytics 4 programado en #136; ⛔ falta la cuenta (el ID se pega en Panel → Configuración) | A | `lib/analytics.ts` | |
 | 7.3b | Eventos del embudo: ver producto, agregar al carro, iniciar pago, compra, cotizar por WhatsApp, abrir el chat | ✅ #136 | A | páginas de la tienda | 2.3d |
 | 7.3c | Permitir el dominio de la analítica en la CSP | ✅ #136 | A | `.htaccess`, `nginx.conf` | 6.2 (esperar su merge) |
 | 7.4 | Search Console, Bing, Google Business, Merchant Center | ⬜ 👤 | A + D | fuera del repo | |

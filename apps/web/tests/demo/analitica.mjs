@@ -8,7 +8,7 @@ const check = (nombre, cond, extra = '') => { if (cond) { ok++; console.log('OK 
 
 const ID = 'G-PRUEBA1234';
 const analytics = await server.ssrLoadModule('/src/lib/analytics.ts');
-const { crearGa4, idValido, limpiarUrl } = await server.ssrLoadModule('/src/lib/ga4.ts');
+const { crearGa4, filtrarEnvio, idValido, limpiarUrl } = await server.ssrLoadModule('/src/lib/ga4.ts');
 
 const script = () => $$('script[src*="googletagmanager"]');
 const capa = () => (w.dataLayer ?? []).map((a) => [...a]);
@@ -28,6 +28,20 @@ check('ID: vacío, ausente o de otro tipo deja la analítica apagada', [undefine
 check('dirección: el enlace privado de un pedido sale sin número ni token', limpiarUrl(`${location.origin}/pedido/M360-1?t=secreto&payment_id=9`) === `${location.origin}/pedido`);
 check('dirección: se va la búsqueda y queda la campaña', limpiarUrl(`${location.origin}/repuestos?q=juan@correo.cl&utm_source=instagram`) === `${location.origin}/repuestos?utm_source=instagram`);
 check('dirección: de otro sitio, solo el dominio', limpiarUrl('https://www.google.com/search?q=motos') === 'https://www.google.com/');
+
+check('dirección: volver de Mercado Pago no cuenta como visita traída por ellos', limpiarUrl('https://www.mercadopago.cl/checkout/v1/redirect?pref_id=1') === '');
+
+// ---------- Lo que Google agrega por su cuenta (Medición mejorada encendida por error) ----------
+const G = 'https://region1.google-analytics.com/g/collect?v=2&tid=G-PRUEBA1234';
+const PRIVADA = encodeURIComponent(`${location.origin}/pedido/M360-1?t=secreto`);
+const WA = encodeURIComponent('https://wa.me/56912345678?text=Hola soy Rosa');
+check('envío: un clic a WhatsApp que agrega Google no sale', filtrarEnvio(`${G}&en=click&ep.link_url=${WA}&_ee=1`) === null);
+check('envío: una página vista que agrega Google no sale (ni privada ni repetida)', filtrarEnvio(`${G}&en=page_view&dl=${PRIVADA}`) === null);
+const uno = filtrarEnvio(`${G}&dl=${PRIVADA}&dt=Pedido%20M360-1&en=page_view&ep.origen=tienda`);
+check('envío: lo de la tienda sale, con la dirección y el título limpios', new URL(uno.url).searchParams.get('dl') === `${location.origin}/pedido` && new URL(uno.url).searchParams.get('dt') === 'Pedido' && !uno.url.includes('secreto'), uno.url);
+const varios = filtrarEnvio(`${G}&dl=${PRIVADA}`, `en=view_item&ep.origen=tienda&epn.value=34000\r\nen=form_start&ep.form_destination=${PRIVADA}\r\nen=user_engagement&_et=5000`);
+check('envío: en un grupo quedan los de la tienda y el tiempo en la página', varios.cuerpo === 'en=view_item&ep.origen=tienda&epn.value=34000\r\nen=user_engagement&_et=5000' && !(varios.url + varios.cuerpo).includes('secreto'), JSON.stringify(varios));
+check('envío: un grupo sin nada de la tienda no sale', filtrarEnvio(G, 'en=scroll&epn.percent_scrolled=90') === null);
 
 // ---------- Sin ID ----------
 await mongoose.connection.collection('productos').updateOne({ slug: 'motor-baterias-02' }, { $set: { stock: 5 } });
@@ -67,7 +81,7 @@ check('agregar al carro: cantidad y monto de lo que entró', eventos('add_to_car
 await click($$('a[href^="https://wa.me/"]').find((a) => /Cotizar por WhatsApp/.test(a.textContent)));
 check('WhatsApp: abrir la ventana todavía no cuenta', eventos('cotizar_whatsapp').length === 0);
 await click(document.querySelector('[role="dialog"] a[data-wa-directo]'));
-check('WhatsApp: elegir el número cuenta una vez, sin el mensaje', eventos('cotizar_whatsapp').length === 1 && JSON.stringify(eventos('cotizar_whatsapp')[0].datos) === '{}');
+check('WhatsApp: elegir el número cuenta una vez, sin el mensaje', eventos('cotizar_whatsapp').length === 1 && JSON.stringify(eventos('cotizar_whatsapp')[0].datos) === '{"origen":"tienda"}');
 await click(document.querySelector('button[aria-label^="Abrir asistente"]'));
 check('chat: abrirlo cuenta una vez', eventos('abrir_chat').length === 1);
 await go('/motos');

@@ -13,9 +13,6 @@ COPY apps/web apps/web
 # La dirección de la API queda fija en el build (Vite la incrusta en el JavaScript).
 ARG VITE_API_URL=http://localhost:4000
 ENV VITE_API_URL=$VITE_API_URL
-# Google Analytics 4 (docs/ANALITICA.md). Vacío = sin analítica.
-ARG VITE_GA4_ID=
-ENV VITE_GA4_ID=$VITE_GA4_ID
 RUN npm run build -w @motos360/web
 
 FROM nginx:1.27-alpine

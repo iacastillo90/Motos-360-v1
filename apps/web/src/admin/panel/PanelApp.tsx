@@ -39,6 +39,7 @@ import { RecuperarClave } from './RecuperarClave';
 import { AccionesEncabezado, BotonMenuPanel, MenuLateral } from './MenuPanel';
 import { Asistente } from './Asistente';
 import { Testimonios } from './Testimonios';
+import { Configuracion } from './Configuracion';
 
 type Estado =
   | { fase: 'cargando' }
@@ -71,6 +72,7 @@ const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin\/usuarios$/, 'Usuarios | Panel'],
   [/^\/admin\/sistema-local$/, 'Sistema local | Panel'],
   [/^\/admin\/registro$/, 'Registro | Panel'],
+  [/^\/admin\/configuracion$/, 'Configuración | Panel'],
   [/^\/admin\/cuenta$/, 'Mi cuenta | Panel'],
   [/^\/admin\/recuperar$/, 'Crear clave nueva | Panel'],
 ];
@@ -268,6 +270,7 @@ export default function PanelApp() {
               {puede('estadisticas.ver') && <Route path="estadisticas/:seccion?" element={<Estadisticas onError={alFallar} />} />}
               {puede('clientes.ver') && <Route path="clientes" element={<Clientes onError={alFallar} />} />}
               {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
+              {puede('sitio.editar') && <Route path="configuracion" element={<Configuracion onError={alFallar} />} />}
               {puede('testimonios.gestionar') && <Route path="testimonios" element={<Testimonios onError={alFallar} />} />}
               {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
               {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <Route path="asistente" element={<Asistente onError={alFallar} onNuevas={setNuevas} />} />}

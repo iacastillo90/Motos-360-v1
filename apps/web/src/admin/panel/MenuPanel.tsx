@@ -7,7 +7,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  Bot, ChartColumn, ChevronDown, ExternalLink, FolderTree, House, Inbox, LogOut, UserCog, Package, PanelLeft, PanelsTopLeft, Quote, RefreshCw, ScrollText, ShoppingBag, UserRound, Users, X, type LucideIcon,
+  Bot, ChartColumn, ChevronDown, ExternalLink, FolderTree, House, Inbox, LogOut, UserCog, Package, PanelLeft, PanelsTopLeft, Quote, RefreshCw, ScrollText, Settings, ShoppingBag, UserRound, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { NOMBRE_ROL, type Permiso } from '@motos360/shared';
 import { useDialogo } from '@/ui/hooks/useDialogo';
@@ -77,6 +77,7 @@ const GRUPOS: { titulo?: string; secciones: Seccion[] }[] = [
       { ruta: '/admin/usuarios', texto: 'Usuarios', Icono: UserCog, permisos: ['usuarios.gestionar'] },
       { ruta: '/admin/sistema-local', texto: 'Sistema local', Icono: RefreshCw, permisos: ['inventario.sincronizar'] },
       { ruta: '/admin/registro', texto: 'Registro', Icono: ScrollText, permisos: ['auditoria.ver'] },
+      { ruta: '/admin/configuracion', texto: 'Configuración', Icono: Settings, permisos: ['sitio.editar'] },
     ],
   },
 ];

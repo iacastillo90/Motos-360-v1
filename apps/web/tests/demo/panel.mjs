@@ -37,14 +37,14 @@ const cabecera = document.querySelector('header');
 const lateral = document.querySelector('aside');
 const enlacesTienda = [...cabecera.querySelectorAll('nav[aria-label="Tienda"] a')].map((a) => a.getAttribute('href'));
 check('encabezado: los enlaces de la tienda y ninguna sección del panel', ['/', '/motos', '/repuestos', '/lubricantes', '/accesorios', '/nosotros', '/contacto'].every((h) => enlacesTienda.includes(h)) && [...cabecera.querySelectorAll('a[href^="/admin"]')].every((a) => a.getAttribute('href') === '/admin/cuenta'), enlacesTienda.join(' '));
-check('menú lateral: todas las secciones del dueño', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent.replace(/\d.*/, '').trim()).join('|') === 'Inicio|Visitas|Productos|Ventas|Asistente|Zonas calientes|Pedidos|Solicitudes|Clientes|Asistente|Productos|Categorías|Sitio|Testimonios|Usuarios|Sistema local|Registro', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent).join('|'));
+check('menú lateral: todas las secciones del dueño', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent.replace(/\d.*/, '').trim()).join('|') === 'Inicio|Visitas|Productos|Ventas|Asistente|Zonas calientes|Pedidos|Solicitudes|Clientes|Asistente|Productos|Categorías|Sitio|Testimonios|Usuarios|Sistema local|Registro|Configuración', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent).join('|'));
 check('menú lateral: marca la sección actual', lateral.querySelector('[aria-current="page"]')?.getAttribute('href') === '/admin/productos');
 // En celular el mismo menú se abre desde el encabezado
 const abrirMenu = cabecera.querySelector('button[aria-haspopup="dialog"]');
 abrirMenu.focus();
 await click(abrirMenu);
 const cajon = () => document.querySelector('[role="dialog"][aria-label="Menú del panel"]');
-check('celular: el botón Panel abre el menú y le pasa el foco', !!cajon() && cajon().contains(document.activeElement) && cajon().querySelectorAll('nav a').length === 17);
+check('celular: el botón Panel abre el menú y le pasa el foco', !!cajon() && cajon().contains(document.activeElement) && cajon().querySelectorAll('nav a').length === 18);
 check('celular: el menú lleva al pie Mi cuenta, Ver sitio y Salir', ['Mi cuenta', 'Ver sitio', 'Salir'].every((t) => cajon().textContent.includes(t)));
 document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 await esperar(() => !cajon());
