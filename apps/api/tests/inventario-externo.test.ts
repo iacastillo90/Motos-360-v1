@@ -7,7 +7,8 @@
  * - Solo el dueño ve y lanza la sincronización.
  */
 import supertest from 'supertest';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Types } from 'mongoose';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MOTIVO_SINCRONIZACION,
   QUIEN_SINCRONIZACION,
@@ -27,7 +28,9 @@ import { crearInventarioExterno, inventarioDesdeEnv, type InventarioExterno } fr
 import { crearProveedorFalso, type ProveedorFalso } from '../src/modules/inventario-externo/proveedor-falso';
 import { SincronizacionModel, VentaInformadaModel } from '../src/modules/inventario-externo/registro.model';
 import { PedidoModel } from '../src/modules/pedidos/pedido.model';
+import { nuevaOperacion } from '../src/modules/pedidos/operacion-stock';
 import { aplicarPago } from '../src/modules/pedidos/pedidos.service';
+import { completarDevolucion, repararStock, reservarStock } from '../src/modules/pedidos/stock-pedidos';
 import { SitioModel } from '../src/modules/sitio/sitio.model';
 import { cargarCatalogoInicial } from '../src/seed/seed';
 import { ORIGEN, cliente, conRol } from './ayuda';
@@ -181,6 +184,106 @@ describe('sincronización por SKU', () => {
     expect(reg.ignorados.map((i) => i.motivo)).toEqual([expect.stringMatching(/repetido/), 'SKU vacío', 'Precio no válido']);
     expect(await producto(A)).toMatchObject({ precio: 11_000, stock: 1 });
     expect(await producto(B)).toMatchObject({ precio: 20_000, stock: 8 });
+  });
+});
+
+describe('ventas durante la sincronización', () => {
+  let a: ReturnType<typeof appCon>;
+  /** Corre `accion` una vez, justo antes de que la sincronización escriba el stock (después de leer productos y pedidos). */
+  function antesDeEscribir(accion: () => Promise<unknown>) {
+    const original = ProductoModel.findOneAndUpdate.bind(ProductoModel);
+    let hecho = false;
+    return vi.spyOn(ProductoModel, 'findOneAndUpdate').mockImplementation(((...args: Parameters<typeof original>) => {
+      const esAjuste = !!(args[1] as { $set?: { stock?: number } })?.$set && 'stock' in (args[1] as { $set: object }).$set;
+      if (hecho || !esAjuste) return original(...args);
+      hecho = true;
+      return { lean: () => accion().then(() => original(...args).lean()) };
+    }) as never);
+  }
+  const sincronizar = async () => (await dueno.post('/v1/admin/inventario-externo/sincronizar').expect(200)).body as RegistroSincronizacion;
+
+  beforeEach(() => {
+    a = appCon(inv);
+    falso.fijarProductos([{ sku: 'BAT-A', precio: 10_000, stock: 9 }]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('una compra que entra entre la lectura y la escritura queda descontada', async () => {
+    antesDeEscribir(() => comprar(a, [{ productoId: A, cantidad: 2 }]).expect(201));
+    const r = await sincronizar();
+    expect(r.resultado).toBe('ok');
+    // 9 en el local menos las 2 recién vendidas (antes quedaba en 9)
+    expect((await producto(A)).stock).toBe(7);
+    expect((await sincronizar()).actualizados).toBe(0);
+  });
+
+  it('una compra mientras el sistema entrega la lista queda descontada, aunque se pague y se le registre la boleta antes de terminar', async () => {
+    const listar = falso.listarProductos;
+    falso.listarProductos = async () => {
+      const filas = await listar();
+      const { body } = await comprar(a, [{ productoId: A, cantidad: 2 }]).expect(201);
+      await aplicarPago({ idPago: 'pago-lista', estado: 'approved', numero: body.numero, monto: body.total, moneda: 'CLP', pagadoEn: new Date() });
+      await dueno.post(`/v1/admin/pedidos/${body.numero}/documentos`).send({ tipo: 'boleta', folio: 501, fecha: '2026-12-26' }).expect(201);
+      return filas;
+    };
+    await sincronizar();
+    expect((await producto(A)).stock).toBe(7);
+    // En la siguiente el sistema ya descontó la boleta
+    falso.listarProductos = listar;
+    falso.fijarProductos([{ sku: 'BAT-A', precio: 10_000, stock: 7 }]);
+    await sincronizar();
+    expect((await producto(A)).stock).toBe(7);
+  });
+
+  it('con un sistema que recibe las ventas, una pagada mientras entrega la lista también se descuenta', async () => {
+    falso = crearProveedorFalso({ informaVentas: true, productos: [{ sku: 'BAT-A', precio: 10_000, stock: 9 }] });
+    inv = crearInventarioExterno({ proveedor: falso, minutos: 0, margen: 0 });
+    a = appCon(inv);
+    dueno = await conRol('dueno', a);
+    const listar = falso.listarProductos;
+    falso.listarProductos = async () => {
+      const filas = await listar();
+      const { body } = await comprar(a, [{ productoId: A, cantidad: 2 }]).expect(201);
+      await aplicarPago({ idPago: 'pago-informado', estado: 'approved', numero: body.numero, monto: body.total, moneda: 'CLP', pagadoEn: new Date() });
+      return filas;
+    };
+    await sincronizar();
+    expect((await producto(A)).stock).toBe(7);
+    // El sistema ya la recibió: no se resta otra vez
+    falso.listarProductos = listar;
+    await sincronizar();
+    expect((await producto(A)).stock).toBe(7);
+  });
+
+  it('una compra que ya descontó el stock y no alcanza a guardar su pedido cuenta como vendida', async () => {
+    const _id = new Types.ObjectId();
+    const op = nuevaOperacion(_id);
+    await reservarStock(op, [{ productoId: A, cantidad: 2, nombre: 'Batería A' }], { quien: 'cliente', motivo: 'Compra en línea' });
+    await sincronizar();
+    expect((await producto(A)).stock).toBe(7);
+    // Si el pedido nunca se guardó, la sincronización siguiente las vuelve a la venta y la revisión no las repite
+    await repararStock(new Date(Date.now() + 6 * 60_000));
+    await sincronizar();
+    expect((await producto(A)).stock).toBe(9);
+  });
+
+  it('un pedido anulado que todavía no devuelve su stock no lo suma dos veces', async () => {
+    const { body } = await comprar(a, [{ productoId: A, cantidad: 2 }]).expect(201);
+    // Anulado y cortado antes de devolver
+    await PedidoModel.updateOne({ numero: body.numero }, { $set: { estado: 'cancelado', stockDevuelto: true, stockPorDevolver: { op: 'x.y', en: new Date(), quien: 'sistema', motivo: 'Venció sin pago' } } });
+    await sincronizar();
+    expect((await producto(A)).stock).toBe(7);
+    await completarDevolucion((await PedidoModel.findOne({ numero: body.numero }).lean())!);
+    expect((await producto(A)).stock).toBe(9);
+    expect((await sincronizar()).actualizados).toBe(0);
+  });
+
+  it('si pasa a manual justo antes de escribir, no se toca', async () => {
+    antesDeEscribir(() => ProductoModel.updateOne({ slug: A }, { $set: { manual: true } }));
+    expect((await sincronizar()).resultado).toBe('ok');
+    expect((await producto(A)).stock).toBe(5);
   });
 });
 

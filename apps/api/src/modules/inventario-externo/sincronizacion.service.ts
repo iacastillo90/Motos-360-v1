@@ -20,9 +20,10 @@ import {
   type SkuSinProducto,
 } from '@motos360/shared';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
-import { ProductoModel } from '../catalogo/producto.model';
+import { ProductoModel, type IProducto } from '../catalogo/producto.model';
 import { fijarStock } from '../inventario/inventario.service';
 import { PedidoModel } from '../pedidos/pedido.model';
+import { pedidoDe } from '../pedidos/operacion-stock';
 import type { ProductoProveedor, ProveedorInventario } from './proveedor';
 import { SincronizacionModel, VentaInformadaModel, type ISincronizacion, type IVentaInformada } from './registro.model';
 
@@ -30,6 +31,8 @@ import { SincronizacionModel, VentaInformadaModel, type ISincronizacion, type IV
 export const MAX_LISTA = 500;
 /** Cuánto se espera al sistema del local antes de darlo por caído. */
 export const ESPERA_PROVEEDOR_MS = 60_000;
+
+const NO_MANUAL = { manual: { $ne: true } };
 
 export const claveSku = (sku: string) => sku.trim().toUpperCase();
 
@@ -86,28 +89,81 @@ function limpiarFilas(filas: unknown) {
   return { porSku, ignorados };
 }
 
+/** Veces que se vuelve a calcular el stock de un producto que se vende mientras se sincroniza. */
+const MAX_INTENTOS = 5;
+
+type ProductoLeido = Pick<IProducto, 'slug' | 'operacionesStock'>;
+
 /**
- * Unidades de pedidos en línea que ya se descontaron de nuestro stock pero el sistema del local no
- * conoce. Se restan del stock que trae el sistema para no venderlas dos veces:
- * - Siempre, las de pedidos con reserva: los que esperan el pago y los despachos por cotizar.
- * - Si el sistema no recibe las ventas, también las de pedidos pagados sin boleta ni factura registrada:
- *   el local las descuenta recién al emitir el documento.
+ * Unidades de cada producto que el sistema del local no conoce. Se restan del stock que trae el sistema
+ * para no venderlas dos veces:
+ * - Las de pedidos con reserva: los que esperan el pago y los despachos por cotizar.
+ * - Las de pedidos que el sistema supo después de `desde`, cuando se le empezó a pedir la lista (puede tardar
+ *   varios segundos): pagados, si recibe las ventas; con boleta o factura, si las descuenta con el documento.
+ * - Si no recibe las ventas, también las de pagados sin boleta ni factura: el local las descuenta al emitirla.
+ * - Las de una compra que ya descontó el stock y todavía no guarda su pedido.
+ * - Las de un pedido anulado que todavía no vuelven: se suman solas después (pedidos/stock-pedidos.ts).
+ *
+ * `productos` se tiene que leer antes de llamar: lo que cambie después se nota en su stock (ver ajustarStock).
  */
-async function reservadasPorPedidos(recibeVentas: boolean): Promise<Map<string, number>> {
-  const filas = await PedidoModel.aggregate<{ _id: string; n: number }>([
-    {
-      $match: {
-        stockDevuelto: false,
-        $or: [
-          { estado: { $in: estadosConReserva() } },
-          ...(recibeVentas ? [] : [{ 'pago.estado': 'approved', estado: { $ne: 'cancelado' as const }, 'documentos.tipo': { $nin: ['boleta' as const, 'factura' as const] } }]),
-        ],
+async function sinConocer(productos: ProductoLeido[], recibeVentas: boolean, desde: Date): Promise<Map<string, number>> {
+  const slugs = productos.map((p) => p.slug);
+  const enCurso = productos.flatMap((p) => (p.operacionesStock ?? []).map((o) => ({ ...o, slug: p.slug })));
+  const reservas = enCurso.filter((o) => o.cantidad < 0);
+  // Antes que las unidades de los pedidos: uno que se guarde entremedio se cuenta dos veces (se corrige en la
+  // sincronización siguiente), nunca ninguna
+  const confirmadas = new Set(
+    (await PedidoModel.find({ _id: { $in: [...new Set(reservas.map((o) => pedidoDe(o.op)))] } }).select('reservas').lean()).flatMap((d) => d.reservas ?? []),
+  );
+  const documento = { tipo: { $in: ['boleta' as const, 'factura' as const] }, registradoEn: { $lte: desde } };
+  const [filas, porDevolver] = await Promise.all([
+    PedidoModel.aggregate<{ _id: string; n: number }>([
+      {
+        $match: {
+          stockDevuelto: false,
+          'lineas.productoId': { $in: slugs },
+          $or: [
+            { estado: { $in: estadosConReserva() } },
+            recibeVentas
+              ? { 'pago.estado': 'approved', historial: { $elemMatch: { estado: 'pagado', en: { $gt: desde } } } }
+              : { 'pago.estado': 'approved', estado: { $ne: 'cancelado' as const }, documentos: { $not: { $elemMatch: documento } } },
+          ],
+        },
       },
-    },
-    { $unwind: '$lineas' },
-    { $group: { _id: '$lineas.productoId', n: { $sum: '$lineas.cantidad' } } },
+      { $unwind: '$lineas' },
+      { $group: { _id: '$lineas.productoId', n: { $sum: '$lineas.cantidad' } } },
+    ]),
+    PedidoModel.find({ 'stockPorDevolver.en': { $exists: true } }).select('lineas stockPorDevolver').lean(),
   ]);
-  return new Map(filas.map((f) => [f._id, f.n]));
+
+  const total = new Map(filas.map((f) => [f._id, f.n]));
+  const sumar = (slug: string, n: number) => total.set(slug, (total.get(slug) ?? 0) + n);
+  for (const o of reservas) if (!confirmadas.has(o.op)) sumar(o.slug, -o.cantidad);
+  const devueltas = new Set(enCurso.map((o) => `${o.slug} ${o.op}`));
+  for (const d of porDevolver) for (const l of d.lineas) if (!devueltas.has(`${l.productoId} ${d.stockPorDevolver!.op}`)) sumar(l.productoId, l.cantidad);
+  return total;
+}
+
+const CAMPOS_STOCK = 'slug stock +operacionesStock';
+
+/**
+ * Deja el stock de un producto en lo que trae el sistema menos lo que no conoce. Solo escribe si el stock sigue
+ * siendo el que se leyó: si entró una venta mientras tanto, lee de nuevo y vuelve a calcular.
+ */
+async function ajustarStock(p: ProductoLeido & Pick<IProducto, 'stock'>, delSistema: number, unidades: number, recibeVentas: boolean, desde: Date) {
+  let leido = p;
+  let sinSaber = unidades;
+  for (let intento = 0; intento < MAX_INTENTOS; intento++) {
+    const objetivo = Math.max(0, delSistema - sinSaber);
+    if (objetivo === leido.stock) return null;
+    const mov = await fijarStock(p.slug, objetivo, QUIEN_SINCRONIZACION, MOTIVO_SINCRONIZACION, { ...NO_MANUAL, $and: [{ stock: leido.stock }] });
+    if (mov) return mov;
+    const ahora = await ProductoModel.findOne({ slug: p.slug, eliminadoEn: null, ...NO_MANUAL }).select(CAMPOS_STOCK).lean();
+    if (!ahora) return null; // se borró o pasó a manual mientras tanto
+    leido = ahora;
+    sinSaber = (await sinConocer([leido], recibeVentas, desde)).get(p.slug) ?? 0;
+  }
+  throw new Error('su stock no dejó de cambiar durante la sincronización; se ajusta en la próxima');
 }
 
 /** Hace una sincronización completa con el proveedor y guarda su registro. Nunca lanza error. */
@@ -128,17 +184,16 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
     return aRegistro(doc.toObject());
   }
 
-  const [productos, reservadas] = await Promise.all([
-    ProductoModel.find({ eliminadoEn: null }).sort({ categoria: 1, orden: 1 }).select('slug nombre sku manual precio precioOferta stock').lean(),
-    reservadasPorPedidos(!!proveedor.informarVenta),
-  ]);
+  // Primero los productos y después los pedidos (ver sinConocer)
+  const recibeVentas = !!proveedor.informarVenta;
+  const productos = await ProductoModel.find({ eliminadoEn: null }).sort({ categoria: 1, orden: 1 }).select(`nombre sku manual precio precioOferta ${CAMPOS_STOCK}`).lean();
+  const reservadas = await sinConocer(productos, recibeVentas, inicio);
 
   const usados = new Set<string>();
   const cambios: CambioSincronizado[] = [];
   const sinSku: ProductoSinSku[] = [];
   const errores: string[] = [];
   let manualesOmitidos = 0;
-  const noManual = { manual: { $ne: true } };
 
   for (const p of productos) {
     const clave = p.sku ? claveSku(p.sku) : '';
@@ -164,7 +219,7 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
         const set: Record<string, number> = { precio: fila.precio };
         if (!quitarOferta && cambiaOferta) set.precioOferta = ofertaNueva;
         const r = await ProductoModel.updateOne(
-          { slug: p.slug, eliminadoEn: null, ...noManual },
+          { slug: p.slug, eliminadoEn: null, ...NO_MANUAL },
           { $set: set, ...(quitarOferta && ofertaActual != null ? { $unset: { precioOferta: 1 } } : {}) },
         );
         if (r.modifiedCount) {
@@ -173,11 +228,8 @@ export async function sincronizarCon(proveedor: ProveedorInventario, origen: str
           if (cambiaOferta || (quitarOferta && ofertaActual != null)) Object.assign(cambio, { ofertaAntes: ofertaActual, ofertaDespues: quitarOferta ? null : ofertaNueva });
         }
       }
-      const objetivo = Math.max(0, fila.stock - (reservadas.get(p.slug) ?? 0));
-      if (objetivo !== p.stock) {
-        const mov = await fijarStock(p.slug, objetivo, QUIEN_SINCRONIZACION, MOTIVO_SINCRONIZACION, noManual);
-        if (mov) Object.assign(cambio, { stockAntes: mov.stockAntes, stockDespues: mov.stockDespues });
-      }
+      const mov = await ajustarStock(p, fila.stock, reservadas.get(p.slug) ?? 0, recibeVentas, inicio);
+      if (mov) Object.assign(cambio, { stockAntes: mov.stockAntes, stockDespues: mov.stockDespues });
       if (cambio.precioDespues !== undefined || cambio.stockDespues !== undefined || cambio.ofertaDespues !== undefined) cambios.push(cambio);
     } catch (err) {
       errores.push(`${p.slug}: ${mensaje(err)}`);

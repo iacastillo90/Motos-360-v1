@@ -40,9 +40,10 @@ import { obtenerSitio } from '../sitio/sitio.service';
 import { ContadorModel } from '../solicitudes/solicitud.model';
 import { hashIp } from '../solicitudes/solicitudes.service';
 import { existePdf } from './documentos-pdf';
+import { nuevaOperacion } from './operacion-stock';
 import type { EstadoPago, Pasarela } from './pasarela';
 import { PedidoModel, type IDocumento, type PedidoDoc } from './pedido.model';
-import { anularReserva, completarDevolucion, completarReserva, MAXIMO_PARA_GUARDAR_MS, nuevaOperacion, pendienteDeStock, reservarStock } from './stock-pedidos';
+import { anularReserva, completarDevolucion, completarReserva, MAXIMO_PARA_GUARDAR_MS, pendienteDeStock, reservarStock } from './stock-pedidos';
 
 export async function siguienteNumeroPedido(ahora = new Date()) {
   const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;

@@ -9,13 +9,13 @@
  *   (`stockPorDevolver`, `stockPorReservar`), en el mismo cambio que mueve su estado.
  * Con eso, repararStock() reconoce lo que quedó a medias y lo termina o lo deshace, una sola vez.
  */
-import { Types } from 'mongoose';
 import type { Logger } from '../../lib/logger';
 import { ErrorHttp } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
 import { ProductoModel } from '../catalogo/producto.model';
 import { moverStock, revertirReserva } from '../inventario/inventario.service';
 import { hayMargen, margenDe } from '../inventario-externo/inventario-externo';
+import { nuevaOperacion, pedidoDe } from './operacion-stock';
 import { PedidoModel, type IPedido, type IPendienteStock } from './pedido.model';
 
 /** Edad mínima de una operación para darla por abandonada: ninguna solicitud sigue viva después. */
@@ -27,10 +27,6 @@ const LOTE = 200;
 type Lineas = Pick<IPedido, 'lineas'>['lineas'];
 type LineaStock = Pick<Lineas[number], 'productoId' | 'cantidad' | 'nombre'>;
 type PedidoStock = Pick<IPedido, 'numero' | 'lineas'> & { _id: unknown };
-
-/** Identificador de una operación: parte con el id del pedido, para encontrarlo desde la marca del producto. */
-export const nuevaOperacion = (pedidoId: unknown) => `${String(pedidoId)}.${new Types.ObjectId()}`;
-const pedidoDe = (op: string) => op.split('.')[0];
 
 /** Quién mueve el stock y por qué (queda en el historial de inventario de cada producto). */
 export interface Origen {
