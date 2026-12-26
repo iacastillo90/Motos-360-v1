@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
-// Cada cuántas vueltas del video (7,5 s) vuelve a pasar la ola: 3 = una pasada cada 22 s aprox.
-const VUELTAS_ENTRE_PASADAS = 3;
+// Pausa sin ola entre una pasada y la siguiente
+const PAUSA_MS = 3000;
 
 /** Verano en Chile: del 21 de diciembre al 20 de marzo. Fuera de esas fechas la ola no aparece. */
 export const esVerano = (fecha: Date) => {
@@ -10,9 +10,9 @@ export const esVerano = (fecha: Date) => {
 };
 
 /**
- * Saludo de verano del Hero: una ola que cruza sobre el video con "Hello Summer !!" y se va.
- * Va al compás del video para no tapar el "MOTOS 360" que aparece en él: parte con la vuelta del
- * video y se detiene si el video se pausa. Con "reducir movimiento" no se muestra.
+ * Saludo de verano del Hero: una ola entra sobre el video con "Hello Summer !!", lo deja a la vista
+ * y se lo lleva (5 s). Descansa 3 s y vuelve a empezar, en bucle.
+ * Se detiene si el video se pausa. Con "reducir movimiento" no se muestra.
  * Es un adorno: no recibe clics ni lo leen los lectores de pantalla.
  */
 export const OlaVerano: React.FC<{ videoRef: React.RefObject<HTMLVideoElement | null> }> = ({ videoRef }) => {
@@ -26,19 +26,19 @@ export const OlaVerano: React.FC<{ videoRef: React.RefObject<HTMLVideoElement | 
 
     let cancelado = false;
     let cuadro = 0;
-    let t = 0;
-    let vueltas = 0;
-    let ultimoTiempo = 0;
+    let espera: ReturnType<typeof setTimeout> | undefined;
     let empezo = false;
 
     const pasar = async () => {
-      // Si el Hero ya no está a la vista, no se gasta en dibujar
-      if (lienzo.getBoundingClientRect().bottom <= 0) return;
       const { dibujarOla, DURACION } = await import('./dibujoOla');
       const ctx = lienzo.getContext('2d');
       if (cancelado || !ctx) return;
-      cancelAnimationFrame(cuadro);
-      t = 0;
+      const descansar = () => {
+        espera = setTimeout(() => void pasar(), PAUSA_MS);
+      };
+      // Si el Hero ya no está a la vista, no se gasta en dibujar
+      if (lienzo.getBoundingClientRect().bottom <= 0) return descansar();
+      let t = 0;
       let anterior: number | undefined;
       const dibujar = (ahora: number) => {
         // Tope de 0,1 s por cuadro: al volver de otra pestaña sigue donde iba, sin saltos
@@ -47,15 +47,18 @@ export const OlaVerano: React.FC<{ videoRef: React.RefObject<HTMLVideoElement | 
         const escala = Math.min(window.devicePixelRatio || 1, 2);
         const W = lienzo.clientWidth;
         const H = lienzo.clientHeight;
+        const altoHero = lienzo.parentElement?.clientHeight ?? H;
         const ancho = Math.round(W * escala);
         const alto = Math.round(H * escala);
         if (lienzo.width !== ancho || lienzo.height !== alto) {
           lienzo.width = ancho;
           lienzo.height = alto;
         }
-        ctx.setTransform(escala, 0, 0, escala, 0, 0);
-        dibujarOla(ctx, W, H, t);
+        // El lienzo cubre solo la mitad de abajo del Hero; el dibujo usa las medidas del Hero entero
+        ctx.setTransform(escala, 0, 0, escala, 0, (H - altoHero) * escala);
+        dibujarOla(ctx, W, altoHero, t);
         if (t < DURACION) cuadro = requestAnimationFrame(dibujar);
+        else descansar();
       };
       cuadro = requestAnimationFrame(dibujar);
     };
@@ -65,25 +68,15 @@ export const OlaVerano: React.FC<{ videoRef: React.RefObject<HTMLVideoElement | 
       empezo = true;
       void pasar();
     };
-    // El video se repite solo: se nota porque el tiempo vuelve hacia atrás
-    const alAvanzar = () => {
-      if (video.currentTime < ultimoTiempo - 1) {
-        vueltas += 1;
-        if (vueltas % VUELTAS_ENTRE_PASADAS === 0) void pasar();
-      }
-      ultimoTiempo = video.currentTime;
-    };
-
     video.addEventListener('playing', alPartir);
-    video.addEventListener('timeupdate', alAvanzar);
     if (!video.paused && video.readyState > 2) alPartir();
     return () => {
       cancelado = true;
       cancelAnimationFrame(cuadro);
+      clearTimeout(espera);
       video.removeEventListener('playing', alPartir);
-      video.removeEventListener('timeupdate', alAvanzar);
     };
   }, [videoRef]);
 
-  return <canvas ref={lienzoRef} aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" />;
+  return <canvas ref={lienzoRef} aria-hidden="true" className="absolute inset-x-0 bottom-0 w-full h-1/2 pointer-events-none" />;
 };
