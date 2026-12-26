@@ -2,6 +2,12 @@
 
 El panel tiene varios usuarios. Cada uno tiene un **rol** (dueño o vendedor) y cada rol tiene una lista de **permisos**. La API revisa el permiso en cada ruta del panel; el panel solo oculta lo que el rol no puede hacer (la seguridad real está en la API).
 
+## Menú y encabezado
+
+- **Izquierda:** todas las secciones que el rol permite, agrupadas en Ventas, Catálogo, Tienda y Administración, con el número de pedidos y solicitudes por atender. Abajo, la cuenta, "Ver sitio" y "Salir". Código: `apps/web/src/admin/panel/MenuPanel.tsx`; una sección nueva se agrega en `GRUPOS`.
+- **Arriba:** el mismo encabezado de la tienda (`Navbar`), sin carro ni botón de modo claro.
+- **Celular y tablet:** el menú se abre con el botón "Panel" del encabezado; la hamburguesa abre los enlaces de la tienda.
+
 ## Roles y permisos
 
 La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages/shared/src/permisos.ts) (`PERMISOS_POR_ROL`). La usan la API y el panel.

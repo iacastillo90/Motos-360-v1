@@ -60,7 +60,11 @@ const navItems = (): NavItem[] => [
   { label: 'Contacto', href: '/contacto' },
 ];
 
-export const Navbar: React.FC = () => {
+/**
+ * `panel`: el encabezado va en el panel del dueño (/admin). Lleva los mismos enlaces, suma ese botón para abrir el
+ * menú del panel en celular y no muestra el carro ni el modo claro/oscuro (el panel siempre va en oscuro).
+ */
+export const Navbar: React.FC<{ panel?: React.ReactNode }> = ({ panel }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const NAV_ITEMS = useMemo(navItems, []);
@@ -87,7 +91,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-fondo/85 backdrop-blur-md transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={`${panel ? '' : 'max-w-7xl '}mx-auto px-4 sm:px-6 lg:px-8`}>
         <div className="flex items-center justify-between gap-4 h-16 sm:h-20">
           {/* Zone 1: Brand Logo */}
           <Link
@@ -99,7 +103,7 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Zone 2: Navigation Links - Desktop */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-medium">
+          <nav aria-label="Tienda" className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-medium">
             {NAV_ITEMS.map((item, idx) => {
               const hasChildren = !!item.children;
               const isActive = openDropdown === item.label;
@@ -177,8 +181,12 @@ export const Navbar: React.FC = () => {
 
           {/* Zona 3: menú del celular */}
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 shrink-0">
-            <BotonTema />
-            <BotonCarro />
+            {panel ?? (
+              <>
+                <BotonTema />
+                <BotonCarro />
+              </>
+            )}
 
             {/* Mobile Hamburger toggle */}
             <button

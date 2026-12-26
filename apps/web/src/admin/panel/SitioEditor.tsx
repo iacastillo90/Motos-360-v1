@@ -381,7 +381,7 @@ export function SitioEditor({ onError }: { onError: (e: unknown) => void }) {
         </Bloque>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-linea bg-fondo/95 p-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-10 lg:left-60 border-t border-linea bg-fondo/95 p-3 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex-1"><Mensajes error={error} aviso={aviso} /></div>
           <button type="button" onClick={guardar} aria-disabled={guardando || subiendo} className="rounded-xl bg-marca px-8 py-3 font-titulo text-lg font-bold uppercase tracking-wide text-white hover:bg-marca-claro aria-disabled:opacity-50">
