@@ -38,6 +38,12 @@ async function gasto() {
 
 const anotarGasto = (usd: number) => GastoIaModel.updateOne({ _id: fechaLocal(new Date()) }, { $inc: { usd, respuestas: 1 } }, { upsert: true });
 
+/** Documentos de lo que respondería el modo guiado: la pregunta frecuente o las tarjetas que mostraría. */
+const deGuiado = (r: Respuesta) => [
+  ...(r.intencion.startsWith('faq:') ? [`info:faq-${r.intencion.slice(4)}`] : []),
+  ...r.bloques.flatMap((b) => (b.tipo === 'productos' ? b.productos.map((p) => `producto:${p.id}`) : b.tipo === 'motos' ? b.motos.map((m) => `moto:${m.id}`) : [])),
+];
+
 export function crearServicioIa({ clave, conectar, simulada = false, log }: OpcionesIa) {
   function conectorDe(doc: Partial<IAsistenteIa>, c: ConfigIa): ConectorIa {
     if (simulada) return conectar(c.proveedor, c.modelo, 'simulada');
@@ -141,7 +147,7 @@ export function crearServicioIa({ clave, conectar, simulada = false, log }: Opci
         const moto = base.estado.moto;
         // "¿y de aceite?" se entiende con la pregunta anterior
         const anterior = texto.split(/\s+/).length < 4 ? historial.filter((t) => t.de === 'cliente' && !t.texto.startsWith('[Botón]')).at(-1)?.texto : undefined;
-        const docs = await buscarConocimiento(texto, d, moto, previo.vistos.slice(-4).reverse().map((id) => `producto:${id}`), anterior);
+        const docs = await buscarConocimiento(texto, d, moto, { guiado: deGuiado(base), vistos: previo.vistos.slice(-4).reverse().map((id) => `producto:${id}`), anterior });
         const { peticion, contexto: datos } = armarPeticion(texto, historial, docs, d, moto);
         const r = await conector.completar(peticion);
         await anotarGasto(r.usd);

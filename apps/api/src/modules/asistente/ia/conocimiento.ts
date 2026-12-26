@@ -65,6 +65,8 @@ export function documentos(d: DatosAsistente): Map<string, Documento> {
   return docs;
 }
 
+/** "domingos" encuentra "domingo". */
+const raiz = (w: string) => (w.length >= 5 && w.endsWith('s') ? w.slice(0, -1) : w);
 const huella = (t: string) => createHash('sha256').update(t).digest('base64url').slice(0, 22);
 
 let armado: { p: unknown; sitio: string; docs: Map<string, Documento> } | null = null;
@@ -150,7 +152,7 @@ async function porSignificado(consulta: string): Promise<string[]> {
 /** Por palabras: productos con el buscador del modo guiado; motos e información, por palabras en común. */
 function porPalabras(consulta: string, d: DatosAsistente, docs: Map<string, Documento>, moto?: MotoBuscada): string[] {
   const todas = tokens(consulta);
-  const palabras = todas.filter((w) => !d.p.relleno.has(w));
+  const palabras = todas.filter((w) => !d.p.relleno.has(w)).map(raiz);
   const productos = todas.length ? (buscar(todas, d)?.lista ?? []) : [];
   // Con moto conocida, primero los que tienen la compatibilidad cargada para ella
   const orden = moto ? [...productos].sort((a, b) => Number(sirve(b, moto)) - Number(sirve(a, moto))) : productos;
@@ -159,7 +161,7 @@ function porPalabras(consulta: string, d: DatosAsistente, docs: Map<string, Docu
   const otros = [...docs.values()]
     .filter((x) => x.tipo !== 'producto')
     .map((x) => {
-      const suyas = new Set(tokens(`${x.texto} ${claves.get(x.id) ?? ''}`));
+      const suyas = new Set(tokens(`${x.texto} ${claves.get(x.id) ?? ''}`).map(raiz));
       return { id: x.id, n: palabras.filter((w) => suyas.has(w)).length };
     })
     .filter((x) => x.n > 0)
@@ -174,21 +176,29 @@ function porPalabras(consulta: string, d: DatosAsistente, docs: Map<string, Docu
 
 const sirve = (p: DatosAsistente['p']['productos'][number], m: MotoBuscada) => p.compatibilidad.length > 0 && compatibleCon(p, m);
 
+export interface Pistas {
+  /** Lo que mostraría el modo guiado para el mismo texto. */
+  guiado?: string[];
+  /** Lo último que se le mostró al cliente. Pesa menos: sirve para "¿y ese cuánto vale?", no para una pregunta nueva. */
+  vistos?: string[];
+  /** La pregunta previa, cuando la de ahora es muy corta para entenderse sola ("¿y para la CB190R?"). */
+  anterior?: string;
+}
+
 /**
  * Los documentos más útiles para la consulta: junta las búsquedas por posición (reciprocal rank fusion).
- * `anterior`: la pregunta previa, cuando la de ahora es muy corta para entenderse sola ("¿y para la CB190R?").
  */
-export async function buscarConocimiento(consulta: string, d: DatosAsistente, moto?: MotoBuscada, extra: string[] = [], anterior = ''): Promise<Documento[]> {
+export async function buscarConocimiento(consulta: string, d: DatosAsistente, moto?: MotoBuscada, { guiado = [], vistos = [], anterior = '' }: Pistas = {}): Promise<Documento[]> {
   const docs = documentosVigentes(d);
   // Lo recién publicado se encuentra igual por palabras: no hace falta esperar a que se guarde
   void sincronizar(docs).catch(() => {});
   const puntos = new Map<string, number>();
-  // `extra` (lo que el cliente ya vio) pesa menos: sirve para "¿y ese cuánto vale?", no para una pregunta nueva
   const listas: [string[], number][] = [
     [await porSignificado(`${anterior} ${consulta}`.trim()), 1],
     [porPalabras(consulta, d, docs, moto), 1],
     [anterior ? porPalabras(anterior, d, docs, moto) : [], 0.8],
-    [extra, 0.7],
+    [guiado, 1],
+    [vistos, 0.7],
   ];
   for (const [lista, peso] of listas) lista.forEach((id, i) => puntos.set(id, (puntos.get(id) ?? 0) + peso / (20 + i)));
   const topes: Record<TipoConocimiento, number> = { producto: 6, moto: 4, info: 4 };

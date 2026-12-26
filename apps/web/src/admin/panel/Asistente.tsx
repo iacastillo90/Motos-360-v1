@@ -3,6 +3,7 @@
  * - Conversaciones: los chats del asistente (solicitudes de tipo "chat") con puntaje, etiqueta y filtro. Dueño y vendedor.
  * - Preguntas sin respuesta: lo que el asistente no entendió. Ambos las ven y marcan; solo el dueño las convierte
  *   en pregunta frecuente o sinónimo.
+ * - Inteligencia artificial (IaAsistente.tsx): modo guiado o con IA, proveedor, token y topes. Solo el dueño.
  * - Configuración y Probar: solo el dueño (asistente.configurar). Encender o apagar, horario humano, aviso de
  *   privacidad, puntaje (pesos y umbral), sinónimos y preguntas frecuentes.
  */
@@ -13,13 +14,14 @@ import {
   type PreguntaFrecuente, type PreguntaSinRespuesta, type PruebaAsistente,
 } from '@motos360/shared';
 import {
-  cambiarSinRespuesta, convertirSinRespuesta, ErrorApi, guardarAsistente, leerAsistente, listarSinRespuesta, probarAsistente, type PaginaSinRespuesta,
+  cambiarSinRespuesta, convertirSinRespuesta, ErrorApi, guardarAsistente, leerAsistente, leerIa, listarSinRespuesta, probarAsistente, type PaginaSinRespuesta,
 } from './api';
 import { Bloque, Campo, Entrada, ListaEditable, Mensajes, Numero, Texto, claseInput, useAriaCampo } from './campos';
+import { IaAsistente } from './IaAsistente';
 import { usePuede } from './permisos';
 import { Solicitudes } from './Solicitudes';
 
-type Pestana = 'conversaciones' | 'sin-respuesta' | 'configuracion' | 'probar';
+type Pestana = 'conversaciones' | 'sin-respuesta' | 'configuracion' | 'ia' | 'probar';
 
 const NOMBRE_ACCION: Record<AccionIntencion, string> = {
   stock: 'Pregunta por stock',
@@ -89,10 +91,11 @@ export function Asistente({ onError, onNuevas }: { onError: (e: unknown) => void
   const configura = puede('asistente.configurar');
   const pestanas: { id: Pestana; texto: string }[] = [
     ...(puede('solicitudes.gestionar') ? [{ id: 'conversaciones' as const, texto: 'Conversaciones' }, { id: 'sin-respuesta' as const, texto: 'Preguntas sin respuesta' }] : []),
-    ...(configura ? [{ id: 'configuracion' as const, texto: 'Configuración' }, { id: 'probar' as const, texto: 'Probar' }] : []),
+    ...(configura ? [{ id: 'configuracion' as const, texto: 'Configuración' }, { id: 'ia' as const, texto: 'Inteligencia artificial' }, { id: 'probar' as const, texto: 'Probar' }] : []),
   ];
   const [activa, setActiva] = useState<Pestana>(pestanas[0]?.id ?? 'configuracion');
   const [panel, setPanel] = useState<PanelAsistente | null>(null);
+  const [conIa, setConIa] = useState(false);
   const [error, setError] = useState('');
   const base = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -100,7 +103,9 @@ export function Asistente({ onError, onNuevas }: { onError: (e: unknown) => void
   const cargar = useCallback(async () => {
     if (!configura) return;
     try {
-      setPanel(await leerAsistente());
+      const [p, ia] = await Promise.all([leerAsistente(), leerIa()]);
+      setPanel(p);
+      setConIa(ia.config.modo === 'ia');
     } catch (e) {
       onError(e);
       setError(mensajeDe(e, 'No se pudo cargar la configuración del asistente.'));
@@ -130,7 +135,7 @@ export function Asistente({ onError, onNuevas }: { onError: (e: unknown) => void
           Asistente <span className="text-marca-claro">de la tienda</span>
         </h1>
         <p className="mt-2 text-sm text-suave">
-          Responde con botones, el catálogo y el contenido del sitio, sin IA. Cada conversación queda como "consulta" o "lista para comprar" según su puntaje.
+          {conIa ? 'Una IA responde lo que escriben los clientes, solo con datos de la tienda.' : 'Responde con botones, el catálogo y el contenido del sitio, sin IA.'} Cada conversación queda como "consulta" o "lista para comprar" según su puntaje.
         </p>
         {panel && (
           <p className="mt-2 text-sm" aria-live="polite">
@@ -178,6 +183,7 @@ export function Asistente({ onError, onNuevas }: { onError: (e: unknown) => void
           />
         )}
         {activa === 'configuracion' && (panel ? <Configuracion panel={panel} onGuardado={setPanel} onError={onError} /> : <p className="text-sm text-suave">Cargando…</p>)}
+        {activa === 'ia' && <IaAsistente onError={onError} onModo={(m) => setConIa(m === 'ia')} />}
         {activa === 'probar' && <Probar onError={onError} />}
       </div>
     </div>
@@ -620,7 +626,7 @@ function Probar({ onError }: { onError: (e: unknown) => void }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-suave">Escribe como un cliente para ver qué respondería el asistente con la configuración guardada. Funciona aunque esté apagado y no guarda nada.</p>
+      <p className="text-sm text-suave">Escribe como un cliente para ver qué respondería el asistente con la configuración guardada. Funciona aunque esté apagado y no guarda la conversación. En modo con IA, cada prueba cuenta para el gasto.</p>
       <form onSubmit={probar} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Campo id="probar-texto" etiqueta="Pregunta de prueba">
@@ -635,7 +641,7 @@ function Probar({ onError }: { onError: (e: unknown) => void }) {
       {r && (
         <section aria-live="polite" aria-label="Respuesta del asistente" className="space-y-2 rounded-2xl border border-linea bg-superficie p-4 text-sm">
           <p className="font-mono text-[11px] uppercase tracking-wider text-suave">
-            Entendió: {r.intencion}
+            {r.ia ? 'Respondió la IA' : 'Respondió el modo guiado'} · Entendió: {r.intencion}
             {r.sinRespuesta && ' · se guardaría en preguntas sin respuesta'}
           </p>
           {r.bloques.map((b, i) => (
