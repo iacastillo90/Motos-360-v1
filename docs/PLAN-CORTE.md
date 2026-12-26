@@ -76,14 +76,9 @@ Para el **primer** corte se recomienda la publicación **manual** con los script
 
 **Nunca** `--limpiar` el día del corte: borraría `public_html/api/` (el PHP, que sirve para volver atrás y para releer los cambios) y los archivos del sitio anterior (hallazgo I7). `deploy-hostinger.sh` sin `--limpiar` solo agrega y reemplaza; lo que sobra del sitio anterior (sus `/assets/*.js`) no estorba y además deja funcionando a quien tenga la página vieja abierta.
 
-**La excepción es `_paginas/`, que sí hay que limpiar.** En el servidor quedaron páginas dibujadas de una publicación del 19-dic-2026 (al menos 146, visto en línea el 26-dic; también `sitemap.xml`, `llms.txt`, `spa.html`, `404.html` y `.well-known/mcp/`, que la tienda nueva reemplaza). El sitio estático no las usa, pero el `.htaccess` nuevo sí: un producto que el dueño ocultó después volvería a verse con su precio antiguo. En el ensayo pasó con 7 fichas, suficientes para gatillar la vuelta atrás (§9.1). Se limpia **solo esa carpeta**, justo después de subir la tienda y con el respaldo de §3 hecho:
+**La excepción es `_paginas/`, que sí hay que limpiar.** En el servidor quedaron páginas dibujadas de una publicación del 19-dic-2026 (al menos 146, visto en línea el 26-dic; también `sitemap.xml`, `llms.txt`, `spa.html`, `404.html` y `.well-known/mcp/`, que la tienda nueva reemplaza). El sitio estático no las usa, pero el `.htaccess` nuevo sí: un producto que el dueño ocultó después volvería a verse con su precio antiguo. En el ensayo pasó con 7 fichas, suficientes para gatillar la vuelta atrás (§9.1). `deploy-hostinger.sh` la limpia solo, **únicamente esa carpeta**, justo después de subir la tienda (con el respaldo de §3 ya hecho). Con `--prueba` muestra qué páginas borraría.
 
-```bash
-rsync -az --delete -e "ssh -p 65002" apps/web/dist/_paginas/ \
-  u126572341@br-asc-web806.main-hosting.eu:domains/motos360.cl/public_html/_paginas/
-```
-
-Lo mismo vale para cada publicación siguiente: una ficha oculta en el panel sigue dando 200 mientras quede su página vieja en el servidor.
+Lo mismo hace en cada publicación siguiente, para que una ficha oculta en el panel no siga dando 200.
 
 ---
 
@@ -175,7 +170,7 @@ Orden recomendado: **1)** `seed`, **2)** esta migración, **3)** archivo de cruc
 - Un "Por Editar" sigue oculto al migrar, salvo que el dueño lo haya publicado en el panel PHP.
 - En una base que ya existía, `npm run seed` agrega los productos nuevos, pero no las subcategorías **Filtros** y **Transmisión**: se crean en Panel → Categorías. Tampoco cambia las fotos de los productos que ya estaban.
 - Si el Excel ya creó un producto con uno de esos SKU, `seed` no lo repite.
-- **Dos pastillas publican un stock inventado.** `repuestos-frenos-08` (SKU 2685) y `repuestos-frenos-13` (SKU 8580) traen SKU, pero ese SKU no está en el Excel del dueño: la tienda muestra 16 y 11 unidades, que son de muestra, y con la venta en línea encendida las vendería. Mientras no se corrija en el código, escribir su stock real en el panel después de cargar.
+- **Dos pastillas parten en "Consultar disponibilidad" aunque tienen SKU:** `repuestos-frenos-08` (SKU 2685) y `repuestos-frenos-13` (SKU 8580). Ese SKU no está en el Excel del dueño, así que su stock es de muestra. Se confirma escribiendo el stock real en su ficha.
 - `repuestos-frenos-09` (SKU 2747) pasa de $5.940 a **$4.860** al subir el Excel, y ahí figura como DT125 y no como XT225. Confirmarlo con el dueño.
 
 ### 4.2 Carga completa de la base, paso a paso
@@ -280,7 +275,7 @@ Como la tienda no cambia de DNS, no hay que bajar TTL ni esperar propagación el
 | 07:52 | Respaldo del sitio estático (§3) y de la base (§4, paso 3) | Andres | 8 min | Carpetas con fecha y `du -sh` coherente; manifiesto del respaldo de Mongo |
 | 08:00 (T0) | Migración: prueba en seco contra producción (§4, paso 4), con `--completar` si la base ya tiene el Excel. Si no hay panel PHP en uso, saltar a 08:15 | Andres | 5 min | `errores: []` |
 | 08:05 | Migración con `--confirmar` (§4, pasos 5 y 6) y subir el Excel más reciente (§4.2) | Andres | 10 min | 3 productos revisados en la API; el Excel termina sin errores |
-| 08:15 | Compilar y subir la tienda: `VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh --prueba` (revisar la lista) y luego con `--sin-build`, para no compilar dos veces. **Sin `--limpiar`**, y al terminar limpiar solo `_paginas/` (§2). Compilar toma medio minuto (63 MB) con unos 200 productos a la vista y **unos 5 minutos (176 MB) con los 2.500**; en ese caso, sumar el tiempo de subida medido en staging | Andres | 10 min | El script termina con "✔ Listo" |
+| 08:15 | Compilar y subir la tienda: `VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh --prueba` (revisar la lista) y luego con `--sin-build`, para no compilar dos veces. **Sin `--limpiar`**; las páginas viejas de `_paginas/` las borra el script (§2). Compilar toma medio minuto (63 MB) con unos 200 productos a la vista y **unos 5 minutos (176 MB) con los 2.500**; en ese caso, sumar el tiempo de subida medido en staging | Andres | 10 min | El script termina con "✔ Listo" |
 | 08:25 | Purgar CDN/caché si está activa (§6) | Andres | 2 min | — |
 | 08:27 | Verificación inmediata (§8.1) | Andres | 10 min | Todo marcado |
 | 08:37 | El dueño revisa en su teléfono: inicio, 2 fichas que conoce, WhatsApp, y entra a `/admin` con su usuario | Dueño | 10 min | Dueño confirma |
@@ -296,7 +291,7 @@ Si un paso pasa de su tiempo en más de 10 minutos, o algo falla antes de subir 
 
 ### 8.1 Inmediata (T+0, 10 minutos)
 
-- [ ] `node apps/web/scripts/verificar-corte.mjs https://motos360.cl --sin-archivos` termina en ✔ (330 URL: páginas, fichas, `/catalog`, PHP en 410, foto del PHP en 301 a la API). Le pregunta a la API qué fichas están ocultas y espera 404 en esas (61 en el ensayo). Si una oculta da 200, falta limpiar `_paginas/` (§2). Después, sin `--sin-archivos` (1.266 URL, unos minutos más).
+- [ ] `node apps/web/scripts/verificar-corte.mjs https://motos360.cl --sin-archivos` termina en ✔ (330 URL: páginas, fichas, `/catalog`, PHP en 410, foto del PHP en 301 a la API). Le pregunta a la API qué fichas están ocultas y espera 404 en esas (61 en el ensayo). Si una oculta da 200, quedaron páginas viejas en `_paginas/` (§2). Después, sin `--sin-archivos` (1.266 URL, unos minutos más).
 - [ ] La revisión final de [DESPLIEGUE §6](DESPLIEGUE.md#6-revisión-final): catálogo carga, producto editado con precio/título/foto nuevos, ocultos no aparecen, `/admin` entra y un cambio se ve, formulario de contacto entrega su número, 404 real, `sitemap.xml`, cabeceras de seguridad.
 - [ ] `curl -sI https://motos360.cl/api/cambios.php` → `410`; `curl -sI 'https://motos360.cl/api/foto.php?f=<una foto real de cambios.json>'` → `301` a `api.motos360.cl/v1/fotos/…` y esa dirección da 200.
 - [ ] Logs de la API en hPanel sin errores 5xx nuevos ([OBSERVABILIDAD §2](OBSERVABILIDAD.md#2-ver-los-logs-en-hostinger-app-nodejs)).
@@ -408,7 +403,7 @@ A los clientes no hace falta avisarles: las direcciones, los teléfonos y WhatsA
 | La migración pisa algo editado en el panel nuevo | Baja | Medio | M8 resuelto: lo salta y lo informa (`saltados`); respaldo de Mongo antes |
 | El dueño edita en el PHP después de migrar | Media | Bajo | Congelamiento a T-15; repetir la migración antes de publicar (§4.7); después del corte, `--archivo` con la copia de `motos360-privado/` |
 | Una URL vieja no relevada da 404 | Baja | Bajo | Relevamiento desde la rama (1.266 URL) y prueba automática; revisar 404 en T+7 |
-| Fichas ocultas que se siguen viendo por páginas viejas en `_paginas/` | Alta si no se limpia | Alto | Limpiar solo esa carpeta después de publicar (§2); `verificar-corte.mjs` lo detecta |
+| Fichas ocultas que se siguen viendo por páginas viejas en `_paginas/` | Alta si no se limpia | Alto | `deploy-hostinger.sh` limpia esa carpeta al publicar (§2); `verificar-corte.mjs` lo detecta |
 | Caché de CDN o del navegador muestra el sitio anterior | Media | Bajo | HTML con `no-cache`; purgar CDN (§6) |
 | Alguien con la página vieja abierta pierde el carro o un pedido de cotización | Baja | Bajo | Ventana antes de abrir; los `/assets` viejos siguen en el servidor (sin `--limpiar`) |
 | El PHP queda expuesto en el mismo origen (M9) | — | Medio | 410 desde el `.htaccess` nuevo apenas se publica; borrar la carpeta a los 14 días |
