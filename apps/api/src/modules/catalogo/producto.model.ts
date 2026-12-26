@@ -12,6 +12,14 @@ export interface OriginalProducto {
   imagenLg: string;
 }
 
+/** Marca de un movimiento de stock de un pedido, guardada en el mismo cambio que mueve el stock (pedidos/stock-pedidos.ts). */
+export interface OperacionStock {
+  op: string;
+  /** Con signo: negativo en una reserva, positivo en una devolución. */
+  cantidad: number;
+  en: Date;
+}
+
 /** Documento de la colección "productos". */
 export interface IProducto {
   slug: string;
@@ -44,6 +52,8 @@ export interface IProducto {
   /** true si se creó desde el panel (no viene del catálogo inicial). */
   creadoEnPanel: boolean;
   original: OriginalProducto;
+  /** Movimientos de pedidos de los últimos minutos. No sale en las consultas (select false). */
+  operacionesStock?: OperacionStock[];
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -97,6 +107,7 @@ const productoSchema = new Schema<IProducto>(
     eliminadoEn: { type: Date, default: null, index: true },
     creadoEnPanel: { type: Boolean, default: false },
     original: { type: originalSchema, required: true },
+    operacionesStock: { type: [{ _id: false, op: String, cantidad: Number, en: Date }], default: undefined, select: false },
   },
   { timestamps: true, versionKey: false },
 );

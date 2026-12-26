@@ -3,7 +3,7 @@
  * stock mientras el cliente paga, y lo devuelven si el pedido se anula o vence sin pago.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { Error as MongooseError } from 'mongoose';
+import { Error as MongooseError, mongo, Types } from 'mongoose';
 import {
   ESTADOS_QUE_EXIGEN_DOCUMENTO,
   NOMBRE_ESTADO_PEDIDO,
@@ -30,17 +30,19 @@ import {
   type RegistroDocumento,
   type SituacionReversa,
 } from '@motos360/shared';
+import { enFila } from '../../lib/en-fila';
 import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import { visibles } from '../catalogo/catalogo.service';
 import { ProductoModel, stockPorConfirmar } from '../catalogo/producto.model';
-import { asignarPedido, moverStock } from '../inventario/inventario.service';
-import { hayMargen, informarVenta, margenDe, stockPublicado } from '../inventario-externo/inventario-externo';
+import { asignarPedido } from '../inventario/inventario.service';
+import { informarVenta, stockPublicado } from '../inventario-externo/inventario-externo';
 import { obtenerSitio } from '../sitio/sitio.service';
 import { ContadorModel } from '../solicitudes/solicitud.model';
 import { hashIp } from '../solicitudes/solicitudes.service';
 import { existePdf } from './documentos-pdf';
 import type { EstadoPago, Pasarela } from './pasarela';
 import { PedidoModel, type IDocumento, type PedidoDoc } from './pedido.model';
+import { anularReserva, completarDevolucion, completarReserva, MAXIMO_PARA_GUARDAR_MS, nuevaOperacion, pendienteDeStock, reservarStock } from './stock-pedidos';
 
 export async function siguienteNumeroPedido(ahora = new Date()) {
   const yymm = `${String(ahora.getFullYear()).slice(2)}${String(ahora.getMonth() + 1).padStart(2, '0')}`;
@@ -121,53 +123,6 @@ export function aAdmin(d: PedidoDoc, tiendaUrl?: string): PedidoAdmin {
   };
 }
 
-/* ---------- Stock ---------- */
-
-/** Quién mueve el stock y por qué (queda en el historial de inventario de cada producto). */
-interface Origen {
-  quien: string;
-  motivo: string;
-  pedido?: string;
-}
-
-/**
- * Descuenta el stock de cada línea (queda como venta); si alguna no alcanza, devuelve lo ya
- * descontado y avisa cuál. Devuelve los movimientos, para anotarles el pedido si aún no tiene número.
- */
-async function reservarStock(lineas: { productoId: string; cantidad: number; nombre: string }[], origen: Origen) {
-  const hechas: typeof lineas = [];
-  const movimientos: unknown[] = [];
-  // Margen de seguridad del inventario del local (tarea 2.5): esas unidades no se venden en línea
-  const margenes = hayMargen()
-    ? new Map((await ProductoModel.find({ slug: { $in: lineas.map((l) => l.productoId) } }).select('slug sku manual').lean()).map((p) => [p.slug, margenDe(p)]))
-    : new Map<string, number>();
-  for (const l of lineas) {
-    const reservar = margenes.get(l.productoId) ?? 0;
-    const m = await moverStock({ producto: l.productoId, cantidad: -l.cantidad, tipo: 'venta', ...origen, filtro: visibles, reservar });
-    if (!m) {
-      await devolverStock(hechas, { ...origen, motivo: 'Reserva incompleta: faltó stock de otro producto del pedido' });
-      const p = await ProductoModel.findOne({ slug: l.productoId }).select('stock').lean();
-      const quedan = Math.max(0, (p?.stock ?? 0) - reservar);
-      throw new ErrorHttp(409, `No queda stock suficiente de "${l.nombre}" (quedan ${quedan}).`, { [`items.${l.productoId}`]: `Quedan ${quedan}` });
-    }
-    hechas.push(l);
-    movimientos.push(m._id);
-  }
-  return movimientos;
-}
-
-/** Devuelve el stock de cada línea (queda como devolución). */
-async function devolverStock(lineas: { productoId: string; cantidad: number }[], origen: Origen) {
-  for (const l of lineas) await moverStock({ producto: l.productoId, cantidad: l.cantidad, tipo: 'devolucion', ...origen });
-}
-
-/** Devuelve el stock de un pedido una sola vez (aunque dos procesos lo intenten a la vez). */
-async function devolverStockDe(id: unknown, quien: string, motivo: string) {
-  const d = await PedidoModel.findOneAndUpdate({ _id: id, stockDevuelto: false }, { $set: { stockDevuelto: true } }, { returnDocument: 'after' });
-  if (d) await devolverStock(d.lineas, { quien, motivo, pedido: d.numero });
-  return !!d;
-}
-
 /* ---------- Crear ---------- */
 
 export interface Contexto {
@@ -224,6 +179,27 @@ function entregaDe(n: NuevoPedido) {
  *   productos; el envío se paga al recibir.
  */
 export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
+  const ipHash = hashIp(ctx.ip);
+  // De a uno por cliente hasta que el pedido queda guardado: varios a la vez pasarían todos el tope de pendientes
+  const { doc, token } = await enFila([`correo:${n.cliente.email}`, `ip:${ipHash}`], () => guardarPedido(n, ipHash, ctx));
+
+  if (doc.estado === 'pendiente-pago') {
+    try {
+      const cobro = await crearCobroDe(doc, token, ctx, doc.venceEn!);
+      doc.pago.preferenciaId = cobro.referencia;
+      doc.pago.urlPago = cobro.urlPago;
+      await doc.save();
+    } catch (e) {
+      // Sin cobro no hay pedido: se anula y el stock vuelve
+      await anular(doc, 'sistema', 'No se pudo crear el cobro en la pasarela');
+      throw e;
+    }
+  }
+  return { pedido: doc, token };
+}
+
+/** Revisa el pedido, reserva su stock y lo guarda (sin el cobro). */
+async function guardarPedido(n: NuevoPedido, ipHash: string, ctx: Contexto) {
   const { contenido: sitio } = await obtenerSitio();
   if (!sitio.tienda.ventaEnLinea) throw new ErrorHttp(403, 'Por ahora los pedidos se hacen por WhatsApp.');
   // Sin pasarela no se reserva stock ni se crea nada (un despacho cotizado también se paga en línea)
@@ -237,7 +213,6 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   // Despacho sin "por pagar": se cotiza antes de cobrar
   const estado: EstadoPedido = despacho.tipo === 'despacho' && !porPagarEnDestino ? 'por-cotizar' : 'pendiente-pago';
 
-  const ipHash = hashIp(ctx.ip);
   await revisarPendientes(n.cliente.email, ipHash, ctx.maxPendientes);
 
   // Una línea por producto (si viene repetido se suma)
@@ -268,16 +243,24 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
   // El despacho no suma nada al crear el pedido: se cotiza (por-cotizar) o se paga al recibir
   const total = subtotal;
 
-  const reservas = await reservarStock(lineas, { quien: 'cliente', motivo: 'Compra en línea' });
-  const numero = await siguienteNumeroPedido();
-  await asignarPedido(reservas, numero);
+  // Si la API se cae entre la reserva y el pedido guardado, repararStock() encuentra la reserva sin pedido y la devuelve
+  const _id = new Types.ObjectId();
+  const reserva = nuevaOperacion(_id);
+  const inicio = Date.now();
+  const movimientos = await reservarStock(reserva, lineas, { quien: 'cliente', motivo: 'Compra en línea' });
   const token = randomBytes(24).toString('base64url');
   // La reserva vence según la tabla de reservas: horasParaCotizar (por-cotizar) u horasParaPagar (pendiente-pago)
   const venceEn = vencimientoReserva(estado, sitio.tienda);
 
   let doc: PedidoDoc;
+  let numero: string | undefined;
   try {
+    numero = await siguienteNumeroPedido();
+    await asignarPedido(movimientos, numero);
+    if (Date.now() - inicio > MAXIMO_PARA_GUARDAR_MS) throw new ErrorHttp(503, 'La tienda está respondiendo lento y no pudimos guardar tu pedido. Intenta de nuevo.');
     doc = await PedidoModel.create({
+      _id,
+      reservas: [reserva],
       numero,
       token,
       estado,
@@ -295,23 +278,12 @@ export async function crearPedido(n: NuevoPedido, ctx: Contexto) {
       ipHash,
     });
   } catch (e) {
-    await devolverStock(lineas, { quien: 'sistema', motivo: 'No se pudo guardar el pedido', pedido: numero });
+    // Si se cortó la conexión con la base, el pedido pudo quedar guardado igual: devolver el stock ahora lo
+    // vendería dos veces. En ese caso lo decide repararStock(), cuando ya se sabe si el pedido existe
+    if (!(e instanceof mongo.MongoError) || e instanceof mongo.MongoServerError) await anularReserva(reserva, lineas, numero);
     throw e;
   }
-
-  if (estado === 'pendiente-pago') {
-    try {
-      const cobro = await crearCobroDe(doc, token, ctx, venceEn!);
-      doc.pago.preferenciaId = cobro.referencia;
-      doc.pago.urlPago = cobro.urlPago;
-      await doc.save();
-    } catch (e) {
-      // Sin cobro no hay pedido: se anula y el stock vuelve
-      await anular(doc, 'sistema', 'No se pudo crear el cobro en la pasarela');
-      throw e;
-    }
-  }
-  return { pedido: doc, token };
+  return { doc, token };
 }
 
 /** Cobro en la pasarela por el total del pedido (productos + despacho cotizado). */
@@ -483,15 +455,28 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
     // condicional: si el barrido de vencidos anuló el pedido un instante antes, aquí se ve como
     // cancelado con el stock devuelto (`antes`), y se trata como pago tardío.
     const desde: EstadoPedido[] = ['pendiente-pago', 'cancelado'];
-    const antes = await PedidoModel.findOneAndUpdate(
-      { _id: d._id, estado: { $in: desde }, 'pago.estado': { $ne: 'approved' } },
-      {
-        $set: { estado: 'pagado', 'pago.estado': 'approved', 'pago.idPago': p.idPago, 'pago.detalle': p.detalle, 'pago.pagadoEn': p.pagadoEn ?? new Date() },
-        ...(await camposVencimiento('pagado')),
-        $push: { historial: { estado: 'pagado', en: new Date(), por: 'mercadopago', nota: `Pago ${p.idPago}` } },
-      },
-      { returnDocument: 'before' },
-    );
+    const vencimiento = await camposVencimiento('pagado');
+    const pagar = (stockDevuelto: boolean) =>
+      PedidoModel.findOneAndUpdate(
+        { _id: d._id, estado: { $in: desde }, 'pago.estado': { $ne: 'approved' }, stockDevuelto },
+        {
+          ...vencimiento,
+          $set: {
+            ...('$set' in vencimiento ? vencimiento.$set : {}),
+            estado: 'pagado',
+            'pago.estado': 'approved',
+            'pago.idPago': p.idPago,
+            'pago.detalle': p.detalle,
+            'pago.pagadoEn': p.pagadoEn ?? new Date(),
+            // Pagó después de que el pedido venció: hay que volver a guardar el stock
+            ...(stockDevuelto ? { stockPorReservar: pendienteDeStock(d._id, 'sistema', 'Pago recibido después de vencer') } : {}),
+          },
+          $push: { historial: { estado: 'pagado', en: new Date(), por: 'mercadopago', nota: `Pago ${p.idPago}` } },
+        },
+        { returnDocument: 'before' },
+      );
+    // En este orden: un pedido que vence entre las dos pasa a tener el stock devuelto, nunca al revés
+    const antes = (await pagar(false)) ?? (await pagar(true));
     if (!antes) {
       const actual = (await PedidoModel.findById(d._id))!;
       // Otro pago aprobado del mismo pedido: el cliente pagó dos veces y hay que devolverle uno
@@ -501,15 +486,8 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
       }
       return { pedido: (await PedidoModel.findById(d._id))!, recienPagado: false };
     }
-    if (antes.estado === 'cancelado' && antes.stockDevuelto) {
-      // Pagó después de que el pedido venció: se intenta volver a guardar el stock
-      try {
-        await reservarStock(d.lineas, { quien: 'sistema', motivo: 'Pago recibido después de vencer', pedido: d.numero });
-        await PedidoModel.updateOne({ _id: d._id }, { $set: { stockDevuelto: false } });
-      } catch {
-        await PedidoModel.updateOne({ _id: d._id }, { $set: { nota: 'Pago recibido después de vencer y ya no queda stock de algún producto: revisar con el cliente.' } });
-      }
-    }
+    // Si falla, el pago ya quedó registrado y la reserva pendiente la termina repararStock()
+    if (antes.stockDevuelto) await completarReserva(d._id).catch(() => {});
     // Si el sistema de inventario del local recibe ventas, se le avisa (si falla, el pedido sigue igual y queda registrado)
     await informarVenta(d);
     // El primer aviso que llega puede traer ya un reembolso parcial
@@ -535,12 +513,17 @@ export async function aplicarPago(p: EstadoPago): Promise<ResultadoPago | null> 
 
 /* ---------- Anular y vencer ---------- */
 
-async function anular(d: PedidoDoc, por: string, nota?: string) {
-  await PedidoModel.updateOne(
-    { _id: d._id, estado: { $nin: ['cancelado', 'entregado', 'despachado'] } },
-    { $set: { estado: 'cancelado' }, $unset: { venceEn: 1 }, $push: { historial: { estado: 'cancelado', en: new Date(), por, nota } } },
+async function anular(d: PedidoDoc, por: string, nota: string) {
+  const anulado = await PedidoModel.findOneAndUpdate(
+    { _id: d._id, estado: { $nin: ['cancelado', 'entregado', 'despachado'] }, stockDevuelto: false },
+    {
+      $set: { estado: 'cancelado', stockDevuelto: true, stockPorDevolver: pendienteDeStock(d._id, por, nota) },
+      $unset: { venceEn: 1 },
+      $push: { historial: { estado: 'cancelado', en: new Date(), por, nota } },
+    },
+    { returnDocument: 'after' },
   );
-  await devolverStockDe(d._id, por, nota ?? 'Pedido anulado');
+  if (anulado) await completarDevolucion(anulado);
 }
 
 /**
@@ -575,19 +558,21 @@ export function avisarAlVencer(fn: ((d: PedidoDoc) => void) | null) {
 async function vencer(id: unknown, estado: EstadoPedido, ahora: Date): Promise<PedidoDoc | null> {
   const regla = RESERVA_POR_ESTADO[estado];
   if (!regla) return null;
-  const antes = await PedidoModel.findOneAndUpdate(
-    { _id: id, estado, venceEn: { $lte: ahora } },
-    {
-      // stockDevuelto se marca en la misma operación: un pago que llegue después lo ve y vuelve a reservar
-      $set: { estado: 'cancelado', stockDevuelto: true },
-      $unset: { venceEn: 1 },
-      $push: { historial: { estado: 'cancelado', en: new Date(), por: 'sistema', nota: regla.motivo } },
-    },
-    { returnDocument: 'before' },
-  );
-  if (!antes) return null;
-  if (!antes.stockDevuelto) await devolverStock(antes.lineas, { quien: 'sistema', motivo: regla.motivo, pedido: antes.numero });
-  const d = await PedidoModel.findById(antes._id);
+  const anularCon = (stockDevuelto: boolean) =>
+    PedidoModel.findOneAndUpdate(
+      { _id: id, estado, venceEn: { $lte: ahora }, stockDevuelto },
+      {
+        // stockDevuelto se marca en la misma operación: un pago que llegue después lo ve y vuelve a reservar
+        $set: { estado: 'cancelado', stockDevuelto: true, ...(stockDevuelto ? {} : { stockPorDevolver: pendienteDeStock(id, 'sistema', regla.motivo) }) },
+        $unset: { venceEn: 1 },
+        $push: { historial: { estado: 'cancelado', en: new Date(), por: 'sistema', nota: regla.motivo } },
+      },
+      { returnDocument: 'after' },
+    );
+  const anulado = (await anularCon(false)) ?? (await anularCon(true));
+  if (!anulado) return null;
+  await completarDevolucion(anulado);
+  const d = await PedidoModel.findById(anulado._id);
   if (d) {
     try {
       alVencer?.(d);
@@ -725,13 +710,21 @@ export async function cambiarPedido(numero: string, c: CambioPedido, por: string
   }
   // Si un pago u otra persona cambió el estado mientras tanto, no se pisa: se avisa y no se guarda nada
   d.$where = { estado: anterior };
+  if (c.estado === 'cancelado') {
+    // En el mismo cambio que lo anula: un pago que llegue justo después ve el stock devuelto y lo vuelve a reservar
+    d.$where = { estado: anterior, stockDevuelto: d.stockDevuelto };
+    if (!d.stockDevuelto) d.stockPorDevolver = pendienteDeStock(d._id, por, 'Pedido anulado en el panel');
+    d.stockDevuelto = true;
+    d.stockPorReservar = undefined;
+  }
   try {
     await d.save();
   } catch (err) {
     if (err instanceof MongooseError.DocumentNotFoundError) throw new ErrorHttp(409, 'El pedido cambió mientras lo editabas. Vuelve a abrirlo para ver cómo quedó.', { estado: 'El pedido cambió' });
     throw err;
   }
-  if (c.estado === 'cancelado' && anterior !== 'cancelado') await devolverStockDe(d._id, por, 'Pedido anulado en el panel');
+  // Ya está anulado: si la devolución falla a la mitad, la termina repararStock()
+  if (c.estado === 'cancelado') await completarDevolucion(d).catch(() => {});
   return { pedido: d, anterior };
 }
 
