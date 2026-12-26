@@ -70,7 +70,7 @@ async function iniciar() {
   detener.push(programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS, async () => (await buscarPagos(), await revisarStock(log), liberarVencidos())));
   // Sincronización con el sistema de inventario del local cada INVENTARIO_SYNC_MINUTOS (apagada por defecto)
   detener.push(inventarioExterno.programar(log));
-  // Borrado de solicitudes antiguas (apagado por defecto: SOLICITUDES_CONSERVAR_MESES=0)
+  // Borrado de solicitudes antiguas (SOLICITUDES_CONSERVAR_MESES, 12 por defecto)
   detener.push(programarRetencion(log, env.SOLICITUDES_CONSERVAR_MESES));
   servidor = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
 }

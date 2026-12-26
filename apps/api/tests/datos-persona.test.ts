@@ -171,10 +171,10 @@ describe('plazo de conservación de las solicitudes', () => {
   const antigua = (tipo: TipoSolicitud, dias: number, extra: object = {}) =>
     SolicitudModel.create([{ numero: `S-${++n}`, tipo, titulo: 'x', email: `p${n}@correo.cl`, creadaEn: hace(dias), actualizadaEn: hace(dias), ...extra }], { timestamps: false });
 
-  it('viene apagado y no acepta un plazo menor a 6 meses', () => {
+  it('son 12 meses por defecto, se apaga con 0 y no acepta un plazo menor a 6 meses', () => {
     const base = { NODE_ENV: 'test', MONGODB_URI: 'mongodb://x', JWT_SECRET: 'p'.repeat(40) };
-    expect(leerEnv(base).SOLICITUDES_CONSERVAR_MESES).toBe(0);
-    expect(leerEnv({ ...base, SOLICITUDES_CONSERVAR_MESES: '12' }).SOLICITUDES_CONSERVAR_MESES).toBe(12);
+    expect(leerEnv(base).SOLICITUDES_CONSERVAR_MESES).toBe(12);
+    expect(leerEnv({ ...base, SOLICITUDES_CONSERVAR_MESES: '0' }).SOLICITUDES_CONSERVAR_MESES).toBe(0);
     for (const v of ['1', '-1', '7.5']) expect(() => leerEnv({ ...base, SOLICITUDES_CONSERVAR_MESES: v })).toThrow(/SOLICITUDES_CONSERVAR_MESES/);
     expect(() => programarRetencion({} as never, 0)()).not.toThrow();
   });
