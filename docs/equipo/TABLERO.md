@@ -10,7 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| | | | | | |
+| A | 4.13 estadísticas del panel: visitas, productos, ventas, asistente y zonas calientes, con Excel (pedido por Andres) | `claude/project-thread-oar4ot` | `modules/estadisticas` (nuevo), `modules/asistente/conversaciones.ts`, panel `Estadisticas.tsx` y `MenuPanel.tsx`, `lib/analytics.ts` | `packages/shared` (permiso, pedido, estadísticas), `pedido.model.ts`, `app.ts`, `PanelApp.tsx` | 26-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
