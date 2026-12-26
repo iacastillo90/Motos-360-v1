@@ -16,6 +16,9 @@ export interface ItemEditable {
   descripcion: string;
   imagen: string;
   imagenSm: string;
+  sku?: string;
+  /** Viene oculto en el catálogo del repo. */
+  oculto?: boolean;
   /** Ruta pública en la tienda. */
   href: string;
 }
@@ -37,6 +40,8 @@ export const ITEMS: ItemEditable[] = [
     descripcion: p.descripcion ?? '',
     imagen: p.imagenLg || p.imagen,
     imagenSm: p.imagenSm || p.imagen,
+    sku: p.sku,
+    oculto: p.oculto,
     href: `/producto/${p.id}`,
   })),
   ...MOTOS_BASE.map((m) => ({

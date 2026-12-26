@@ -165,6 +165,40 @@ await go('/producto/motor-baterias-02');
 await esperar(() => text().includes('YTX5L-BS'));
 check('tienda: vuelve al precio original', text().includes('$34.000') && !text().includes('$39.990'));
 
+// 7b. Producto que viene oculto en el catálogo ("Por Editar"): solo se ve en el panel hasta que el dueño lo publica
+const POR_EDITAR = 'repuestos-filtros-09';
+const filaPorEditar = () => $$(`a[href="/admin/editar/producto/${POR_EDITAR}"]`)[0];
+const casillaOcultar = () => $$('input[type=checkbox]').find((c) => c.closest('label')?.textContent.includes('Ocultar del sitio'));
+await go('/repuestos/filtros');
+await esperar(() => /filtro aceite r15/i.test(text()));
+check('tienda: muestra los filtros con el título del Excel', /filtro aceite r15 everestt/i.test(text()));
+check('tienda: no muestra los productos "Por Editar"', !/por editar/i.test(text()));
+await go('/admin');
+await esperar(() => !!document.querySelector('input[type=search]'));
+setValor(document.querySelector('input[type=search]'), '7521');
+await sleep(200);
+check('lista: encuentra por SKU y lo marca oculto', !!filaPorEditar() && /Por Editar/.test(filaPorEditar().textContent) && /Oculto/.test(filaPorEditar().textContent));
+await go(`/admin/editar/producto/${POR_EDITAR}`);
+await esperar(() => !!document.querySelector('#precio'));
+check('editor: abre con "Ocultar del sitio" marcado', casillaOcultar().checked === true);
+setValor(document.querySelector('#precio'), '3000');
+await enviar(document.querySelector('form'));
+await esperar(() => text().includes('Guardado'));
+check('api: cambiar solo el precio no lo publica', api.cambios.productos[POR_EDITAR]?.precio === 3000 && !('oculto' in api.cambios.productos[POR_EDITAR]));
+await go('/repuestos/filtros');
+await sleep(400);
+check('tienda: sigue oculto después de cambiar el precio', !/por editar/i.test(text()));
+await go(`/admin/editar/producto/${POR_EDITAR}`);
+await esperar(() => !!document.querySelector('#titulo'));
+setValor(document.querySelector('#titulo'), 'Filtro de aceite GN125 de prueba');
+await click(casillaOcultar());
+await enviar(document.querySelector('form'));
+await esperar(() => text().includes('Guardado'));
+check('api: publicarlo guarda oculto = false', api.cambios.productos[POR_EDITAR]?.oculto === false);
+await go(`/producto/${POR_EDITAR}`);
+await esperar(() => /GN125 de prueba/i.test(text()));
+check('tienda: publicado se ve con su título y precio', /GN125 de prueba/i.test(text()) && text().includes('$3.000'));
+
 // 8. Salir
 await go('/admin');
 await esperar(() => !!boton(/Salir/));

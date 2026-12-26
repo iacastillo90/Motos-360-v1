@@ -23,6 +23,7 @@ export interface CambiosItem {
   precioOferta?: number | null;
   descripcion?: string;
   foto?: FotoSubida;
+  /** false muestra un producto que viene oculto en el catálogo del repo. */
   oculto?: boolean;
   editado?: string;
 }
@@ -71,8 +72,9 @@ const tituloValido = (s: unknown): s is string => typeof s === 'string' && s.tri
 const precioValido = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 export function aplicarAProducto(p: Producto, c?: CambiosItem): Producto | null {
+  // Lo que el dueño decidió en el panel manda sobre el estado del repo.
+  if (c?.oculto ?? p.oculto) return null;
   if (!c) return p;
-  if (c.oculto) return null;
   const precio = precioValido(c.precio) ? c.precio : p.precio;
   let precioOferta = p.precioOferta;
   if (c.precioOferta === null) precioOferta = undefined;
