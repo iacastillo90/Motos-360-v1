@@ -54,9 +54,9 @@ function Medicion({ desde }: { desde: string | null }) {
   return (
     <p className={`mt-4 rounded-xl border p-3 text-sm text-suave ${desde ? 'border-linea' : 'border-dashed border-linea bg-superficie'}`}>
       {desde ? (
-        <>Se mide desde el {new Date(`${desde}T12:00:00Z`).toLocaleDateString('es-CL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}. Cuenta solo a quienes aceptan el aviso de cookies, así que las cifras reales son mayores.</>
+        <>Se mide desde el {new Date(`${desde}T12:00:00Z`).toLocaleDateString('es-CL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}. Cuenta solo a quienes aceptan el aviso de cookies, así que las cifras reales son mayores. Los navegadores donde alguien entró al panel no suman.</>
       ) : (
-        <><strong className="text-texto">Todavía no hay mediciones.</strong> Empiezan a aparecer cuando alguien entra a la tienda y acepta el aviso de cookies. Lo de antes no se puede recuperar.</>
+        <><strong className="text-texto">Todavía no hay mediciones.</strong> Empiezan a aparecer cuando alguien entra a la tienda y acepta el aviso de cookies. Los navegadores donde alguien entró al panel no suman: para probar, usa una ventana de incógnito. Lo de antes no se puede recuperar.</>
       )}
     </p>
   );
