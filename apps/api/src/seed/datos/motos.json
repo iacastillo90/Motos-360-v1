@@ -1,0 +1,212 @@
+[
+  {
+    "id": "motorrad-r250-azul",
+    "nombre": "Motorrad R250 Azul",
+    "tipo": "deportiva",
+    "marca": "Motorrad",
+    "modelo": "R250",
+    "anio": 2025,
+    "cilindrada": 249,
+    "potencia": "21 HP @ 8.500 rpm",
+    "peso": "148 kg",
+    "freno": "Disco delantero y trasero",
+    "precio": 2790000,
+    "descripcion": "La deportiva de 250 cc para quien quiere subir de nivel. Carenado completo, doble óptica y escape deportivo, con un motor que tira firme en la ciudad y en la carretera. Su azul y negro no pasa desapercibido.",
+    "imagenPrincipal": "/img/motos/moto-01.webp",
+    "imagenSm": "/img/motos/moto-01-480.webp",
+    "imagenLg": "/img/motos/moto-01-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-01-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-ttx250",
+    "nombre": "Motorrad TTX250 Adventure",
+    "tipo": "touring",
+    "marca": "Motorrad",
+    "modelo": "TTX250",
+    "anio": 2025,
+    "cilindrada": 249,
+    "potencia": "20 HP @ 8.000 rpm",
+    "peso": "156 kg",
+    "freno": "Disco delantero y trasero",
+    "precio": 3190000,
+    "descripcion": "Pensada para viajar: parabrisas alto, suspensión de recorrido largo y postura cómoda para muchas horas de ruta. Disponible en azul y en rojo, lista para el viaje del fin de semana o el trayecto diario.",
+    "imagenPrincipal": "/img/motos/moto-02.webp",
+    "imagenSm": "/img/motos/moto-02-480.webp",
+    "imagenLg": "/img/motos/moto-02-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-02-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-r150-negra",
+    "nombre": "Motorrad R150 Negra",
+    "tipo": "deportiva",
+    "marca": "Motorrad",
+    "modelo": "R150",
+    "anio": 2025,
+    "cilindrada": 149,
+    "potencia": "13 HP @ 8.500 rpm",
+    "peso": "132 kg",
+    "freno": "Disco delantero y tambor trasero",
+    "precio": 1690000,
+    "descripcion": "El look deportivo de su hermana mayor en una moto liviana, económica en combustible y fácil de manejar. Carenado completo en negro y blanco, ideal como primera moto o para moverse a diario por la ciudad.",
+    "imagenPrincipal": "/img/motos/moto-03.webp",
+    "imagenSm": "/img/motos/moto-03-480.webp",
+    "imagenLg": "/img/motos/moto-03-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-03-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-ttx150-azul",
+    "nombre": "Motorrad TTX150 Azul",
+    "tipo": "touring",
+    "marca": "Motorrad",
+    "modelo": "TTX150",
+    "anio": 2025,
+    "cilindrada": 149,
+    "potencia": "12,5 HP @ 8.000 rpm",
+    "peso": "138 kg",
+    "freno": "Disco delantero y trasero",
+    "precio": 1890000,
+    "descripcion": "Estilo aventura en un formato accesible. Parabrisas, buena altura libre al suelo y asiento amplio para dos: rinde en la ciudad y no se achica cuando se acaba el pavimento.",
+    "imagenPrincipal": "/img/motos/moto-04.webp",
+    "imagenSm": "/img/motos/moto-04-480.webp",
+    "imagenLg": "/img/motos/moto-04-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-04-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-ttx150-negra",
+    "nombre": "Motorrad TTX150 Negra",
+    "tipo": "touring",
+    "marca": "Motorrad",
+    "modelo": "TTX150",
+    "anio": 2025,
+    "cilindrada": 149,
+    "potencia": "12,5 HP @ 8.000 rpm",
+    "peso": "138 kg",
+    "freno": "Disco delantero y trasero",
+    "precio": 1890000,
+    "descripcion": "La misma TTX150 en negro con gráficas blancas, una combinación sobria que se ve bien en cualquier parte. Cómoda para el día a día y preparada para escapadas de fin de semana.",
+    "imagenPrincipal": "/img/motos/moto-05.webp",
+    "imagenSm": "/img/motos/moto-05-480.webp",
+    "imagenLg": "/img/motos/moto-05-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-05-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-zx150r-roja",
+    "nombre": "Motorrad ZX150R Negra y Roja",
+    "tipo": "deportiva",
+    "marca": "Motorrad",
+    "modelo": "ZX150R",
+    "anio": 2025,
+    "cilindrada": 149,
+    "potencia": "14 HP @ 9.000 rpm",
+    "peso": "135 kg",
+    "freno": "Disco delantero y trasero",
+    "precio": 1990000,
+    "descripcion": "Carenado completo y espíritu de pista en una 150 cc. Posición deportiva, ópticas afiladas y una terminación en negro y rojo pensada para quienes quieren una deportiva sin gastar de más.",
+    "imagenPrincipal": "/img/motos/moto-06.webp",
+    "imagenSm": "/img/motos/moto-06-480.webp",
+    "imagenLg": "/img/motos/moto-06-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-06-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-type-road-150",
+    "nombre": "Motorrad Type Road 150",
+    "tipo": "calle",
+    "marca": "Motorrad",
+    "modelo": "Type Road 150",
+    "anio": 2025,
+    "cilindrada": 149,
+    "potencia": "12 HP @ 8.000 rpm",
+    "peso": "134 kg",
+    "freno": "Disco delantero y tambor trasero",
+    "precio": 1590000,
+    "descripcion": "Práctica, resistente y con un consumo muy bajo. La Type Road 150 es la compañera ideal para el reparto, el trabajo o el trayecto diario, con el respaldo de repuestos siempre disponibles en el local.",
+    "imagenPrincipal": "/img/motos/moto-08.webp",
+    "imagenSm": "/img/motos/moto-08-480.webp",
+    "imagenLg": "/img/motos/moto-08-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-08-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-r150-azul",
+    "nombre": "Motorrad R150 Azul",
+    "tipo": "deportiva",
+    "marca": "Motorrad",
+    "modelo": "R150",
+    "anio": 2025,
+    "cilindrada": 149,
+    "potencia": "13 HP @ 8.500 rpm",
+    "peso": "132 kg",
+    "freno": "Disco delantero y tambor trasero",
+    "precio": 1690000,
+    "descripcion": "La R150 en un azul intenso que destaca en la calle. Ágil en el tráfico, fácil de estacionar y con un mantenimiento simple y económico.",
+    "imagenPrincipal": "/img/motos/moto-09.webp",
+    "imagenSm": "/img/motos/moto-09-480.webp",
+    "imagenLg": "/img/motos/moto-09-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-09-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-zx150r-verde",
+    "nombre": "Motorrad ZX150R Verde",
+    "tipo": "deportiva",
+    "marca": "Motorrad",
+    "modelo": "ZX150R",
+    "anio": 2025,
+    "cilindrada": 149,
+    "potencia": "14 HP @ 9.000 rpm",
+    "peso": "135 kg",
+    "freno": "Disco delantero y trasero",
+    "precio": 1990000,
+    "descripcion": "La ZX150R en verde y negro, la combinación más llamativa de la línea deportiva. Carenado completo, manubrio bajo y toda la actitud de una moto de pista para el uso de todos los días.",
+    "imagenPrincipal": "/img/motos/moto-11.webp",
+    "imagenSm": "/img/motos/moto-11-480.webp",
+    "imagenLg": "/img/motos/moto-11-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-11-1200.webp"
+    ],
+    "demo": true
+  },
+  {
+    "id": "motorrad-zx250r",
+    "nombre": "Motorrad ZX250R",
+    "tipo": "deportiva",
+    "marca": "Motorrad",
+    "modelo": "ZX250R",
+    "anio": 2025,
+    "cilindrada": 249,
+    "potencia": "23 HP @ 9.500 rpm",
+    "peso": "152 kg",
+    "freno": "Disco delantero y trasero",
+    "precio": 2990000,
+    "descripcion": "La deportiva más completa del showroom. 250 cc para salir a carretera con confianza, carenado aerodinámico y terminaciones en negro y verde que la hacen la favorita de quienes buscan rendimiento.",
+    "imagenPrincipal": "/img/motos/moto-12.webp",
+    "imagenSm": "/img/motos/moto-12-480.webp",
+    "imagenLg": "/img/motos/moto-12-1200.webp",
+    "imagenes": [
+      "/img/motos/moto-12-1200.webp"
+    ],
+    "demo": true
+  }
+]

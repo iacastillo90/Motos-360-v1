@@ -1,0 +1,339 @@
+@import "tailwindcss";
+
+/* ================================================================
+   COLORES DE MARCA: se cambian solo aquí.
+   La tienda usa estas clases: bg-marca, text-marca, border-marca/40,
+   bg-fondo, bg-superficie, bg-tarjeta, text-suave...
+   El logo está en /public/brand (componente ui/components/atoms/Logo.tsx).
+   ================================================================ */
+@theme {
+  /* Paleta "Logo 360": rojo intenso con brillo, plata cromada, negro y carbón */
+  --color-marca: #d41a23;        /* rojo del "360": botones, acentos (texto claro encima: 4,76:1; blanco: 5,29:1. WCAG AA). Antes #e8202a, cambiado el 20-dic-2026 con el visto bueno del dueño */
+  --color-marca-claro: #ff3b30;  /* rojo brillo: hover, degradados y texto rojo sobre fondo oscuro */
+  --color-marca-oscuro: #a80d14; /* presionado */
+  --color-acento: #c9ced6;       /* plata cromada: detalles y foco */
+  --color-fondo: #0b0b0e;        /* negro de la página */
+  --color-superficie: #131317;   /* carbón: paneles y bloques destacados */
+  --color-tarjeta: #1c1c22;      /* tarjetas */
+  --color-suave: #a3a7b3;        /* texto secundario (plata apagada) */
+  --color-texto: #f2f3f5;        /* texto principal */
+}
+
+/* Tokens compartidos (tienda + panel admin heredado del demo 2) */
+@theme {
+  --color-hueso: #0B0B0E;
+  --color-blanco: #131317;
+  --color-arena: #1E1E24;
+  --color-arena-claro: #18181D;
+  --color-tinta: #F2F3F5;
+  --color-grafito: #A3A7B3;
+  --color-linea: #26262D;
+  --color-naranja: var(--color-marca);
+  --color-naranja-hover: var(--color-marca-oscuro);
+  --color-noche: #050506;
+  --color-whatsapp: #25D366;
+  --color-exito: #22C55E;
+
+  --font-titulo: 'Barlow Condensed', 'Barlow Condensed respaldo', 'Archivo', sans-serif;
+  --font-cuerpo: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', 'Manrope', sans-serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono respaldo', ui-monospace, monospace;
+  --font-racing: 'Barlow Condensed', 'Barlow Condensed respaldo', sans-serif;
+
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --radius-input: 12px;
+
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+
+/* ================================================================
+   FUENTES DE RESPALDO: mientras llegan las fuentes (font-display: swap) el
+   texto se dibuja con Arial o Courier ajustadas al ancho y alto de la fuente
+   real, para que al cambiar no se muevan las líneas (CLS). Las fuentes se
+   importan en main.tsx. Medido en Chromium con textos del sitio: Barlow
+   700-800 en mayúsculas (todos los títulos van en mayúsculas) ocupa el 70 %
+   del ancho de Arial, Jakarta 400 el 104,5 % y JetBrains Mono lo mismo que
+   Courier New.
+   ================================================================ */
+@font-face {
+  font-family: 'Barlow Condensed respaldo';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 70%;
+  ascent-override: 142.9%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans respaldo';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 104.5%;
+  ascent-override: 99.5%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'JetBrains Mono respaldo';
+  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono');
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+@keyframes marquee-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.animate-marquee { animation: marquee-scroll 40s linear infinite; }
+.animate-marquee:hover { animation-play-state: paused; }
+/* Carrusel de marcas (inicio y Nosotros) */
+.animate-marcas {
+  animation: marquee-scroll 60s linear infinite;
+  will-change: transform;
+}
+.animate-marcas:hover,
+.animate-marcas:focus-within { animation-play-state: paused; }
+/* Pausado con el botón del carrusel (WCAG 2.2.2) */
+.animate-marcas[data-pausado] { animation-play-state: paused; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-fade-in { animation: fade-in .25s ease-out both; }
+
+/* Reducir movimiento (WCAG 2.3.3): sin carruseles, parpadeos ni desplazamiento suave.
+   Las animaciones del hero y de WhatsApp se apagan en ui/components/animaciones.css. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-marcas,
+  .animate-neon-flicker,
+  .animate-pulse-glow,
+  .animate-fade-in {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+/* Solo en modo claro: claro:h-40, claro:p-0… */
+@custom-variant claro (&:where(:root:not(.dark) *));
+
+/* Borde de los campos de formulario (WCAG 1.4.11, contraste no textual ≥ 3:1). white/15 daba ~1,6:1 contra
+   el fondo; white/40 da ~3,8:1 sobre fondo y ~3,6:1 sobre superficie; en claro sube a 52 % (--borde-campo). Con foco manda focus:border-marca. */
+@utility borde-campo {
+  border-color: color-mix(in srgb, var(--color-white) var(--borde-campo), transparent);
+}
+
+@layer base {
+  body {
+    background-color: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-marca);
+    color: var(--color-sobre-marca);
+  }
+
+  h1, h2, h3, .font-racing {
+    font-family: var(--font-racing);
+    letter-spacing: 0.02em;
+  }
+}
+
+@keyframes neonFlicker {
+  0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--color-marca) 70%, transparent));
+  }
+  20%, 21.999%, 63%, 63.999%, 65%, 69.999% {
+    opacity: 0.45;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-marca) 20%, transparent));
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 20px color-mix(in srgb, var(--color-marca) 40%, transparent), inset 0 0 10px color-mix(in srgb, var(--color-marca) 20%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 35px color-mix(in srgb, var(--color-marca) 75%, transparent), inset 0 0 15px color-mix(in srgb, var(--color-marca) 40%, transparent);
+  }
+}
+
+.animate-neon-flicker {
+  animation: neonFlicker 4s infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+
+.neon-border {
+  border-color: color-mix(in srgb, var(--color-marca) 50%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-marca) 25%, transparent);
+}
+
+.neon-border-hover:hover {
+  border-color: color-mix(in srgb, var(--color-marca) 85%, transparent);
+  box-shadow: 0 0 25px color-mix(in srgb, var(--color-marca) 50%, transparent);
+}
+
+.neon-text-glow {
+  text-shadow: 0 0 15px color-mix(in srgb, var(--color-marca) 75%, transparent), 0 0 30px color-mix(in srgb, var(--color-marca) 40%, transparent);
+}
+
+.racing-grid-pattern {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-white) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-white) 3%, transparent) 1px, transparent 1px);
+}
+
+/* Texto rojo: sobre fondo oscuro se usa el rojo brillo del logo, que se lee mejor
+   (5.5:1 sobre el fondo). Los botones bg-marca mantienen el rojo intenso. */
+.text-marca { color: var(--color-marca-claro); }
+
+/* Base responsive (en capa base para que las utilidades de Tailwind manden) */
+@layer base {
+  img, video, svg, picture {
+    max-width: 100%;
+    display: block;
+  }
+  img:not([class*="h-"]), video:not([class*="h-"]) {
+    height: auto;
+  }
+}
+
+/* Safe area insets for mobile browsers */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .safe-left {
+    padding-left: env(safe-area-inset-left);
+  }
+  .safe-right {
+    padding-right: env(safe-area-inset-right);
+  }
+}
+/* Fotos del bento "Explora por familia": se ven tal como son, sin tocar color ni contraste; solo llevan sombra */
+.bento-img {
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+.group:hover .bento-img {
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--color-marca) 35%, transparent));
+}
+
+/* ================================================================
+   MODO CLARO Y OSCURO
+   El claro es el modo por defecto. El oscuro (los colores de @theme, arriba) se activa con la clase
+   `dark` en <html>: la ponen public/tema.js al abrir la página y src/lib/tema.ts al usar el botón del
+   menú. El panel (/admin) siempre va en oscuro.
+   Aquí solo se cambia el valor de los colores; los componentes usan las mismas clases en los dos modos.
+   En claro, `white` pasa a ser tinta: así border-white/10 o bg-white/5 siguen siendo un tono suave
+   sobre el fondo.
+   ================================================================ */
+@theme {
+  --color-alterno: #0b0b0d;           /* secciones alternadas de la página */
+  --color-hundido: #000000;           /* campos y recuadros hundidos: bg-hundido/40 */
+  --color-foto: #17171b;              /* marco de las fotos de productos y motos */
+  --color-marca-fondo: #1a0709;       /* bloque teñido de rojo */
+  --color-whatsapp-texto: #25d366;    /* verde de WhatsApp en textos e íconos sin fondo */
+  --color-sobre-marca: #f2f3f5;       /* texto sobre el rojo de marca, igual en los dos modos */
+}
+
+:root {
+  --sombra: 1;                                 /* fuerza de las sombras negras */
+  --linea-grilla: rgba(255, 255, 255, 0.05);
+  --borde-campo: 40%;
+}
+
+:root:not(.dark) {
+  --color-marca-claro: #b8141c;  /* texto rojo sobre fondo claro (AA) */
+  --color-acento: #4a505c;
+  --color-fondo: #f5f6f8;
+  --color-superficie: #ffffff;
+  --color-tarjeta: #eceef2;
+  --color-suave: #555a66;
+  --color-texto: #15161a;
+  --color-white: #15161a;
+  --color-neutral-200: #2a2d34;
+  --color-neutral-300: #3a3e47;
+  --color-neutral-400: #555a66;
+  --color-neutral-500: #666b78;
+  --color-emerald-400: #047857;
+  --color-emerald-950: #d1fae5;
+  --color-green-400: #15803d;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-950: #fef3c7;
+  --color-yellow-500: #a16207;
+
+  --color-alterno: #eaecf0;
+  --color-hundido: #dde1e8;
+  --color-foto: #ffffff;         /* las fotos del catálogo traen fondo blanco */
+  --color-marca-fondo: #fdeaea;
+  --color-whatsapp-texto: #0f7a3a;
+
+  --sombra: 0.22;
+  --linea-grilla: rgba(21, 22, 26, 0.05);
+  --borde-campo: 52%;
+}
+
+/* Zonas que se ven oscuras en los dos modos porque llevan video o foto oscura detrás */
+.zona-oscura {
+  --color-marca-claro: #ff3b30;
+  --color-acento: #c9ced6;
+  --color-fondo: #0b0b0e;
+  --color-superficie: #131317;
+  --color-tarjeta: #1c1c22;
+  --color-suave: #a3a7b3;
+  --color-texto: #f2f3f5;
+  --color-white: #ffffff;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a1a1a1;
+  --color-neutral-500: #737373;
+  --color-emerald-400: #00d492;
+}
+
+/* Pie de página: tinta crema y el mismo negro del cielo de /img/footer, para que no se note la unión */
+.pie-pista {
+  --color-fondo: #0a0a0c;
+  --color-texto: #f3e9d6;
+  --color-suave: #ddd4c3;
+  --borde-campo: 60%;
+}
+.pie-pista-img {
+  -webkit-mask-image: linear-gradient(transparent, #000 6%);
+  mask-image: linear-gradient(transparent, #000 6%);
+}
+
+/* Sobre el rojo de marca el texto es claro en los dos modos */
+.bg-marca,
+.focus\:bg-marca:focus,
+.hover\:bg-marca:hover,
+.group:hover .group-hover\:bg-marca {
+  --color-texto: var(--color-sobre-marca);
+  --color-white: #ffffff;
+}
+
+/* En claro el resplandor neón ensucia el texto y las fotos no necesitan más brillo */
+:root:not(.dark) .neon-text-glow { text-shadow: none; }
+:root:not(.dark) .bento-img { filter: drop-shadow(0 10px 18px rgba(21, 22, 26, 0.2)); }
+
+/* Cambio suave de colores: src/lib/tema.ts pone la clase solo mientras cambia el modo */
+@media (prefers-reduced-motion: no-preference) {
+  .cambiando-tema *,
+  .cambiando-tema *::before,
+  .cambiando-tema *::after {
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, translate 0.25s ease !important;
+  }
+}

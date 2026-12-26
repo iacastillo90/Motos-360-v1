@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+apps/api/deploy
+.git
+.env
+.env.*
+!.env.example
+**/*.log
+**/coverage

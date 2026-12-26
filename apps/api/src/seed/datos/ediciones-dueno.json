@@ -1,0 +1,668 @@
+{
+  "productos": {
+    "accesorios-cascos-01": {
+      "precio": 119900
+    },
+    "accesorios-cascos-02": {
+      "precio": 129900,
+      "oculto": true
+    },
+    "accesorios-cascos-03": {
+      "precio": 129900
+    },
+    "accesorios-cascos-04": {
+      "oculto": true
+    },
+    "accesorios-cascos-05": {
+      "oculto": true
+    },
+    "accesorios-cascos-06": {
+      "precio": 119900,
+      "oculto": true
+    },
+    "accesorios-cascos-07": {
+      "oculto": true
+    },
+    "accesorios-cascos-08": {
+      "precio": 129900
+    },
+    "accesorios-cascos-09": {
+      "precio": 129900
+    },
+    "accesorios-cascos-10": {
+      "precio": 119900
+    },
+    "accesorios-cascos-11": {
+      "precio": 149900,
+      "precioOferta": 119900
+    },
+    "accesorios-cascos-12": {
+      "oculto": true
+    },
+    "accesorios-cascos-13": {
+      "precio": 119900
+    },
+    "accesorios-cascos-14": {
+      "oculto": true
+    },
+    "accesorios-cascos-15": {
+      "precio": 119900
+    },
+    "accesorios-general-01": {
+      "precio": 36650
+    },
+    "accesorios-general-02": {
+      "precio": 36650
+    },
+    "accesorios-general-03": {
+      "precio": 7450
+    },
+    "accesorios-general-04": {
+      "precio": 7500
+    },
+    "accesorios-general-05": {
+      "precio": 7450
+    },
+    "accesorios-general-06": {
+      "precio": 7450,
+      "precioOferta": null
+    },
+    "accesorios-general-07": {
+      "precio": 7500
+    },
+    "accesorios-general-08": {
+      "precio": 6500
+    },
+    "accesorios-general-09": {
+      "precio": 7500
+    },
+    "accesorios-general-10": {
+      "precio": 6500
+    },
+    "accesorios-general-11": {
+      "precio": 10700
+    },
+    "accesorios-general-12": {
+      "precio": 6500
+    },
+    "accesorios-general-13": {
+      "precio": 6500
+    },
+    "accesorios-general-14": {
+      "precio": 10700
+    },
+    "accesorios-general-15": {
+      "precio": 3900,
+      "precioOferta": null
+    },
+    "accesorios-general-16": {
+      "precio": 3900
+    },
+    "accesorios-general-17": {
+      "precio": 3900
+    },
+    "accesorios-general-18": {
+      "precio": 4900
+    },
+    "accesorios-general-19": {
+      "precio": 3900
+    },
+    "accesorios-general-20": {
+      "precio": 70100,
+      "descripcion": "CBF Guantes Velocity de caña larga con protecciones en nudillos y palma. Disponibles en blanco y en negro."
+    },
+    "accesorios-maletas-01": {
+      "precio": 420000,
+      "precioOferta": 357000,
+      "oculto": true
+    },
+    "accesorios-maletas-02": {
+      "oculto": true
+    },
+    "accesorios-maletas-03": {
+      "oculto": true
+    },
+    "accesorios-maletas-04": {
+      "precio": 478000,
+      "precioOferta": 406300
+    },
+    "accesorios-maletas-05": {
+      "precio": 245000
+    },
+    "accesorios-maletas-06": {
+      "precio": 530000
+    },
+    "accesorios-maletas-07": {
+      "oculto": true
+    },
+    "accesorios-maletas-08": {
+      "oculto": true
+    },
+    "accesorios-maletas-09": {
+      "precio": 250000
+    },
+    "accesorios-maletas-10": {
+      "nombre": "Baúl trasero para cuatrimoto con respaldo de 110 lts.",
+      "precio": 499000
+    },
+    "accesorios-maletas-11": {
+      "oculto": true
+    },
+    "accesorios-maletas-12": {
+      "oculto": true
+    },
+    "accesorios-maletas-13": {
+      "nombre": "Caja de carga para cuatrimoto de 90 lts.",
+      "precio": 420000
+    },
+    "accesorios-maletas-14": {
+      "nombre": "Top case For Riders negro 37 lts.",
+      "precio": 47980
+    },
+    "accesorios-maletas-15": {
+      "oculto": true
+    },
+    "accesorios-maletas-16": {
+      "nombre": "Top Case de 68 lts",
+      "precio": 161900
+    },
+    "accesorios-maletas-17": {
+      "oculto": true
+    },
+    "lubricantes-01": {
+      "precio": 54990,
+      "precioOferta": 46742,
+      "descripcion": "KIT MANTENIMIENTO CADENA IPONE 750 ML Limpiador de cadena, lubricante y cepillo en un solo kit. Todo para mantener la transmisión limpia y silenciosa."
+    },
+    "lubricantes-02": {
+      "precio": 27990,
+      "precioOferta": 23792,
+      "descripcion": "ACEITE IPONE SINT. 10W-50 KATANA SPORT 4T de alto rendimiento. Protección máxima a altas revoluciones. 1 litro."
+    },
+    "lubricantes-03": {
+      "precio": 27990,
+      "precioOferta": 23792,
+      "descripcion": "Aceite KATANA SPORT 10W-60 sintético de alta viscosidad para motores deportivos exigidos y climas calurosos. 1 litro."
+    },
+    "lubricantes-04": {
+      "precio": 19990,
+      "precioOferta": 16990,
+      "descripcion": "Aceite IPONE SEMI SINTETICO 10W-40 semisintético para uso diario en motos 4T. Cambios suaves y motor protegido. 1 litro."
+    },
+    "lubricantes-05": {
+      "precio": 20990,
+      "precioOferta": 17840,
+      "descripcion": "ACEITE IPONE HORQUILLA SAE sintético de horquilla grado 15, para una suspensión de dureza media. Baja fricción y amortiguación pareja."
+    },
+    "lubricantes-06": {
+      "precio": 19990,
+      "precioOferta": 16990
+    },
+    "lubricantes-07": {
+      "precio": 19990,
+      "precioOferta": 16990,
+      "descripcion": "Aceite IPONE SEMI SINTETICO 20W-50 para motores 4T con kilometraje. Mantiene la presión y reduce el consumo de aceite. 1 litro."
+    },
+    "lubricantes-08": {
+      "precio": 29990,
+      "precioOferta": 17840,
+      "descripcion": "ACEITE IPONE HORQUILLA SAE sintético de horquilla grado 20 para una suspensión más firme. Ideal en caminos de tierra o con carga."
+    },
+    "lubricantes-09": {
+      "precio": 17800,
+      "precioOferta": 15130,
+      "descripcion": "LIQUIDO RADIADOR IPONE 1L Refrigerante listo para usar con protección anticorrosión. Mantiene el motor a temperatura en el tráfico."
+    },
+    "lubricantes-10": {
+      "precio": 19750,
+      "precioOferta": 16790,
+      "descripcion": "BRAKE DOT 4 IPONE 500 ML Líquido de frenos 100% sintético DOT 4. Punto de ebullición alto para frenar seguro en bajadas largas."
+    },
+    "lubricantes-11": {
+      "precio": 36790,
+      "precioOferta": 31270,
+      "descripcion": "ACEITE IPONE SAMOURAI BERRY sintético para mezcla de motores 2T de enduro y cross. Combustión limpia y menos humo. 1 litro."
+    },
+    "lubricantes-12": {
+      "nombre": "Lubricante de cadena Ipone X-Trem Chain Road 750 ml.",
+      "precio": 48500,
+      "precioOferta": 41225,
+      "descripcion": "LUBRICANTE CADENA IPONE 750 ML en spray para cadenas de moto de calle. Se adhiere bien, no salpica y resiste el agua."
+    },
+    "lubricantes-13": {
+      "precio": 13100,
+      "precioOferta": 11135,
+      "descripcion": "LUBRICANTE CADENA AZUL IPONE 250 ML Grasa de cadena en spray de color azul, fácil de ver al aplicar. Protección duradera para uso en ruta."
+    },
+    "lubricantes-14": {
+      "precio": 48500,
+      "precioOferta": 41225,
+      "descripcion": "LUBRICANTE CADENA IPONE 750 ML Aceite para filtros de espuma. Atrapa el polvo y protege el motor en caminos de tierra.",
+      "oculto": true
+    },
+    "lubricantes-15": {
+      "precio": 13100,
+      "precioOferta": 11135,
+      "descripcion": "LUBRICANTE CADENA BLANCO IPONE 250 ML Grasa de cadena blanca en spray. Película resistente que alarga la vida del kit de arrastre."
+    },
+    "lubricantes-16": {
+      "precio": 24700,
+      "precioOferta": 21000,
+      "descripcion": "ACEITE IPONE 10W-50 R4000RS semisintético 10W-50 para motos 4T de calle. Buena protección en frío y en caliente. 1 litro."
+    },
+    "lubricantes-17": {
+      "precio": 27990,
+      "precioOferta": 23792,
+      "descripcion": "ACEITE DE TRANSMISION IPONE 75W90 100% sintético para cajas de cambio separadas y transmisiones de scooter. 1 litro."
+    },
+    "lubricantes-18": {
+      "precio": 13100,
+      "precioOferta": 11135,
+      "descripcion": "LUBRICANTE CADENA ROJO IPONE 250ML Grasa de cadena roja en spray para uso en calle. Reduce el desgaste y el ruido de la transmisión."
+    },
+    "lubricantes-19": {
+      "precio": 27990,
+      "precioOferta": 23792,
+      "descripcion": "ACEITE IPONE 15W-50 KATANA sintético 15W-50 para motores 4T exigidos. Protección estable con altas temperaturas. 1 litro."
+    },
+    "lubricantes-20": {
+      "precio": 27990,
+      "precioOferta": 23792,
+      "descripcion": "KATANA SPORT sintético 10W-40 para motos 4T modernas. Cambios precisos y motor más limpio. 1 litro."
+    },
+    "lubricantes-21": {
+      "precio": 11900,
+      "descripcion": "ACEITE SEMI-SINTETICO 10W40 NISHIMOTO para uso diario. Buena relación precio y protección para tu moto. 1 litro."
+    },
+    "lubricantes-22": {
+      "precio": 11900,
+      "descripcion": "ACEITE SEMI-SINTETICO 20W-50 NISHIMOTO de línea negra para motos de trabajo y reparto. 1 litro."
+    },
+    "lubricantes-23": {
+      "precio": 14900,
+      "descripcion": "Aceite Nishimoto Full Sintetico. Línea Gold semisintética 10W-40. Más protección para motos de calle de uso intenso. 1 litro."
+    },
+    "lubricantes-24": {
+      "precio": 14900,
+      "descripcion": "Aceite Nishimoto Full Sintetico. Línea Gold 20W-50 para motores con kilometraje y climas calurosos. 1 litro."
+    },
+    "lubricantes-25": {
+      "precio": 8900,
+      "descripcion": "Aceite Nishimoto mineral 20W-50 para la mantención económica de motos 4T. 1 litro."
+    },
+    "motor-baterias-01": {
+      "precio": 21500,
+      "oculto": true
+    },
+    "motor-baterias-02": {
+      "precio": 25900,
+      "oculto": true
+    },
+    "motor-baterias-03": {
+      "precio": 30800,
+      "oculto": true
+    },
+    "motor-baterias-04": {
+      "oculto": true
+    },
+    "motor-baterias-05": {
+      "precio": 71500,
+      "oculto": true
+    },
+    "motor-baterias-06": {
+      "oculto": true
+    },
+    "motor-baterias-07": {
+      "precio": 28500
+    },
+    "motor-bujias-01": {
+      "nombre": "Bujía Sovkó LKAR8A-9",
+      "precio": 5300
+    },
+    "motor-bujias-02": {
+      "nombre": "Bujía Sovkó B8ES",
+      "precio": 2400
+    },
+    "motor-bujias-03": {
+      "nombre": "Bujía Sovkó B7TJC",
+      "precio": 2600
+    },
+    "motor-bujias-04": {
+      "nombre": "Bujía Sovkó BP7ES",
+      "precio": 2400
+    },
+    "motor-bujias-05": {
+      "nombre": "Bujía Sovkó CR8E",
+      "precio": 8400
+    },
+    "motor-bujias-06": {
+      "nombre": "Bujía Sovkó CR8EIX",
+      "precio": 8400
+    },
+    "motor-bujias-07": {
+      "nombre": "Bujía Sovkó BKR6E",
+      "precio": 2400
+    },
+    "motor-bujias-08": {
+      "nombre": "Bujía Sovkó DCPR8EA-9",
+      "precio": 4200
+    },
+    "motor-bujias-09": {
+      "nombre": "Bujía Sovkó CPR8EA-9",
+      "precio": 4200
+    },
+    "motor-bujias-10": {
+      "nombre": "Bujía Sovkó CR8EIX",
+      "precio": 8400
+    },
+    "motor-cerchas-de-partida-01": {
+      "nombre": "Cercha Partida Gn-125/Gs NPC",
+      "precio": 18400
+    },
+    "motor-cerchas-de-partida-02": {
+      "nombre": "Cercha Partida Yamaha Ybr-125/Xtz-125",
+      "precio": 33500
+    },
+    "motor-cerchas-de-partida-03": {
+      "oculto": true
+    },
+    "motor-cerchas-de-partida-04": {
+      "nombre": "Cercha Partida Suzuki Gixxer-150",
+      "precio": 18300
+    },
+    "motor-cerchas-de-partida-05": {
+      "oculto": true
+    },
+    "motor-cerchas-de-partida-06": {
+      "nombre": "Cercha Partida Suzuki An-125",
+      "precio": 20300
+    },
+    "motor-empaquetaduras-01": {
+      "nombre": "Kit de empaquetaduras WY-150",
+      "precio": 4600,
+      "precioOferta": null
+    },
+    "motor-empaquetaduras-02": {
+      "nombre": "Kit de empaquetaduras Pulsar 200NS",
+      "precio": 9700
+    },
+    "motor-empaquetaduras-03": {
+      "nombre": "Kit de empaquetaduras GY6-125",
+      "precio": 4200
+    },
+    "motor-empaquetaduras-04": {
+      "precio": 5400
+    },
+    "motor-empaquetaduras-05": {
+      "precio": 4400
+    },
+    "motor-empaquetaduras-06": {
+      "precio": 5300
+    },
+    "motor-empaquetaduras-07": {
+      "precio": 4600
+    },
+    "motor-empaquetaduras-08": {
+      "precio": 3800
+    },
+    "motor-empaquetaduras-09": {
+      "precio": 15120
+    },
+    "motor-empaquetaduras-10": {
+      "nombre": "Kit de empaquetaduras CBF-125 Twister",
+      "precio": 5700
+    },
+    "motor-empaquetaduras-11": {
+      "precio": 5400,
+      "precioOferta": null
+    },
+    "motor-empaquetaduras-12": {
+      "precio": 4300
+    },
+    "repuestos-focos-delanteros-01": {
+      "nombre": "CBF Foco Delantero Completo YZF-R15 V2",
+      "precio": 269900,
+      "descripcion": "Foco Delantero Complet Yzf-R15 V2 Cbf. Frontal deportivo completo con óptica doble y parabrisas ahumado. Renueva la cara de tu moto en una sola instalación."
+    },
+    "repuestos-focos-delanteros-02": {
+      "nombre": "CBF Foco Dlantero FZ-25",
+      "precio": 146880,
+      "descripcion": "Foco Delantero Fz-25 Cbf. Óptica moderna con luz de posición LED y reflector de alto alcance. Más visibilidad de noche y un look actual."
+    },
+    "repuestos-focos-delanteros-03": {
+      "nombre": "CBF Foco Delantero CRF-450",
+      "precio": 101520,
+      "descripcion": "Foco Delantero Crf-450 Cbf. Máscara frontal para enduro y cross con foco integrado. Liviana, resistente a golpes y fácil de montar en la horquilla."
+    },
+    "repuestos-focos-delanteros-04": {
+      "nombre": "CBF Foco Delantero TEKKEN",
+      "precio": 23990,
+      "descripcion": "Foco Delantero Tekken. Óptica completa con mica transparente y reflector parabólico. Reemplazo directo para motos de calle de 125 a 150 cc."
+    },
+    "repuestos-focos-delanteros-05": {
+      "nombre": "CBF Foco Delantero CB-190R LED",
+      "precio": 124200
+    },
+    "repuestos-focos-delanteros-06": {
+      "nombre": "CBF Foco Delantero AN-125",
+      "precio": 52900,
+      "descripcion": "Foco Delantero An-125 Cbf. Óptica de gran tamaño con doble reflector para scooters. Incluye soportes y conector listo para instalar."
+    },
+    "repuestos-focos-delanteros-07": {
+      "nombre": "CBF Foco Delantero CBF-125 TWISTER",
+      "precio": 43100,
+      "descripcion": "Foco Delantero Cbf-125 Twister Cbf. Óptica completa con base de fijación y cableado. Luz blanca y pareja para circular seguro de noche."
+    },
+    "repuestos-focos-delanteros-08": {
+      "nombre": "CBF Foco Delantero c/tapa Superior Suzuki Gixxer-150",
+      "precio": 114400,
+      "descripcion": "Foco Delantero Con Tapa Sup Gixxer-150 Cbf\n. Conjunto de óptica y cubierta frontal azul. Cambia el foco y la estética de tu moto en una sola pieza."
+    },
+    "repuestos-focos-delanteros-09": {
+      "nombre": "CBF Foco Delantero Suzuki Gixxer-150",
+      "precio": 52900,
+      "descripcion": "Foco Delantero Gixxer-150 Cbf. Óptica de mica cristal con reflector cromado. Recupera la luz original de tu moto con un acabado limpio."
+    },
+    "repuestos-focos-delanteros-10": {
+      "nombre": "CBF Foco Delantero Express 100",
+      "precio": 39000,
+      "descripcion": "Foco Delantero Express 100 Cbf. Óptica de doble ampolleta para scooters urbanos. Más ancho de luz para ver y ser visto en el tráfico."
+    },
+    "repuestos-focos-delanteros-11": {
+      "nombre": "CBF Foco Delantero Xtz-125",
+      "precio": 31300,
+      "descripcion": "Foco Delantero Xtz-125 Cbf. Óptica compacta con soportes laterales para motos de trabajo y reparto. Resistente a vibraciones."
+    },
+    "repuestos-focos-delanteros-12": {
+      "nombre": "CBF Foco Delantero Yzf-R15 V2",
+      "precio": 205200,
+      "precioOferta": null,
+      "descripcion": "Foco Delantero Yzf-R15 V2 Cbf. Óptica doble para motos deportivas. Reflectores independientes para luz baja y luz alta."
+    },
+    "repuestos-focos-traseros-01": {
+      "oculto": true
+    },
+    "repuestos-focos-traseros-02": {
+      "nombre": "Foco Trasero Suzuki AN-125",
+      "precio": 31900,
+      "precioOferta": null
+    },
+    "repuestos-focos-traseros-03": {
+      "nombre": "Foco Trasero Probiker",
+      "precio": 10300,
+      "descripcion": "Foco Trasero Probiker C.1309 Clasico. Foco de estilo clásico con base cromada y soporte de patente. Ideal para motos custom y café racer."
+    },
+    "repuestos-focos-traseros-04": {
+      "nombre": "Foco Trasero Fz-16",
+      "precio": 9650,
+      "descripcion": "Foco Trasero Fz-16 . Foco trasero cuadrado con mica roja. Repuesto simple y confiable para motos de trabajo."
+    },
+    "repuestos-focos-traseros-05": {
+      "oculto": true
+    },
+    "repuestos-focos-traseros-06": {
+      "nombre": "Foco Trasero Cbf-125 Twister",
+      "precio": 19440
+    },
+    "repuestos-focos-traseros-07": {
+      "nombre": "Foco Trasero Pulsar Ns-200 Led",
+      "precio": 35640
+    },
+    "repuestos-focos-traseros-08": {
+      "nombre": "Foco Trasero Honda Invicta",
+      "precio": 24900,
+      "descripcion": "Foco Trasero Invicta. Foco trasero en V con mica roja y laterales transparentes. Freno e intermitentes en un solo conjunto."
+    },
+    "repuestos-focos-traseros-09": {
+      "nombre": "Foco Trasero Gxt-200",
+      "precio": 13990
+    },
+    "repuestos-focos-traseros-10": {
+      "nombre": "Foco Trasero Suzuki Gixxer-150",
+      "precio": 19440
+    },
+    "repuestos-frenos-01": {
+      "nombre": "Pastillas de freno CBF V-STROM Delantera Derecha",
+      "precio": 5940,
+      "descripcion": "Frenado progresivo y silencioso para uso diario en ciudad."
+    },
+    "repuestos-frenos-02": {
+      "nombre": "Pastillas de freno Yamaha Ybr-125 Modelo Nuevo / R-15 Delantera",
+      "precio": 5940,
+      "descripcion": "Buen agarre desde la primera frenada y desgaste parejo del disco."
+    },
+    "repuestos-frenos-03": {
+      "nombre": "Pastillas de freno XV-125",
+      "precio": 5940
+    },
+    "repuestos-frenos-04": {
+      "nombre": "Pastillas de freno Bws",
+      "precio": 5940
+    },
+    "repuestos-frenos-05": {
+      "nombre": "Pastillas de freno Invicta Trasera CBF-150",
+      "precio": 5940,
+      "descripcion": "Pastillas De Freno rectangulares de larga duración con ranura central para evacuar el polvo y el calor."
+    },
+    "repuestos-frenos-06": {
+      "nombre": "Pastillas de freno Rkv -200 / Cb400",
+      "precio": 5940
+    },
+    "repuestos-frenos-07": {
+      "nombre": "Pastillas de freno Honda Cb-190/Ninja 400/ Xtz-150",
+      "precio": 5940
+    },
+    "repuestos-frenos-08": {
+      "nombre": "Pastillas de freno Honda Xr150/ Xr-250/ Xr-300/ Falcon 400/ Crf-250-300",
+      "precio": 5940,
+      "precioOferta": null,
+      "descripcion": "Reemplazo directo, fáciles de instalar en el taller o en casa."
+    },
+    "repuestos-frenos-09": {
+      "nombre": "Pastillas de freno Yamaha Xt225/ Yzf-600/ Tw-200",
+      "precio": 5940
+    },
+    "repuestos-frenos-10": {
+      "nombre": "Pastillas de freno Yamaha R-15 Trasera Carburada",
+      "precio": 5940
+    },
+    "repuestos-frenos-11": {
+      "nombre": "Pastillas de freno Pulsar 160",
+      "precio": 5940,
+      "precioOferta": null,
+      "descripcion": "Mordida fuerte para una conducción más exigente."
+    },
+    "repuestos-frenos-12": {
+      "nombre": "Pastillas de freno Klr650 / Gsx750 / Dr-800 /",
+      "precio": 5940,
+      "descripcion": "Potencia de frenado estable en bajadas."
+    },
+    "repuestos-frenos-13": {
+      "nombre": "Pastilla de freno Yamaha Fz-16 / Fz-25 / R-15",
+      "precio": 5940
+    },
+    "repuestos-neumaticos-01": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-02": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-03": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-04": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-05": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-06": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-07": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-08": {
+      "oculto": true
+    },
+    "repuestos-neumaticos-09": {
+      "oculto": true
+    },
+    "repuestos-reloj-velocimetro-01": {
+      "nombre": "Reloj Velocimetro 49 cc.",
+      "precio": 23800
+    },
+    "repuestos-reloj-velocimetro-02": {
+      "nombre": "Reloj Velocimetro Express 100",
+      "precio": 35540
+    },
+    "repuestos-reloj-velocimetro-03": {
+      "oculto": true
+    },
+    "repuestos-reloj-velocimetro-04": {
+      "nombre": "Reloj Velocimetro Suzuki An-125",
+      "precio": 28600
+    },
+    "repuestos-reloj-velocimetro-05": {
+      "nombre": "Reloj Velocimetro Suzuki Gixxer-150/ New Gixxer",
+      "precio": 129500
+    },
+    "repuestos-reloj-velocimetro-06": {
+      "nombre": "Reloj Velocimetro New Elite 125",
+      "precio": 137500,
+      "precioOferta": null
+    }
+  },
+  "motos": {
+    "motorrad-r150-azul": {
+      "precio": 2265000
+    },
+    "motorrad-r150-negra": {
+      "precio": 2265000
+    },
+    "motorrad-r250-azul": {
+      "precio": 2874000
+    },
+    "motorrad-ttx150-azul": {
+      "precio": 1365000
+    },
+    "motorrad-ttx150-negra": {
+      "precio": 1365000
+    },
+    "motorrad-ttx250": {
+      "precio": 2365000
+    },
+    "motorrad-type-road-150": {
+      "precio": 1565000
+    },
+    "motorrad-zx150r-roja": {
+      "precio": 2265000
+    },
+    "motorrad-zx150r-verde": {
+      "precio": 2265000
+    },
+    "motorrad-zx250r": {
+      "oculto": true
+    }
+  }
+}

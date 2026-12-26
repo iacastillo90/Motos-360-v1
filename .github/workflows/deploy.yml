@@ -1,0 +1,246 @@
+# Despliegue automático con aprobación (tarea 8.5). Guía: docs/DESPLIEGUE.md, sección 7.
+#
+# - Push a main → produccion (motos360.cl + api.motos360.cl).
+# - A mano (Actions → Despliegue → Run workflow, rama main) → staging o produccion.
+# Nunca corre en PR, integracion ni chore/deploy-hostinger, y solo publica desde main.
+#
+# 1. "verificar": lint, pruebas (con MongoDB), build completo con páginas dibujadas y paquete de la API.
+# 2. "desplegar": usa el environment de GitHub, que exige la aprobación de un revisor antes de empezar.
+#    Primero la API (respaldo, subida, reinicio y /salud con reintentos; si /salud falla vuelve la API
+#    al respaldo y NO publica la tienda), después respalda la tienda en el servidor, la compila contra
+#    la API ya publicada y la sube.
+#
+# Credenciales: solo secrets del environment. Las variables de la API (JWT_SECRET, MONGODB_URI, Mercado
+# Pago…) viven en hPanel; este workflow solo sube código y reinicia.
+name: Despliegue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Dónde publicar
+        type: choice
+        options: [staging, produccion]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Verificar y empaquetar
+    # Doble seguro además de los "Deployment branches" del environment: solo desde main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      ambiente: ${{ steps.ambiente.outputs.ambiente }}
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      MONGODB_URI_TEST: mongodb://localhost:27017/motos360_test
+      CI: 'true'
+    steps:
+      - name: Elegir ambiente
+        id: ambiente
+        env:
+          ENTRADA: ${{ inputs.ambiente }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then ambiente=produccion; else ambiente="$ENTRADA"; fi
+          case "$ambiente" in staging|produccion) ;; *) echo "::error::Ambiente no válido: $ambiente"; exit 1 ;; esac
+          echo "ambiente=$ambiente" >> "$GITHUB_OUTPUT"
+          echo "Se publicará en: $ambiente (commit $GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint (tipos)
+        run: npm run lint
+
+      # Igual que ci.yml: una API local con el catálogo de ejemplo para dibujar las páginas en el build.
+      - name: API local para el prerender
+        working-directory: apps/api
+        env:
+          NODE_ENV: development
+          PORT: '4000'
+          MONGODB_URI: mongodb://localhost:27017/motos360_ci_prerender
+          JWT_SECRET: solo-para-el-prerender-de-ci-no-es-un-secreto-real
+          SEED_ON_START: 'true'
+          LOG_LEVEL: warn
+        run: |
+          nohup npx tsx src/server.ts > "$RUNNER_TEMP/api-prerender.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:4000/salud > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api-prerender.log"
+          exit 1
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_URL: http://localhost:4000
+          PRERENDER_REQUERIDO: '1'
+
+      - name: Tamaño del JS inicial
+        run: npm run tamano-js -w @motos360/web
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Vulnerabilidades críticas
+        run: npm audit --audit-level=critical --omit=dev
+
+      # Lo mismo que scripts/empaquetar-api.sh (package.json + dist/), más node_modules de producción
+      # instalados aquí (Linux x64, Node 22), para no depender de npm en el servidor.
+      # En tar para conservar permisos y enlaces (los artefactos de GitHub no los guardan).
+      - name: Paquete de la API
+        run: |
+          npm run build:deploy -w @motos360/api
+          cd apps/api/deploy
+          npm install --omit=dev --no-audit --no-fund
+          test -f dist/server.js
+          tar -czf "$RUNNER_TEMP/motos360-api.tar.gz" package.json package-lock.json dist node_modules
+          ls -lh "$RUNNER_TEMP/motos360-api.tar.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motos360-api
+          path: ${{ runner.temp }}/motos360-api.tar.gz
+          retention-days: 30
+          if-no-files-found: error
+
+  desplegar:
+    name: Desplegar en ${{ needs.verificar.outputs.ambiente }}
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # El environment (staging o produccion) es el que exige la aprobación manual y guarda los secrets.
+    environment:
+      name: ${{ needs.verificar.outputs.ambiente }}
+      url: ${{ needs.verificar.outputs.ambiente == 'staging' && 'https://staging.motos360.cl' || 'https://motos360.cl' }}
+    # Nunca dos despliegues al mismo ambiente a la vez; uno que ya empezó no se cancela a medias.
+    concurrency:
+      group: despliegue-${{ needs.verificar.outputs.ambiente }}
+      cancel-in-progress: false
+    env:
+      AMBIENTE: ${{ needs.verificar.outputs.ambiente }}
+      HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_GA4_ID: ${{ vars.VITE_GA4_ID }}
+      HOSTINGER_WEB_DIR: ${{ vars.HOSTINGER_WEB_DIR }}
+      HOSTINGER_API_DIR: ${{ vars.HOSTINGER_API_DIR }}
+      HOSTINGER_API_REINICIO: ${{ vars.HOSTINGER_API_REINICIO }}
+      HOSTINGER_RESPALDOS_DIR: ${{ vars.HOSTINGER_RESPALDOS_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Falla temprano y con nombre si falta un secret o una variable, antes de conectarse a nada.
+      - name: Revisar configuración del environment
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: ./scripts/desplegar-ci.sh revisar
+
+      # Se instala antes de dejar la clave SSH en el runner: los scripts de instalación de las
+      # dependencias nunca la ven.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias (tienda)
+        run: npm ci --no-audit --no-fund
+
+      - name: Preparar SSH (huella del servidor fijada)
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: ./scripts/desplegar-ci.sh ssh
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: motos360-api
+          path: ${{ runner.temp }}/api
+
+      - name: API → subir y reiniciar
+        run: ./scripts/desplegar-ci.sh api "$RUNNER_TEMP/api/motos360-api.tar.gz"
+
+      - name: API → /salud (si falla, vuelve atrás y no se publica la tienda)
+        run: ./scripts/desplegar-ci.sh salud
+
+      # La clave sale del runner mientras se compila la tienda (el build corre código de dependencias).
+      - name: Quitar la clave SSH durante el build
+        run: rm -f ~/.ssh/motos360_despliegue
+
+      # La tienda se compila aquí y no en "verificar": VITE_API_URL es del environment y las páginas
+      # se dibujan con los datos de la API recién publicada.
+      - name: Tienda → compilar
+        run: |
+          if [ "$AMBIENTE" = staging ]; then
+            ./scripts/build-staging.sh
+          else
+            # Mismo build y mismas revisiones que deploy-hostinger.sh (lo repite al subir con --sin-build).
+            npm run lint -w @motos360/web
+            VITE_AMBIENTE='' PRERENDER_REQUERIDO=1 npm run build -w @motos360/web
+            npm run tamano-js -w @motos360/web
+          fi
+
+      - name: Preparar SSH otra vez
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: ./scripts/desplegar-ci.sh ssh
+
+      - name: Tienda → respaldo en el servidor
+        id: respaldo
+        run: ./scripts/desplegar-ci.sh respaldar-tienda
+
+      # deploy-hostinger.sh revisa el dist (páginas dibujadas, .htaccess, staging vs producción) y lo sube
+      # por rsync; ~/.ssh/config del paso "Preparar SSH" le pone la clave y la huella.
+      - name: Tienda → subir
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_PATH: ${{ vars.HOSTINGER_WEB_DIR }}
+        run: ./scripts/deploy-hostinger.sh --sin-build
+
+      - name: Resumen
+        if: always()
+        env:
+          RESPALDO: ${{ steps.respaldo.outputs.respaldo }}
+        run: |
+          {
+            echo "### Despliegue en $AMBIENTE"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- API: ${VITE_API_URL}/salud"
+            [ -z "$RESPALDO" ] || echo "- Respaldo de la tienda en el servidor: \`$RESPALDO\` (para volver atrás: docs/DESPLIEGUE.md §7.4)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar la clave SSH del runner
+        if: always()
+        run: rm -f ~/.ssh/motos360_despliegue ~/.ssh/known_hosts_motos360 ~/.ssh/config

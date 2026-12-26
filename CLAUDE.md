@@ -1,9 +1,5 @@
 # Reglas para agentes de IA (Claude Code y otros)
 
-> **⚠️ Estás en `main`, la versión anterior del sitio (estático). Aquí NO se trabaja.**
-> Cámbiate a la rama de trabajo antes de hacer cualquier cosa: `git fetch origin && git switch integracion`.
-> Esta es una copia de referencia; la versión al día de estas reglas y de `docs/equipo/` está en `integracion`. Algunos enlaces (por ejemplo `docs/PLAN.md`) solo existen en `integracion`.
-
 Este repo lo trabajan **dos personas, cada una con su propio agente de IA, en paralelo**:
 
 | Frente | Persona | Qué lleva |

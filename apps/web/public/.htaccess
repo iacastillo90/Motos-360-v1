@@ -1,0 +1,139 @@
+# Motos 360 · Hostinger (Apache / LiteSpeed)
+# Sitio estático generado por Vite. Este archivo se copia a dist/ en cada build.
+
+Options -Indexes
+DirectoryIndex index.html
+# Páginas que no existen: 404 real con la página de error del sitio
+ErrorDocument 404 /404.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 1) Forzar HTTPS (activar SSL en hPanel antes; si da bucle de redirección, comentar estas 2 líneas)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # 2) Quitar "www." (opcional: descomentar si se quiere una sola versión del dominio)
+  # RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  # RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+  # 3) Sin barra final (una sola URL por página): /contacto/ → /contacto
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+  # 4) Rutas antiguas
+  RewriteRule ^quienes-somos/?$ /nosotros [R=301,L]
+  # Direcciones en inglés que buscan los revisores de agentes y buscadores
+  RewriteRule ^(about|about-us)/?$ /nosotros [R=301,L]
+  RewriteRule ^contact/?$ /contacto [R=301,L]
+  # Venta por mayor en pausa (22-dic-2026): 302 porque puede volver
+  RewriteRule ^mayoristas/?$ /contacto [R=302,L]
+  RewriteRule ^(terms|terms-of-service|legal)/?$ /terminos [R=301,L]
+  RewriteRule ^(privacy|privacy-policy)/?$ /privacidad [R=301,L]
+  # @alias-subcategorias
+
+  # 4b) Corte del sitio estático al sitio nuevo (tarea 8.6, docs/PLAN-CORTE.md). Las fichas, el catálogo y las
+  #     páginas conservan su dirección; esto cubre lo que cambió. tests/redirecciones-corte.mjs revisa que cada
+  #     URL del sitio estático tenga destino válido (y que nginx.conf haga lo mismo).
+  #     Catálogo antiguo /catalog/... (lo resolvía la app; ahora 301 desde el servidor, conserva ?moto=)
+  RewriteRule ^catalog$ /repuestos [R=301,L]
+  RewriteRule ^catalog/motos(/.*)?$ /motos [R=301,L]
+  RewriteRule ^catalog/(repuestos|lubricantes|accesorios)$ /$1 [R=301,L]
+  RewriteRule ^catalog/(repuestos|lubricantes|accesorios)/([^/]+)(/[^/]+)?$ /$1/$2 [R=301,L]
+  RewriteRule ^catalog/[^/]+(/[^/]+)?(/[^/]+)?$ /repuestos [R=301,L]
+  #     Panel PHP del sitio estático (hallazgo M9): sus fotos ahora las sirve la API (las copió migrar-hostinger
+  #     con el mismo nombre) y el resto deja de existir (410). La carpeta public_html/api/ queda como respaldo.
+  #     (la línea de las fotos la escribe scripts/prerender.mjs con la dirección de la API)
+  # @fotos-php
+  RewriteRule ^api/.*\.php$ - [G]
+
+  # 5) El servidor MCP vive en la API (api.motos360.cl/mcp): la dirección anterior se redirige
+  #    (la línea la escribe scripts/prerender.mjs con la dirección de la API)
+  # @mcp
+
+  # 6) Inicio en Markdown si el agente lo pide (Accept: text/markdown)
+  RewriteCond %{HTTP:Accept} text/markdown [NC]
+  RewriteRule ^$ _paginas/index.md [L]
+
+  # 7) Archivos y carpetas reales se sirven tal cual
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # 8) Versión Markdown de cada página: /contacto.md, /producto/x.md, /index.md
+  RewriteRule ^(.+)\.md$ _paginas/$1.md [L]
+
+  # 9) Un archivo con extensión que no existe (ej. /assets/viejo.js) da 404 real
+  RewriteCond %{REQUEST_URI} \.[a-zA-Z0-9]{1,5}$
+  RewriteRule ^ 404.php [L]
+
+  # 10) El panel del dueño, la compra (carro, checkout, pedido) y las rutas antiguas /catalog las resuelve la app
+  RewriteRule ^(admin|catalog|carro|checkout|pedido|testimonio)(/.*)?$ spa.html [L]
+
+  # 11) Páginas dibujadas en el build (scripts/prerender.mjs). Si la página no existe,
+  #     _paginas/.htaccess responde 404 real. Con Accept: text/markdown se entrega el .md.
+  RewriteCond %{HTTP:Accept} text/markdown [NC]
+  RewriteRule ^(.+)$ _paginas/$1.md [L]
+  RewriteRule ^(.+)$ _paginas/$1.html [L]
+</IfModule>
+
+# Compresión
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/markdown application/xml text/css text/javascript application/javascript application/json image/svg+xml application/manifest+json
+</IfModule>
+
+# Caché: los archivos de /assets llevan hash en el nombre, se pueden guardar 1 año.
+# index.html nunca se guarda en caché, para que cada despliegue se vea al tiro.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(js|css|woff2?|ttf)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(webp|png|jpe?g|gif|svg|ico|mp4|webm)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  # Páginas: indican dónde están llms.txt, el mapa del sitio y la versión Markdown (RFC 8288)
+  <FilesMatch "\.(html|md)$">
+    Header append Vary "Accept"
+  </FilesMatch>
+  <FilesMatch "^index\.html$">
+    Header set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </index.md>; rel=\"alternate\"; type=\"text/markdown\", </sitemap.xml>; rel=\"sitemap\"; type=\"application/xml\", </.well-known/mcp/server-card.json>; rel=\"mcp-server-card\"; type=\"application/json\""
+  </FilesMatch>
+  <FilesMatch "\.md$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "^(llms\.txt|sitemap\.xml|robots\.txt|server-card\.json)$">
+    Header set Cache-Control "public, max-age=3600"
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
+  # Cabeceras de seguridad (tarea 6.1, hallazgo M4): las mismas que apps/web/nginx.conf, en todo lo que se sirve
+  # (páginas, /admin, /pedido, archivos y la 404). tests/cabeceras.mjs revisa que ambos archivos coincidan.
+  # HSTS: el sitio ya fuerza HTTPS arriba y por http el navegador la ignora (RFC 6797), así que va siempre.
+  # Sin includeSubDomains ni preload hasta confirmar que todos los subdominios tienen SSL (docs/DESPLIEGUE.md).
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "accelerometer=(), autoplay=(self), bluetooth=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()"
+  # Nadie puede incrustar la tienda ni el panel en un iframe (X-Frame-Options para navegadores viejos, frame-ancestors en la CSP)
+  Header always set X-Frame-Options "DENY"
+  # CSP en modo Report-Only: el navegador solo avisa en la consola, no bloquea nada. Cómo pasarla a obligatoria:
+  # docs/DESPLIEGUE.md. Los sha256 son los <script> en línea de index.html (WebMCP y el aviso de cookies). Los dominios de Google son los de Analytics sin publicidad (docs/ANALITICA.md).
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-Zinjid9qr4tFSFPfW+e4RCR2qNioNC8IIlWrYVK3bqs=' 'sha256-JvPkaWFKeaRNDJhNMURuzJPWQ3KrmRuTIV4Am6Gm+iI=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.motos360.cl https://api-staging.motos360.cl https://www.googletagmanager.com https://*.google-analytics.com; font-src 'self'; connect-src 'self' https://api.motos360.cl https://api-staging.motos360.cl https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com; media-src 'self'; frame-src https://www.google.com/maps https://www.google.com/maps/embed https://www.google.com/maps/embed/v1/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType video/mp4 .mp4
+  AddType font/woff2 .woff2
+  AddType text/markdown .md
+  AddCharset utf-8 .md .txt .xml .json
+</IfModule>
+
+# No servir archivos ocultos ni de configuración si llegaran a subirse por error
+<FilesMatch "^\.(env|git)|\.(map|log|sh)$">
+  Require all denied
+</FilesMatch>

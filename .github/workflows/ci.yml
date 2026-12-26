@@ -1,0 +1,132 @@
+# CI: en cada PR a integracion o main (y en cada push a integracion) instala, revisa tipos,
+# compila (con las páginas dibujadas), controla el tamaño del JS inicial y corre las pruebas de la API
+# y de la tienda contra un MongoDB de prueba.
+# Falla si falla cualquier paso.
+name: CI
+
+on:
+  pull_request:
+    branches: [integracion, main]
+  push:
+    branches: [integracion]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Lint, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      MONGODB_URI_TEST: mongodb://localhost:27017/motos360_test
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint (tipos)
+        run: npm run lint
+
+      # El prerender (apps/web/scripts/prerender.mjs) dibuja las páginas con los datos de la API:
+      # se levanta una API local con el catálogo de ejemplo en una base aparte de la de pruebas.
+      - name: API local para el prerender
+        working-directory: apps/api
+        env:
+          NODE_ENV: development
+          PORT: '4000'
+          MONGODB_URI: mongodb://localhost:27017/motos360_ci_prerender
+          JWT_SECRET: solo-para-el-prerender-de-ci-no-es-un-secreto-real
+          SEED_ON_START: 'true'
+          LOG_LEVEL: warn
+        run: |
+          nohup npx tsx src/server.ts > "$RUNNER_TEMP/api-prerender.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:4000/salud > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api-prerender.log"
+          exit 1
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_URL: http://localhost:4000
+          PRERENDER_REQUERIDO: '1'
+
+      # Meta de la 6.3: ≤ 150 kB gzip de JS inicial en cada ruta pública (tabla por ruta en el log)
+      - name: Tamaño del JS inicial
+        run: npm run tamano-js -w @motos360/web
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Vulnerabilidades críticas
+        run: npm audit --audit-level=critical --omit=dev
+
+  # Pruebas de punta a punta (6.5): la API y la tienda compiladas, juntas, en Chromium (ver e2e/README.md).
+  # Job aparte para no tocar el check obligatorio "Lint, pruebas y build".
+  e2e:
+    name: Pruebas de punta a punta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Instalar Chromium para Playwright
+        run: npx -w @motos360/e2e playwright install --with-deps chromium
+
+      - name: Pruebas de punta a punta
+        run: npm run e2e
+
+      - name: Reporte HTML (solo si fallan)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-e2e
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
