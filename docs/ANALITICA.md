@@ -1,6 +1,6 @@
 # Analítica de la tienda (tarea 7.3)
 
-La tienda mide visitas y ventas con **Google Analytics 4** (elegido por Andres el 24-dic-2026). Está programada y **apagada**: se enciende al compilar la tienda con `VITE_GA4_ID`.
+La tienda mide visitas y ventas con **Google Analytics 4** (elegido por Andres el 24-dic-2026). Está programada y **apagada**: el dueño la enciende al pegar el ID de medición en **Panel → Configuración**, sin volver a compilar ni publicar.
 
 ## Reglas
 
@@ -14,15 +14,21 @@ Por lo mismo, los números de Google son **menores que los reales**: solo cuenta
 ## Encenderla
 
 1. En [analytics.google.com](https://analytics.google.com), con la cuenta de la tienda, crea una propiedad con zona horaria de Chile y moneda **CLP**, y un flujo de datos web para `https://motos360.cl`.
-2. En ese flujo, **apaga la "Medición mejorada"** completa. Agrega eventos por su cuenta y puede mandar la dirección completa de los enlaces, incluido el mensaje de WhatsApp. También duplicaría las páginas vistas.
-3. En Administrar → Flujos de datos → Configurar ajustes de la etiqueta → "Mostrar todo" → **Referencias no deseadas**, agrega `mercadopago.cl` y `mercadopago.com`. Si no, las ventas pueden aparecer como traídas por Mercado Pago.
-4. Copia el **ID de medición** (`G-XXXXXXXXXX`). No es secreto, queda a la vista en el sitio, pero va solo como variable:
-   - GitHub Actions: variable `VITE_GA4_ID` del environment `produccion`.
-   - Desde un computador: `VITE_GA4_ID=G-… VITE_API_URL=https://api.motos360.cl ./scripts/deploy-hostinger.sh`.
-   - Staging: otra propiedad de prueba, en `apps/web/.env.staging` o en el environment `staging`. Nunca el ID de producción.
-5. Compila y publica. Con un ID vacío o mal escrito, la analítica queda apagada y la tienda funciona igual.
+2. En ese flujo, **apaga la "Medición mejorada"** completa. Agrega eventos por su cuenta con la dirección completa de los enlaces, incluido el mensaje de WhatsApp. Si se olvida, la tienda detiene esos eventos antes de que salgan (abajo).
+3. Copia el **ID de medición** (`G-XXXXXXXXXX`), pégalo en Panel → Configuración y guarda. No es secreto. Vale para quienes abran la tienda desde ese momento y acepten el aviso.
+4. Para apagarla, deja el campo vacío y guarda.
+
+En staging usa otra propiedad de prueba, nunca el ID de producción. Si se copia la base de producción a staging, el ID viene con ella: hay que cambiarlo o borrarlo.
+
+La vuelta desde Mercado Pago no se informa como origen, así que las ventas no aparecen traídas por ellos.
 
 **Prueba de aceptación, en staging:** con F12 → Red abierto, en una ventana de incógnito que no haya entrado al panel, recorre la tienda sin aceptar (no debe haber nada de `google`), acepta, compra con una tarjeta de prueba y revisa en GA4 → Tiempo real que lleguen los eventos. En las llamadas a `/g/collect` no debe aparecer `t=` del pedido ni `wa.me`. Esto todavía no se ha probado con una cuenta real.
+
+## Si la Medición mejorada queda encendida
+
+Cada evento de la tienda lleva la marca `origen: tienda`. Antes de cargar el script de Google, `lib/ga4.ts` (`filtrarEnvio`) revisa lo que sale por `fetch` y `sendBeacon` hacia Google: lo que no trae la marca no se envía, salvo `user_engagement` (el tiempo en la página), y las direcciones van sin el número ni el token del pedido.
+
+Es un resguardo, no un reemplazo del paso 2: depende del formato con que Google manda los datos, que puede cambiar. Se probó con un script que imita ese formato, no con el de Google.
 
 ## Eventos
 

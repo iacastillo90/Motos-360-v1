@@ -1,7 +1,7 @@
 /**
  * Punto único de la analítica de la tienda. Alimenta dos herramientas:
  * - la medición propia (4.13, docs/ESTADISTICAS.md), que se ve en el panel → Estadísticas;
- * - Google Analytics 4 (7.3, docs/ANALITICA.md), que se enciende con VITE_GA4_ID al compilar.
+ * - Google Analytics 4 (7.3, docs/ANALITICA.md), que se enciende al poner su ID en Panel → Configuración.
  *
  * Regla de la 7.2: nada de analítica sin consentimiento. Este módulo no carga la herramienta ni manda
  * eventos mientras `tieneConsentimiento('analitica')` sea false (ver src/lib/consentimiento.ts).
@@ -139,6 +139,15 @@ export function iniciarAnalitica() {
 }
 
 if (typeof window !== 'undefined') {
-  const id = idValido(import.meta.env.VITE_GA4_ID);
+  usarHerramienta(crearMedicionPropia());
+}
+
+let google: string | null = null;
+
+/** Suma Google Analytics con el ID que el dueño puso en el panel. Se llama al llegar el contenido del sitio, antes de dibujar la tienda. */
+export function conectarGoogle(ga4Id?: string) {
+  const id = idValido(ga4Id);
+  if (id === google) return;
+  google = id;
   usarHerramienta(juntar([crearMedicionPropia(), ...(id ? [crearGa4(id)] : [])]));
 }

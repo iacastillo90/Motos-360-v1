@@ -10,6 +10,7 @@ import { limpiarParrafos, limpiarTexto } from './validacion';
 import { MAX_HORAS_COTIZAR, MAX_HORAS_RESERVA } from './reservas';
 import { asistenteSitioSchema } from './asistente-sitio';
 import { esEmbedGoogleMaps, MENSAJE_EMBED_GOOGLE_MAPS } from './mapas';
+import { FORMATO_GA4 } from './variables-sitio';
 // VARIABLES_TEXTO, variablesDe y aplicarVariables viven en variables-sitio.ts (sin zod, para la tienda)
 
 const t = (max: number, msg = 'Este campo es obligatorio') => z.string().transform(limpiarTexto).pipe(z.string().min(1, msg).max(max));
@@ -136,6 +137,13 @@ export const sitioSchema = z
         cambios: z.array(z.object({ titulo: t(80), parrafos: z.array(parrafo(1500)).min(1).max(10) }).strict()).min(1).max(30),
       })
       .strict(),
+    /** Google Analytics (7.3): sin ID, la tienda no carga nada de Google. Se edita en Panel → Configuración. */
+    analitica: z
+      .object({
+        ga4Id: z.string().trim().toUpperCase().refine((v) => v === '' || FORMATO_GA4.test(v), 'El ID empieza con G- y sigue con letras y números, por ejemplo G-AB12CD34EF'),
+      })
+      .strict()
+      .default({ ga4Id: '' }),
     /** Asistente de la tienda (opcional: sin esta sección rigen los valores por defecto, ver asistenteDelSitio). */
     asistente: asistenteSitioSchema.optional(),
   })

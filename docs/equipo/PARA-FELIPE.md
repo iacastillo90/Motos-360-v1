@@ -79,7 +79,7 @@ Andres lo decidió el 24-dic, cuando todavía no habías empezado: **no la tomes
 
 **Lo que tienes que saber:**
 
-- Está en el #136, con Google Analytics 4, apagada hasta cargar `VITE_GA4_ID`. Cómo funciona: [`docs/ANALITICA.md`](../ANALITICA.md).
+- Está en el #136, con Google Analytics 4, apagada hasta que el dueño pegue su ID en Panel → Configuración. Cómo funciona: [`docs/ANALITICA.md`](../ANALITICA.md).
 - Si agregas un evento, va en `apps/web/src/lib/embudo.ts`, sin datos de la persona.
 - `agregarAlCarro` ya mide sola: no agregues el evento en los botones.
 - **Zona compartida que cambió:** la CSP (`.htaccess` y `nginx.conf`), `.env.example`, `docker-compose.yml` y `deploy.yml`, por la variable nueva.
