@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, type Variants } from 'motion/react';
 import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
+import { OlaVerano } from './OlaVerano';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
 
 // Letras del título: entran desde la izquierda, una tras otra
@@ -88,6 +89,9 @@ export const HeroSection: React.FC = () => {
 
         {/* Capa sutil para contraste de texto */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent pointer-events-none" />
+
+        {/* Saludo de verano: una ola que pasa sobre el video y se va */}
+        <OlaVerano videoRef={videoRef} />
 
         {/* Desvanecimiento suave al fondo */}
         <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-36 bg-gradient-to-t from-fondo via-fondo/40 to-transparent pointer-events-none" />
