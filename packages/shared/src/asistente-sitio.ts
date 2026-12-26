@@ -19,7 +19,7 @@ export const asistenteSitioSchema = z
     horarioHumano: txtOpc(120).default(''),
     /** Respuesta para feriados y domingos. */
     feriados: txtOpc(200).default(''),
-    saludo: parrafo(300).default('¡Hola! Soy el asistente automático de {{nombre}}. Te ayudo a buscar repuestos, ver motos y resolver dudas de despacho y horarios.'),
+    saludo: parrafo(300).default('¡Hola, qué gusto que nos escribas! Soy el asistente automático de {{nombre}}. Te ayudo a buscar repuestos, elegir tu moto y resolver dudas de despacho, pagos o garantía.'),
     avisoPrivacidad: parrafo(600).default(
       'Soy un asistente automático, no una persona. Guardamos esta conversación para atenderte y mejorar el servicio. No escribas tu RUT, dirección ni datos de pago.',
     ),

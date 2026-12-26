@@ -14,6 +14,9 @@
 import { z } from 'zod';
 import { SLUG, limpiarParrafos, limpiarTexto } from './validacion';
 import { asistenteSitioSchema, type AsistenteSitio } from './asistente-sitio';
+import { FUERA_INICIALES, PREGUNTAS_INICIALES, SINONIMOS_INICIALES } from './asistente-preguntas';
+
+export { FUERA_INICIALES, PREGUNTAS_INICIALES, SINONIMOS_INICIALES };
 
 const txt = (max: number) => z.string().transform(limpiarTexto).pipe(z.string().min(1, 'Este campo es obligatorio').max(max));
 const parrafo = (max: number) => z.string().transform(limpiarParrafos).pipe(z.string().min(1, 'Este texto no puede quedar vacío').max(max));
@@ -75,6 +78,10 @@ const preguntaFrecuente = z
     accion: z.enum(ACCIONES_PREGUNTA).optional(),
     /** true = el sitio no tiene el dato: la respuesta deriva al vendedor. */
     derivar: z.boolean().default(false),
+    /** true = momentos delicados (un accidente, un robo): gana a cualquier otra lectura del mensaje. */
+    prioridad: z.boolean().optional(),
+    /** Productos que se muestran junto a la respuesta ("aceite 4t"), si el cliente no nombró otro. Sin resultados, no muestra nada. */
+    buscar: txt(60).optional(),
     enlaces: z.array(z.object({ texto: txt(40), ruta: rutaEnlace }).strict()).max(3).default([]),
     /** Preguntas frecuentes que se ofrecen como botón después. */
     siguientes: z.array(z.string().regex(SLUG)).max(4).default([]),
@@ -82,155 +89,8 @@ const preguntaFrecuente = z
   .strict();
 export type PreguntaFrecuente = z.infer<typeof preguntaFrecuente>;
 
-const P = (p: z.input<typeof preguntaFrecuente>) => p;
-export const PREGUNTAS_INICIALES = [
-  P({
-    id: 'horario', titulo: '¿Cuál es el horario?',
-    palabras: ['horario', 'horarios', 'hora', 'abren', 'abierto', 'cierran', 'atienden', 'sabado', 'domingo', 'feriado', 'feriados', 'que dias'],
-    respuesta: 'Atendemos {{horario}}.{{#feriados}} {{feriados}}{{/feriados}} Estamos en {{direccion}}, {{region}}.',
-    enlaces: [{ texto: 'Abrir en Maps', ruta: 'mapa' }], siguientes: ['ubicacion', 'retiro'],
-  }),
-  P({
-    id: 'ubicacion', titulo: '¿Dónde están?',
-    palabras: ['direccion', 'donde estan', 'donde esta', 'donde queda', 'donde quedan', 'donde se ubican', 'ubicacion', 'ubicados', 'tienda fisica', 'mapa', 'como llego', 'sucursal'],
-    respuesta: 'Estamos en {{direccion}}, {{region}}. Atendemos {{horario}}.',
-    enlaces: [{ texto: 'Abrir en Maps', ruta: 'mapa' }], siguientes: ['horario', 'retiro'],
-  }),
-  P({
-    id: 'contacto', titulo: '¿Cómo los contacto?',
-    palabras: ['telefono', 'correo', 'mail', 'email', 'instagram', 'contacto', 'contactarlos', 'numero de contacto', 'redes sociales'],
-    respuesta: 'Escríbenos al WhatsApp {{whatsapp}} o al correo {{email}}. En Instagram estamos como {{instagram}}.',
-    enlaces: [{ texto: 'Página de contacto', ruta: '/contacto' }],
-  }),
-  P({
-    id: 'despacho-costo', titulo: '¿Cuánto cuesta el envío?', accion: 'despacho',
-    palabras: ['envio', 'envios', 'despacho', 'despachos', 'despachan', 'flete', 'mandan', 'envian', 'delivery', 'costo de envio', 'cuanto cobran por', 'domicilio', 'pasan a dejar'],
-    // Desde la 3.4 el despacho no tiene tarifa fija: se cotiza según la dirección antes de pagar
-    respuesta:
-      'Despachamos a todo Chile y el costo depende de tu dirección y de tu pedido. {{#ventaEnLinea}}Al comprar eliges despacho, te cotizamos el envío y pagas recién cuando lo apruebas, sin compromiso.{{/ventaEnLinea}}{{^ventaEnLinea}}Te lo cotizamos por WhatsApp ({{whatsapp}}) antes de pagar.{{/ventaEnLinea}}{{#retiroEnLocal}} Si prefieres, retiras gratis en el local: {{direccion}}.{{/retiroEnLocal}}',
-    siguientes: ['despacho-plazo', 'retiro', 'pagos'],
-  }),
-  P({
-    id: 'despacho-plazo', titulo: '¿En cuánto llega?', accion: 'despacho',
-    palabras: ['cuanto demora', 'demora', 'demoran', 'plazo', 'cuando llega', 'en cuanto llega', 'tarda', 'tardan', 'dias habiles', 'regiones', 'llega a', 'llegan a'],
-    respuesta: '{{despachoTexto}}. Despachamos a {{regionesDespacho}} regiones.',
-    siguientes: ['despacho-costo', 'retiro'],
-  }),
-  P({
-    id: 'retiro', titulo: '¿Puedo retirar en el local?', accion: 'despacho',
-    palabras: ['retiro', 'retirar', 'retirarlo', 'pasar a buscar', 'ir a buscar', 'retiro en tienda'],
-    respuesta: '{{#retiroEnLocal}}Sí, puedes retirar en {{direccion}}, {{horario}}.{{/retiroEnLocal}}{{^retiroEnLocal}}Por ahora no tenemos retiro en el local: despachamos a todo Chile.{{/retiroEnLocal}}',
-    enlaces: [{ texto: 'Abrir en Maps', ruta: 'mapa' }], siguientes: ['horario', 'despacho-costo'],
-  }),
-  P({
-    id: 'pagos', titulo: '¿Cómo puedo pagar?',
-    palabras: ['pago', 'pagos', 'pagar', 'medios de pago', 'formas de pago', 'tarjeta', 'transferencia', 'cuotas', 'debito', 'credito', 'webpay', 'mercado pago', 'efectivo'],
-    respuesta: 'Aceptamos {{mediosPago}}. {{cuotas}}.',
-    siguientes: ['comprar-web', 'despacho-costo'],
-  }),
-  P({
-    id: 'comprar-web', titulo: '¿Se puede comprar en la web?',
-    palabras: ['comprar en la web', 'comprar online', 'compra online', 'compra en linea', 'comprar en linea', 'comprar por internet', 'comprar por la pagina', 'comprar en la pagina', 'carro de compras', 'pagar en la web', 'venden online', 'como compro', 'como comprar'],
-    respuesta:
-      '{{#ventaEnLinea}}Sí: agregas los productos al carro y pagas en línea. Te guardamos el stock {{horasParaPagar}} horas mientras pagas.{{/ventaEnLinea}}{{^ventaEnLinea}}Por ahora no vendemos en línea: te cotizamos por WhatsApp ({{whatsapp}}) y coordinamos el pago y la entrega.{{/ventaEnLinea}}',
-    siguientes: ['pagos', 'despacho-costo'],
-  }),
-  P({
-    id: 'garantia', titulo: '¿Tienen garantía?',
-    palabras: ['garantia', 'falla de fabrica', 'viene malo', 'vino malo', 'defectuoso', 'garantizado'],
-    respuesta: '{{garantia}}. Si un producto viene con falla de fábrica, lo revisamos según nuestra política de cambios.',
-    enlaces: [{ texto: 'Cambios y devoluciones', ruta: '/cambios-y-devoluciones' }], siguientes: ['cambios'],
-  }),
-  P({
-    id: 'cambios', titulo: '¿Hacen cambios o devoluciones?',
-    palabras: ['cambio', 'cambios', 'devolucion', 'devoluciones', 'devolver', 'retracto', 'reembolso', 'arrepentirme'],
-    respuesta: '{{cambios}}',
-    enlaces: [{ texto: 'Cambios y devoluciones', ruta: '/cambios-y-devoluciones' }], siguientes: ['garantia'],
-  }),
-  P({
-    id: 'mayoristas', titulo: '¿Venden por mayor?', accion: 'cotizacion',
-    palabras: ['mayorista', 'mayoristas', 'por mayor', 'al por mayor', 'distribuidor', 'talleres', 'precio por volumen', 'revender', 'lista de precios'],
-    // En pausa (22-dic-2026): el dueño por ahora no vende por mayor
-    respuesta: 'Por ahora no tenemos venta por mayor, solo al detalle. Si necesitas varios productos, escríbenos por WhatsApp ({{whatsapp}}).',
-    enlaces: [{ texto: 'Página de contacto', ruta: '/contacto' }],
-  }),
-  P({
-    id: 'quienes', titulo: '¿Quiénes son?',
-    palabras: ['quienes son', 'quienes somos', 'empresa', 'confiable', 'confiables', 'trayectoria', 'son seguros', 'cuantos anos'],
-    respuesta: '{{nombreCompleto}}: {{aniosEnRubro}} años en el rubro. {{mision}}',
-    enlaces: [{ texto: 'Quiénes somos', ruta: '/nosotros' }],
-  }),
-  P({
-    id: 'marcas', titulo: '¿Qué marcas trabajan?',
-    palabras: ['que marcas', 'marcas trabajan', 'marcas tienen', 'marcas venden', 'son originales'],
-    respuesta: 'Trabajamos con {{marcas}}, entre otras.',
-  }),
-  P({
-    id: 'privacidad', titulo: '¿Qué hacen con mis datos?',
-    palabras: ['privacidad', 'mis datos', 'datos personales', 'proteccion de datos'],
-    respuesta: 'Usamos tus datos solo para atender tu consulta o tu compra. El detalle está en nuestra política de privacidad.',
-    enlaces: [{ texto: 'Política de privacidad', ruta: '/privacidad' }],
-  }),
-  P({
-    id: 'factura', titulo: '¿Dan factura?', derivar: true,
-    palabras: ['factura', 'facturan', 'boleta', 'rut empresa', 'giro'],
-    respuesta: 'Eso te lo confirma un vendedor.',
-  }),
-  P({
-    id: 'instalacion', titulo: '¿Instalan los repuestos?', derivar: true,
-    palabras: ['instalan', 'instalacion', 'instalar', 'colocan', 'tienen taller', 'mecanico', 'mano de obra'],
-    respuesta: 'Eso te lo confirma un vendedor.',
-  }),
-  P({
-    id: 'financiamiento', titulo: '¿Financian motos?', derivar: true,
-    palabras: ['financiamiento', 'financian', 'credito automotriz', 'pie', 'inscripcion', 'papeles', 'permiso de circulacion', 'patente'],
-    respuesta: 'Eso te lo confirma un vendedor.',
-  }),
-];
-
 const fueraDeAlcance = z.object({ id: z.string().regex(SLUG), palabras: palabras(40).min(1), respuesta: parrafo(500) }).strict();
-const FUERA_INICIALES: z.input<typeof fueraDeAlcance>[] = [
-  {
-    id: 'diagnostico',
-    palabras: ['ruido', 'no parte', 'no enciende', 'no arranca', 'se apaga', 'falla', 'tiembla', 'humo', 'pierde aceite', 'que tiene'],
-    respuesta: 'No puedo diagnosticar fallas por acá. Si ya sabes qué pieza necesitas, te ayudo a buscarla; si no, un vendedor te orienta.',
-  },
-  {
-    id: 'pedido',
-    palabras: ['mi pedido', 'mi compra', 'numero de pedido', 'seguimiento', 'no me ha llegado', 'no llega mi', 'estado del pedido'],
-    respuesta: 'Puedes ver el estado de tu pedido en el enlace privado que te llegó al correo al comprar. Si no lo encuentras, un vendedor te ayuda.',
-  },
-  { id: 'reclamo', palabras: ['reclamo', 'queja', 'mala atencion', 'sernac'], respuesta: 'Lamentamos lo ocurrido. Un vendedor revisa tu caso por WhatsApp.' },
-];
-
 const sinonimo = z.object({ termino: txt(60), variantes: palabras(20).min(1) }).strict();
-/** Grupos "término del catálogo ← cómo lo escriben los clientes" (a confirmar con el vendedor). */
-export const SINONIMOS_INICIALES: z.input<typeof sinonimo>[] = [
-  { termino: 'neumatico', variantes: ['llanta', 'llantas', 'goma', 'gomas', 'cubierta', 'cubiertas', 'rueda', 'ruedas'] },
-  { termino: 'pastillas de freno', variantes: ['balatas', 'balata', 'pastillas freno', 'pastilla freno'] },
-  { termino: 'bateria', variantes: ['acumulador'] },
-  { termino: 'aceite', variantes: ['aceite de motor', 'lubricante de motor', 'aceite motor'] },
-  { termino: 'foco delantero', variantes: ['faro', 'farol', 'luz delantera', 'optico'] },
-  { termino: 'foco trasero', variantes: ['stop', 'luz trasera', 'piloto trasero'] },
-  { termino: 'tablero', variantes: ['velocimetro', 'cuentakilometros', 'odometro', 'tacometro', 'reloj'] },
-  { termino: 'bujia', variantes: ['chispa'] },
-  { termino: 'empaquetaduras', variantes: ['juntas', 'empaques', 'kit de juntas'] },
-  { termino: 'cercha de partida', variantes: ['bendix', 'embrague de arranque'] },
-  { termino: 'cubre manos', variantes: ['cubremanos', 'paramanos', 'protector de manos', 'handguard'] },
-  { termino: 'punos', variantes: ['grips', 'mangos'] },
-  { termino: 'casco abatible', variantes: ['casco modular'] },
-  { termino: 'refrigerante', variantes: ['anticongelante', 'liquido refrigerante', 'agua del radiador'] },
-  { termino: 'lubricante de cadena', variantes: ['grasa de cadena', 'spray de cadena', 'lubricante cadena'] },
-  { termino: 'liquido de frenos', variantes: ['liquido de freno', 'liquido freno', 'dot4'] },
-  { termino: 'aceite de horquilla', variantes: ['aceite de barras', 'aceite de suspension'] },
-  { termino: 'maletas', variantes: ['alforjas', 'maletero'] },
-  { termino: 'kit de arrastre', variantes: ['kit de transmision', 'cadena pinon corona', 'kit de cadena'] },
-  { termino: 'espejo', variantes: ['retrovisor', 'retrovisores'] },
-  { termino: 'manilla', variantes: ['maneta', 'palanca de freno', 'palanca de embrague'] },
-  { termino: 'chaqueta', variantes: ['casaca', 'parka', 'campera'] },
-  { termino: 'filtro de aire', variantes: ['filtro aire'] },
-];
-
 /** Palabras que no ayudan a buscar ("tienen", "busco", "pa", "la"...). También evitan correcciones raras ("caso" → "casco"). */
 export const RELLENO_INICIAL = [
   'tienen', 'tiene', 'tendran', 'tendras', 'hay', 'busco', 'buscando', 'buscar', 'necesito', 'quiero', 'quisiera', 'para', 'pa', 'por', 'la', 'el', 'los', 'las',
@@ -240,6 +100,7 @@ export const RELLENO_INICIAL = [
   'saber', 'cual', 'cuales', 'como', 'este', 'esta', 'eso', 'esa', 'ese', 'ustedes', 'uds', 'usted', 'tambien', 'ahi', 'aca', 'bueno', 'ok', 'oye', 'caso',
   'cosa', 'cosas', 'venden', 'vende', 'ofrecen', 'trabajan', 'manejan', 'necesitaria', 'andan', 'ando', 'favorcito', 'hola', 'buenas', 'gracias', 'tengo',
   'repuesto', 'repuestos', 'producto', 'productos', 'nuevo', 'nueva', 'nuevos', 'nuevas', 'otro', 'otra', 'cotizar', 'cotizacion', 'llevo', 'unidades',
+  'pero', 'trae', 'traen', 'nomas', 'po', 'igual', 'algo', 'tan', 'muy', 'ya', 'barato', 'baratos', 'barata', 'baratas', 'economico', 'economica', 'mas', 'menos', 'ano', 'anos', 'andar', 'puedo', 'puede', 'pueden', 'usar', 'uso',
 ];
 
 export const asistenteConfigSchema = z
@@ -252,8 +113,8 @@ export const asistenteConfigSchema = z
     palabras: z
       .object({
         menu: palabras().default(['menu', 'volver', 'inicio', 'opciones', 'ayuda']),
-        saludo: palabras().default(['hola', 'ola', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches', 'alo', 'hey']),
-        despedida: palabras().default(['gracias', 'muchas gracias', 'chao', 'adios', 'hasta luego']),
+        saludo: palabras().default(['hola', 'ola', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches', 'alo', 'hey', 'que onda', 'wena', 'wenas']),
+        despedida: palabras().default(['gracias', 'muchas gracias', 'chao', 'adios', 'hasta luego', 'cuidate', 'nos vemos', 'que estes bien']),
         persona: palabras().default(['vendedor', 'vendedora', 'persona', 'humano', 'ejecutivo', 'asesor', 'hablar con alguien', 'atencion personalizada', 'whatsapp', 'wsp', 'wasap', 'llamar', 'llamenme']),
         stock: palabras().default(['tienen', 'tiene', 'hay', 'stock', 'disponible', 'disponibles', 'disponibilidad', 'queda', 'quedan', 'tendran']),
         cotizacion: palabras().default(['cotizar', 'cotizacion', 'cotizo', 'por mayor', 'precio por cantidad', 'unidades', 'descuento', 'me hace precio', 'precio especial', 'si llevo', 'por volumen']),
@@ -263,36 +124,36 @@ export const asistenteConfigSchema = z
       .prefault({}),
     sinonimos: z.array(sinonimo).max(300).prefault(SINONIMOS_INICIALES),
     relleno: palabras(400).prefault(RELLENO_INICIAL),
-    preguntas: z.array(preguntaFrecuente).max(60).prefault(PREGUNTAS_INICIALES),
+    preguntas: z.array(preguntaFrecuente).max(200).prefault(PREGUNTAS_INICIALES),
     fueraDeAlcance: z.array(fueraDeAlcance).max(20).prefault(FUERA_INICIALES),
     frases: z
       .object({
-        menu: parrafo(300).default('¿En qué te ayudo? Elige una opción o escribe lo que buscas.'),
-        noEntendi: parrafo(300).default('No te entendí bien. Prueba con otras palabras o elige una opción.'),
-        noEntendiDeNuevo: parrafo(300).default('Parece que no logro ayudarte con eso. Un vendedor te puede responder por WhatsApp.'),
-        sinResultados: parrafo(300).default('No encontré "{{busca}}" en el catálogo. Revisa las familias o pregúntale a un vendedor.'),
+        menu: parrafo(300).default('Cuéntame, ¿en qué te ayudo? Elige una opción o escríbeme con tus palabras.'),
+        noEntendi: parrafo(300).default('Perdona, esa no la entendí bien. ¿Me lo dices con otras palabras? También puedes elegir una opción.'),
+        noEntendiDeNuevo: parrafo(300).default('Disculpa, no estoy logrando ayudarte como mereces. Mejor te dejo con un vendedor por WhatsApp, que te va a entender mejor que yo.'),
+        sinResultados: parrafo(300).default('Busqué con ganas, pero no encontré "{{busca}}" en el catálogo. Date una vuelta por las familias o pregúntale a un vendedor, que quizás sabe algo que yo no.'),
         busque: parrafo(200).default('Busqué "{{busca}}".'),
-        resultados: parrafo(200).default('Encontré {{total}}:'),
-        resultadosMoto: parrafo(200).default('Para tu {{moto}} encontré {{total}}:'),
-        sinCompatibilidad: parrafo(300).default('Todavía no tenemos cargada la compatibilidad para {{moto}}, así que te muestro todos y un vendedor te confirma cuál calza.'),
-        noCompatibles: parrafo(300).default('No encontré productos con compatibilidad confirmada para {{moto}}. Un vendedor te lo puede confirmar.'),
-        elegirMarca: parrafo(200).default('¿De qué marca es tu moto?'),
-        elegirModelo: parrafo(200).default('¿Qué modelo de {{marca}}?'),
+        resultados: parrafo(200).default('¡Buenas noticias! Esto es lo que encontré para ti ({{total}}):'),
+        resultadosMoto: parrafo(200).default('Para tu {{moto}} encontré esto ({{total}}):'),
+        sinCompatibilidad: parrafo(300).default('Todavía no tenemos cargada la compatibilidad para {{moto}}, así que te muestro todos y un vendedor te confirma cuál calza antes de que gastes.'),
+        noCompatibles: parrafo(300).default('No encontré productos con compatibilidad confirmada para {{moto}}, y prefiero decírtelo a que compres algo que no le sirva. Un vendedor lo revisa contigo.'),
+        elegirMarca: parrafo(200).default('¡Vamos a encontrarlo! ¿De qué marca es tu moto?'),
+        elegirModelo: parrafo(200).default('Buena elección. ¿Qué modelo de {{marca}} tienes?'),
         elegirAnio: parrafo(200).default('¿De qué año es tu {{marca}} {{modelo}}?'),
-        elegirPieza: parrafo(200).default('¿Qué pieza buscas para tu {{moto}}? Elige una o escríbela.'),
-        elegirTipoMoto: parrafo(200).default('¿Qué tipo de moto buscas?'),
-        motos: parrafo(200).default('Estas son nuestras motos 0 km:'),
-        sinMotos: parrafo(200).default('No encontré motos con esas características. Un vendedor te puede ayudar.'),
-        aclararProducto: parrafo(200).default('¿Qué producto buscas? Escríbeme el nombre o la pieza.'),
-        cotizar: parrafo(300).default('Para cotizar por cantidad o un precio especial te atiende un vendedor por WhatsApp.'),
-        vendedor: parrafo(300).default('Un vendedor te atiende por WhatsApp. Te dejo el mensaje listo con lo que estás buscando.'),
+        elegirPieza: parrafo(200).default('¡Linda moto! ¿Qué pieza buscas para tu {{moto}}? Elige una o escríbela.'),
+        elegirTipoMoto: parrafo(200).default('¡Qué emoción! ¿Qué tipo de moto te gustaría?'),
+        motos: parrafo(200).default('Te presento nuestras motos 0 km, ojalá te enamores de alguna:'),
+        sinMotos: parrafo(200).default('No encontré motos así por ahora. Mira las que tenemos o cuéntale a un vendedor cómo es la que sueñas.'),
+        aclararProducto: parrafo(200).default('Te ayudo a buscarlo. ¿Qué producto es? Escríbeme el nombre o la pieza.'),
+        cotizar: parrafo(300).default('Con gusto. Para cotizar por cantidad o un precio especial te atiende un vendedor por WhatsApp.'),
+        vendedor: parrafo(300).default('Por supuesto. Un vendedor te atiende por WhatsApp, y te dejo el mensaje listo para que no tengas que explicar todo de nuevo.'),
         horarioHumano: parrafo(200).default('Te respondemos {{horarioHumano}}.'),
         pedirContacto: parrafo(300).default('Si quieres, déjanos tu nombre y teléfono para que el vendedor te ubique. Es opcional.'),
         consentimiento: parrafo(300).default('Acepto que {{nombre}} use mi nombre y teléfono para responder esta consulta.'),
         contactoGuardado: parrafo(200).default('Listo, {{cliente}}. Abre WhatsApp para enviar el mensaje.'),
-        oferta: parrafo(300).default('¿Quieres que un vendedor te atienda por WhatsApp? Le paso lo que estás buscando.'),
-        ofertaNo: parrafo(200).default('Perfecto, sigue mirando. El botón para hablar con un vendedor queda a mano.'),
-        despedida: parrafo(200).default('¡Gracias por escribir! Si necesitas algo más, aquí estoy.'),
+        oferta: parrafo(300).default('Veo que vas en serio. ¿Quieres que un vendedor te atienda por WhatsApp? Te dejo listo el mensaje con lo que buscas.'),
+        ofertaNo: parrafo(200).default('Perfecto, mira con calma. Si después quieres hablar con un vendedor, el botón queda a mano.'),
+        despedida: parrafo(200).default('¡Gracias a ti por escribir! Maneja con cuidado, y si necesitas algo más, aquí estoy.'),
         limiteConversacion: parrafo(300).default('Esta conversación ya es muy larga. Sigue por WhatsApp con un vendedor o empieza una nueva.'),
         apagado: parrafo(200).default('El asistente no está disponible en este momento. Escríbenos por WhatsApp.'),
         regionesPorPagar: txt(60).default('por pagar al recibir'),
