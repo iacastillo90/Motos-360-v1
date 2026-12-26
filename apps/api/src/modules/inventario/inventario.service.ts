@@ -147,11 +147,14 @@ export async function registrarMovimiento(slug: string, m: MovimientoManual, qui
  */
 export async function ajustarDesdeFicha(slug: string, stockNuevo: number, quien: string) {
   const mov = await fijarStock(slug, stockNuevo, quien, MOTIVO_AJUSTE_FICHA);
-  if (!mov) {
-    const r = await ProductoModel.updateOne({ slug, ...vigente, stock: stockNuevo, stockDeMuestra: true }, { $set: { stockDeMuestra: false } });
-    if (r.modifiedCount) invalidarCatalogo();
-  }
+  if (!mov) await confirmarStockDeMuestra(slug, stockNuevo);
   return mov;
+}
+
+/** El stock real resultó ser el mismo número de la muestra: queda confirmado, sin anotar un ajuste. */
+export async function confirmarStockDeMuestra(slug: string, stock: number) {
+  const r = await ProductoModel.updateOne({ slug, ...vigente, stock, stockDeMuestra: true }, { $set: { stockDeMuestra: false } });
+  if (r.modifiedCount) invalidarCatalogo();
 }
 
 /**

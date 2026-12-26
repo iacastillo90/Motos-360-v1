@@ -640,7 +640,10 @@ async function guardarDatos(slug: string, cambios: CambioCampo[], ubicacion: Ubi
   const p = await ProductoModel.findOne({ slug, ...vigentes });
   if (!p) throw new ErrorHttp(409, 'El producto se borró mientras se aplicaba');
   const nuevo = new Map(cambios.map((c) => [c.campo, c.despues]));
-  if (nuevo.has('sku')) p.sku = nuevo.get('sku') as string;
+  if (nuevo.has('sku')) {
+    p.sku = nuevo.get('sku') as string;
+    p.stockDeMuestra = false;
+  }
   // Antes que la visibilidad: un producto sin familia no se puede mostrar
   if (nuevo.has('familia') && ubicacion) {
     p.categoria = ubicacion.categoria;

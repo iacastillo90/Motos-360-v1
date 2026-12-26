@@ -21,7 +21,7 @@ import {
 } from '@motos360/shared';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { ProductoModel, type IProducto } from '../catalogo/producto.model';
-import { fijarStock } from '../inventario/inventario.service';
+import { confirmarStockDeMuestra, fijarStock } from '../inventario/inventario.service';
 import { PedidoModel } from '../pedidos/pedido.model';
 import { pedidoDe } from '../pedidos/operacion-stock';
 import type { ProductoProveedor, ProveedorInventario } from './proveedor';
@@ -92,13 +92,13 @@ function limpiarFilas(filas: unknown) {
 /** Veces que se vuelve a calcular el stock de un producto que se vende mientras se sincroniza. */
 const MAX_INTENTOS = 5;
 
-type ProductoLeido = Pick<IProducto, 'slug' | 'operacionesStock'>;
+type ProductoLeido = Pick<IProducto, 'slug' | 'operacionesStock' | 'stockDeMuestra'>;
 
 /**
  * Unidades de cada producto que el sistema del local no conoce. Se restan del stock que trae el sistema
  * para no venderlas dos veces:
  * - Las de pedidos con reserva: los que esperan el pago y los despachos por cotizar.
- * - Las de pedidos que el sistema supo después de `desde`, cuando se le empezó a pedir la lista (puede tardar
+ * - Las de pedidos que el sistema supo desde `desde` (inclusive), cuando se le empezó a pedir la lista (puede tardar
  *   varios segundos): pagados, si recibe las ventas; con boleta o factura, si las descuenta con el documento.
  * - Si no recibe las ventas, también las de pagados sin boleta ni factura: el local las descuenta al emitirla.
  * - Las de una compra que ya descontó el stock y todavía no guarda su pedido.
@@ -115,7 +115,7 @@ async function sinConocer(productos: ProductoLeido[], recibeVentas: boolean, des
   const confirmadas = new Set(
     (await PedidoModel.find({ _id: { $in: [...new Set(reservas.map((o) => pedidoDe(o.op)))] } }).select('reservas').lean()).flatMap((d) => d.reservas ?? []),
   );
-  const documento = { tipo: { $in: ['boleta' as const, 'factura' as const] }, registradoEn: { $lte: desde } };
+  const documento = { tipo: { $in: ['boleta' as const, 'factura' as const] }, registradoEn: { $lt: desde } };
   const [filas, porDevolver] = await Promise.all([
     PedidoModel.aggregate<{ _id: string; n: number }>([
       {
@@ -125,7 +125,7 @@ async function sinConocer(productos: ProductoLeido[], recibeVentas: boolean, des
           $or: [
             { estado: { $in: estadosConReserva() } },
             recibeVentas
-              ? { 'pago.estado': 'approved', historial: { $elemMatch: { estado: 'pagado', en: { $gt: desde } } } }
+              ? { 'pago.estado': 'approved', historial: { $elemMatch: { estado: 'pagado', en: { $gte: desde } } } }
               : { 'pago.estado': 'approved', estado: { $ne: 'cancelado' as const }, documentos: { $not: { $elemMatch: documento } } },
           ],
         },
@@ -144,7 +144,7 @@ async function sinConocer(productos: ProductoLeido[], recibeVentas: boolean, des
   return total;
 }
 
-const CAMPOS_STOCK = 'slug stock +operacionesStock';
+const CAMPOS_STOCK = 'slug stock stockDeMuestra +operacionesStock';
 
 /**
  * Deja el stock de un producto en lo que trae el sistema menos lo que no conoce. Solo escribe si el stock sigue
@@ -155,7 +155,11 @@ async function ajustarStock(p: ProductoLeido & Pick<IProducto, 'stock'>, delSist
   let sinSaber = unidades;
   for (let intento = 0; intento < MAX_INTENTOS; intento++) {
     const objetivo = Math.max(0, delSistema - sinSaber);
-    if (objetivo === leido.stock) return null;
+    if (objetivo === leido.stock) {
+      // El sistema trae justo el número de la muestra: también lo confirma
+      if (leido.stockDeMuestra) await confirmarStockDeMuestra(p.slug, objetivo);
+      return null;
+    }
     const mov = await fijarStock(p.slug, objetivo, QUIEN_SINCRONIZACION, MOTIVO_SINCRONIZACION, { ...NO_MANUAL, $and: [{ stock: leido.stock }] });
     if (mov) return mov;
     const ahora = await ProductoModel.findOne({ slug: p.slug, eliminadoEn: null, ...NO_MANUAL }).select(CAMPOS_STOCK).lean();
