@@ -179,7 +179,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar',
         'GET /v1/admin/asistente', 'PUT /v1/admin/asistente', 'GET /v1/admin/asistente/sin-respuesta', 'PATCH /v1/admin/asistente/sin-respuesta/:id',
         'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar', 'DELETE /v1/admin/asistente/conversaciones/:numero',
-        'GET /v1/admin/clientes', 'GET /v1/admin/clientes/exportar',
+        'GET /v1/admin/clientes', 'GET /v1/admin/clientes/exportar', 'POST /v1/admin/clientes/datos', 'POST /v1/admin/clientes/datos/exportar', 'POST /v1/admin/clientes/datos/borrar',
         'GET /v1/admin/testimonios', 'PATCH /v1/admin/testimonios/:id', 'DELETE /v1/admin/testimonios/:id'],
     });
   });

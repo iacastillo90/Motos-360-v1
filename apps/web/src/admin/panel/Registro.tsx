@@ -63,6 +63,9 @@ const ACCIONES: Record<string, string> = {
   'asistente.pregunta': 'sumó una pregunta sin respuesta a una pregunta frecuente del',
   'asistente.pregunta-nueva': 'creó una pregunta frecuente del',
   'asistente.sinonimo': 'sumó un sinónimo al',
+  'cliente.datos-entregados': 'descargó los datos de',
+  'cliente.datos-borrados': 'borró los datos de',
+  'solicitud.vencida': 'borró por antigüedad',
   'clientes.exportados': 'descargó la lista de clientes a',
   'asistente.conversacion-borrada': 'borró la conversación del asistente',
 };

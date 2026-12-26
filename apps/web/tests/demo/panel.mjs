@@ -174,6 +174,28 @@ w.HTMLAnchorElement.prototype.click = function () { descargado.push(this.downloa
 await click(boton(/Descargar Excel/));
 await esperar(() => text().includes('Excel descargado'));
 check('clientes: descarga el Excel', descargado[0]?.size > 500 && /^motos360-clientes-\d{4}-\d{2}-\d{2}\.xlsx$/.test(descargado[1] ?? ''), String(descargado[1]));
+// 9d. Datos personales: se ven, se descargan y se borran a pedido de la persona
+await mongoose.connection.collection('solicitudes').insertOne({ numero: 'K-0000-9999', tipo: 'contacto', estado: 'nueva', titulo: 'Contacto', nombre: 'Rosa Díaz', email: 'rosa@correo.cl', datos: { Mensaje: 'Quiero mis datos' }, archivadaEn: new Date(), creadaEn: new Date(), actualizadaEn: new Date() });
+await click(boton(/^\s*Sus datos de María González/));
+await esperar(() => text().includes('Descargar sus datos'));
+check('datos personales: abre los de un cliente, con el foco en su título', /Datos guardados de maria@correo\.cl/.test(document.activeElement?.textContent ?? ''));
+setValor(document.querySelector('#persona-datos'), 'rosa@correo.cl');
+await enviar(document.querySelector('#persona-datos').closest('form'));
+await esperar(() => text().includes('K-0000-9999'));
+check('datos personales: encuentra a quien no está en la lista (archivada)', text().includes('K-0000-9999') && document.querySelector('input[type="checkbox"]')?.checked === true);
+descargado.length = 0;
+await click(boton(/Descargar sus datos/));
+await esperar(() => text().includes('Revísalo antes de enviarlo'));
+check('datos personales: descarga el Excel', descargado[0]?.size > 500 && /^motos360-datos-personales-/.test(descargado[1] ?? ''), String(descargado[1]));
+const rosa = () => mongoose.connection.collection('solicitudes').findOne({ numero: 'K-0000-9999' });
+w.confirm = () => false;
+await click(boton(/Borrar sus datos/));
+check('datos personales: si no confirma, no se borra', !!(await rosa()));
+w.confirm = () => true;
+await click(boton(/Borrar sus datos/));
+await esperar(() => text().includes('1 registro borrado'));
+check('datos personales: se borran y se avisa', text().includes('1 registro borrado') && !(await rosa()));
+
 await go('/admin/solicitudes');
 await esperar(() => text().includes('Honda Wave 2022'));
 

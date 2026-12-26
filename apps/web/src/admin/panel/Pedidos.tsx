@@ -637,12 +637,13 @@ export function DetallePedido({ onError }: { onError: (e: unknown) => void }) {
 
       <Bloque titulo="Cliente y entrega">
         <p className="text-sm">{p.cliente.nombre}{p.cliente.rut ? ` · RUT ${p.cliente.rut}` : ''}</p>
-        <div className="flex flex-wrap gap-2">
+        {/* Sin correo: la persona pidió borrar sus datos y ya no hay a quién escribirle */}
+        {p.cliente.email && <div className="flex flex-wrap gap-2">
           <a href={`mailto:${p.cliente.email}?subject=${encodeURIComponent(`Tu pedido ${p.numero}`)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Mail className="h-4 w-4" aria-hidden /> {p.cliente.email}</a>
           <a href={`tel:${p.cliente.telefono.replace(/\s/g, '')}`} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><Phone className="h-4 w-4" aria-hidden /> {p.cliente.telefono}</a>
           <a href={whatsappLink(`Hola ${p.cliente.nombre.split(' ')[0]}, te escribimos por tu pedido ${p.numero}`, numeroWhatsApp(p.cliente.telefono))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca"><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp<span className="sr-only"> (abre en otra pestaña)</span></a>
-        </div>
-        <p className="text-sm">{d.tipo === 'retiro' ? 'Retira en el local' : `${d.direccion}, ${d.comuna}${d.region ? `, ${d.region}` : ''}`}</p>
+        </div>}
+        <p className="text-sm">{d.tipo === 'retiro' ? 'Retira en el local' : [d.direccion, d.comuna, d.region].filter(Boolean).join(', ')}</p>
         {d.notas && <p className="text-sm text-suave">Notas: {d.notas}</p>}
       </Bloque>
 

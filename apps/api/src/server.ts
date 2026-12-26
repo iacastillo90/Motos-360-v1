@@ -14,6 +14,7 @@ import { crearPagos } from './modules/pedidos/pedidos.routes';
 import { liberarVencidos } from './modules/pedidos/pedidos.service';
 import { revisarPagosAlArrancar } from './modules/pedidos/revisar-pagos';
 import { programarVencimientos } from './modules/pedidos/vencimientos';
+import { programarRetencion } from './modules/solicitudes/retencion.service';
 import { cargarCatalogoInicial } from './seed/seed';
 
 const env = leerEnv();
@@ -67,6 +68,8 @@ async function iniciar() {
   detener.push(programarVencimientos(log, env.PEDIDOS_VENCER_MINUTOS, async () => (await buscarPagos(), liberarVencidos())));
   // Sincronización con el sistema de inventario del local cada INVENTARIO_SYNC_MINUTOS (apagada por defecto)
   detener.push(inventarioExterno.programar(log));
+  // Borrado de solicitudes antiguas (apagado por defecto: SOLICITUDES_CONSERVAR_MESES=0)
+  detener.push(programarRetencion(log, env.SOLICITUDES_CONSERVAR_MESES));
   servidor = app.listen(env.PORT, () => log.info(`API Motos 360 escuchando en el puerto ${env.PORT}`));
 }
 

@@ -30,7 +30,7 @@ interface Aparicion {
 }
 
 /** Los últimos 9 dígitos: "+56 9 1234 5678" y "912345678" son el mismo teléfono. */
-const claveTelefono = (t: string) => {
+export const claveTelefono = (t: string) => {
   const d = t.replace(/\D/g, '');
   return d.length >= 8 ? d.slice(-9) : '';
 };
@@ -47,7 +47,8 @@ function desdePedido(p: PedidoLeido): Aparicion {
 /** Solo se leen los campos que hacen falta, nunca los mensajes ni los productos. */
 async function apariciones(): Promise<Aparicion[]> {
   const [pedidos, solicitudes] = await Promise.all([
-    PedidoModel.find().select('cliente.nombre cliente.email cliente.telefono estado total pago.estado pago.reversa creadoEn').lean<PedidoLeido[]>(),
+    // Los anonimizados ya no son de nadie
+    PedidoModel.find({ anonimizadoEn: null }).select('cliente.nombre cliente.email cliente.telefono estado total pago.estado pago.reversa creadoEn').lean<PedidoLeido[]>(),
     // Las archivadas (4.8, casi siempre spam) no cuentan como clientes
     SolicitudModel.find(ACTIVAS).select('tipo nombre email telefono creadaEn').lean(),
   ]);
