@@ -172,7 +172,7 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 
 **Pendiente del dueño:** horario de atención humana y número de WhatsApp al que se deriva.
 
-**Mejora futura (Fase 9):** usar IA solo para las preguntas que el asistente no entiende, con tope de gasto. No se construye ahora.
+**Modo con IA (9.3):** adelantado el 26-dic-2026 como segundo modo que el dueño enciende en el panel. Ver `docs/ASISTENTE-IA.md`.
 
 ## Fase 6. Calidad
 
@@ -224,7 +224,7 @@ Las fases 2 y 3 pueden avanzar en paralelo, y también la 4 y la 5.
 
 - Dos semanas de seguimiento: errores, pagos fallidos, consultas del chat sin respuesta y velocidad.
 - Reunión con el dueño para priorizar mejoras: ventas del local, campañas, Webpay.
-- IA en el asistente solo para las preguntas que no entiende, con tope de gasto (ver `docs/CHATBOT.md`).
+- Modo con IA del asistente, además del guiado, con tope de gasto (`docs/ASISTENTE-IA.md`). **Estado:** 🟨 construido el 26-dic-2026; falta probarlo con un proveedor y un Atlas reales, y actualizar la política de privacidad.
 - Revisión mensual de dependencias y respaldos.
 
 ---

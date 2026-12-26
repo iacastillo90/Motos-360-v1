@@ -13,6 +13,7 @@ import { SolicitudModel, type IChat, type SolicitudDoc } from '../solicitudes/so
 import { aSolicitud, hashIp, siguienteNumero } from '../solicitudes/solicitudes.service';
 import { SinRespuestaModel } from './asistente.model';
 import { cargarDatos, type DatosAsistente } from './datos';
+import type { ServicioIa } from './ia/servicio';
 import { estadoInicial, responder, type EstadoChat, type Respuesta } from './motor';
 import { normalizar, quitarDatosPersonales, rellenar } from './texto';
 import { enlaceWhatsapp, mensajeWhatsapp } from './whatsapp';
@@ -113,7 +114,7 @@ async function guardarSinRespuesta(texto: string, numero: string) {
 }
 
 /** POST /v1/asistente/mensajes: un botón o un texto del cliente. */
-export async function atenderMensaje(m: MensajeAsistente, ctx: Contexto, ip?: string): Promise<RespuestaAsistente> {
+export async function atenderMensaje(m: MensajeAsistente, ctx: Contexto, ip?: string, ia?: ServicioIa): Promise<RespuestaAsistente> {
   const d = await datosActivos(ctx);
   let doc: SolicitudDoc & { chat: IChat };
   let token: string | undefined;
@@ -149,7 +150,12 @@ export async function atenderMensaje(m: MensajeAsistente, ctx: Contexto, ip?: st
   }
 
   const entrada = m.accion.tipo === 'texto' ? { tipo: 'texto' as const, texto: quitarDatosPersonales(m.accion.texto).slice(0, 300) } : m.accion;
-  const r: Respuesta = responder(entrada, estadoDe(c), d, doc.numero);
+  const previo = estadoDe(c);
+  const guiada: Respuesta = responder(entrada, previo, d, doc.numero);
+  // Modo con IA (9.3): solo para lo que el cliente escribe. Los botones siguen siendo del modo guiado
+  const historial = c.mensajes.map((x) => ({ de: x.de, texto: x.texto }));
+  const conversada = entrada.tipo === 'texto' && ia ? await ia.responder({ texto: entrada.texto, historial, base: guiada, previo, d, numero: doc.numero }) : null;
+  const r = conversada ?? guiada;
   c.totalMensajes += 1;
   for (const a of r.acciones) c.acciones.push({ ...a, en: new Date() });
   anotar(c, 'cliente', entrada.tipo === 'texto' ? entrada.texto : `[Botón] ${entrada.id}`);
@@ -157,7 +163,7 @@ export async function atenderMensaje(m: MensajeAsistente, ctx: Contexto, ip?: st
   const oferta = actualizar(doc, d, r.estado);
   await doc.save();
   if (r.sinRespuesta) await guardarSinRespuesta(r.sinRespuesta, doc.numero);
-  return { conversacion, intencion: r.intencion, bloques: r.bloques, botones: r.botones, ...(oferta ? { oferta } : {}) };
+  return { conversacion, intencion: r.intencion, bloques: r.bloques, botones: r.botones, ...(conversada ? { ia: true } : {}), ...(oferta ? { oferta } : {}) };
 }
 
 /** POST /v1/asistente/eventos: la tienda avisa que vio una ficha o agregó al carro con el chat abierto. */
@@ -209,7 +215,11 @@ export async function guardarContacto(
 }
 
 /** Prueba un texto contra el motor sin guardar nada (botón "Probar" del panel y evaluación 5.6). */
-export async function probar(texto: string, ctx: Contexto, estado: EstadoChat = estadoInicial()) {
+export async function probar(texto: string, ctx: Contexto, estado: EstadoChat = estadoInicial(), ia?: ServicioIa): Promise<Respuesta & { ia: boolean }> {
   const d = await cargarDatos(ctx);
-  return responder({ tipo: 'texto', texto: quitarDatosPersonales(texto).slice(0, 300) }, estado, d, 'A-0000-0000');
+  const limpio = quitarDatosPersonales(texto).slice(0, 300);
+  const numero = 'A-0000-0000';
+  const base = responder({ tipo: 'texto', texto: limpio }, estado, d, numero);
+  const conversada = ia ? await ia.responder({ texto: limpio, historial: [], base, previo: estado, d, numero }) : null;
+  return { ...(conversada ?? base), ia: !!conversada };
 }

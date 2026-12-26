@@ -50,7 +50,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - **Documento tributario manual** para lanzar (3.5A, hecho); automático (3.5B) cuando se sepa qué sistema usa el local.
 - **Fuente de verdad de precio, stock y SKU:** el sistema de inventario del local (2.5). Gana el sistema, salvo productos marcados "manual". El panel manda en fotos, descripciones, familia, compatibilidad y visibilidad.
 - **Clientes sin cuenta** (compran como invitados con enlace privado). Solo los mayoristas tendrán cuenta (Fase 8B).
-- **Asistente sin IA.** IA solo en la Fase 9, para lo que no entienda y con tope de gasto.
+- **Asistente con dos modos** (Andres, 26-dic-2026): guiado, sin costo y por defecto, y con IA, que el dueño enciende en el panel con su propio token y un tope de gasto. La IA responde solo con datos públicos de la tienda (`docs/ASISTENTE-IA.md`).
 - **Rendimiento:** Lighthouse móvil ≥ 90 y JS inicial ≤ 150 kB gzip por ruta (hoy la más pesada está en ~120 kB).
 - **Rojo de marca** `#d41a23` (aprobado por contraste).
 - **Modo claro por defecto** (22-dic-2026, vía Andres), aunque el equipo del visitante esté en oscuro. Se cambia con el botón del menú; el panel va siempre en oscuro. Los colores de los dos modos están en `apps/web/src/index.css` («MODO CLARO Y OSCURO»): en componentes nuevos usar las clases con nombre (`bg-superficie`, `text-texto`, `bg-hundido/40`…), no colores fijos.

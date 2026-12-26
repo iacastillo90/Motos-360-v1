@@ -2,6 +2,12 @@
 
 El panel tiene varios usuarios. Cada uno tiene un **rol** (dueño o vendedor) y cada rol tiene una lista de **permisos**. La API revisa el permiso en cada ruta del panel; el panel solo oculta lo que el rol no puede hacer (la seguridad real está en la API).
 
+## Menú y encabezado
+
+- **Izquierda:** todas las secciones que el rol permite, agrupadas en Ventas, Catálogo, Tienda y Administración, con el número de pedidos y solicitudes por atender. Abajo, la cuenta, "Ver sitio" y "Salir". Código: `apps/web/src/admin/panel/MenuPanel.tsx`; una sección nueva se agrega en `GRUPOS`.
+- **Arriba:** el mismo encabezado de la tienda (`Navbar`), sin carro ni botón de modo claro.
+- **Celular y tablet:** el menú se abre con el botón "Panel" del encabezado; la hamburguesa abre los enlaces de la tienda.
+
 ## Roles y permisos
 
 La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages/shared/src/permisos.ts) (`PERMISOS_POR_ROL`). La usan la API y el panel.
@@ -190,6 +196,7 @@ Panel → **Asistente** (diseño en `docs/CHATBOT.md`). El asistente parte **apa
 | Conversaciones | Dueño y vendedor (`solicitudes.gestionar`) | Los chats del asistente (solicitudes de tipo `chat`, número `A-AAMM-0001`) con su puntaje, la etiqueta "Consulta" o "Lista para comprar", filtro por etiqueta y estado, y la conversación completa. Son las mismas que en Solicitudes → "Chats del asistente". El dueño puede **borrar** una conversación para atender una solicitud de supresión (Ley 21.719): se borra de verdad, con confirmación, y queda en el registro. |
 | Preguntas sin respuesta | Ver y marcar: dueño y vendedor. Convertir: dueño | Lo que el asistente no entendió, sin datos personales, agrupado y ordenado por veces. Se marca resuelta, ignorada o pendiente, o se **convierte** en sinónimo de un término del catálogo, en palabra clave de una pregunta frecuente o en una pregunta frecuente nueva (queda resuelta). |
 | Configuración | Dueño (`asistente.configurar`) | Encendido, WhatsApp al que se deriva, horario de atención humana, aviso de feriados, saludo, aviso de privacidad y su versión, textos para pedir nombre y teléfono y de la casilla de consentimiento, días de retención, pesos y umbral del puntaje, sinónimos y preguntas frecuentes. Lo que la pantalla no muestra (frases, botones, fuera de alcance, plantilla de WhatsApp) se guarda tal como estaba. |
+| Inteligencia artificial | Dueño (`asistente.configurar`) | Elegir entre el modo guiado y el modo con IA, el proveedor, el modelo, los topes de gasto y el token (se guarda cifrado y no se vuelve a mostrar). Detalle y API en `docs/ASISTENTE-IA.md`. |
 | Probar | Dueño (`asistente.configurar`) | Qué respondería el asistente a un texto con la configuración guardada. Funciona apagado y no guarda nada. |
 
 En Solicitudes, los chats solo cuentan como "nuevos" en el contador si quedaron "lista para comprar".
@@ -200,7 +207,7 @@ API (todo detrás de la sesión del panel):
 - `GET /v1/admin/asistente/sin-respuesta?estado=pendiente|resuelta|ignorada&pagina=1` (`solicitudes.gestionar`): `{ total, pagina, porPagina, pendientes, preguntas }`.
 - `PATCH /v1/admin/asistente/sin-respuesta/:id` (`solicitudes.gestionar`): `{ "estado": "resuelta" }`.
 - `POST /v1/admin/asistente/sin-respuesta/:id/convertir` (`asistente.configurar`): `{ "destino": "sinonimo", "termino": "bateria", "palabra": "pilas" }`, `{ "destino": "pregunta", "preguntaId": "horario", "palabra": "…" }` o `{ "destino": "pregunta-nueva", "palabra": "…", "pregunta": { "id", "titulo", "respuesta" } }`. 404 si la pregunta frecuente no existe, 409 si el identificador nuevo ya existe.
-- `POST /v1/admin/asistente/probar` (`asistente.configurar`): `{ "texto": "…" }` → `{ intencion, bloques, botones, sinRespuesta }`.
+- `POST /v1/admin/asistente/probar` (`asistente.configurar`): `{ "texto": "…" }` → `{ intencion, bloques, botones, sinRespuesta, ia }`.
 - `DELETE /v1/admin/asistente/conversaciones/:numero` (`asistente.configurar`): borra un chat.
 - `GET /v1/admin/solicitudes?tipo=chat&etiqueta=lista-para-comprar` (`solicitudes.gestionar`): los chats, con `chat: { puntaje, etiqueta, mensajes }`.
 

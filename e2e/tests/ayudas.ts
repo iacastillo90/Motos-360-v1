@@ -37,6 +37,9 @@ export async function entrarAlPanel(page: Page, ruta = '/admin/productos', usuar
   await expect(page.getByLabel('Clave', { exact: true })).toBeHidden();
 }
 
+/** Solo con sesión en el panel: la salida del menú lateral o, en celular, el botón que abre ese menú. */
+export const menuDelPanel = (page: Page) => page.getByRole('button', { name: /^(Salir$|Panel: abrir menú)/ });
+
 /** Compra una unidad con retiro en el local, la paga y devuelve el número del pedido y su enlace privado. */
 export async function comprarYPagar(page: Page, cliente: { nombre: string; email: string; telefono: string }) {
   await agregarYIrAlCheckout(page);

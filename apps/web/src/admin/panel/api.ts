@@ -5,7 +5,7 @@
 import type { EstadoInventarioExterno, MovimientoInventario, MovimientoManual, PaginaMovimientos, PaginaSincronizaciones, ProductoStockBajo, RegistroSincronizacion, SinPareja } from '@motos360/shared';
 import type { CambioPedido, CambioRegistrado, Cotizacion, RegistroDevolucion, RegistroDocumento, CambioUsuario, EntidadAuditoria, EstadoPedido, NuevoUsuario, PedidoAdmin, Permiso, Rol, UsuarioPanel } from '@motos360/shared';
 import type { DatosFamilia, EdicionFichaMoto, EdicionFichaProducto, Familia, NuevaMoto, NuevoProducto, Sitio, EdicionItem, EstadoSolicitud, FotoSubida, ItemAdmin, Solicitud, TipoItem, TipoSolicitud } from '@motos360/shared';
-import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, PruebaAsistente } from '@motos360/shared';
+import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta, EtiquetaChat, PanelAsistente, PreguntaSinRespuesta, ConfigIa, PanelIa, ProveedorIaId, PruebaConexionIa, PruebaAsistente } from '@motos360/shared';
 import type { CampoPlanilla, DatosPersona, OrigenCliente, ResultadoBorradoDatos, SeleccionDatosPersona, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
 import type { CompatibilidadGrupo, ResultadoCompatibilidad, SugerenciaMoto } from '@motos360/shared';
 import type { EstadoTestimonio, TestimonioPanel } from '@motos360/shared';
@@ -382,4 +382,12 @@ export const cambiarSinRespuesta = (id: string, estado: EstadoSinRespuesta) =>
 export const convertirSinRespuesta = (id: string, c: ConversionSinRespuesta) =>
   pedir<{ pregunta: PreguntaSinRespuesta; config: PanelAsistente['config'] }>(`/v1/admin/asistente/sin-respuesta/${id}/convertir`, { method: 'POST', json: c });
 export const probarAsistente = (texto: string) => pedir<PruebaAsistente>('/v1/admin/asistente/probar', { method: 'POST', json: { texto } });
+
+/* Modo con IA (9.3) */
+export const leerIa = () => pedir<PanelIa>('/v1/admin/asistente/ia');
+export const guardarIa = (c: ConfigIa) => pedir<PanelIa>('/v1/admin/asistente/ia', { method: 'PUT', json: c });
+export const guardarTokenIa = (proveedor: ProveedorIaId, token: string) => pedir<PanelIa>('/v1/admin/asistente/ia/token', { method: 'PUT', json: { proveedor, token } });
+export const borrarTokenIa = (proveedor: ProveedorIaId) => pedir<PanelIa>(`/v1/admin/asistente/ia/token/${proveedor}`, { method: 'DELETE' });
+export const probarIa = () => pedir<PruebaConexionIa>('/v1/admin/asistente/ia/probar', { method: 'POST' });
+
 export const borrarConversacion = (numero: string) => pedir<{ ok: true }>(`/v1/admin/asistente/conversaciones/${encodeURIComponent(numero)}`, { method: 'DELETE' });

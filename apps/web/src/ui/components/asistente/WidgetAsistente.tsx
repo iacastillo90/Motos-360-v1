@@ -351,7 +351,7 @@ export default function WidgetAsistente({ cerrar }: { cerrar: () => void }) {
         r = await pedirRespuesta(undefined);
       }
       if (r.conversacion.token) conversacion = { id: r.conversacion.id, token: r.conversacion.token };
-      entrada = { de: 'asistente', bloques: r.bloques, botones: r.botones, ...(r.oferta ? { oferta: r.oferta } : {}) };
+      entrada = { de: 'asistente', bloques: r.bloques, botones: r.botones, ...(r.ia ? { ia: true } : {}), ...(r.oferta ? { oferta: r.oferta } : {}) };
     } catch (e) {
       entrada = {
         de: 'asistente',
@@ -427,6 +427,7 @@ export default function WidgetAsistente({ cerrar }: { cerrar: () => void }) {
           <div className="space-y-2">
             <p id="asistente-aviso" className="rounded-md bg-hundido/30 p-2 text-xs text-neutral-300">
               {txt(asistente?.avisoPrivacidad ?? 'Soy un asistente automático, no una persona.')}{' '}
+              {asistente?.conIa && 'Las respuestas las redacta una inteligencia artificial de un proveedor externo, que recibe lo que escribes. No incluyas datos personales. '}
               <Link to="/privacidad" onClick={cerrar} className="underline">Política de privacidad</Link>
             </p>
             <p className="text-sm">{txt(asistente?.saludo ?? `Hola, soy el asistente automático de ${nombre}.`)}</p>
@@ -447,6 +448,7 @@ export default function WidgetAsistente({ cerrar }: { cerrar: () => void }) {
                   {e.bloques.map((b, j) => (
                     <Bloque key={j} b={b} actual={i === ultimoAsistente} cerrar={cerrar} enviarContacto={enviarContacto} />
                   ))}
+                  {e.ia && <p className="text-[11px] text-suave">Respuesta redactada con IA</p>}
                   {i === ultimoAsistente && <Botones botones={e.botones} elegir={elegir} deshabilitado={enviando} />}
                   {e.oferta && (
                     <div className="space-y-2 rounded-lg border border-[#25D366]/40 bg-[#25D366]/10 p-3">

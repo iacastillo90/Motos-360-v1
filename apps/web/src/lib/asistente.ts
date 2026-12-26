@@ -22,7 +22,7 @@ export interface ConversacionAsistente {
 /** Una línea del historial: lo que escribió o eligió el cliente, o una respuesta de la API. */
 export type EntradaAsistente =
   | { de: 'cliente'; texto: string }
-  | { de: 'asistente'; bloques: RespuestaAsistente['bloques']; botones: RespuestaAsistente['botones']; oferta?: RespuestaAsistente['oferta'] };
+  | { de: 'asistente'; bloques: RespuestaAsistente['bloques']; botones: RespuestaAsistente['botones']; ia?: boolean; oferta?: RespuestaAsistente['oferta'] };
 
 export interface GuardadoAsistente {
   conversacion?: ConversacionAsistente;

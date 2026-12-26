@@ -6,6 +6,7 @@ import type { Limites } from '../../middlewares/limites';
 import { validarBody } from '../../middlewares/validar';
 import { contexto } from '../agentes/mcp.routes';
 import { textoAviso } from '../solicitudes/solicitudes.service';
+import type { ServicioIa } from './ia/servicio';
 import { atenderMensaje, guardarContacto, registrarEvento } from './conversaciones';
 
 /** Si un bot llenó el campo trampa, se responde como si todo saliera bien, sin guardar nada. */
@@ -15,11 +16,11 @@ const esBot = (req: Request) => typeof req.body?.sitioWeb === 'string' && req.bo
  * POST /v1/asistente/* — asistente de la tienda (público, detrás de exigirMismoOrigen como los formularios).
  * Límites por IP de docs/CHATBOT.md, sección 9.
  */
-export function rutasAsistente(limites: Limites, cartero: Cartero, avisarA: string[]) {
+export function rutasAsistente(limites: Limites, cartero: Cartero, avisarA: string[], ia?: ServicioIa) {
   const r = Router();
 
   r.post('/mensajes', limites.asistente, limites.asistenteDia, limites.asistenteNuevas, validarBody(mensajeAsistenteSchema), async (req, res) => {
-    res.json(await atenderMensaje(req.body as MensajeAsistente, contexto(req), req.ip));
+    res.json(await atenderMensaje(req.body as MensajeAsistente, contexto(req), req.ip, ia));
   });
 
   r.post('/eventos', limites.asistenteDia, validarBody(eventoAsistenteSchema), async (req, res) => {

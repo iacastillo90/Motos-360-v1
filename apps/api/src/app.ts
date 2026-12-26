@@ -9,7 +9,7 @@ import { estadoMongo } from './db/conexion';
 import { crearCartero, type Cartero } from './lib/correo';
 import { usarSecretoIp } from './lib/hash-ip';
 import { generarIdSolicitud } from './lib/id-solicitud';
-import { serializarSolicitud, type Logger } from './lib/logger';
+import { crearLogger, serializarSolicitud, type Logger } from './lib/logger';
 import { manejarErrores, rutaNoEncontrada } from './middlewares/errores';
 import { crearLimites } from './middlewares/limites';
 import { exigirMismoOrigen } from './middlewares/origen';
@@ -17,6 +17,9 @@ import { avisarProxySinConfigurar } from './middlewares/proxy';
 import { noIndexarEnStaging } from './middlewares/staging';
 import { rutasAdmin } from './modules/admin/admin.routes';
 import { rutasAsistente } from './modules/asistente/asistente.routes';
+import { conectarIa } from './modules/asistente/ia/proveedores';
+import { crearServicioIa, type ServicioIa } from './modules/asistente/ia/servicio';
+import { conectarSimulada } from './modules/asistente/ia/simulada';
 import { rutasAsistenteAdmin } from './modules/asistente/asistente-admin.routes';
 import { rutasMcp } from './modules/agentes/mcp.routes';
 import type { Pasarela } from './modules/pedidos/pasarela';
@@ -61,6 +64,8 @@ export interface OpcionesApp {
    * verlo al tiro. Las pruebas de la API la encienden (tests/ayuda.ts).
    */
   cachePublica?: boolean;
+  /** Modo con IA del asistente (las pruebas pasan un proveedor falso). Por defecto, según el entorno. */
+  ia?: ServicioIa;
   /** Pasarela y avisos ya armados (server.ts los comparte con la tarea programada). Por defecto, según el entorno. */
   pagos?: ReturnType<typeof crearPagos>;
   /** `staging` = ambiente de pruebas: no indexar (ver middlewares/staging.ts). Por defecto, AMBIENTE del entorno. */
@@ -74,6 +79,7 @@ export interface OpcionesApp {
 export function rutasDelPanel(
   pagos: ReturnType<typeof crearPagos>,
   inventarioExterno: InventarioExterno = crearInventarioExterno({ proveedor: null }),
+  ia: ServicioIa = crearServicioIa({ conectar: conectarIa(), log: crearLogger('silent', false) }),
 ): [string, express.Router][] {
   return [
     ['/resumen', rutasResumen()],
@@ -83,12 +89,18 @@ export function rutasDelPanel(
     ['/auditoria', rutasAuditoria()],
     ['/inventario-externo', rutasInventarioExterno(inventarioExterno)],
     ['/inventario', rutasInventario()],
-    ['/asistente', rutasAsistenteAdmin()],
+    ['/asistente', rutasAsistenteAdmin(ia)],
     ['/catalogo', rutasPlanilla()],
     ['/clientes', rutasClientes()],
     ['/testimonios', rutasTestimoniosAdmin()],
     ['', rutasAdmin()],
   ];
+}
+
+/** IA del asistente según el entorno. La simulada nunca vale en producción. */
+function iaDesdeEnv(env: Env, log: Logger): ServicioIa {
+  const simulada = env.IA_SIMULADA && env.NODE_ENV !== 'production';
+  return crearServicioIa({ clave: env.IA_CLAVE_CIFRADO, conectar: simulada ? conectarSimulada : conectarIa(), simulada, log });
 }
 
 /** `Cache-Control: no-store` para todo lo privado del panel (hallazgo B5): ni el navegador ni un proxy lo guardan. */
@@ -97,7 +109,7 @@ const sinCache: express.RequestHandler = (_req, res, next) => {
   next();
 };
 
-export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, pagos = crearPagos(env, cartero, log, pasarela), inventarioExterno = inventarioDesdeEnv(env), ambiente = process.env.AMBIENTE, cachePublica = env.NODE_ENV !== 'test' }: OpcionesApp) {
+export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(env, log), pasarela, pagos = crearPagos(env, cartero, log, pasarela), inventarioExterno = inventarioDesdeEnv(env), ia = iaDesdeEnv(env, log), ambiente = process.env.AMBIENTE, cachePublica = env.NODE_ENV !== 'test' }: OpcionesApp) {
   const app = express();
   const limites = crearLimites(factorLimites);
   const cache = crearCachePublica({ activa: cachePublica });
@@ -180,7 +192,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
         'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos',
         'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar',
         'GET /v1/admin/asistente', 'PUT /v1/admin/asistente', 'GET /v1/admin/asistente/sin-respuesta', 'PATCH /v1/admin/asistente/sin-respuesta/:id',
-        'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar', 'DELETE /v1/admin/asistente/conversaciones/:numero',
+        'POST /v1/admin/asistente/sin-respuesta/:id/convertir', 'POST /v1/admin/asistente/probar', 'GET /v1/admin/asistente/ia', 'PUT /v1/admin/asistente/ia', 'PUT /v1/admin/asistente/ia/token',
+        'DELETE /v1/admin/asistente/ia/token/:proveedor', 'POST /v1/admin/asistente/ia/probar', 'DELETE /v1/admin/asistente/conversaciones/:numero',
         'GET /v1/admin/clientes', 'GET /v1/admin/clientes/exportar', 'POST /v1/admin/clientes/datos', 'POST /v1/admin/clientes/datos/exportar', 'POST /v1/admin/clientes/datos/borrar',
         'GET /v1/admin/testimonios', 'PATCH /v1/admin/testimonios/:id', 'DELETE /v1/admin/testimonios/:id'],
     });
@@ -191,7 +204,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/fotos', rutasFotosPublicas());
   v1.use('/solicitudes', rutasSolicitudes(limites, cartero, env.AVISO_SOLICITUDES_A));
   v1.use('/testimonios', rutasTestimonios(limites, cartero, env.AVISO_SOLICITUDES_A));
-  v1.use('/asistente', rutasAsistente(limites, cartero, env.AVISO_SOLICITUDES_A));
+  v1.use('/asistente', rutasAsistente(limites, cartero, env.AVISO_SOLICITUDES_A, ia));
   v1.use('/pedidos', rutasPedidos(pagos, limites, env.PEDIDOS_PENDIENTES_MAX));
   v1.use('/auth', rutasAuth(env, limites, cartero));
   // Errores del navegador que manda la tienda (6.6): solo se registran en el log
@@ -199,7 +212,7 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   // Panel: nada se guarda en cachés (hallazgo B5, también los 401 y 403), todo exige sesión y cada
   // ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
   v1.use('/admin', sinCache, exigirSesion(env.JWT_SECRET));
-  for (const [prefijo, rutas] of rutasDelPanel(pagos, inventarioExterno)) v1.use(`/admin${prefijo}`, rutas);
+  for (const [prefijo, rutas] of rutasDelPanel(pagos, inventarioExterno, ia)) v1.use(`/admin${prefijo}`, rutas);
   // PDF de los documentos tributarios (3.5A): no son públicos, piden sesión del panel y pedidos.ver
   v1.use('/documentos', sinCache, exigirSesion(env.JWT_SECRET), rutasDocumentosPdf());
   app.use('/v1', v1);

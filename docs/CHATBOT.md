@@ -10,7 +10,7 @@
 - **Con qué responde:** tarjetas de producto con **precio y stock reales** (los mismos de la ficha) y respuestas a preguntas frecuentes armadas con el **contenido del sitio** (`GET /v1/sitio`). No hay textos de respuesta escritos en el código.
 - **Intención de compra:** cada acción del cliente suma puntos (preguntar stock o despacho, ver una ficha, agregar al carro, pedir cotización, dejar nombre y teléfono). Con 40 puntos o más, el asistente ofrece seguir por WhatsApp con un mensaje ya armado y pide nombre y teléfono con consentimiento. Pesos y umbral se cambian en el panel.
 - **Qué queda en el panel:** cada conversación se guarda como solicitud de tipo `chat`, con puntaje y etiqueta "consulta" o "lista para comprar", visible para el dueño y el vendedor (`solicitudes.gestionar`). Más un listado de preguntas sin respuesta para mejorar sinónimos y preguntas frecuentes.
-- **Costo:** **cero por uso** y sin claves de terceros. Corre en nuestra API y en nuestra MongoDB. El widget se carga solo al abrirlo y suma menos de 30 kB.
+- **Costo:** **cero por uso** y sin claves de terceros en el modo guiado (el modo con IA es opcional, sección 13). Corre en nuestra API y en nuestra MongoDB. El widget se carga solo al abrirlo y suma menos de 30 kB.
 - **Lo que falta del dueño:** el **horario de atención humana** y el **número de WhatsApp** al que se deriva (sección 11).
 
 ---
@@ -441,7 +441,7 @@ La política de privacidad del sitio ya cita la Ley 21.719, que rige desde el 15
 
 - **Aviso antes del primer mensaje** (texto `sitio.asistente.avisoPrivacidad`, editable): es un asistente automático, no una persona; guardamos la conversación para atenderte y mejorar el servicio durante el plazo indicado; no escribas RUT, dirección ni datos de pago; enlace a `/privacidad`. Si eliges seguir por WhatsApp, la conversación sigue en esa aplicación.
 - **Consentimiento** para nombre y teléfono: casilla sin marcar, separada, con finalidad específica (responder esta consulta). Se guarda fecha y versión del aviso. Sin consentimiento, no se guardan nombre ni teléfono.
-- **Minimización:** no se piden correo, RUT ni dirección; los datos personales que el cliente escriba en el texto se reemplazan por marcas (`[rut]`, `[correo]`, `[teléfono]`, `[tarjeta]`) antes de guardar; la IP solo como hash; no se mandan datos a terceros (no hay proveedor de IA ni de chat).
+- **Minimización:** no se piden correo, RUT ni dirección; los datos personales que el cliente escriba en el texto se reemplazan por marcas (`[rut]`, `[correo]`, `[teléfono]`, `[tarjeta]`) antes de guardar; la IP solo como hash; en el modo guiado no se mandan datos a terceros; con el modo con IA encendido, el texto ya limpio va al proveedor elegido (`ASISTENTE-IA.md`, "Privacidad").
 - **Retención propuesta** (índice TTL en `chat.expiraEn`, plazos editables en el panel):
   - Chat sin nombre ni teléfono: **90 días** desde la última actividad.
   - Chat con nombre y teléfono: **12 meses** desde la última actividad, o 90 días después de cerrada si se cierra antes.
@@ -557,26 +557,6 @@ Además, para cerrar el diseño (pueden ir con los datos de la 2.1):
 
 ---
 
-## 13. Mejora futura (Fase 9): IA solo para lo que el asistente no entiende
+## 13. Modo con IA (Fase 9, tarea 9.3)
 
-Solo documentada; **no se construye ahora**.
-
-- **Cuándo se usa:** únicamente cuando el motor llega al paso 9 ("no entendido") y el dueño activó la mejora. Todo lo demás sigue igual y sin costo.
-- **Qué hace la IA:** no conversa ni responde con texto propio. Recibe la pregunta ya limpia de datos personales y la lista de intenciones del asistente, y devuelve **una intención** (por ejemplo "pregunta frecuente: despacho" o "buscar: kit de arrastre para Yamaha FZ") que el motor ejecuta con sus datos reales. Si la IA no sabe, se deriva al vendedor como hoy.
-- **Tope de gasto:** diario y mensual, configurable en el panel, más el límite del proveedor como segunda barrera. Al llegar al tope se vuelve al comportamiento sin IA.
-- **Privacidad:** implica un proveedor externo (encargado del tratamiento, posible transferencia internacional): actualizar el aviso y la política, y revisarlo con el abogado.
-- **Cuándo evaluarla:** si después de 2–3 meses las preguntas sin respuesta siguen sobre el 20 % aunque se carguen sinónimos y preguntas frecuentes.
-- **Costo de referencia:** si el 20 % de unas 3.000 conversaciones al mes llega a la IA con una sola llamada corta (~2.000 tokens de entrada y ~100 de salida), con un modelo económico son centavos de dólar al mes; el riesgo real es el abuso, que lo cubren el tope y los límites.
-
-### Anexo: proveedores y precios de referencia
-
-Tomado del documento anterior. **Precios consultados el 19-dic-2026**, en USD por millón de tokens, nivel estándar, sin impuestos. Hay que volver a revisarlos antes de la Fase 9.
-
-| Opción | Entrada | Lectura de caché | Salida | Notas |
-|---|---|---|---|---|
-| Anthropic Claude Haiku 5.5 (`claude-haiku-5-5`) | 0,10 | 0,01 | 0,50 | Sube ×5 sobre 100.000 tokens de entrada por solicitud. Fuente: [precios de Claude](https://platform.claude.com/docs/en/about-claude/pricing). |
-| Anthropic Claude Sonnet 5.5 (`claude-sonnet-5-5`) | 2,00 | 0,10 | 10,00 | ~19 veces Haiku. |
-| OpenAI `gpt-6-luna` | 0,10 | 0,01 | 0,50 | No se verificó uso de herramientas ni calidad en español. Fuente: [precios de OpenAI](https://developers.openai.com/api/docs/pricing). |
-| Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) | 0,30 | 0,03 | 2,50 | Página leída con fecha 28-oct-2026; otros Flash suben de precio el 1-ene-2027. Fuente: [precios de Gemini API](https://ai.google.dev/gemini-api/docs/pricing). |
-
-Para el uso de la Fase 9 (clasificar una pregunta en una intención), cualquiera de los tres económicos alcanza; conviene medir con el conjunto de la 5.6 antes de elegir.
+Adelantado por decisión de Andres el 26-dic-2026. Este documento describe el **modo guiado**, que sigue siendo el modo por defecto y la respuesta de reserva. El dueño puede encender en el panel un **modo con IA** que redacta las respuestas a texto libre solo con datos de la tienda: ver [`ASISTENTE-IA.md`](ASISTENTE-IA.md).
