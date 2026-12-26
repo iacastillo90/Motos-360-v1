@@ -20,6 +20,7 @@ import { EditorProducto } from './EditorProducto';
 import { InventarioProducto } from './Inventario';
 import { Solicitudes } from './Solicitudes';
 import { Resumen } from './Resumen';
+import { Estadisticas } from './Estadisticas';
 import { Planilla } from './Planilla';
 import { MotosCompatibles } from './MotosCompatibles';
 import { NuevoItem } from './NuevoItem';
@@ -47,6 +48,8 @@ type Estado =
 /** Título de la pestaña del navegador por sección (WCAG 2.4.2). */
 const TITULOS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^\/admin$/, 'Resumen | Panel'],
+  [/^\/admin\/estadisticas\/zonas$/, 'Zonas calientes | Panel'],
+  [/^\/admin\/estadisticas\/([a-z])([a-z]+)$/, (m) => `Estadísticas: ${m[1]}${m[2]} | Panel`],
   [/^\/admin\/productos$/, 'Productos | Panel'],
   [/^\/admin\/planilla$/, 'Excel de productos | Panel'],
   [/^\/admin\/motos-compatibles$/, 'Motos compatibles | Panel'],
@@ -260,6 +263,7 @@ export default function PanelApp() {
                   <Route path="pedidos/:numero" element={<DetallePedido onError={alFallar} />} />
                 </>
               )}
+              {puede('estadisticas.ver') && <Route path="estadisticas/:seccion?" element={<Estadisticas onError={alFallar} />} />}
               {puede('clientes.ver') && <Route path="clientes" element={<Clientes onError={alFallar} />} />}
               {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
               {puede('testimonios.gestionar') && <Route path="testimonios" element={<Testimonios onError={alFallar} />} />}

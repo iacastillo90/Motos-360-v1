@@ -107,6 +107,8 @@ export interface IPedido {
    */
   venceEn?: Date;
   historial: { estado: EstadoPedido; en: Date; por: string; nota?: string }[];
+  /** El cliente conversó con el asistente antes de comprar (estadísticas, 4.13). No dice qué conversación. */
+  conAsistente?: boolean;
   nota?: string;
   ipHash?: string;
   /** Se quitaron los datos de la persona a pedido suyo (modules/clientes/datos-persona.service.ts). */
@@ -249,6 +251,7 @@ const pedidoSchema = new Schema<IPedido>(
     stockPorReservar: { type: pendienteStockSchema, default: undefined },
     venceEn: { type: Date, index: true },
     historial: [{ _id: false, estado: { type: String, enum: ESTADOS_PEDIDO }, en: Date, por: String, nota: String }],
+    conAsistente: Boolean,
     nota: String,
     ipHash: String,
     anonimizadoEn: Date,

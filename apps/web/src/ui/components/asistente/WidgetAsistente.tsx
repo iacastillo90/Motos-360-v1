@@ -404,6 +404,7 @@ export default function WidgetAsistente({ cerrar }: { cerrar: () => void }) {
     <div className="fixed inset-0 z-50 flex items-end justify-end sm:p-6" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div
         ref={caja}
+        data-zona="asistente"
         role="dialog"
         aria-modal="true"
         aria-labelledby="asistente-titulo"

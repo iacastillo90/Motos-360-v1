@@ -90,7 +90,7 @@ export const Navbar: React.FC<{ panel?: React.ReactNode }> = ({ panel }) => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-fondo/85 backdrop-blur-md transition-all">
+    <header data-zona="menu" className="sticky top-0 z-40 w-full border-b border-white/10 bg-fondo/85 backdrop-blur-md transition-all">
       <div className={`${panel ? '' : 'max-w-7xl '}mx-auto px-4 sm:px-6 lg:px-8`}>
         <div className="flex items-center justify-between gap-4 h-16 sm:h-20">
           {/* Zone 1: Brand Logo */}
@@ -205,7 +205,7 @@ export const Navbar: React.FC<{ panel?: React.ReactNode }> = ({ panel }) => {
       {/* Menú móvil: se monta en <body> con un portal, porque el backdrop-blur del
           header convierte a position:fixed en relativo al header y lo recortaba */}
       {mobileMenuOpen && createPortal(
-        <div ref={menuMovil} className="lg:hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Menú principal">
+        <div ref={menuMovil} data-zona="menu" className="lg:hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Menú principal">
           {/* Fondo: cierra al tocar fuera */}
           <div className="absolute inset-0" onClick={closeMobileMenu} />
 

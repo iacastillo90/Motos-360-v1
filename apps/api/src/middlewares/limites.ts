@@ -34,6 +34,8 @@ export function crearLimites(factor = 1) {
      * que escribe en el log. La tienda ya manda pocos (máximo 5 por página abierta).
      */
     erroresCliente: opciones(10 * 60 * 1000, 10 * factor, 'Demasiados reportes. Intenta más tarde.'),
+    /** Mediciones de la tienda (4.13), por IP: la tienda junta lo que pasa y manda unos 7 envíos por minuto, y varios clientes pueden compartir IP. */
+    medicion: opciones(60 * 1000, 120 * factor, 'Demasiadas mediciones. Intenta en un minuto.'),
     /** Servidor MCP para agentes, por IP. */
     mcp: opciones(60 * 1000, 60 * factor, 'Demasiadas consultas al servidor MCP. Intenta en un minuto.'),
     /** Asistente de la tienda (docs/CHATBOT.md, sección 9): mensajes por IP cada 10 minutos y al día. */

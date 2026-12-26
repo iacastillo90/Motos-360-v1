@@ -12,6 +12,7 @@ import type { Contexto } from '../agentes/mcp.service';
 import { SolicitudModel, type IChat, type SolicitudDoc } from '../solicitudes/solicitud.model';
 import { aSolicitud, hashIp, siguienteNumero } from '../solicitudes/solicitudes.service';
 import { SinRespuestaModel } from './asistente.model';
+import { contar } from '../estadisticas/contador.service';
 import { cargarDatos, type DatosAsistente } from './datos';
 import type { ServicioIa } from './ia/servicio';
 import { estadoInicial, responder, type EstadoChat, type Respuesta } from './motor';
@@ -113,6 +114,22 @@ async function guardarSinRespuesta(texto: string, numero: string) {
   );
 }
 
+/**
+ * Suma en las estadísticas (4.13) lo que esta conversación avanzó recién. Son contadores por día, sin la
+ * conversación ni el cliente: siguen ahí cuando el chat se borra por su plazo. Cada paso cuenta una vez por chat.
+ */
+function contarAvance(antes: { nueva?: boolean; etiquetaAntes: IChat['etiqueta']; derivoAntes: boolean; buscaAntes?: string }, c: IChat, ficha?: string) {
+  const ahora = estadoDe(c);
+  const lista = 'lista-para-comprar';
+  return contar([
+    ...(antes.nueva ? [{ tipo: 'chat' as const, clave: 'iniciadas' }] : []),
+    ...(c.etiqueta === lista && antes.etiquetaAntes !== lista ? [{ tipo: 'chat' as const, clave: 'listas' }] : []),
+    ...(ahora.derivo && !antes.derivoAntes ? [{ tipo: 'chat' as const, clave: 'vendedor' }] : []),
+    ...(ahora.busca && ahora.busca !== antes.buscaAntes ? [{ tipo: 'chat-tema' as const, clave: ahora.busca.slice(0, 80) }] : []),
+    ...(ficha ? [{ tipo: 'chat-ficha' as const, clave: ficha }] : []),
+  ]);
+}
+
 /** POST /v1/asistente/mensajes: un botón o un texto del cliente. */
 export async function atenderMensaje(m: MensajeAsistente, ctx: Contexto, ip?: string, ia?: ServicioIa): Promise<RespuestaAsistente> {
   const d = await datosActivos(ctx);
@@ -151,6 +168,7 @@ export async function atenderMensaje(m: MensajeAsistente, ctx: Contexto, ip?: st
 
   const entrada = m.accion.tipo === 'texto' ? { tipo: 'texto' as const, texto: quitarDatosPersonales(m.accion.texto).slice(0, 300) } : m.accion;
   const previo = estadoDe(c);
+  const etiquetaAntes = c.etiqueta;
   const guiada: Respuesta = responder(entrada, previo, d, doc.numero);
   // Modo con IA (9.3): solo para lo que el cliente escribe. Los botones siguen siendo del modo guiado
   const historial = c.mensajes.map((x) => ({ de: x.de, texto: x.texto }));
@@ -162,6 +180,7 @@ export async function atenderMensaje(m: MensajeAsistente, ctx: Contexto, ip?: st
   anotar(c, 'asistente', resumenRespuesta(r.bloques));
   const oferta = actualizar(doc, d, r.estado);
   await doc.save();
+  await contarAvance({ nueva: !!token, etiquetaAntes, derivoAntes: previo.derivo, buscaAntes: previo.busca }, c);
   if (r.sinRespuesta) await guardarSinRespuesta(r.sinRespuesta, doc.numero);
   return { conversacion, intencion: r.intencion, bloques: r.bloques, botones: r.botones, ...(conversada ? { ia: true } : {}), ...(oferta ? { oferta } : {}) };
 }
@@ -175,11 +194,17 @@ export async function registrarEvento(e: { conversacion: { id: string; token: st
   if (c.eventos >= d.config.maxEventos || !d.p.productos.some((p) => p.id === e.productoId)) return {};
   c.eventos += 1;
   const estado = estadoDe(c);
+  const etiquetaAntes = c.etiqueta;
+  let fichaNueva = false;
   // Ver la misma ficha dos veces no suma dos veces
-  if (!c.acciones.some((a) => a.tipo === e.evento && a.producto === e.productoId)) c.acciones.push({ tipo: e.evento, producto: e.productoId, en: new Date() });
+  if (!c.acciones.some((a) => a.tipo === e.evento && a.producto === e.productoId)) {
+    c.acciones.push({ tipo: e.evento, producto: e.productoId, en: new Date() });
+    fichaNueva = e.evento === 'ver_ficha';
+  }
   estado.vistos = [...estado.vistos.filter((x) => x !== e.productoId), e.productoId].slice(-10);
   const oferta = actualizar(doc, d, estado);
   await doc.save();
+  await contarAvance({ etiquetaAntes, derivoAntes: estado.derivo, buscaAntes: estado.busca }, c, fichaNueva ? e.productoId : undefined);
   return oferta ? { oferta } : {};
 }
 
@@ -198,13 +223,16 @@ export async function guardarContacto(
   doc.telefono = b.telefono;
   c.consentimiento = { en: new Date(), version: d.asistente.versionAviso };
   if (!c.acciones.some((a) => a.tipo === 'contacto')) c.acciones.push({ tipo: 'contacto', en: new Date() });
-  const estado = { ...estadoDe(c), cliente: b.nombre, derivo: true };
+  const antes = estadoDe(c);
+  const etiquetaAntes = c.etiqueta;
+  const estado = { ...antes, cliente: b.nombre, derivo: true };
   doc.datos.set('Nombre', b.nombre);
   doc.datos.set('Teléfono', b.telefono);
   actualizar(doc, d, estado);
   const avisar = d.config.avisarPorCorreo && c.etiqueta === 'lista-para-comprar' && !c.avisado;
   if (avisar) c.avisado = true;
   await doc.save();
+  await contarAvance({ etiquetaAntes, derivoAntes: antes.derivo, buscaAntes: antes.busca }, c);
   const texto = mensajeWhatsapp(d, estado, doc.numero);
   return {
     enlaceWhatsapp: d.whatsapp ? enlaceWhatsapp(d.whatsapp, texto) : '',

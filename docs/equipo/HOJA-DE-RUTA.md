@@ -103,6 +103,7 @@
 | 4.10 | Testimonios reales de clientes: formulario en la tienda, filtro automático y aprobación en el panel; los de ejemplo quedan mientras no haya aprobados | ✅ #108 (por revisar) | A | `modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx`, página `/testimonio` | `packages/shared`, `app.ts`, `PanelApp.tsx` (zonas compartidas) |
 | 4.11 | SKU en todo el panel y en los pedidos, sin repetidos | ✅ #131 (por revisar) | A | `producto.model.ts` (índice), `admin/items.service.ts`, `catalogo/planilla.service.ts`, panel | `producto.model.ts`, `packages/shared` (solo un comentario) (zonas compartidas) |
 | 4.12 | Datos personales: entregar y borrar lo de una persona, y plazo de conservación de solicitudes | ✅ #151 (falta el plazo de los pedidos pagados) | A | `modules/clientes`, panel `Clientes.tsx` | `packages/shared`, `pedido.model.ts`, `app.ts` (zonas compartidas) |
+| 4.13 | Estadísticas en el panel: visitas, productos, ventas, asistente y zonas calientes, con Excel | 🟨 #161 (por revisar) | A | `modules/estadisticas` (nuevo), panel `Estadisticas.tsx`, `lib/medicion.ts` | `packages/shared`, `pedido.model.ts`, `app.ts`, `PanelApp.tsx`, CSP (zonas compartidas) |
 
 ## H5. Asistente de atención (sin IA)
 

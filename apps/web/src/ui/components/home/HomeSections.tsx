@@ -31,7 +31,7 @@ const conIconos = (lista: { titulo: string; texto: string }[], iconos: React.Com
   lista.map((x, i) => ({ icon: iconos[i % iconos.length], title: txt(x.titulo), text: txt(x.texto) }));
 
 export const BenefitsStrip: React.FC = () => (
-  <section className="relative z-10 bg-fondo border-y border-white/10">
+  <section data-zona="inicio-beneficios" className="relative z-10 bg-fondo border-y border-white/10">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
       {conIconos(contenido().inicio.beneficios, ICONOS_BENEFICIOS).map(({ icon: I, title, text }) => (
         <div key={title} className="flex items-center gap-3">
@@ -87,7 +87,7 @@ const bento = (): {
 ];
 
 export const CategoryBento: React.FC = () => (
-  <section className="py-16 sm:py-20 bg-fondo racing-grid-pattern">
+  <section data-zona="inicio-familias" className="py-16 sm:py-20 bg-fondo racing-grid-pattern">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader
         eyebrow="Explora por familia"
@@ -144,7 +144,7 @@ export const CategoryBento: React.FC = () => (
 /* ------------------------------------------------------------------ */
 /** `prioridad`: la foto no carga perezosa (en /motos, la primera es el LCP en el celular). */
 export const MotoCard: React.FC<{ moto: Moto; prioridad?: boolean }> = ({ moto, prioridad }) => (
-  <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
+  <article data-producto={moto.id} className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
     <Link to={`/motos/${moto.id}`} tabIndex={-1} aria-hidden="true">
       <ProductImage src={moto.imagenSm} srcSm={moto.imagenSm} srcLg={moto.imagenLg} alt="" ratio="4/3" prioridad={prioridad} zoom>
         <Badge className="absolute left-3 top-3">{moto.tipo}</Badge>
@@ -180,7 +180,7 @@ export const MotoCard: React.FC<{ moto: Moto; prioridad?: boolean }> = ({ moto, 
 );
 
 export const MotoShowroom: React.FC = () => MOTOS_DATA.length === 0 ? null : (
-  <section className="py-16 sm:py-20 bg-alterno border-y border-white/5">
+  <section data-zona="inicio-motos" className="py-16 sm:py-20 bg-alterno border-y border-white/5">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader
         eyebrow="Showroom 2025"
@@ -241,7 +241,7 @@ export const WeeklyDeals: React.FC = () => {
   // Sin ofertas no se muestra la sección: quedaba el título y la cuenta regresiva sin productos
   if (!ofertas.length) return null;
   return (
-    <section className="py-16 sm:py-20 bg-fondo">
+    <section data-zona="inicio-ofertas" className="py-16 sm:py-20 bg-fondo">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeader
           eyebrow="Precios especiales de importador"
@@ -365,7 +365,7 @@ export const BrandsStrip: React.FC = () => (
 /* 6 · Testimonios                                                      */
 /* ------------------------------------------------------------------ */
 export const Testimonios: React.FC = () => TESTIMONIOS.length === 0 ? null : (
-  <section id="testimonios" className="py-16 sm:py-20 bg-fondo border-t border-white/5">
+  <section id="testimonios" data-zona="inicio-testimonios" className="py-16 sm:py-20 bg-fondo border-t border-white/5">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader eyebrow="Clientes" title="Lo que dicen" highlight="nuestros clientes" align="center" description="Talleres, repartidores y motoristas que ya compran en Motos 360." />
       <div className="grid gap-5 md:grid-cols-3">
@@ -398,7 +398,7 @@ const ICONOS_PASOS = [Search, MessageCircle, Store];
 const ICONOS_CALIDAD = [ClipboardCheck, ShieldCheck, Wrench];
 
 export const WhyMotos360: React.FC = () => (
-  <section className="py-16 sm:py-20 bg-alterno">
+  <section data-zona="inicio-por-que" className="py-16 sm:py-20 bg-alterno">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader eyebrow="Por qué Motos 360" title="Comprar un repuesto" highlight="sin apostar" align="center" description="Importamos directo, revisamos cada partida y te acompañamos en cada paso de la compra." />
       <div className="grid gap-5 md:grid-cols-3">
@@ -433,7 +433,7 @@ export const WhyMotos360: React.FC = () => (
 /* 8 · Visítanos + ¿tienes el repuesto en mano?                         */
 /* ------------------------------------------------------------------ */
 export const VisitUs: React.FC = () => (
-  <section className="py-16 sm:py-20 bg-fondo border-t border-white/10">
+  <section data-zona="inicio-local" className="py-16 sm:py-20 bg-fondo border-t border-white/10">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-[1.1fr_1fr]">
       <div>
         <SectionHeader eyebrow="Barrio Lira · Santiago Centro" title="Local físico y" highlight="retiro inmediato" description="Exhibición de motos, mesón de atención técnica y bodega central en el tradicional barrio de repuestos de Santiago." />
@@ -487,6 +487,7 @@ export const FloatingContact: React.FC = () => (
     target="_blank"
     rel="noopener noreferrer"
     aria-label="Escríbenos por WhatsApp"
+    data-zona="whatsapp-flotante"
     className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-black shadow-[0_8px_30px_rgba(37,211,102,0.45)] hover:scale-105 transition-transform"
   >
     <WhatsAppIcon size={28} />

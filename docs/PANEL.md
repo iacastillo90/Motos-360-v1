@@ -4,7 +4,7 @@ El panel tiene varios usuarios. Cada uno tiene un **rol** (dueño o vendedor) y 
 
 ## Menú y encabezado
 
-- **Izquierda:** todas las secciones que el rol permite, agrupadas en Ventas, Catálogo, Tienda y Administración, con el número de pedidos y solicitudes por atender. Código: `apps/web/src/admin/panel/MenuPanel.tsx`; una sección nueva se agrega en `GRUPOS`.
+- **Izquierda:** todas las secciones que el rol permite, agrupadas en Ventas, Catálogo, Tienda y Administración (arriba, Inicio y Estadísticas, que se abre en cinco páginas), con el número de pedidos y solicitudes por atender. Código: `apps/web/src/admin/panel/MenuPanel.tsx`; una sección nueva se agrega en `GRUPOS`.
 - **Arriba:** el mismo encabezado de la tienda (`Navbar`), sin carro ni botón de modo claro. A la derecha, "Mi cuenta", "Ver sitio" y "Salir"; entre 1024 y 1279 px quedan solo sus íconos.
 - **Celular y tablet:** el menú se abre con el botón "Panel" del encabezado; la hamburguesa abre los enlaces de la tienda. En celular (menos de 640 px), "Mi cuenta", "Ver sitio" y "Salir" van al pie de ese menú.
 
@@ -29,6 +29,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `inventario.sincronizar` | Ver y lanzar la sincronización con el sistema de inventario del local (ver `docs/INVENTARIO-EXTERNO.md`) | ✅ | — |
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
 | `auditoria.ver` | Ver el registro de cambios | ✅ | — |
+| `estadisticas.ver` | Ver las estadísticas de la tienda y descargarlas a Excel (los montos, solo el dueño). Ver [`ESTADISTICAS.md`](ESTADISTICAS.md) | ✅ | ✅ |
 | `clientes.ver` | Ver la lista de clientes con sus datos de contacto y sus compras, y descargarla a Excel | ✅ | — |
 | `clientes.datos` | Entregar a una persona los datos que la tienda guarda de ella, y borrarlos o anonimizarlos cuando lo pide | ✅ | — |
 | `asistente.configurar` | Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, convertir las preguntas sin respuesta, probarlo y borrar conversaciones (ver `docs/CHATBOT.md`) | ✅ | — |

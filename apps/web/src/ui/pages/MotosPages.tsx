@@ -72,7 +72,7 @@ export const MotosPage: React.FC = () => {
           <SectionHeader as="h1" eyebrow="Showroom oficial · Lira 683" title="Motos" highlight="0 km" description="Importación directa con papeles al día, garantía y entrega inmediata. Cotiza por WhatsApp o visítanos para una prueba en el local." />
         </div>
       </section>
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <section data-zona="motos-lista" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de moto">
             {TIPOS.map((t) => (
@@ -145,7 +145,7 @@ const MotoDetail: React.FC<{ id?: string }> = ({ id }) => {
 
   return (
     <PageLayout title={`${moto.marca} ${moto.modelo}`} description={moto.descripcion}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div data-zona="ficha-moto" data-producto={moto.id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link to="/motos" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-suave hover:text-texto">
           <ArrowLeft size={14} /> Showroom
         </Link>
