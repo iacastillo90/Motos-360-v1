@@ -10,7 +10,11 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 1.9 reglas de trabajo en equipo | `claude/project-thread-zip258` | `CLAUDE.md`, `AGENTS.md`, `docs/equipo/`, `README.md`, `CONTRIBUTING.md` | — | 21-dic |
+| A | 8.7 preparación: conflictos de `main`, jsdom y unión de las piezas de abajo | `claude/project-thread-6ddbq5` | `package-lock.json`, `apps/web/package.json`, `docs/` | `package*.json` | 26-dic |
+| A | Datos personales (Ley 21.719): entregar, borrar o anonimizar y plazo de conservación | PR por abrir | `modules/clientes`, panel `Clientes.tsx`, `seed/datos/sitio.json` | `packages/shared/src/permisos.ts` | 26-dic |
+| A | 2.2 crear desde el Excel las subcategorías que faltan | PR por abrir | `catalogo/planilla.service.ts`, panel `Planilla.tsx` | `packages/shared/src/planilla.ts` | 26-dic |
+| A | 6.x compras simultáneas y carga | PR por abrir | `modules/pedidos`, `modules/inventario`, `scripts/` | `scripts/**` | 26-dic |
+| A | 6.5 más pruebas de punta a punta, también en tamaño celular | PR por abrir | `e2e/` | — | 26-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 

@@ -1,6 +1,6 @@
 # Hoja de ruta de principio a fin
 
-> Vista de todo el proyecto por hitos. El detalle, los criterios de aceptación y el número de PR de cada tarea están en [`docs/PLAN.md`](../PLAN.md). Estado al **21-dic-2026**.
+> Vista de todo el proyecto por hitos. El detalle, los criterios de aceptación y el número de PR de cada tarea están en [`docs/PLAN.md`](../PLAN.md). Estado al **26-dic-2026**.
 >
 > Al cerrar una tarea, su PR actualiza **la fila de esa tarea** aquí y en `docs/PLAN.md`. Nadie edita filas de tareas ajenas.
 
@@ -48,7 +48,7 @@
 | 1.6 | Mongoose 9 sin vulnerabilidades críticas | ✅ #28 | A | | |
 | 1.7 | `MP_WEBHOOK_SECRET` obligatorio en producción | ✅ #27 | A | | |
 | 1.8 | Pago simulado seguro por defecto | ✅ #30 | A | | |
-| 1.9 | Reglas para trabajo en equipo con dos agentes (`CLAUDE.md`, `docs/equipo/`) | 🟨 este PR | A | `docs/equipo/` | |
+| 1.9 | Reglas para trabajo en equipo con dos agentes (`CLAUDE.md`, `docs/equipo/`) | ✅ #68 | A | `docs/equipo/` | |
 
 ## H2. Datos reales y catálogo
 
