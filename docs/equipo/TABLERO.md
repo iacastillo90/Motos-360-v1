@@ -10,6 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
+| A | 9.3 modo con IA del asistente, además del guiado (adelantada por Andres) | `claude/project-thread-xpewfo` | `modules/asistente`, panel `Asistente.tsx`, widget del asistente, `docs/CHATBOT.md` | `packages/shared`, `env.ts`, `app.ts`, `package.json` y lock de la API (SDK de Claude) | 26-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
