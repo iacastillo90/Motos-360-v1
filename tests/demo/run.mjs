@@ -8,7 +8,7 @@ const sitio = readFileSync(fileURLToPath(new URL('../../src/config/site.ts', imp
 const activa = (nombre) => new RegExp(`export const ${nombre} = true`).test(sitio);
 const requiere = { panel: ['ADMIN'], compra: ['TIENDA_ONLINE', 'CUENTAS', 'ADMIN'] };
 
-const pruebas = ['recorridos', 'tema', 'navegador-antiguo', 'sin-precio', 'seo', 'panel', 'compra'];
+const pruebas = ['recorridos', 'ola-verano', 'tema', 'navegador-antiguo', 'sin-precio', 'seo', 'panel', 'compra'];
 let fallas = 0;
 for (const p of pruebas) {
   const faltan = (requiere[p] || []).filter((f) => !activa(f));
