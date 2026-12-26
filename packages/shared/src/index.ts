@@ -19,3 +19,4 @@ export * from './planilla';
 export * from './clientes';
 export * from './testimonios';
 export * from './fotos';
+export * from './asistente-ia';

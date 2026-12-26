@@ -33,7 +33,7 @@ if (process.env.SIN_PRECIOS) {
     if (process.env.SIN_PRECIOS === 'todas' || i % 2) await mongoose.connection.collection('motos').updateOne({ _id: m._id }, { $set: { precio: 0 } });
   }
 }
-const env = leerEnv({ NODE_ENV: 'test', PAGO_SIMULADO: 'true', MONGODB_URI: URI, JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN });
+const env = leerEnv({ NODE_ENV: 'test', PAGO_SIMULADO: 'true', MONGODB_URI: URI, JWT_SECRET: 'p'.repeat(40), CORS_ORIGINS: ORIGEN, IA_SIMULADA: 'true', IA_CLAVE_CIFRADO: 'c'.repeat(64) });
 const apiServer = crearApp({ env, log: crearLogger('silent', false), factorLimites: 100 }).listen(0, '127.0.0.1');
 await new Promise((r) => apiServer.once('listening', r));
 export const API_URL = `http://127.0.0.1:${apiServer.address().port}`;

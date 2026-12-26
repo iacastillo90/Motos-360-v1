@@ -101,7 +101,7 @@ export function Fotos({ onError }: { onError: (e: unknown) => void }) {
 
           {fotos.length > 0 && (
             <>
-              <div className="sticky top-16 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-linea bg-superficie p-3">
+              <div className="sticky top-20 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-linea bg-superficie p-3">
                 <button
                   type="button"
                   onClick={borrar}

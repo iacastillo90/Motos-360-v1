@@ -70,6 +70,7 @@ Cárgalas en la app Node.js (hPanel → la app → **Environment variables**). N
 | `MONGODB_URI` | La cadena de Atlas del paso 1 |
 | `JWT_SECRET` | 64 caracteres al azar: `openssl rand -hex 32` |
 | `IP_HASH_SECRET` | **Obligatoria.** Otros 64 caracteres al azar (`openssl rand -hex 32`), distintos de `JWT_SECRET`. Con ella se guardan las IP como HMAC (pedidos, solicitudes, intentos de ingreso). Si se cambia, los límites por IP (pedidos pendientes por IP, bloqueo de ingreso) parten de cero y las IP ya guardadas no se pueden comparar con las nuevas |
+| `IA_CLAVE_CIFRADO` | Opcional. 64 caracteres al azar (`openssl rand -hex 32`). Cifra los tokens de IA que el dueño pega en el panel (`docs/ASISTENTE-IA.md`). Sin ella, el asistente funciona solo en modo guiado. Si se cambia, hay que volver a pegar los tokens. |
 | `SESION_HORAS` | `8` |
 | `CORS_ORIGINS` | `https://motos360.cl,https://www.motos360.cl` |
 | `COOKIE_SECURE` | `true` |

@@ -10,6 +10,7 @@ import { ErrorHttp, noEncontrado } from '../../lib/errores';
 import type { Contexto } from '../agentes/mcp.service';
 import { SolicitudModel } from '../solicitudes/solicitud.model';
 import { guardarSitio, obtenerSitio } from '../sitio/sitio.service';
+import type { ServicioIa } from './ia/servicio';
 import { SinRespuestaModel, type ISinRespuesta } from './asistente.model';
 import { probar } from './conversaciones';
 import { guardarConfig, leerConfig } from './datos';
@@ -110,9 +111,9 @@ export async function convertirSinRespuesta(id: string, c: ConversionSinRespuest
   return { config: r.config, actualizado: r.actualizado, pregunta, detalle };
 }
 
-export async function probarTexto(texto: string, ctx: Contexto): Promise<PruebaAsistente> {
-  const r = await probar(texto, ctx);
-  return { intencion: r.intencion, bloques: r.bloques, botones: r.botones, sinRespuesta: !!r.sinRespuesta };
+export async function probarTexto(texto: string, ctx: Contexto, ia?: ServicioIa): Promise<PruebaAsistente> {
+  const r = await probar(texto, ctx, undefined, ia);
+  return { intencion: r.intencion, bloques: r.bloques, botones: r.botones, sinRespuesta: !!r.sinRespuesta, ia: r.ia };
 }
 
 /**

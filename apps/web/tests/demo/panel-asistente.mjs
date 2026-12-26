@@ -30,13 +30,13 @@ async function salir() {
 }
 const tienda = (ruta, body) => fetch(`${API_URL}/v1/asistente/${ruta}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Motos360': '1' }, body: JSON.stringify(body) });
 
-// 1. El dueño ve la pantalla con sus cuatro pestañas y el asistente apagado
+// 1. El dueño ve la pantalla con sus cinco pestañas y el asistente apagado
 check('dueño: entra', await entrar(ADMIN, 'Editar productos'));
 check('menú: tiene Asistente', !!enlace('/admin/asistente'));
 await go('/admin/asistente');
 await esperar(() => text().includes('Estado: apagado'));
 check('asistente: parte apagado', text().includes('Estado: apagado'));
-check('pestañas: conversaciones, sin respuesta, configuración y probar', $$('[role="tab"]').map((b) => b.textContent).join('|') === 'Conversaciones|Preguntas sin respuesta|Configuración|Probar', $$('[role="tab"]').map((b) => b.textContent).join('|'));
+check('pestañas: conversaciones, sin respuesta, configuración, IA y probar', $$('[role="tab"]').map((b) => b.textContent).join('|') === 'Conversaciones|Preguntas sin respuesta|Configuración|Inteligencia artificial|Probar', $$('[role="tab"]').map((b) => b.textContent).join('|'));
 check('pestañas: solo la activa entra con Tab', $$('[role="tab"]').filter((b) => b.tabIndex === 0).length === 1 && pestana(/Conversaciones/).getAttribute('aria-selected') === 'true');
 
 // Teclado: flecha a la derecha dos veces llega a Configuración y le pasa el foco

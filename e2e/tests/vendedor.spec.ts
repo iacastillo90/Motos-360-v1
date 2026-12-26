@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { API, PRODUCTO_COMPRA } from '../entorno';
 import { expect, test } from './base';
-import { comprarYPagar, crearVendedor, entrarAlPanel, sinDesborde } from './ayudas';
+import { menuDelPanel, comprarYPagar, crearVendedor, entrarAlPanel, sinDesborde } from './ayudas';
 
 /** Llama a la API desde el navegador, con la sesión abierta en esa página, y devuelve el código de respuesta. */
 const llamar = (page: Page, metodo: string, ruta: string, cuerpo?: unknown) =>
@@ -21,10 +21,15 @@ test('vendedor: prepara un pedido, no puede anular ni editar, y pierde el acceso
 
   // Solo ve sus secciones
   await entrarAlPanel(page, '/admin', usuario);
+  await expect(menuDelPanel(page)).toBeVisible();
+  const abrir = page.getByRole('button', { name: /^Panel: abrir menú/ });
+  const enCelular = await abrir.isVisible();
+  if (enCelular) await abrir.click();
   const menu = page.getByRole('navigation', { name: 'Secciones del panel' });
   await expect(menu.getByRole('link', { name: 'Productos' })).toBeAttached();
   const secciones = (await menu.getByRole('link').allInnerTexts()).map((t) => t.trim().split('\n')[0]!.toLowerCase().replace(/\s*\d.*$/, ''));
-  expect(secciones).toEqual(['inicio', 'productos', 'pedidos', 'solicitudes', 'asistente']);
+  expect(secciones).toEqual(['inicio', 'pedidos', 'solicitudes', 'asistente', 'productos']);
+  if (enCelular) await page.getByRole('button', { name: 'Cerrar menú del panel' }).click();
   await sinDesborde(page);
 
   // Las direcciones del dueño lo devuelven al inicio, y la API tampoco responde
@@ -62,5 +67,5 @@ test('vendedor: prepara un pedido, no puede anular ni editar, y pierde el acceso
   await page.getByLabel('Clave', { exact: true }).fill(usuario.clave);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('alert')).not.toBeEmpty();
-  await expect(page.getByRole('button', { name: 'Salir' })).toHaveCount(0);
+  await expect(menuDelPanel(page)).toHaveCount(0);
 });

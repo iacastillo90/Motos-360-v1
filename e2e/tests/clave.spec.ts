@@ -1,7 +1,7 @@
 /** Recuperar la clave del panel con el enlace que llega por correo (lo recibe el correo de mentira de ../correo.ts). */
 import { expect, test } from './base';
 import { ultimoCorreo } from '../correo';
-import { crearVendedor, entrarAlPanel, sinDesborde } from './ayudas';
+import { menuDelPanel, crearVendedor, entrarAlPanel, sinDesborde } from './ayudas';
 
 test('recuperar la clave: correo, clave nueva, sesiones cerradas y enlace de un solo uso', async ({ page, otraPagina }) => {
   const dueno = await otraPagina();
@@ -11,7 +11,7 @@ test('recuperar la clave: correo, clave nueva, sesiones cerradas y enlace de un 
   // Una sesión abierta con la clave antigua, en otro equipo
   const otroEquipo = await otraPagina();
   await entrarAlPanel(otroEquipo, '/admin', usuario);
-  await expect(otroEquipo.getByRole('button', { name: 'Salir' })).toBeVisible();
+  await expect(menuDelPanel(otroEquipo)).toBeVisible();
 
   // Un correo que no existe recibe la misma respuesta (no se delata quién tiene cuenta)
   const respuesta = 'Si el correo es de un usuario del panel, te enviamos un enlace';
@@ -59,7 +59,7 @@ test('recuperar la clave: correo, clave nueva, sesiones cerradas y enlace de un 
   await expect(page.getByRole('alert')).not.toBeEmpty();
   await page.getByLabel('Clave', { exact: true }).fill(nueva);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible();
+  await expect(menuDelPanel(page)).toBeVisible();
 
   // El enlace sirve una sola vez
   const despues = await otraPagina();

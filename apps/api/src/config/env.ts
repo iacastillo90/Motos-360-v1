@@ -14,7 +14,7 @@ const booleano = z
 /** Largo mínimo de JWT_SECRET con NODE_ENV=production (hallazgo M7). */
 export const MIN_JWT_PRODUCCION = 64;
 /** Variables secretas que en producción no pueden quedar con el valor de ejemplo de .env.example. */
-const SECRETOS = ['JWT_SECRET', 'IP_HASH_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN', 'BSALE_TOKEN'] as const;
+const SECRETOS = ['JWT_SECRET', 'IP_HASH_SECRET', 'ADMIN_PASSWORD', 'MP_WEBHOOK_SECRET', 'SMTP_PASS', 'MP_ACCESS_TOKEN', 'BSALE_TOKEN', 'IA_CLAVE_CIFRADO'] as const;
 /**
  * Valor de IP_HASH_SECRET en desarrollo y pruebas cuando no viene definido. En producción no se usa:
  * ahí la variable es obligatoria (hallazgo B6).
@@ -105,6 +105,13 @@ const esquema = z
      * Con NODE_ENV=production (o sin NODE_ENV) se ignora siempre.
      */
     PAGO_SIMULADO: booleano,
+    /**
+     * Llave maestra con que se cifran los tokens de IA que el dueño guarda en el panel (9.3). Sin ella no se
+     * pueden guardar tokens. Si cambia, los tokens guardados dejan de servir y hay que volver a pegarlos.
+     */
+    IA_CLAVE_CIFRADO: z.string().min(32, 'IA_CLAVE_CIFRADO debe tener al menos 32 caracteres').optional().or(z.literal('').transform(() => undefined)),
+    /** Respuestas de IA de mentira, sin proveedor ni token. Solo desarrollo y pruebas: en producción se ignora. */
+    IA_SIMULADA: booleano,
     /**
      * Sistema de inventario del local (tarea 2.5), fuente de precio y stock. "ninguno" (por defecto):
      * no se sincroniza nada. "falso": proveedor de prueba en memoria, solo fuera de producción.

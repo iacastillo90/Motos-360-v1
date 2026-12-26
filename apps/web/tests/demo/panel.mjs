@@ -32,12 +32,26 @@ await esperar(() => document.activeElement === document.querySelector('main h1')
 check('accesibilidad: al entrar, el foco pasa del formulario al título de la pantalla', document.activeElement === document.querySelector('main h1'), document.activeElement?.tagName);
 check('panel: las llamadas que cambian datos llevan la cabecera anti-CSRF', llamadas.filter((l) => l.metodo !== 'GET').every((l) => l.headers['X-Motos360'] === '1'));
 check('panel: lista los 172 productos y motos', /172 resultados/.test(text()), (text().match(/\d+ resultados/) || [])[0]);
-// Cabecera: en móvil el texto de Ver sitio, Salir y Mi cuenta queda solo para lectores de pantalla (sr-only), nunca sin nombre
+// Arriba, los mismos enlaces de la tienda; a la izquierda, las secciones del panel, la cuenta y la salida
 const cabecera = document.querySelector('header');
+const lateral = document.querySelector('aside');
+const enlacesTienda = [...cabecera.querySelectorAll('nav[aria-label="Tienda"] a')].map((a) => a.getAttribute('href'));
+check('encabezado: los enlaces de la tienda y ninguna sección del panel', ['/', '/motos', '/repuestos', '/lubricantes', '/accesorios', '/nosotros', '/contacto'].every((h) => enlacesTienda.includes(h)) && !cabecera.querySelector('a[href^="/admin"]'), enlacesTienda.join(' '));
+check('menú lateral: todas las secciones del dueño', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent.replace(/\d.*/, '').trim()).join('|') === 'Inicio|Pedidos|Solicitudes|Clientes|Asistente|Productos|Categorías|Sitio|Testimonios|Usuarios|Sistema local|Registro', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent).join('|'));
+check('menú lateral: marca la sección actual', lateral.querySelector('[aria-current="page"]')?.getAttribute('href') === '/admin/productos');
+// En celular el mismo menú se abre desde el encabezado
+const abrirMenu = cabecera.querySelector('button[aria-haspopup="dialog"]');
+abrirMenu.focus();
+await click(abrirMenu);
+const cajon = () => document.querySelector('[role="dialog"][aria-label="Menú del panel"]');
+check('celular: el botón Panel abre el menú y le pasa el foco', !!cajon() && cajon().contains(document.activeElement) && cajon().querySelectorAll('nav a').length === 12);
+document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+await esperar(() => !cajon());
+check('celular: Escape lo cierra y devuelve el foco al botón', !cajon() && document.activeElement === abrirMenu);
 const nombreDe = (el) => (el?.getAttribute('aria-label') || el?.textContent || '').trim();
-check('accesibilidad: Ver sitio, Mi cuenta y Salir tienen nombre', /Ver sitio/.test(nombreDe(cabecera.querySelector('a[href="/"]'))) && /Mi cuenta/.test(nombreDe(cabecera.querySelector('a[href="/admin/cuenta"]'))) && /Salir/.test(nombreDe(boton(/Salir/))));
-check('accesibilidad: los textos de la cabecera no se esconden con display:none', [...cabecera.querySelectorAll('span')].every((s) => !/(^| )hidden( |$)/.test(s.className)));
-check('accesibilidad: Ver sitio avisa que abre otra pestaña', /abre en otra pestaña/.test(cabecera.querySelector('a[href="/"]').textContent));
+check('accesibilidad: Ver sitio, Mi cuenta y Salir tienen nombre', /Ver sitio/.test(nombreDe(lateral.querySelector('a[href="/"]'))) && /Mi cuenta/.test(nombreDe(lateral.querySelector('a[href="/admin/cuenta"]'))) && /Salir/.test(nombreDe(boton(/Salir/))));
+check('accesibilidad: los textos del menú no se esconden con display:none', [...lateral.querySelectorAll('span')].every((s) => !/(^| )hidden( |$)/.test(s.className)));
+check('accesibilidad: Ver sitio avisa que abre otra pestaña', /abre en otra pestaña/.test(lateral.querySelector('a[href="/"]').textContent));
 check('accesibilidad: enlace para saltar al contenido', document.querySelector('a[href="#contenido-panel"]')?.textContent.includes('Saltar al contenido') && !!document.querySelector('main#contenido-panel'));
 await esperar(() => document.title.startsWith('Productos | Panel'));
 check('accesibilidad: título de la pestaña por sección', document.title.startsWith('Productos | Panel'), document.title);

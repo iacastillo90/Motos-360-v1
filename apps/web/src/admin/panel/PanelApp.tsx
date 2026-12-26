@@ -3,14 +3,14 @@
  * productos y motos (precio, oferta, foto, ficha, stock e inventario), ordena las categorías, edita el
  * contenido del sitio, aprueba los testimonios de clientes, revisa las solicitudes y los chats del asistente, configura el asistente,
  * gestiona los usuarios del panel y ve la sincronización con el sistema de inventario del local.
+ * Arriba van los mismos enlaces de la tienda (Navbar) y a la izquierda, las secciones del panel (MenuPanel.tsx).
  * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
  * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ExternalLink, LogOut, UserRound } from 'lucide-react';
-import { NOMBRE_ROL, type Permiso } from '@motos360/shared';
-import { Logo } from '@/ui/components/atoms/Logo';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import type { Permiso } from '@motos360/shared';
+import { Navbar } from '@/ui/components/organisms/Navbar';
 import { usePageMeta } from '@/ui/hooks/usePageMeta';
 import { estadoSesion, listarItems, listarPedidos, listarSolicitudes, salir, ErrorApi, type UsuarioSesion } from './api';
 import type { ItemAdmin } from './items';
@@ -34,6 +34,7 @@ import { Usuarios } from './Usuarios';
 import { Registro } from './Registro';
 import { Sincronizacion } from './Sincronizacion';
 import { RecuperarClave } from './RecuperarClave';
+import { BotonMenuPanel, MenuLateral } from './MenuPanel';
 import { Asistente } from './Asistente';
 import { Testimonios } from './Testimonios';
 
@@ -213,108 +214,61 @@ export default function PanelApp() {
     );
   }
 
+  const menu = { usuario: estado.usuario, pendientes: { pedidos: porPreparar, solicitudes: nuevas }, onSalir: cerrarSesion };
   return (
     <div className="min-h-screen bg-fondo text-texto font-cuerpo">
-      <a href="#contenido-panel" className="sr-only z-30 rounded-lg bg-tarjeta px-4 py-2 text-sm text-texto focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+      <a href="#contenido-panel" className="sr-only z-50 rounded-lg bg-tarjeta px-4 py-2 text-sm text-texto focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-20 border-b border-linea bg-fondo/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/admin" aria-label="Panel: inicio" className="shrink-0">
-            <Logo className="h-8 w-auto" />
-          </Link>
-          <nav className="relative -mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1" aria-label="Secciones del panel">
-            {puede('pedidos.ver') && <NavLink end to="/admin" className={pestana}>Inicio</NavLink>}
-            {puede('catalogo.ver') && <NavLink to="/admin/productos" className={pestana}>Productos</NavLink>}
-            {puede('pedidos.ver') && (
-              <NavLink to="/admin/pedidos" className={pestana}>
-                Pedidos
-                {porPreparar > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{porPreparar}<span className="sr-only"> por atender</span></span>}
-              </NavLink>
-            )}
-            {puede('clientes.ver') && <NavLink to="/admin/clientes" className={pestana}>Clientes</NavLink>}
-            {puede('catalogo.editar') && <NavLink to="/admin/categorias" className={pestana}>Categorías</NavLink>}
-            {puede('sitio.editar') && <NavLink to="/admin/sitio" className={pestana}>Sitio</NavLink>}
-            {puede('testimonios.gestionar') && <NavLink to="/admin/testimonios" className={pestana}>Testimonios</NavLink>}
-            {puede('solicitudes.gestionar') && (
-              <NavLink to="/admin/solicitudes" className={pestana}>
-                Solicitudes
-                {nuevas > 0 && <span className="ml-1.5 rounded-full bg-marca px-1.5 py-0.5 font-mono text-[10px] text-white">{nuevas}<span className="sr-only"> nuevas</span></span>}
-              </NavLink>
-            )}
-            {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <NavLink to="/admin/asistente" className={pestana}>Asistente</NavLink>}
-            {puede('usuarios.gestionar') && <NavLink to="/admin/usuarios" className={pestana}>Usuarios</NavLink>}
-            {puede('inventario.sincronizar') && <NavLink to="/admin/sistema-local" className={pestana}>Sistema local</NavLink>}
-            {puede('auditoria.ver') && <NavLink to="/admin/registro" className={pestana}>Registro</NavLink>}
-          </nav>
-          <div className="ml-auto flex shrink-0 items-center sm:gap-2">
-            <NavLink
-              to="/admin/cuenta"
-              title={`${estado.usuario.email} · ${NOMBRE_ROL[estado.usuario.rol]}`}
-              className={({ isActive }) => `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-tarjeta text-texto' : 'text-suave hover:text-texto'}`}
-            >
-              <UserRound className="h-4 w-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Mi cuenta</span>
-            </NavLink>
-            <a href="/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-suave hover:text-texto">
-              <ExternalLink className="h-4 w-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Ver sitio</span>
-              <span className="sr-only"> (abre en otra pestaña)</span>
-            </a>
-            <button onClick={cerrarSesion} className="inline-flex items-center gap-1.5 rounded-lg border border-linea px-3 py-2 text-sm hover:border-marca">
-              <LogOut className="h-4 w-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Salir</span>
-            </button>
-          </div>
-        </div>
-      </header>
-      <main id="contenido-panel" ref={mainRef} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 outline-none sm:py-8">
-        <PermisosContexto.Provider value={permisos}>
-          <Routes>
-            {/* Página de entrada: el resumen (4.1) para quien ve pedidos; si no, los productos o su cuenta */}
-            <Route
-              index
-              element={puede('pedidos.ver') ? <Resumen onError={alFallar} /> : <Navigate to={puede('catalogo.ver') ? '/admin/productos' : '/admin/cuenta'} replace />}
-            />
-            {puede('catalogo.ver') && <Route path="productos" element={<ListaProductos items={items} editable={puede('catalogo.editar')} />} />}
-            {puede('catalogo.ver') && <Route path="planilla" element={<Planilla editable={puede('catalogo.editar')} onAplicada={recargarItems} onError={alFallar} />} />}
-            {puede('catalogo.ver') && <Route path="inventario/:id" element={<InventarioProducto items={items} onError={alFallar} />} />}
-            {puede('catalogo.editar') && (
-              <>
-                <Route
-                  path="editar/:tipo/:id"
-                  element={<EditorProducto items={items} onGuardado={alGuardar} onEliminado={alEliminar} onError={alFallar} />}
-                />
-                <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
-                <Route path="motos-compatibles" element={<MotosCompatibles items={items} onAplicada={recargarItems} onError={alFallar} />} />
-                <Route path="categorias" element={<Categorias onError={alFallar} />} />
-              </>
-            )}
-            {puede('fotos.limpiar') && <Route path="fotos" element={<Fotos onError={alFallar} />} />}
-            {puede('pedidos.ver') && (
-              <>
-                <Route path="pedidos" element={<Pedidos onError={alFallar} onPorPreparar={setPorPreparar} />} />
-                <Route path="pedidos/:numero" element={<DetallePedido onError={alFallar} />} />
-              </>
-            )}
-            {puede('clientes.ver') && <Route path="clientes" element={<Clientes onError={alFallar} />} />}
-            {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
-            {puede('testimonios.gestionar') && <Route path="testimonios" element={<Testimonios onError={alFallar} />} />}
-            {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
-            {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <Route path="asistente" element={<Asistente onError={alFallar} onNuevas={setNuevas} />} />}
-            {puede('usuarios.gestionar') && <Route path="usuarios" element={<Usuarios yo={estado.usuario.email} onError={alFallar} />} />}
-            {puede('inventario.sincronizar') && <Route path="sistema-local" element={<Sincronizacion onError={alFallar} />} />}
-            {puede('auditoria.ver') && <Route path="registro" element={<Registro onError={alFallar} />} />}
-            <Route path="cuenta" element={<Cuenta usuario={estado.usuario} onError={alFallar} />} />
-            <Route path="*" element={<Navigate to="/admin" replace />} />
-          </Routes>
-        </PermisosContexto.Provider>
-      </main>
+      <Navbar panel={<BotonMenuPanel {...menu} />} />
+      <div className="lg:flex">
+        <MenuLateral {...menu} />
+        <main id="contenido-panel" ref={mainRef} tabIndex={-1} className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 outline-none sm:py-8 lg:px-6">
+          <PermisosContexto.Provider value={permisos}>
+            <Routes>
+              {/* Página de entrada: el resumen (4.1) para quien ve pedidos; si no, los productos o su cuenta */}
+              <Route
+                index
+                element={puede('pedidos.ver') ? <Resumen onError={alFallar} /> : <Navigate to={puede('catalogo.ver') ? '/admin/productos' : '/admin/cuenta'} replace />}
+              />
+              {puede('catalogo.ver') && <Route path="productos" element={<ListaProductos items={items} editable={puede('catalogo.editar')} />} />}
+              {puede('catalogo.ver') && <Route path="planilla" element={<Planilla editable={puede('catalogo.editar')} onAplicada={recargarItems} onError={alFallar} />} />}
+              {puede('catalogo.ver') && <Route path="inventario/:id" element={<InventarioProducto items={items} onError={alFallar} />} />}
+              {puede('catalogo.editar') && (
+                <>
+                  <Route
+                    path="editar/:tipo/:id"
+                    element={<EditorProducto items={items} onGuardado={alGuardar} onEliminado={alEliminar} onError={alFallar} />}
+                  />
+                  <Route path="nuevo/:tipo" element={<NuevoItem onCreado={alCrear} onError={alFallar} />} />
+                  <Route path="motos-compatibles" element={<MotosCompatibles items={items} onAplicada={recargarItems} onError={alFallar} />} />
+                  <Route path="categorias" element={<Categorias onError={alFallar} />} />
+                </>
+              )}
+              {puede('fotos.limpiar') && <Route path="fotos" element={<Fotos onError={alFallar} />} />}
+              {puede('pedidos.ver') && (
+                <>
+                  <Route path="pedidos" element={<Pedidos onError={alFallar} onPorPreparar={setPorPreparar} />} />
+                  <Route path="pedidos/:numero" element={<DetallePedido onError={alFallar} />} />
+                </>
+              )}
+              {puede('clientes.ver') && <Route path="clientes" element={<Clientes onError={alFallar} />} />}
+              {puede('sitio.editar') && <Route path="sitio" element={<SitioEditor onError={alFallar} />} />}
+              {puede('testimonios.gestionar') && <Route path="testimonios" element={<Testimonios onError={alFallar} />} />}
+              {puede('solicitudes.gestionar') && <Route path="solicitudes" element={<Solicitudes onError={alFallar} onNuevas={setNuevas} />} />}
+              {(puede('solicitudes.gestionar') || puede('asistente.configurar')) && <Route path="asistente" element={<Asistente onError={alFallar} onNuevas={setNuevas} />} />}
+              {puede('usuarios.gestionar') && <Route path="usuarios" element={<Usuarios yo={estado.usuario.email} onError={alFallar} />} />}
+              {puede('inventario.sincronizar') && <Route path="sistema-local" element={<Sincronizacion onError={alFallar} />} />}
+              {puede('auditoria.ver') && <Route path="registro" element={<Registro onError={alFallar} />} />}
+              <Route path="cuenta" element={<Cuenta usuario={estado.usuario} onError={alFallar} />} />
+              <Route path="*" element={<Navigate to="/admin" replace />} />
+            </Routes>
+          </PermisosContexto.Provider>
+        </main>
+      </div>
     </div>
   );
 }
-
-const pestana = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex shrink-0 items-center rounded-lg px-3 py-2 font-mono text-[11px] uppercase tracking-wider transition ${
-    isActive ? 'bg-tarjeta text-texto' : 'text-suave hover:text-texto'
-  }`;
 
 function Centro({ children }: { children: React.ReactNode }) {
   return (

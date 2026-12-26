@@ -167,5 +167,5 @@
 |---|---|---|---|
 | 9.1 | Dos semanas de seguimiento: errores, pagos fallidos, chats sin respuesta, velocidad | ⬜ | A + B |
 | 9.2 | Priorizar con el dueño: ventas del local, campañas, Webpay | ⬜ 👤 | D |
-| 9.3 | IA en el asistente solo para lo que no entiende, con tope de gasto | ⬜ | A |
+| 9.3 | Modo con IA del asistente, además del guiado, con tope de gasto (adelantado). Falta probarlo con un token y un Atlas reales, y la política de privacidad | 🟨 | A |
 | 9.4 | Revisión mensual de dependencias y respaldos | ⬜ | A + B, por turnos |
