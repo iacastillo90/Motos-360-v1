@@ -11,8 +11,11 @@
 
 const TEXTO = 'Hello Summer !!';
 
-/** Lo que dura una pasada, en segundos. Termina antes de que el video muestre "MOTOS 360" (3,9 s). */
-export const DURACION = 4.1;
+/** Tiempos de una pasada, en segundos: la ola trae el saludo, lo deja 3 s a la vista y se lo lleva. */
+export const ENTRADA = 1;
+export const QUIETO = 3;
+export const SALIDA = 1;
+export const DURACION = ENTRADA + QUIETO + SALIDA;
 
 /** Trazos por carácter: [ancho de avance, path], con 100 unidades por em y la línea base en y = 0. */
 const GLIFOS: Record<string, [number, string]> = {
@@ -56,18 +59,29 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   if (t <= 0 || t >= DURACION) return;
 
   const angosto = W < 768;
-  const A = H * (angosto ? 0.42 : 0.52); // alto de la cresta
-  const em = Math.min((W * 0.88) / (ANCHO_TEXTO / 100), H * 0.23); // tamaño de la letra
+  const A = H * (angosto ? 0.24 : 0.3); // alto de la cresta: tamaño elegido por Andres; deja ver los productos de la mesa del video
+  const em = Math.min((W * 0.88) / (ANCHO_TEXTO / 100), H * 0.14); // tamaño de la letra
   const anchoTexto = (ANCHO_TEXTO / 100) * em;
   const cola = Math.max(W * 0.55, A * 1.5);
 
-  // Recorrido: entra con impulso, se frena mientras el saludo está al centro y sale rápido
+  // Recorrido: entra rápido y frena, avanza apenas mientras el saludo está a la vista y sale acelerando
   const ventaja = anchoTexto / 2 + A * 0.72; // cuánto va la cresta delante del centro del texto
-  const s = (t / DURACION) * 2 - 1;
-  const lento = angosto ? 0.1 : 0.16;
-  const avance = lento * s + (1 - lento) * (s < 0 ? -s * s : s * s * s);
-  const recorrido = s < 0 ? W / 2 + ventaja + A * 0.5 : W / 2 + anchoTexto / 2 + cola;
-  const centro = W / 2 + avance * recorrido;
+  const deriva = W * (angosto ? 0.015 : 0.05); // lo que avanza a cada lado del centro mientras espera
+  const paseo = (2 * deriva) / QUIETO; // px por segundo
+  const inicio = -ventaja - A * 0.5;
+  const final = W + anchoTexto / 2 + cola;
+  let centro: number;
+  if (t < ENTRADA) {
+    const falta = 1 - t / ENTRADA;
+    const llegada = W / 2 - deriva;
+    centro = llegada - paseo * ENTRADA * falta - (llegada - inicio - paseo * ENTRADA) * falta * falta;
+  } else if (t < ENTRADA + QUIETO) {
+    centro = W / 2 - deriva + paseo * (t - ENTRADA);
+  } else {
+    const u = (t - ENTRADA - QUIETO) / SALIDA;
+    const partida = W / 2 + deriva;
+    centro = partida + paseo * SALIDA * u + (final - partida - paseo * SALIDA) * u * u;
+  }
   const frente = centro + ventaja;
 
   // Altura del agua sobre el borde inferior, según la distancia `d` detrás del frente
@@ -90,7 +104,7 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
     const desde = Math.max(PICO * A, frente - W - paso);
     const hasta = Math.min(fin, frente + paso);
     const puntos: [number, number][] = [];
-    for (let d = hasta; d > desde; d -= paso) puntos.push([frente - d, H - altura(d, fase) - subir]);
+    for (let d = hasta; d > desde; d -= paso) puntos.push([frente - d, H - altura(d, fase) - subir * suave((fin - d) / (cola * 0.5))]);
     puntos.push([frente - desde, H - altura(desde, fase) - subir]);
     return puntos;
   };
@@ -207,7 +221,7 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
 
   // 4. Gotas que salta la cresta: salen del labio y caen con su propio peso
   ctx.beginPath();
-  const velocidad = recorrido / DURACION;
+  const velocidad = W * 0.45;
   for (let i = 0; i < 46; i++) {
     const vida = 0.55 + 0.45 * azar(i + 200);
     const edad = (t + azar(i + 300) * vida) % vida;
