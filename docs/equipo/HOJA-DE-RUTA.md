@@ -113,7 +113,7 @@
 | 5.3 | Puntaje de intención de compra y derivación a WhatsApp | ✅ #54 | — | | |
 | 5.4 | Widget en la tienda (4,7 kB gzip) | ✅ #61 | — | | |
 | 5.5 | Conversaciones en el panel y preguntas sin respuesta | ✅ #59 | — | | |
-| 5.6 | 30 preguntas reales de clientes con prueba automática (≥ 80 % sin derivar) | 🟨 borrador; ⛔ preguntas reales de los vendedores | A | `apps/api/tests/asistente` | |
+| 5.6 | 30 preguntas reales de clientes con prueba automática (≥ 80 % sin derivar) | 🟨 borrador, ampliado con más de 100 preguntas frecuentes; ⛔ preguntas reales de los vendedores | A | `apps/api/tests/asistente` | |
 | 5.7 | Ajustes tras probarlo con los vendedores: sinónimos, preguntas frecuentes, textos | ⬜ | A | `modules/asistente`, widget | 2.3b (si cambia el buscador por moto) |
 | 5.8 | Encender el asistente en producción | ⬜ 👤 decisión del dueño | D | panel | |
 

@@ -30,6 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 5.6 más de 100 preguntas frecuentes del asistente sin IA, con tono cercano (pedido por Andres; toca `packages/shared` y `app.ts`: límite de tamaño de la ruta del panel del asistente) | #PENDIENTE | 26-dic |
 | A | 4.12 las solicitudes se conservan 12 meses por defecto (toca `env.ts` y `.env.example`; decisión de Andres) | #157 | 26-dic |
 | A | 8.7 preparación: unión de las piezas de abajo, sin conflictos con `main`, jsdom sin vulnerabilidad, dos pastillas con stock de muestra ya no se venden y `deploy-hostinger.sh` borra las páginas viejas (toca `producto.model.ts`, `package-lock.json` y `scripts/`) | #150 | 26-dic |
 | A | 8.6 segundo ensayo del corte, con las fotos del dueño: 1.266 URL y Excel de cruce al día | #156 | 26-dic |

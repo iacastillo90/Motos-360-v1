@@ -14,7 +14,7 @@ import { listarFamilias, listarMotos, listarProductos, normalizarBusqueda, texto
 import { datosSitio, type Contexto } from '../agentes/mcp.service';
 import { obtenerSitio } from '../sitio/sitio.service';
 import { AsistenteConfigModel } from './asistente.model';
-import { frase, normalizar, tokens, Vocabulario } from './texto';
+import { frase, normalizar, singular, tokens, Vocabulario } from './texto';
 
 const VIGENCIA_MS = 30_000;
 
@@ -33,6 +33,10 @@ export interface Preparado {
   buscable: Map<string, string>;
   /** Solo nombre, marca y subcategoría (búsqueda estricta, para lo que sobra de una pregunta frecuente). */
   nombres: Map<string, string>;
+  /** Qué es cada producto (primera palabra del nombre y subcategoría, en singular): "casco", "tablero", "bateria". */
+  nucleos: Set<string>;
+  /** Piezas que la tienda conoce aunque hoy no tenga ninguna publicada (subcategorías y sinónimos): "neumatico", "tablero". */
+  piezas: Set<string>;
   vocab: Vocabulario;
   relleno: Set<string>;
   sinonimos: { variante: string[]; termino: string[] }[];
@@ -110,6 +114,7 @@ function preparar(s: Sitio, c: ConfigAsistente, productos: Producto[], motos: Mo
   const vocab = new Vocabulario();
   const buscable = new Map<string, string>();
   const nombres = new Map<string, string>();
+  const nucleos = new Set<string>();
   // Además del texto del buscador, las medidas y viscosidades sin guion ("10w-40" también como "10w40")
   const conJuntos = (texto: string) => {
     const junto = texto.match(/\b[a-z0-9]+(?:[-/.][a-z0-9]+)+\b/g)?.map((x) => x.replace(/[-/.]/g, '')) ?? [];
@@ -120,6 +125,7 @@ function preparar(s: Sitio, c: ConfigAsistente, productos: Producto[], motos: Mo
     nombres.set(p.id, conJuntos(normalizarBusqueda(`${p.nombre} ${p.marca} ${p.subcategoria}`)));
     vocab.agregar(`${p.nombre} ${p.marca} ${p.subcategoria.replace(/-/g, ' ')}`, 3);
     vocab.agregar(p.descripcion ?? '', 1);
+    for (const w of [tokens(p.nombre)[0] ?? '', ...(p.subcategoria === 'general' ? [] : p.subcategoria.split('-'))]) if (/^[a-z]{3,}$/.test(w)) nucleos.add(singular(w));
   }
   for (const f of familias) {
     vocab.agregar(f.nombre, 2);
@@ -155,6 +161,8 @@ function preparar(s: Sitio, c: ConfigAsistente, productos: Producto[], motos: Mo
     familias,
     buscable,
     nombres,
+    nucleos,
+    piezas: new Set([...familias.flatMap((f) => f.subcategorias.map((s) => tokens(s.nombre)[0] ?? '')), ...c.sinonimos.map((x) => tokens(x.termino)[0] ?? '')].filter((w) => w.length >= 5).map(singular)),
     vocab,
     relleno: new Set(c.relleno.flatMap(tokens)),
     sinonimos: c.sinonimos

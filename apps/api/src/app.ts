@@ -138,6 +138,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
     }),
   );
   app.use(compression());
+  // La configuración del asistente viaja completa, con más de 100 preguntas frecuentes (unos 90 kB)
+  app.use('/v1/admin/asistente', express.json({ limit: '512kb' }));
   app.use(express.json({ limit: '64kb' }));
   app.use(cookieParser());
   app.use(limites.general);

@@ -186,6 +186,19 @@ Ninguna respuesta se escribe en el código. Cada pregunta frecuente es una **pla
 | ¿Financian motos? ¿Qué incluye el precio de la moto? | financiamiento, crédito, pie, inscripción, papeles, permiso | — | Falta. |
 | ¿Privacidad? | datos, privacidad | `legales.privacidad` (enlace) | Alcanza. |
 
+### 4.2b Las más de 100 preguntas iniciales (26-dic-2026)
+
+Andres pidió ampliar las preguntas y que el asistente responda de forma natural y cercana. El contenido vive en `packages/shared/src/asistente-preguntas.ts`, por tema: la tienda, comprar y pagar, despacho, garantía y cambios, repuestos, lubricantes, accesorios, motos 0 km, y conversación y momentos personales (un accidente, un robo, la moto de alguien que falleció, un regalo).
+
+- **Son inventadas a partir del rubro y del catálogo.** No reemplazan las preguntas reales de los vendedores, que siguen pendientes (5.6).
+- **Tono:** empático y en español de Chile, sin hacerse pasar por una persona.
+- **Lo que el dueño no ha confirmado** lleva `derivar: true`: lo dice y ofrece al vendedor. No se prometen cuotas, plazos de despacho ni envío gratis, y una prueba lo revisa.
+- **`buscar`:** muestra los productos del tema junto al consejo ("¿qué aceite le pongo?" y los aceites 4T), con precio y stock del catálogo.
+- **`prioridad`:** los momentos delicados ganan a cualquier otra lectura del mensaje.
+- **Cómo elige:** gana la pregunta que cubre más palabras con sentido; las frases aceptan relleno en medio, plurales y otro orden.
+- **Prueba:** `apps/api/tests/asistente/preguntas-tipicas.test.ts` corre 217 mensajes escritos por un agente que no vio las palabras clave.
+- **Si ya se guardó la configuración en el panel**, la base conserva las preguntas anteriores: las nuevas solo rigen por defecto donde nadie ha guardado.
+
 ### 4.3 Campos que faltarían
 
 Se proponen en dos lugares:
