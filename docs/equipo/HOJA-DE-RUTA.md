@@ -102,6 +102,7 @@
 | 4.9 | Pedido manual: registrar en el panel ventas por WhatsApp y teléfono (descuenta stock y cuenta en el resumen) | ⬜ ⛔ decisión del dueño | B | `modules/pedidos`, panel | 3.1b |
 | 4.10 | Testimonios reales de clientes: formulario en la tienda, filtro automático y aprobación en el panel; los de ejemplo quedan mientras no haya aprobados | ✅ #108 (por revisar) | A | `modules/testimonios` (nuevo), `modules/sitio`, panel `Testimonios.tsx`, página `/testimonio` | `packages/shared`, `app.ts`, `PanelApp.tsx` (zonas compartidas) |
 | 4.11 | SKU en todo el panel y en los pedidos, sin repetidos | ✅ #131 (por revisar) | A | `producto.model.ts` (índice), `admin/items.service.ts`, `catalogo/planilla.service.ts`, panel | `producto.model.ts`, `packages/shared` (solo un comentario) (zonas compartidas) |
+| 4.12 | Datos personales: entregar y borrar lo de una persona, y plazo de conservación de solicitudes | ✅ #151 (plazos por decidir) | A | `modules/clientes`, panel `Clientes.tsx` | `packages/shared`, `pedido.model.ts`, `app.ts` (zonas compartidas) |
 
 ## H5. Asistente de atención (sin IA)
 
@@ -124,7 +125,7 @@
 | 6.2 | Cabeceras de seguridad de la tienda: CSP, HSTS (S2) | ✅ #73 | A | `public/.htaccess`, `nginx.conf` | 7.3c (la CSP debe permitir la analítica) |
 | 6.3 | Rendimiento (bundle 120 kB, imágenes, fuentes, caché) | ✅ T1–T7, medido con el catálogo grande #137 | — | | |
 | 6.4 | Accesibilidad: falta el panel (A7) | ✅ #74 | A | `apps/web/src/admin/panel/**` | 2.2, 2.3c, 4.4b (panel) |
-| 6.5 | Pruebas de punta a punta con Playwright (E) | ✅ #75 | A | `e2e/`, `.github/workflows` | |
+| 6.5 | Pruebas de punta a punta con Playwright (E) | ✅ #75, ampliadas en #154 | A | `e2e/`, `.github/workflows` | |
 | 6.6 | Observabilidad: errores, id por solicitud, alerta de `/salud` | ✅ #77; Sentry conectado en el código, falta cargar `ERRORES_DSN` | A | `server.ts`, `lib/logger.ts`, web | |
 
 ## H7. Legal, analítica y presencia
@@ -147,7 +148,7 @@
 | 8.3 | Respaldos de MongoDB y prueba de restauración | ✅ #78 scripts; workflow a Google Drive listo (faltan los secretos y la prueba en staging) | A | `scripts/`, `.github/workflows/respaldo.yml`, docs | |
 | 8.4 | SPF, DKIM y DMARC del dominio | ⬜ 👤 | A | DNS | |
 | 8.5 | Despliegue con aprobación manual (GitHub Environments) | ✅ #79 preparado, sin ejecutar | A | `.github/workflows` | 6.5 (mismo directorio) |
-| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`), ensayo completo en local con los datos reales (24-dic); fichas nuevas sin volver a publicar (#134); falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |
+| 8.6 | Plan de corte del sitio estático al MERN (migración, 301, volver atrás en < 15 min) | ✅ preparado (`PLAN-CORTE.md`), ensayo completo en local con los datos reales (24-dic); fichas nuevas sin volver a publicar (#134); segundo ensayo con las fotos del dueño (#156) y compras simultáneas (#153); falta ensayo en staging | A | `docs/`, `migrar-hostinger` | |
 | 8.7 | Checklist de salida y merge de `integracion` a `main` (con "sí") | ⬜ 👤 | A | | |
 
 ## H8B. Mayoristas en línea (después del lanzamiento)
