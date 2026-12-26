@@ -25,6 +25,11 @@ export const asistenteSitioSchema = z
     ),
     /** Cambia cuando cambia el aviso: se guarda junto al consentimiento. */
     versionAviso: txt(20).default('2026-12-20'),
+    /**
+     * El asistente responde con IA (9.3). No se edita aquí: GET /v1/sitio lo pone según el modo elegido en
+     * Panel → Asistente, y con él la tienda avisa que un proveedor externo procesa los mensajes.
+     */
+    conIa: z.boolean().default(false),
   })
   .strict();
 export type AsistenteSitio = z.infer<typeof asistenteSitioSchema>;

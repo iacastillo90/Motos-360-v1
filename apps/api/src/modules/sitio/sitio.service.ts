@@ -1,7 +1,8 @@
-import { esEmbedGoogleMaps, sitioSchema, type Sitio } from '@motos360/shared';
+import { asistenteDelSitio, esEmbedGoogleMaps, sitioSchema, type Sitio } from '@motos360/shared';
 import { ErrorHttp } from '../../lib/errores';
 import { invalidarCatalogo } from '../catalogo/cache-publica';
 import { reservarFotos } from '../fotos/fotos.service';
+import { respondeConIa } from '../asistente/ia/estado';
 import { aprobados } from '../testimonios/testimonios.service';
 import { SitioModel } from './sitio.model';
 
@@ -36,6 +37,9 @@ export async function guardarSitio(contenido: Sitio, editadoPor?: string): Promi
  * los de ejemplo que se editan en Sitio → Testimonios. El panel y el asistente leen obtenerSitio().
  */
 export async function sitioPublico(): Promise<SitioRespuesta> {
-  const [s, reales] = await Promise.all([obtenerSitio(), aprobados()]);
-  return reales.length ? { ...s, contenido: { ...s.contenido, testimonios: reales } } : s;
+  const [s, reales, conIa] = await Promise.all([obtenerSitio(), aprobados(), respondeConIa()]);
+  const contenido = { ...s.contenido, ...(reales.length ? { testimonios: reales } : {}) };
+  // La tienda avisa cuando los mensajes del asistente los procesa un proveedor de IA (9.3)
+  if (contenido.asistente || conIa) contenido.asistente = { ...asistenteDelSitio(contenido), conIa };
+  return { ...s, contenido };
 }
