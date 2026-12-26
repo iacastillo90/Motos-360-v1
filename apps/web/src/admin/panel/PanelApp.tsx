@@ -3,7 +3,7 @@
  * productos y motos (precio, oferta, foto, ficha, stock e inventario), ordena las categorías, edita el
  * contenido del sitio, aprueba los testimonios de clientes, revisa las solicitudes y los chats del asistente, configura el asistente,
  * gestiona los usuarios del panel y ve la sincronización con el sistema de inventario del local.
- * Arriba van los mismos enlaces de la tienda (Navbar) y a la izquierda, las secciones del panel (MenuPanel.tsx).
+ * Arriba van los mismos enlaces de la tienda (Navbar) con la cuenta y la salida, y a la izquierda, las secciones del panel (MenuPanel.tsx).
  * Cada usuario ve solo las secciones que su rol permite (packages/shared/src/permisos.ts);
  * la API revisa lo mismo en cada solicitud. Todo se guarda en la API (api.motos360.cl).
  */
@@ -34,7 +34,7 @@ import { Usuarios } from './Usuarios';
 import { Registro } from './Registro';
 import { Sincronizacion } from './Sincronizacion';
 import { RecuperarClave } from './RecuperarClave';
-import { BotonMenuPanel, MenuLateral } from './MenuPanel';
+import { AccionesEncabezado, BotonMenuPanel, MenuLateral } from './MenuPanel';
 import { Asistente } from './Asistente';
 import { Testimonios } from './Testimonios';
 
@@ -214,15 +214,23 @@ export default function PanelApp() {
     );
   }
 
-  const menu = { usuario: estado.usuario, pendientes: { pedidos: porPreparar, solicitudes: nuevas }, onSalir: cerrarSesion };
+  const { usuario } = estado;
+  const pendientes = { pedidos: porPreparar, solicitudes: nuevas };
   return (
     <div className="min-h-screen bg-fondo text-texto font-cuerpo">
       <a href="#contenido-panel" className="sr-only z-50 rounded-lg bg-tarjeta px-4 py-2 text-sm text-texto focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Saltar al contenido
       </a>
-      <Navbar panel={<BotonMenuPanel {...menu} />} />
+      <Navbar
+        panel={
+          <>
+            <AccionesEncabezado usuario={usuario} onSalir={cerrarSesion} />
+            <BotonMenuPanel usuario={usuario} pendientes={pendientes} onSalir={cerrarSesion} />
+          </>
+        }
+      />
       <div className="lg:flex">
-        <MenuLateral {...menu} />
+        <MenuLateral usuario={usuario} pendientes={pendientes} />
         <main id="contenido-panel" ref={mainRef} tabIndex={-1} className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 outline-none sm:py-8 lg:px-6">
           <PermisosContexto.Provider value={permisos}>
             <Routes>

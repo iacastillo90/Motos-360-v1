@@ -1,7 +1,7 @@
 /**
- * Menú lateral del panel: todas las secciones administrativas que el rol permite, la cuenta y la salida.
- * En pantallas anchas va fijo a la izquierda; en celular y tablet se abre desde el botón "Menú del panel" del encabezado,
- * que lleva los mismos enlaces de la tienda (Navbar).
+ * Menú del panel. A la izquierda, todas las secciones administrativas que el rol permite (en celular y tablet se abren
+ * con el botón "Panel" del encabezado). A la derecha del encabezado, junto a los enlaces de la tienda (Navbar),
+ * "Mi cuenta", "Ver sitio" y "Salir"; en celular no caben y quedan al pie del menú.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -71,56 +71,73 @@ interface Props {
 const base = 'flex min-h-11 w-full items-center lg:min-h-9 gap-3 rounded-lg px-3 py-1.5 text-left text-sm transition';
 const clase = ({ isActive }: { isActive: boolean }) => `${base} ${isActive ? 'bg-tarjeta font-semibold text-texto' : 'text-suave hover:bg-tarjeta/60 hover:text-texto'}`;
 
-function Contenido({ usuario, pendientes, onSalir }: Props) {
+function Secciones({ usuario, pendientes }: Omit<Props, 'onSalir'>) {
+  return (
+    <nav aria-label="Secciones del panel" className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+      {GRUPOS.map((g) => {
+        const visibles = g.secciones.filter((s) => s.permisos.some((p) => usuario.permisos.includes(p)));
+        if (!visibles.length) return null;
+        return (
+          <div key={g.titulo ?? 'inicio'}>
+            {g.titulo && <p className="px-3 pb-1 font-mono text-[11px] uppercase tracking-widest text-suave">{g.titulo}</p>}
+            <ul className="space-y-0.5">
+              {visibles.map(({ ruta, texto, Icono, aviso }) => {
+                const n = aviso ? pendientes[aviso.de] : 0;
+                return (
+                  <li key={ruta}>
+                    <NavLink end={ruta === '/admin'} to={ruta} className={clase}>
+                      <Icono className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="min-w-0 flex-1">{texto}</span>
+                      {n > 0 && <span className="rounded-full bg-marca px-2 py-0.5 font-mono text-[11px] text-white">{n}<span className="sr-only"> {aviso!.texto}</span></span>}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** "Mi cuenta", "Ver sitio" y "Salir". `clase` y `claseTexto` cambian según vayan en el encabezado o al pie del menú. */
+function Acciones({ usuario, onSalir, clase: estilo, claseTexto }: Omit<Props, 'pendientes'> & { clase: typeof clase; claseTexto?: string }) {
   return (
     <>
-      <nav aria-label="Secciones del panel" className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-        {GRUPOS.map((g) => {
-          const visibles = g.secciones.filter((s) => s.permisos.some((p) => usuario.permisos.includes(p)));
-          if (!visibles.length) return null;
-          return (
-            <div key={g.titulo ?? 'inicio'}>
-              {g.titulo && <p className="px-3 pb-1 font-mono text-[11px] uppercase tracking-widest text-suave">{g.titulo}</p>}
-              <ul className="space-y-0.5">
-                {visibles.map(({ ruta, texto, Icono, aviso }) => {
-                  const n = aviso ? pendientes[aviso.de] : 0;
-                  return (
-                    <li key={ruta}>
-                      <NavLink end={ruta === '/admin'} to={ruta} className={clase}>
-                        <Icono className="h-4 w-4 shrink-0" aria-hidden />
-                        <span className="min-w-0 flex-1">{texto}</span>
-                        {n > 0 && <span className="rounded-full bg-marca px-2 py-0.5 font-mono text-[11px] text-white">{n}<span className="sr-only"> {aviso!.texto}</span></span>}
-                      </NavLink>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        })}
-      </nav>
-      <div className="shrink-0 space-y-0.5 border-t border-linea p-3">
-        <p className="break-words px-3 pb-1 text-xs text-suave">{usuario.email} · {NOMBRE_ROL[usuario.rol]}</p>
-        <NavLink to="/admin/cuenta" className={clase}>
-          <UserRound className="h-4 w-4 shrink-0" aria-hidden /> Mi cuenta
-        </NavLink>
-        <a href="/" target="_blank" rel="noopener" className={clase({ isActive: false })}>
-          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
-          <span>Ver sitio<span className="sr-only"> (abre en otra pestaña)</span></span>
-        </a>
-        <button type="button" onClick={onSalir} className={clase({ isActive: false })}>
-          <LogOut className="h-4 w-4 shrink-0" aria-hidden /> Salir
-        </button>
-      </div>
+      <NavLink to="/admin/cuenta" title={`Mi cuenta: ${usuario.email} · ${NOMBRE_ROL[usuario.rol]}`} className={estilo}>
+        <UserRound className="h-4 w-4 shrink-0" aria-hidden />
+        <span className={claseTexto}>Mi cuenta</span>
+      </NavLink>
+      <a href="/" target="_blank" rel="noopener" title="Ver sitio" className={estilo({ isActive: false })}>
+        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
+        <span className={claseTexto}>Ver sitio<span className="sr-only"> (abre en otra pestaña)</span></span>
+      </a>
+      <button type="button" onClick={onSalir} title="Salir" className={estilo({ isActive: false })}>
+        <LogOut className="h-4 w-4 shrink-0" aria-hidden />
+        <span className={claseTexto}>Salir</span>
+      </button>
     </>
   );
 }
 
-/** Fijo a la izquierda, bajo el encabezado. Si no caben, las secciones se desplazan por dentro; la cuenta y la salida quedan siempre a la vista. */
-export function MenuLateral(p: Props) {
+const claseEncabezado = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex min-h-11 min-w-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm transition ${isActive ? 'bg-tarjeta font-semibold text-texto' : 'text-suave hover:bg-tarjeta/60 hover:text-texto'}`;
+
+/** Lado derecho del encabezado. Entre 1024 y 1279 px los enlaces de la tienda no dejan espacio: quedan solo los íconos, con su nombre para lectores de pantalla. */
+export function AccionesEncabezado(p: Omit<Props, 'pendientes'>) {
+  return (
+    <div className="hidden items-center gap-1 sm:flex">
+      <Acciones {...p} clase={claseEncabezado} claseTexto="lg:sr-only xl:not-sr-only" />
+    </div>
+  );
+}
+
+/** Fijo a la izquierda, bajo el encabezado. Si no caben, las secciones se desplazan por dentro. */
+export function MenuLateral(p: Omit<Props, 'onSalir'>) {
   return (
     <aside className="sticky top-20 hidden h-[calc(100vh-5rem)] w-60 shrink-0 flex-col border-r border-linea bg-superficie lg:flex">
-      <Contenido {...p} />
+      <Secciones {...p} />
     </aside>
   );
 }
@@ -160,7 +177,11 @@ export function BotonMenuPanel(p: Props): ReactNode {
                 <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
-            <Contenido {...p} />
+            <Secciones usuario={p.usuario} pendientes={p.pendientes} />
+            <div className="shrink-0 space-y-0.5 border-t border-linea p-3 sm:hidden">
+              <p className="break-words px-3 pb-1 text-xs text-suave">{p.usuario.email} · {NOMBRE_ROL[p.usuario.rol]}</p>
+              <Acciones usuario={p.usuario} onSalir={p.onSalir} clase={clase} />
+            </div>
           </div>
           <div className="flex-1" onClick={cerrar} />
         </div>,

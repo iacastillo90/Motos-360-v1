@@ -61,8 +61,8 @@ const navItems = (): NavItem[] => [
 ];
 
 /**
- * `panel`: el encabezado va en el panel del dueño (/admin). Lleva los mismos enlaces, suma ese botón para abrir el
- * menú del panel en celular y no muestra el carro ni el modo claro/oscuro (el panel siempre va en oscuro).
+ * `panel`: el encabezado va en el panel del dueño (/admin). Lleva los mismos enlaces, suma a la
+ * derecha lo que se le pasa (la cuenta, la salida y el botón del menú en celular) y no muestra el carro ni el modo claro/oscuro (el panel siempre va en oscuro).
  */
 export const Navbar: React.FC<{ panel?: React.ReactNode }> = ({ panel }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

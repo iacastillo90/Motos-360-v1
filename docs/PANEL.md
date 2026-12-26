@@ -4,9 +4,9 @@ El panel tiene varios usuarios. Cada uno tiene un **rol** (dueño o vendedor) y 
 
 ## Menú y encabezado
 
-- **Izquierda:** todas las secciones que el rol permite, agrupadas en Ventas, Catálogo, Tienda y Administración, con el número de pedidos y solicitudes por atender. Abajo, la cuenta, "Ver sitio" y "Salir". Código: `apps/web/src/admin/panel/MenuPanel.tsx`; una sección nueva se agrega en `GRUPOS`.
-- **Arriba:** el mismo encabezado de la tienda (`Navbar`), sin carro ni botón de modo claro.
-- **Celular y tablet:** el menú se abre con el botón "Panel" del encabezado; la hamburguesa abre los enlaces de la tienda.
+- **Izquierda:** todas las secciones que el rol permite, agrupadas en Ventas, Catálogo, Tienda y Administración, con el número de pedidos y solicitudes por atender. Código: `apps/web/src/admin/panel/MenuPanel.tsx`; una sección nueva se agrega en `GRUPOS`.
+- **Arriba:** el mismo encabezado de la tienda (`Navbar`), sin carro ni botón de modo claro. A la derecha, "Mi cuenta", "Ver sitio" y "Salir"; entre 1024 y 1279 px quedan solo sus íconos.
+- **Celular y tablet:** el menú se abre con el botón "Panel" del encabezado; la hamburguesa abre los enlaces de la tienda. En celular (menos de 640 px), "Mi cuenta", "Ver sitio" y "Salir" van al pie de ese menú.
 
 ## Roles y permisos
 
@@ -385,7 +385,7 @@ El panel se usa con teclado y lector de pantalla con el mismo criterio que la ti
 - **Errores**: un error de validación va junto a su campo y el foco va a él (`useErrorCampo` o `enfocarPrimerError`). Los avisos generales van con `Mensajes` (error con `role=alert`, aviso con `role=status`).
 - **Foco**: no uses `outline-none` en campos ni botones (el anillo plateado de `:focus-visible` está en `index.css`); el borde de los campos es `borde-campo` (≥ 3:1). Un `input type=file` oculto va dentro de su `label`, que muestra el foco con `has-[:focus-visible]:outline-2`. Los botones de envío usan `aria-disabled` (con una guarda en el `onSubmit`) en vez de `disabled`, para que el foco no se pierda mientras guardan. Si una acción saca de la lista el elemento con foco, el foco va al conteo de la lista.
 - **Navegación**: cada sección tiene un `h1`; al cambiar de sección, y al entrar desde el login, el foco va a él y la pestaña del navegador se titula por sección (`tituloPanel` en `PanelApp.tsx`). Hay un enlace "Saltar al contenido".
-- **Nombres**: un botón o enlace solo con icono lleva texto `sr-only` (en móvil, "Ver sitio", "Mi cuenta" y "Salir" usan `sr-only sm:not-sr-only`, nunca `hidden`). Los enlaces que abren otra pestaña lo dicen en texto `sr-only`.
+- **Nombres**: un botón o enlace solo con icono lleva texto `sr-only` ("Mi cuenta", "Ver sitio" y "Salir" usan `lg:sr-only xl:not-sr-only` en el encabezado, nunca `hidden`). Los enlaces que abren otra pestaña lo dicen en texto `sr-only`.
 - **Contraste**: botones `bg-marca text-white` (5,29:1 con el rojo #d41a23). Texto rojo sobre fondo oscuro con `text-marca-claro`.
 - **Confirmaciones**: el panel usa `window.confirm` (nativo, accesible). Si algún día se cambia por una ventana propia, usa `useDialogo` (`ui/hooks/useDialogo.ts`).
 
