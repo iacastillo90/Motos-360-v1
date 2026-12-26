@@ -10,7 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 4.13 y 7.2: las visitas del equipo no cuentan, y aviso de cookies más chico (pedido por Andres; espera su elección) | `claude/project-thread-oar4ot` (#162) | `lib/analytics.ts`, `lib/equipo.ts` (nuevo), `AvisoCookies.tsx`, `index.html` | `PanelApp.tsx`, CSP de `.htaccess` y `nginx.conf` | 26-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
@@ -31,6 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 4.13 las visitas del equipo no cuentan en Estadísticas ni en Google Analytics (pedido por Andres; toca `PanelApp.tsx`) | #162 | 26-dic |
 | A | 4.13 estadísticas del panel: visitas, productos, ventas, asistente y zonas calientes, con Excel (pedido por Andres; toca `packages/shared`, `pedido.model.ts`, `app.ts`, `PanelApp.tsx` y la CSP). Cambia el texto del aviso de cookies | #161 | 26-dic |
 | A | 5.6 más de 100 preguntas frecuentes del asistente sin IA, con tono cercano (pedido por Andres; toca `packages/shared` y `app.ts`: límite de tamaño de la ruta del panel del asistente) | #159 | 26-dic |
 | A | 9.3 modo con IA del asistente, además del guiado (toca `packages/shared`, `env.ts`, `app.ts`, `package.json` y lock de la API). Falta probarlo con un token y un Atlas reales | #158 | 26-dic |

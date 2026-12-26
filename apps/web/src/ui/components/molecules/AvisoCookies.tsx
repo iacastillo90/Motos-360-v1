@@ -19,11 +19,10 @@ function contenedor() {
 
 // Mismo estilo para los dos botones: aceptar y rechazar pesan lo mismo.
 const BOTON =
-  'flex-1 sm:flex-none min-h-9 rounded-md border border-white/40 bg-white/5 px-3 py-1 text-[13px] font-semibold text-texto hover:border-white hover:bg-white/15';
+  'flex-1 sm:flex-none sm:w-32 min-h-11 rounded-md border border-white/40 bg-white/5 px-5 py-2 text-sm font-semibold text-texto hover:border-white hover:bg-white/15';
 
 /**
- * Aviso de cookies (tarea 7.2). Una tarjeta chica abajo a la izquierda, que no tapa los botones de WhatsApp ni del
- * asistente; el detalle está en Privacidad. No es modal: se puede seguir usando la tienda, y no se carga
+ * Aviso de cookies (tarea 7.2). No es modal: se puede seguir usando la tienda, y no se carga
  * ninguna analítica hasta que se acepte. Si se abre desde "Preferencias de cookies" (pie), recibe
  * el foco, y al elegir el foco vuelve a ese enlace.
  */
@@ -60,16 +59,17 @@ export default function AvisoCookies() {
       ref={region}
       tabIndex={-1}
       aria-label="Aviso de cookies"
-      className="fixed bottom-3 left-3 right-[5.75rem] z-50 rounded-xl border border-white/15 bg-superficie/95 p-3 text-texto shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur sm:bottom-4 sm:left-4 sm:right-auto sm:py-2"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-superficie/95 px-4 py-3 text-texto shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur sm:px-6 sm:py-4"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <p className="text-[13px] leading-snug text-neutral-200">
-          ¿Podemos contar tu visita con cookies? Sin tu nombre ni contacto.{' '}
+      <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+        <p className="min-w-0 flex-1 text-[13px] leading-snug text-neutral-200 sm:text-sm">
+          Usamos cookies necesarias para que la tienda funcione. Si aceptas, también contaremos visitas y compras,
+          con Google Analytics y una medición propia, sin tu nombre ni tus datos de contacto. Puedes cambiar tu elección en el pie de página.{' '}
           <Link to="/privacidad" className="font-semibold text-texto underline underline-offset-2 hover:text-marca-claro">
-            Ver más
+            Política de privacidad
           </Link>
         </p>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 gap-3">
           <button type="button" onClick={() => responder(false)} className={BOTON}>
             Rechazar
           </button>
