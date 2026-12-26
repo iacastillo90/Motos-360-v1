@@ -587,7 +587,7 @@
       {
         "titulo": "Correos de ofertas",
         "parrafos": [
-          "Solo te enviamos ofertas si lo aceptas expresamente. Cada correo trae un enlace para darte de baja."
+          "Solo te enviamos ofertas si lo aceptas expresamente. Para dejar de recibirlas, escríbenos a {{email}} y te sacamos de la lista."
         ]
       },
       {

@@ -24,6 +24,7 @@ La lista está en un solo lugar: [`packages/shared/src/permisos.ts`](../packages
 | `usuarios.gestionar` | Crear usuarios, cambiar su rol y desactivarlos | ✅ | — |
 | `auditoria.ver` | Ver el registro de cambios | ✅ | — |
 | `clientes.ver` | Ver la lista de clientes con sus datos de contacto y sus compras, y descargarla a Excel | ✅ | — |
+| `clientes.datos` | Entregar a una persona los datos que la tienda guarda de ella, y borrarlos o anonimizarlos cuando lo pide | ✅ | — |
 | `asistente.configurar` | Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, convertir las preguntas sin respuesta, probarlo y borrar conversaciones (ver `docs/CHATBOT.md`) | ✅ | — |
 
 Todos los usuarios, con cualquier rol, pueden cambiar su propia clave en **Mi cuenta**.
@@ -128,7 +129,7 @@ API: `GET /v1/admin/resumen` (`pedidos.ver`):
 ## Solicitudes: archivar y borrar (4.8)
 
 - **Archivar** (dueño y vendedor, `solicitudes.gestionar`): la solicitud sale de la lista, del contador de nuevas y del resumen, pero se guarda. Se ve con el filtro Mostrar → Archivadas, y desde ahí se devuelve a la lista. Si la persona vuelve a escribir en un chat archivado o se suscribe de nuevo, vuelve sola.
-- **Borrar** (solo dueño, `solicitudes.borrar`): para spam y para quien pide eliminar sus datos (Ley 21.719). Pide confirmación, borra de verdad y no se puede deshacer. En el Registro quedan quién, cuándo, el número y el tipo, nunca los datos de la persona.
+- **Borrar** (solo dueño, `solicitudes.borrar`): para spam y para quien pide eliminar una solicitud (para todos sus datos, ver [Clientes](#cuando-una-persona-pide-sus-datos)). Pide confirmación, borra de verdad y no se puede deshacer. En el Registro quedan quién, cuándo, el número y el tipo, nunca los datos de la persona.
 - **Lo que borrar no alcanza:** el correo de aviso que ya llegó a la tienda, los pedidos de esa persona y los respaldos de MongoDB hasta que vencen (ver [RESPALDOS.md](RESPALDOS.md)).
 
 API:
@@ -155,6 +156,30 @@ Panel → **Clientes** (solo dueño, `clientes.ver`). La lista se arma sola con 
 - **Para mandar ofertas** usa solo a quienes tienen "Sí" en la última columna: los demás no las pidieron.
 
 API (`clientes.ver`): `GET /v1/admin/clientes?q=&origen=&pagina=` (50 por página) y `GET /v1/admin/clientes/exportar?q=&origen=`.
+
+### Cuando una persona pide sus datos
+
+La ley le da derecho a pedir una copia de sus datos y a que se borren. Hoy rige la Ley 19.628, que da **2 días hábiles** para responder (art. 16). La Ley 21.719 da 30 días corridos (art. 11) y rige desde el **15 de octubre de 2027** (la Ley 21.855, publicada el 23-nov-2026, postergó la fecha original del 1 de diciembre de 2026).
+
+1. Confirma que quien pide es la misma persona (que escriba desde ese correo o teléfono).
+2. Panel → Clientes → **Sus datos** en la persona. Si no está en la lista, búscala abajo por su correo o teléfono completo: también encuentra lo archivado.
+3. Revisa lo marcado. Lo que coincide con su correo viene marcado; lo que coincide solo por teléfono o por nombre (los testimonios no guardan correo ni teléfono) viene sin marcar, porque puede ser de otra persona.
+4. **Descargar sus datos** entrega un Excel con un dato por fila, incluidas las notas de la tienda. **Borrar sus datos** pide confirmación y no se puede deshacer.
+
+| Registro | Al borrar |
+|---|---|
+| Solicitud, suscripción a ofertas, chat, testimonio | Se elimina |
+| Pedido anulado que nunca se pagó, 7 días después de su último cambio | Queda sin nombre, correo, teléfono, RUT, dirección, factura ni notas, y su enlace privado deja de abrir. Se conservan productos, montos, región y fechas |
+| Pedido con pago (aunque se haya devuelto) o con documento tributario | No se toca. El plazo para borrarlo está por confirmar con el contador |
+| Pedido en curso | No se toca hasta que termine |
+
+**Lo que el panel no alcanza:** los correos y WhatsApp de la tienda, Mercado Pago, el sistema del local y los respaldos (30 días). En el Registro quedan los números de lo borrado, no de quién era: si se restaura un respaldo, hay que volver a borrar esos números.
+
+API (`clientes.datos`, por POST para que el correo no quede en los logs): `POST /v1/admin/clientes/datos` con `{ id }`; `POST /v1/admin/clientes/datos/exportar` y `/borrar` con `{ id, claves }`.
+
+### Plazo de conservación de las solicitudes
+
+`SOLICITUDES_CONSERVAR_MESES` (variable de entorno de la API) borra solas, una vez al día, las solicitudes de contacto, mayoristas y reservas de moto que llevan esos meses sin cambios, también las archivadas. **Viene en 0: no se borra nada** hasta que la tienda decida el plazo. No incluye las suscripciones (valen hasta que la persona pide salir) ni los chats (su plazo está en Panel → Asistente). En el Registro queda cuántas se borraron.
 
 ## Asistente de la tienda (5.5)
 

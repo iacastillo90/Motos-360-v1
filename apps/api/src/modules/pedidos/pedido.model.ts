@@ -16,6 +16,9 @@ import {
   type TipoDocumentoTributario,
 } from '@motos360/shared';
 
+/** Reemplazo del correo en un pedido anonimizado. ".invalid" nunca existe: no le puede llegar nada a nadie. */
+export const EMAIL_ANONIMO = 'datos-eliminados@motos360.invalid';
+
 export interface ILineaPedido {
   productoId: string;
   nombre: string;
@@ -92,6 +95,8 @@ export interface IPedido {
   historial: { estado: EstadoPedido; en: Date; por: string; nota?: string }[];
   nota?: string;
   ipHash?: string;
+  /** Se quitaron los datos de la persona a pedido suyo (modules/clientes/datos-persona.service.ts). */
+  anonimizadoEn?: Date;
   creadoEn: Date;
   actualizadoEn: Date;
 }
@@ -219,6 +224,7 @@ const pedidoSchema = new Schema<IPedido>(
     historial: [{ _id: false, estado: { type: String, enum: ESTADOS_PEDIDO }, en: Date, por: String, nota: String }],
     nota: String,
     ipHash: String,
+    anonimizadoEn: Date,
   },
   { timestamps: { createdAt: 'creadoEn', updatedAt: 'actualizadoEn' }, versionKey: false },
 );

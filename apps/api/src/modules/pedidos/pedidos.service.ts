@@ -86,7 +86,8 @@ export function aAdmin(d: PedidoDoc, tiendaUrl?: string): PedidoAdmin {
   return {
     ...p,
     id: String(d._id),
-    cliente: { nombre: d.cliente.nombre, email: d.cliente.email, telefono: d.cliente.telefono, ...(d.cliente.rut ? { rut: d.cliente.rut } : {}) },
+    // Anonimizado: el panel no ofrece escribir a un correo ni a un teléfono que ya no existen
+    cliente: d.anonimizadoEn ? { nombre: d.cliente.nombre, email: '', telefono: '' } : { nombre: d.cliente.nombre, email: d.cliente.email, telefono: d.cliente.telefono, ...(d.cliente.rut ? { rut: d.cliente.rut } : {}) },
     despacho: { ...p.despacho, ...(d.despacho.notas ? { notas: d.despacho.notas } : {}) },
     pago: {
       ...p.pago,
