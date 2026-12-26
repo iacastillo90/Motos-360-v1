@@ -424,7 +424,7 @@ Construido en la 5.4 (rama `feat/asistente-widget`). Archivos: `apps/web/src/ui/
 
 ## 8. Privacidad (Ley 21.719)
 
-La política de privacidad del sitio ya cita la Ley 21.719, vigente desde diciembre de 2026. El abogado confirma las obligaciones en la 7.1; el diseño apunta a:
+La política de privacidad del sitio ya cita la Ley 21.719, que rige desde el 15 de octubre de 2027 (la Ley 21.855 la postergó; hoy rige la Ley 19.628). El abogado confirma las obligaciones en la 7.1; el diseño apunta a:
 
 - **Aviso antes del primer mensaje** (texto `sitio.asistente.avisoPrivacidad`, editable): es un asistente automático, no una persona; guardamos la conversación para atenderte y mejorar el servicio durante el plazo indicado; no escribas RUT, dirección ni datos de pago; enlace a `/privacidad`. Si eliges seguir por WhatsApp, la conversación sigue en esa aplicación.
 - **Consentimiento** para nombre y teléfono: casilla sin marcar, separada, con finalidad específica (responder esta consulta). Se guarda fecha y versión del aviso. Sin consentimiento, no se guardan nombre ni teléfono.

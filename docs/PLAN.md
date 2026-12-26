@@ -57,7 +57,7 @@
 - Un pedido sin pagar retiene stock 2 horas y se permiten 20 por hora por IP: alguien podría dejar sin stock productos escasos (3.2 y 6.1). **Resuelto en 3.2 (#47):** máximo 2 pendientes por IP o correo, límite propio para crear pedidos, tope por línea según stock y `horasParaPagar` ≤ 24.
 - El token privado del pedido (`?t=`) queda escrito en los logs de acceso (6.1).
 - La API no maneja `unhandledRejection` ni `uncaughtException` (6.6).
-- La política de privacidad cita la Ley 21.719 (datos personales, vigencia diciembre 2026): el abogado debe revisarla (7.1).
+- La política de privacidad cita la Ley 21.719 (datos personales, postergada al 15 de octubre de 2027 por la Ley 21.855; hoy rige la Ley 19.628): el abogado debe revisarla (7.1).
 
 **Falta o hay que decidir:**
 - No hay CI (no existe `.github/`).
