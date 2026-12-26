@@ -11,8 +11,8 @@
 
 const TEXTO = 'Hello Summer !!';
 
-/** Lo que dura una pasada, en segundos. Termina antes de que el video muestre "MOTOS 360" (3,9 s). */
-export const DURACION = 4.1;
+/** Lo que dura una pasada, en segundos. El saludo va saliendo cuando los artículos caen a la mesa (2,3 s). */
+export const DURACION = 3.4;
 
 /** Trazos por carácter: [ancho de avance, path], con 100 unidades por em y la línea base en y = 0. */
 const GLIFOS: Record<string, [number, string]> = {
@@ -56,8 +56,8 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   if (t <= 0 || t >= DURACION) return;
 
   const angosto = W < 768;
-  const A = H * (angosto ? 0.42 : 0.52); // alto de la cresta
-  const em = Math.min((W * 0.88) / (ANCHO_TEXTO / 100), H * 0.23); // tamaño de la letra
+  const A = H * (angosto ? 0.24 : 0.3); // alto de la cresta: baja, para no tapar la mesa del video
+  const em = Math.min((W * 0.88) / (ANCHO_TEXTO / 100), H * 0.14); // tamaño de la letra
   const anchoTexto = (ANCHO_TEXTO / 100) * em;
   const cola = Math.max(W * 0.55, A * 1.5);
 
@@ -90,7 +90,7 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
     const desde = Math.max(PICO * A, frente - W - paso);
     const hasta = Math.min(fin, frente + paso);
     const puntos: [number, number][] = [];
-    for (let d = hasta; d > desde; d -= paso) puntos.push([frente - d, H - altura(d, fase) - subir]);
+    for (let d = hasta; d > desde; d -= paso) puntos.push([frente - d, H - altura(d, fase) - subir * suave((fin - d) / (cola * 0.5))]);
     puntos.push([frente - desde, H - altura(desde, fase) - subir]);
     return puntos;
   };
