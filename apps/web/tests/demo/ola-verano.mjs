@@ -4,7 +4,7 @@ import { register } from 'tsx/esm/api';
 register();
 globalThis.Path2D = class { constructor(d) { this.d = d; } };
 const { esVerano } = await import('../../src/ui/components/organisms/OlaVerano.tsx');
-const { dibujarOla, altoLibre, DURACION, ENTRADA, QUIETO, SALIDA } = await import('../../src/ui/components/organisms/dibujoOla.ts');
+const { dibujarOla, DURACION, ENTRADA, QUIETO, SALIDA } = await import('../../src/ui/components/organisms/dibujoOla.ts');
 
 let ok = 0, fail = 0;
 const check = (nombre, cond, extra = '') => { if (cond) { ok++; console.log('OK  ', nombre); } else { fail++; console.log('FAIL', nombre, extra); } };
@@ -37,10 +37,10 @@ check('tiempos: entra en 1 s, queda 3 s y sale en 1 s', ENTRADA === 1 && QUIETO 
 for (const [nombre, W, H] of [['computador', 1440, 756], ['pantalla grande', 1920, 936], ['celular', 375, 560]]) {
   check(`${nombre}: antes y después de la pasada no queda nada dibujado`, !dibujar(W, H, 0).llamadas && !dibujar(W, H, DURACION).llamadas);
   check(`${nombre}: a mitad de la pasada está el saludo completo (13 letras y signos)`, dibujar(W, H, DURACION / 2).letras === 13, `letras: ${dibujar(W, H, DURACION / 2).letras}`);
-  // Lo pidió el dueño: mientras el saludo está quieto se ven completos los productos de la mesa
+  // Tamaño elegido por Andres: quieto, el saludo no pasa del tercio de abajo del Hero
   let arriba = Infinity;
   for (let t = ENTRADA; t <= ENTRADA + QUIETO; t += 0.05) arriba = Math.min(arriba, dibujar(W, H, t).arriba);
-  check(`${nombre}: quieto, el saludo queda bajo los productos de la mesa`, arriba >= H - altoLibre(W, H) - 2, `sobra: ${(arriba - H + altoLibre(W, H)).toFixed(1)} px`);
+  check(`${nombre}: quieto, el saludo queda en el tercio de abajo`, arriba >= H * 0.66, `llega a ${(arriba / H).toFixed(2)} del alto`);
   let invalidos = 0;
   for (let t = 0; t <= DURACION; t += 1 / 60) invalidos += dibujar(W, H, t).invalidos;
   check(`${nombre}: ningún cuadro usa números inválidos`, invalidos === 0, `inválidos: ${invalidos}`);

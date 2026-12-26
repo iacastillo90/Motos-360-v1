@@ -1,9 +1,8 @@
 /*
  * Dibujo de la ola del saludo de verano del Hero ("Hello Summer !!").
  *
- * Una ola entra desde la izquierda con el saludo flotando detrás de la cresta, lo deja unos segundos
- * al centro y se lo lleva por la derecha. Cada letra sigue la altura y la pendiente del agua.
- * Mientras el saludo está quieto, agua y letras quedan por debajo de los productos de la mesa. Todo depende solo del tiempo `t`, sin estado entre cuadros:
+ * Una ola cruza el Hero de izquierda a derecha con el saludo montado en el lomo: cada letra sigue
+ * la altura y la pendiente del agua. Todo depende solo del tiempo `t`, sin estado entre cuadros:
  * se puede pausar, cambiar el tamaño de la ventana o dibujar un instante suelto.
  *
  * Las letras son trazos de la fuente Knewave (licencia SIL OFL 1.1), así no se descarga la fuente
@@ -17,16 +16,6 @@ export const ENTRADA = 1;
 export const QUIETO = 3;
 export const SALIDA = 1;
 export const DURACION = ENTRADA + QUIETO + SALIDA;
-
-/** Hasta dónde llegan hacia abajo los productos de la mesa en hero.mp4 (fracción del alto del video). */
-const BASE_PRODUCTOS = 0.842;
-
-/** Alto libre, en px, entre el borde inferior del Hero y los productos de la mesa. */
-export const altoLibre = (W: number, H: number) => {
-  // El video llena el Hero (object-cover, centrado): en pantallas anchas se recorta arriba y abajo
-  const altoVideo = Math.max(H, (W * 9) / 16) * 1.01;
-  return Math.max(64, H / 2 - (BASE_PRODUCTOS - 0.5) * altoVideo);
-};
 
 /** Trazos por carácter: [ancho de avance, path], con 100 unidades por em y la línea base en y = 0. */
 const GLIFOS: Record<string, [number, string]> = {
@@ -69,32 +58,40 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   ctx.clearRect(0, 0, W, H);
   if (t <= 0 || t >= DURACION) return;
 
-  const libre = altoLibre(W, H);
-  const nivel = libre * 0.34; // agua tranquila bajo el saludo
-  const A = libre * 1.4; // alto de la cresta, que solo cruza al entrar
-  const em = Math.min((W * 0.88) / (ANCHO_TEXTO / 100), libre * 0.87); // tamaño de la letra
+  const angosto = W < 768;
+  const A = H * (angosto ? 0.24 : 0.3); // alto de la cresta: tamaño elegido por Andres; deja ver los productos de la mesa del video
+  const em = Math.min((W * 0.88) / (ANCHO_TEXTO / 100), H * 0.14); // tamaño de la letra
   const anchoTexto = (ANCHO_TEXTO / 100) * em;
-  const cola = Math.max(W * 0.4, A * 2);
+  const cola = Math.max(W * 0.55, A * 1.5);
 
-  // Entrada: la cresta cruza toda la pantalla y el saludo llega detrás, frenando hasta el centro
-  const e = 1 - (1 - limitar(t / ENTRADA)) ** 2;
-  const partida = -A * 0.35;
-  const ventaja = anchoTexto / 2 + A * 0.95; // cuánto va la cresta delante del centro del texto
-  const frente = partida + (W + A * 1.3 - partida) * e;
-  // Salida: el agua se retira hacia la derecha y se lleva el saludo, cada vez más rápido
-  const v = limitar((t - ENTRADA - QUIETO) / SALIDA);
-  const q = v * v;
-  const centro = partida - ventaja + (W / 2 - partida + ventaja) * e + (W / 2 + anchoTexto / 2 + em) * q;
-  const orilla = -cola * 1.1 + (W + cola * 1.1) * q; // donde termina el agua por la izquierda
+  // Recorrido: entra rápido y frena, avanza apenas mientras el saludo está a la vista y sale acelerando
+  const ventaja = anchoTexto / 2 + A * 0.72; // cuánto va la cresta delante del centro del texto
+  const deriva = W * (angosto ? 0.015 : 0.05); // lo que avanza a cada lado del centro mientras espera
+  const paseo = (2 * deriva) / QUIETO; // px por segundo
+  const inicio = -ventaja - A * 0.5;
+  const final = W + anchoTexto / 2 + cola;
+  let centro: number;
+  if (t < ENTRADA) {
+    const falta = 1 - t / ENTRADA;
+    const llegada = W / 2 - deriva;
+    centro = llegada - paseo * ENTRADA * falta - (llegada - inicio - paseo * ENTRADA) * falta * falta;
+  } else if (t < ENTRADA + QUIETO) {
+    centro = W / 2 - deriva + paseo * (t - ENTRADA);
+  } else {
+    const u = (t - ENTRADA - QUIETO) / SALIDA;
+    const partida = W / 2 + deriva;
+    centro = partida + paseo * SALIDA * u + (final - partida - paseo * SALIDA) * u * u;
+  }
+  const frente = centro + ventaja;
 
-  // Altura del agua sobre el borde inferior en cada `x`
-  const altura = (x: number, fase = 0) => {
-    const u = (frente - x) / A;
-    const cresta = (A - nivel) * Math.exp(-(((u - 0.38) / 0.4) ** 2));
-    const vaiven = libre * 0.04 * Math.sin(x / (libre * 1.15) - t * 3.2 + fase) * suave((u - 0.5) / 0.6);
-    // Al irse, el agua se levanta un poco bajo el saludo, como una ola que lo empuja
-    const empuje = libre * 0.25 * Math.sin(Math.PI * v) * Math.exp(-(((x - centro + anchoTexto * 0.3) / (anchoTexto * 0.45)) ** 2));
-    return (nivel + cresta + vaiven + empuje) * suave((x - orilla) / cola);
+  // Altura del agua sobre el borde inferior, según la distancia `d` detrás del frente
+  const fin = ventaja + anchoTexto / 2 + cola;
+  const altura = (d: number, fase = 0) => {
+    const u = d / A;
+    const cuerpo = 0.46 * suave((fin - d) / cola);
+    const cresta = 0.52 * Math.exp(-(((u - 0.38) / 0.4) ** 2));
+    const vaiven = 0.05 * Math.sin(u * 3.4 + t * 5 + fase) * suave((u - 0.5) / 0.6);
+    return A * (cuerpo + cresta + vaiven * suave((fin - d) / cola));
   };
 
   const X = (u: number) => frente - u * A;
@@ -102,14 +99,13 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   const PICO = 0.38;
   const paso = Math.max(8, W / 110);
 
-  /** Borde superior del agua, desde la orilla hasta la cresta (solo lo que cae en pantalla). */
+  /** Borde superior, desde la cola hasta la cresta. */
   const lomo = (subir: number, fase = 0) => {
-    const desde = Math.max(-paso, orilla);
-    const hasta = Math.min(X(PICO), W + paso);
+    const desde = Math.max(PICO * A, frente - W - paso);
+    const hasta = Math.min(fin, frente + paso);
     const puntos: [number, number][] = [];
-    const punto = (x: number) => puntos.push([x, H - altura(x, fase) - subir * suave((x - orilla) / (cola * 0.5))]);
-    for (let x = desde; x < hasta; x += paso) punto(x);
-    punto(hasta);
+    for (let d = hasta; d > desde; d -= paso) puntos.push([frente - d, H - altura(d, fase) - subir * suave((fin - d) / (cola * 0.5))]);
+    puntos.push([frente - desde, H - altura(desde, fase) - subir]);
     return puntos;
   };
   const seguir = (puntos: [number, number][]) => puntos.forEach(([x, y]) => ctx.lineTo(x, y));
@@ -166,7 +162,7 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
     });
     ctx.setLineDash([A * (0.5 - i * 0.07), A * (0.16 + i * 0.07)]);
     // El dibujo de las vetas viaja con la ola, pero más lento: se ve correr el agua
-    ctx.lineDashOffset = -(frente * 0.35 + t * libre * 0.5) - i * A * 0.3;
+    ctx.lineDashOffset = -(principal[0][0] - frente * 0.35) - i * A * 0.3;
     ctx.lineWidth = A * (0.026 - i * 0.004);
     ctx.strokeStyle = `rgba(214, 255, 250, ${0.55 - i * 0.1})`;
     ctx.stroke();
@@ -188,10 +184,8 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   ctx.strokeStyle = '#f6fffd';
   ctx.lineWidth = A * 0.035;
   ctx.beginPath();
-  // En la orilla el agua llega a cero: ahí la franja no se dibuja, para no dejar una raya en el borde
-  const conEspuma = principal.filter(([x, y]) => x < 0 || H - y > libre * 0.06);
-  if (conEspuma.length) ctx.moveTo(conEspuma[0][0], conEspuma[0][1]);
-  seguir(conEspuma);
+  ctx.moveTo(principal[0][0], principal[0][1]);
+  seguir(principal);
   labio();
   ctx.stroke();
   const globo = (x: number, y: number, r: number) => {
@@ -201,18 +195,20 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   ctx.beginPath();
   // Los globos del lomo van fijos al agua (quedan atrás mientras la ola avanza)
   const cada = A * 0.075;
-  for (let n = Math.floor(Math.max(-cada, orilla) / cada); n * cada < Math.min(X(PICO), W + cada); n++) {
+  for (let n = Math.floor((frente - Math.min(fin, frente)) / cada); n * cada < X(PICO); n++) {
     const x = n * cada;
-    const r = A * (0.014 + 0.026 * azar(n)) * (0.6 + 0.9 * suave(1.5 - (frente - x) / A));
-    globo(x, H - altura(x) + r * 0.35, r * suave((x - orilla) / (cola * 0.2)));
+    if (x < -cada || x > W + cada) continue;
+    const d = frente - x;
+    const r = A * (0.014 + 0.026 * azar(n)) * (0.6 + 0.9 * suave(1.5 - d / A));
+    globo(x, H - altura(d) + r * 0.35, r);
   }
   // Los del labio caen con la cresta
   for (let i = 0; i <= 13; i++) {
-    const k = i / 13;
-    const p = 1 - k;
-    const bx = p * p * p * PICO + 3 * p * p * k * 0.12 + 3 * p * k * k * -0.24 + k * k * k * punta[0];
-    const by = p * p * p * 0.98 + 3 * p * p * k * 1.04 + 3 * p * k * k * 0.98 + k * k * k * punta[1];
-    const r = A * (0.028 + 0.03 * azar(i + 50) + 0.035 * Math.sin(k * 2.6)) * (1 - 0.55 * k ** 6) * (1 + 0.12 * Math.sin(t * 9 + i * 1.7));
+    const q = i / 13;
+    const p = 1 - q;
+    const bx = p * p * p * PICO + 3 * p * p * q * 0.12 + 3 * p * q * q * -0.24 + q * q * q * punta[0];
+    const by = p * p * p * 0.98 + 3 * p * p * q * 1.04 + 3 * p * q * q * 0.98 + q * q * q * punta[1];
+    const r = A * (0.028 + 0.03 * azar(i + 50) + 0.035 * Math.sin(q * 2.6)) * (1 - 0.55 * q ** 6) * (1 + 0.12 * Math.sin(t * 9 + i * 1.7));
     globo(X(bx), Y(by), r);
   }
   // Espuma que empuja la ola a ras de suelo
@@ -244,10 +240,10 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
     const x = centro + (l.centro - ANCHO_TEXTO / 2) * escala;
     if (x < -em || x > W + em) return [];
     // La altura se promedia en el ancho de la letra para que no tiemble con cada onda
-    const alto = (altura(x - em * 0.35) + altura(x) + altura(x + em * 0.35)) / 3;
-    const pendiente = (altura(x + em * 0.4) - altura(x - em * 0.4)) / (em * 0.8);
-    // La base de la letra va un poco hundida en el agua: así el saludo queda bajo los productos
-    const y = H - alto + em * (0.13 - 0.02 * Math.sin(t * 5 - i * 0.55));
+    const d = frente - x;
+    const alto = (altura(d - em * 0.35) + altura(d) + altura(d + em * 0.35)) / 3;
+    const pendiente = (altura(d - em * 0.4) - altura(d + em * 0.4)) / (em * 0.8);
+    const y = H - alto - em * (0.1 + 0.03 * Math.sin(t * 7 - i * 0.55));
     return [{ ...l, trazo: l.trazo, x, y, giro: -Math.atan(pendiente) * 0.6 }];
   });
   const conLetra = (l: (typeof colocadas)[number], pintar: () => void) => {
