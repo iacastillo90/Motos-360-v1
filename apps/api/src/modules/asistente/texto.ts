@@ -32,7 +32,13 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
-export const tokens = (texto: string) => normalizar(texto).split(' ').filter(Boolean);
+/** Abreviaturas de chat que se leen como la palabra completa. */
+const ABREVIATURAS = new Map([['pa', 'para'], ['pal', 'para'], ['q', 'que'], ['xq', 'porque'], ['tmb', 'tambien']]);
+
+export const tokens = (texto: string) => normalizar(texto).split(' ').filter(Boolean).map((w) => ABREVIATURAS.get(w) ?? w);
+
+/** Plural a singular, para que "cascos" encuentre "Casco" (el buscador compara por contenido). */
+export const singular = (w: string) => (w.length >= 5 && w.endsWith('s') && !/\d/.test(w) ? w.slice(0, -1) : w);
 
 /**
  * Plegado fonético del español de Chile: lo que suena igual se escribe igual.
@@ -118,6 +124,52 @@ export function buscarFrase(mensaje: string[], f: string[], conocida?: (w: strin
     if (ok) return f.map((_, j) => i + j);
   }
   return null;
+}
+
+/** Palabras de relleno que se aceptan entre dos palabras de una frase. */
+const MAX_SALTO = 3;
+/** Relleno que cambia la pregunta: "cuánto vale el aceite" pide un precio, no "cuánto aceite" lleva. */
+const SIN_SALTO = new Set(['vale', 'valen', 'cuesta', 'cuestan', 'sale', 'salen', 'precio', 'precios']);
+
+/**
+ * Como buscarFrase, para las preguntas frecuentes, donde el cliente escribe la misma idea de muchas formas:
+ * no distingue plural de singular y acepta relleno en medio ("que aceite" calza en "que tipo de aceite").
+ */
+export function buscarFraseConRelleno(mensaje: string[], f: string[], relleno: ReadonlySet<string>, conocida?: (w: string) => boolean): number[] | null {
+  if (!f.length || f.length > mensaje.length) return null;
+  const igual = (a: string, b: string) => singular(a) === singular(b) || parecidas(a, b, conocida);
+  for (let i = 0; i + f.length <= mensaje.length; i++) {
+    const pos: number[] = [];
+    let k = i;
+    for (const w of f) {
+      for (let s = 0; pos.length && s < MAX_SALTO && k < mensaje.length && relleno.has(mensaje[k]) && !SIN_SALTO.has(mensaje[k]) && !igual(mensaje[k], w); s++) k++;
+      if (k >= mensaje.length || !igual(mensaje[k], w)) break;
+      pos.push(k++);
+    }
+    if (pos.length === f.length) return pos;
+  }
+  return null;
+}
+
+/** Largo máximo del tramo donde pueden quedar repartidas las palabras de una frase. */
+const MAX_TRAMO = 8;
+
+/**
+ * Las palabras de una frase que no son relleno, en cualquier orden y cerca unas de otras ("cada cuanto la
+ * bujia" calza en "la bujía se cambia cada cuánto"). Pide al menos dos, para no responder por una suelta, y
+ * acepta errores de tipeo solo en palabras largas ("cagá" no es "casa").
+ */
+export function buscarPalabrasSueltas(mensaje: string[], f: string[], relleno: ReadonlySet<string>, conocida?: (w: string) => boolean): number[] | null {
+  const claves = [...new Set(f.filter((w) => !relleno.has(w)))];
+  if (claves.length < 2) return null;
+  const pos: number[] = [];
+  const igual = (a: string, b: string) => plegar(singular(a)) === plegar(singular(b)) || (Math.min(a.length, b.length) >= 7 && parecidas(a, b, conocida));
+  for (const w of claves) {
+    const i = mensaje.findIndex((m, k) => !pos.includes(k) && igual(m, w));
+    if (i < 0) return null;
+    pos.push(i);
+  }
+  return Math.max(...pos) - Math.min(...pos) < MAX_TRAMO ? pos : null;
 }
 
 /** La mejor coincidencia de una lista de frases: la que más palabras cubre. */

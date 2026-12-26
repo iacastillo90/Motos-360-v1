@@ -8,6 +8,8 @@
  * Orden para el texto libre (se queda con el primero que responde):
  *   menú / saludo / despedida → hablar con una persona → pregunta frecuente → moto del cliente
  *   → motos 0 km → fuera de alcance conocido → productos → no entendido.
+ * Gana lo más específico: una pregunta frecuente que cubre más palabras le gana a "hablar con una persona"
+ * ("¿eres una persona?"), y algo fuera de alcance que cubre más le gana a la pregunta frecuente.
  */
 import {
   compatibilidadSegura, compatibleCon, textoMoto, tieneCompatibilidad, TIPOS_MOTO, type AccionIntencion, type BloqueAsistente, type BotonAsistente,
@@ -15,7 +17,7 @@ import {
 } from '@motos360/shared';
 import { filtrarPorTexto } from '../catalogo/catalogo.service';
 import type { DatosAsistente, Preparado } from './datos';
-import { buscarFrase, mejorFrase, parecidas, posicionesDe, rellenar, tokens } from './texto';
+import { buscarFrase, buscarFraseConRelleno, buscarPalabrasSueltas, mejorFrase, parecidas, posicionesDe, rellenar, singular, tokens } from './texto';
 import { enlaceWhatsapp, mensajeWhatsapp } from './whatsapp';
 
 /** Lo que el asistente recuerda de la conversación (se guarda en la solicitud "chat"). */
@@ -165,9 +167,6 @@ interface Hallazgo {
   compat?: 'compatibles' | 'sin-datos' | 'ninguno';
 }
 
-/** Plural a singular, para que "cascos" encuentre "Casco" (el buscador compara por contenido). */
-const singular = (w: string) => (w.length >= 5 && w.endsWith('s') && !/\d/.test(w) ? w.slice(0, -1) : w);
-
 /**
  * Busca en el catálogo con el mismo filtro del MCP (filtrarPorTexto): corrige el tipeo, aplica sinónimos
  * y saca el relleno. Si nada tiene todas las palabras, prueba sin los números ni las tallas y
@@ -183,24 +182,57 @@ export function buscar(palabras: string[], d: DatosAsistente, moto?: MotoBuscada
   const texto = (x: Producto) => mapa.get(x.id)!;
   const filtrar = (l: string[]) => filtrarPorTexto(p.productos, { texto: l.map(singular).join(' ') }, texto);
   let lista = filtrar(ws);
+  // Al buscar con menos palabras, la pieza que pidió no se pierde: "neumático trasero" sin neumáticos no es un foco trasero
+  const pieza = ws.map(singular).find((w) => p.piezas.has(w));
+  const conPieza = (l: Producto[]) => (pieza ? l.filter((x) => p.nombres.get(x.id)!.includes(pieza)) : l);
+  const pedidas = ws;
   const principales = ws.filter((w) => !ACCESORIA.test(w));
   if (!lista.length && principales.length && principales.length < ws.length) {
     lista = filtrar(principales);
     if (lista.length) ws = principales;
   }
+  // "Kit de transmisión completo": sin las palabras que ningún producto lleva en el nombre
+  if (!lista.length && !estricto) {
+    const conocidas = ws.filter((w) => !ACCESORIA.test(w) && p.productos.some((x) => p.nombres.get(x.id)!.includes(singular(w))));
+    if (conocidas.length >= 2 && conocidas.length < ws.length) {
+      lista = conPieza(filtrar(conocidas));
+      if (lista.length) ws = conocidas;
+    }
+  }
   if (!lista.length && ws.length >= 3 && !estricto) {
     const claves = ws.map(singular);
     const conteo = p.productos.map((x) => ({ x, n: claves.filter((w) => texto(x).includes(w)).length })).filter((c) => c.n * 2 > claves.length);
-    lista = conteo.sort((a, b) => b.n - a.n).map((c) => c.x);
+    lista = conPieza(conteo.sort((a, b) => b.n - a.n).map((c) => c.x));
     // Lo que se muestra como "Busqué…" son solo las palabras que sirvieron
     ws = ws.filter((w) => lista.some((x) => texto(x).includes(singular(w))));
   }
-  // Con stock primero, después los por confirmar y al final los agotados (el orden del catálogo se mantiene en cada grupo)
-  const grupo = (x: Producto) => (x.stock > 0 ? 0 : x.stockPorConfirmar ? 1 : 2);
-  lista = [0, 1, 2].flatMap((g) => lista.filter((x) => grupo(x) === g));
+  // "Se me quebró el tablero en una caída, ¿tendrán uno?": en un mensaje largo, basta con que nombre un producto
+  if (!lista.length && pedidas.length >= 3 && !estricto) {
+    const nucleo = pieza ?? pedidas.find((w) => w.length >= 4 && p.nucleos.has(singular(w)));
+    if (nucleo) {
+      ws = [nucleo];
+      lista = filtrarPorTexto(p.productos, { texto: singular(nucleo) }, (x) => p.nombres.get(x.id)!);
+    }
+  }
+  // Los agotados al final. Antes, primero lo que es el producto ("Filtro de aire…") que lo que solo lo nombra ("Aceite
+  // para filtro de aire"), y con stock antes que por confirmar (el orden del catálogo se mantiene en cada grupo)
+  const claves = ws.filter((w) => !ACCESORIA.test(w)).map(singular);
+  const orden = (x: Producto) => {
+    if (x.stock <= 0 && !x.stockPorConfirmar) return 6;
+    const empieza = singular(tokens(x.nombre)[0] ?? '') === claves[0];
+    const nombra = claves.every((w) => p.nombres.get(x.id)!.includes(w));
+    return (empieza ? 0 : 2) + (nombra ? 0 : 2) + (x.stock > 0 ? 0 : 1);
+  };
+  lista = [0, 1, 2, 3, 4, 5, 6].flatMap((g) => lista.filter((x) => orden(x) === g));
   const h: Hallazgo = { lista, consulta: ws.join(' '), corregida };
   if (moto && lista.length) {
-    if (!lista.some(tieneCompatibilidad)) h.compat = 'sin-datos';
+    if (!lista.some(tieneCompatibilidad)) {
+      h.compat = 'sin-datos';
+      // Sin compatibilidad cargada, al menos primero los que nombran el modelo ("FILTRO AIRE CB190R")
+      const modelo = (moto.modelo ?? '').toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+      const veces = (x: Producto) => modelo.filter((w) => p.nombres.get(x.id)!.includes(w)).length;
+      if (modelo.length) h.lista = [...lista].sort((x, y) => veces(y) - veces(x));
+    }
     else {
       const comp = lista.filter((x) => compatibleCon(x, moto));
       h.compat = comp.length ? 'compatibles' : 'ninguno';
@@ -402,9 +434,6 @@ function responderTexto(texto: string, a: Armado): Respuesta {
     if (saludo.size) return menu(a, true);
   }
 
-  // Hablar con una persona
-  if (frases(p.palabras.persona).size) return vendedor(a);
-
   // Acciones de intención de compra que vienen en el texto
   const stock = frases(p.palabras.stock);
   const cotizacion = frases(p.palabras.cotizacion);
@@ -418,24 +447,51 @@ function responderTexto(texto: string, a: Armado): Respuesta {
   }
   const deMoto = new Set(m?.posiciones ?? []);
 
-  // Pregunta frecuente: la que más palabras cubre (a igualdad, la primera de la lista)
-  let faq: { id: string; pos: Set<number> } | null = null;
+  // Pregunta frecuente: la que más palabras con sentido cubre (a igualdad, la frase tal cual, después la de más
+  // palabras y después la primera de la lista)
+  const peso = (pos: Iterable<number>) => [...pos].filter((i) => !p.relleno.has(t[i])).length;
+  let faq: { id: string; pos: Set<number>; puntos: number; prioridad: boolean } | null = null;
   for (const q of p.preguntas) {
-    const pos = new Set([...frases(q.frases)].filter((i) => !deMoto.has(i)));
-    if (pos.size && (!faq || pos.size > faq.pos.size)) faq = { id: q.id, pos };
+    let puntos = 0;
+    const pos = new Set<number>();
+    for (const f of q.frases) {
+      const exacta = buscarFraseConRelleno(t, f, p.relleno, conocida)?.filter((i) => !deMoto.has(i));
+      const l = exacta?.length ? exacta : (buscarPalabrasSueltas(t, f, p.relleno, conocida)?.filter((i) => !deMoto.has(i)) ?? []);
+      for (const i of l) pos.add(i);
+      if (exacta?.length) puntos = Math.max(puntos, 0.5 + exacta.length / 100);
+    }
+    puntos += peso(pos) + (q.prioridad ? 100 : 0);
+    if (pos.size && (!faq || puntos > faq.puntos)) faq = { id: q.id, pos, puntos, prioridad: !!q.prioridad };
   }
+
+  // Hablar con una persona, salvo que esa palabra sea parte de una pregunta más larga ("¿eres una persona?")
+  const persona = mejorFrase(t, p.palabras.persona, conocida);
+  if (persona && !faq?.prioridad && !(faq && faq.pos.size > persona.largo && persona.posiciones.every((i) => faq.pos.has(i)))) return vendedor(a);
+
+  // Fuera de alcance conocido: diagnóstico, estado de pedido, reclamos
+  let fuera: { id: string; respuesta: string; puntos: number } | null = null;
+  for (const f of p.fuera) {
+    const puntos = peso(new Set(f.frases.flatMap((x) => buscarFraseConRelleno(t, x, p.relleno, conocida) ?? [])));
+    const calza = f.frases.some((x) => buscarFraseConRelleno(t, x, p.relleno, conocida));
+    if (calza && (!fuera || puntos > fuera.puntos)) fuera = { id: f.id, respuesta: f.respuesta, puntos };
+  }
+  const responderFuera = (f: { id: string; respuesta: string }) => {
+    a.texto(rellenar(f.respuesta, a.d.variables, a.d.banderas));
+    return derivar(a, `fuera:${f.id}`);
+  };
   // "¿Dónde está mi pedido?" calza con "dónde está" (la dirección), pero pregunta por su compra
-  const dePedido = p.fuera.find((f) => f.id === 'pedido');
-  if (dePedido && (faq?.id === 'ubicacion' || faq?.id === 'despacho-plazo') && frases(dePedido.frases).size) {
-    a.texto(rellenar(dePedido.respuesta, a.d.variables, a.d.banderas));
-    return derivar(a, 'fuera:pedido');
-  }
+  if (faq && fuera && !faq.prioridad && (fuera.puntos > peso(faq.pos) || (fuera.id === 'pedido' && (faq.id === 'ubicacion' || faq.id === 'despacho-plazo')))) return responderFuera(fuera);
   if (faq) {
     const r = preguntaFrecuente(faq.id, a);
     // "¿cuánto sale el envío de un casco?": responde la pregunta y además muestra el producto
     const resto = t.filter((_, i) => !faq.pos.has(i) && !cortesia.has(i) && !deMoto.has(i));
-    const h = resto.some((w) => !p.relleno.has(w)) ? buscar(resto, a.d, a.estado.moto, false, true) : null;
+    const nombraProducto = aplicarSinonimos(resto.map((w) => (p.relleno.has(w) ? w : p.vocab.corregir(w))), p).some((w) => !p.relleno.has(w) && p.nucleos.has(singular(w)));
+    const nombrado = nombraProducto ? buscar(resto, a.d, a.estado.moto, false, true) : null;
+    // Un consejo ("¿qué aceite le pongo?") muestra los productos de su tema si el cliente no nombró uno
+    const tema = p.preguntas.find((q) => q.id === faq.id)?.buscar;
+    const h = nombrado?.lista.length ? nombrado : tema ? buscar(tokens(tema), a.d, a.estado.moto) : null;
     if (h?.lista.length && h.compat !== 'ninguno') {
+      if (h.compat === 'sin-datos' && h.lista[0].categoria === 'repuestos') a.texto(a.frase('sinCompatibilidad', { moto: textoMoto(a.estado.moto!) }));
       a.estado.busca = h.consulta;
       bloqueProductos(h.lista, a, a.estado.moto);
       r.bloques = a.bloques;
@@ -448,22 +504,24 @@ function responderTexto(texto: string, a: Armado): Respuesta {
 
   // "¿Tienen batería para scooter?": nombra un producto antes del tipo de moto, así que busca el producto
   const deTipoMoto = frases(p.palabras.motos);
-  const antes = t.slice(0, Math.min(...deTipoMoto)).filter((w, i) => !usadas.has(i) && !p.relleno.has(w));
+  // Igual con una de nuestras motos: "pastillas para una motorrad 150" busca pastillas
+  if (!m) for (const [i, w] of t.entries()) if (p.clavesMotos.some((x) => x.claves.some((k) => k.length >= 3 && parecidas(w, k, conocida)))) deTipoMoto.add(i);
+  const antes = t.slice(0, Math.min(...deTipoMoto)).filter((w, i) => !usadas.has(i) && !p.relleno.has(w) && !ACCESORIA.test(w));
   const pideProducto = !m && deTipoMoto.size > 0 && antes.length > 0 && !!buscar(antes, a.d, undefined, false, true)?.lista.length;
   if (pideProducto) for (const i of deTipoMoto) usadas.add(i);
+
+  // "El casco más barato", "la moto más económica": del precio menor al mayor, con los "a consultar" al final
+  const barato = t.some((w) => /^(barat|economic)[oa]s?$/.test(w));
+  const valor = (x: Producto | Moto) => ('precioOferta' in x && x.precioOferta != null ? x.precioOferta : x.precio) || Infinity;
+  const porPrecio = <T extends Producto | Moto>(l: T[]) => [...l].sort((x, y) => (valor(x) === valor(y) ? 0 : valor(x) - valor(y)));
 
   // Motos 0 km
   if (!m && !pideProducto) {
     const motos = motosDelTexto(t, a, conocida);
-    if (motos) return listaMotos(motos, a);
+    if (motos) return listaMotos(barato ? porPrecio(motos) : motos, a);
   }
 
-  // Fuera de alcance conocido: diagnóstico, estado de pedido, reclamos
-  for (const f of p.fuera)
-    if (frases(f.frases).size) {
-      a.texto(rellenar(f.respuesta, a.d.variables, a.d.banderas));
-      return derivar(a, `fuera:${f.id}`);
-    }
+  if (fuera) return responderFuera(fuera);
 
   // Productos
   const resto = t.filter((_, i) => !usadas.has(i));
@@ -471,12 +529,20 @@ function responderTexto(texto: string, a: Armado): Respuesta {
     const h = buscar(resto, a.d, a.estado.moto);
     if (h?.lista.length || h?.compat === 'ninguno') {
       if (stock.size) a.accion('stock');
+      const hayStock = (x: Producto) => x.stock > 0 || !!x.stockPorConfirmar;
+      if (barato) {
+        // Solo los que lo llevan en el nombre: un baúl "para un casco" no es el casco más barato
+        const propios = h.lista.filter((x) => h.consulta.split(' ').every((w) => p.nombres.get(x.id)!.includes(singular(w))));
+        const base = propios.length ? propios : h.lista;
+        h.lista = [...porPrecio(base.filter(hayStock)), ...base.filter((x) => !hayStock(x))];
+      }
       return responderProductos(h, a, resto, a.estado.moto);
     }
     if (h) {
       // Se muestra lo que escribió (no la corrección, que no sirvió)
       a.estado.busca = resto.filter((w) => !p.relleno.has(w)).join(' ');
-      a.texto(a.frase('sinResultados', { busca: a.estado.busca }));
+      // De un mensaje largo no se sabe qué busca: mejor pedir que lo diga de otra forma que repetirlo entero
+      a.texto(resto.filter((w) => !p.relleno.has(w)).length > 4 ? a.frase('noEntendi') : a.frase('sinResultados', { busca: a.estado.busca }));
       for (const f of p.familias) a.bloques.push({ tipo: 'enlace', texto: f.nombre, url: a.d.enlaces.url(f.href) });
       a.estado.noEntendidos++;
       if (a.estado.noEntendidos >= 2) bloqueVendedor(a);
