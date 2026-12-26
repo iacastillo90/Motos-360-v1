@@ -4,10 +4,11 @@
       "precio": 119900
     },
     "accesorios-cascos-02": {
-      "precio": 129900
+      "precio": 129900,
+      "oculto": true
     },
     "accesorios-cascos-03": {
-      "oculto": true
+      "precio": 129900
     },
     "accesorios-cascos-04": {
       "oculto": true
@@ -16,19 +17,20 @@
       "oculto": true
     },
     "accesorios-cascos-06": {
-      "precio": 119900
+      "precio": 119900,
+      "oculto": true
     },
     "accesorios-cascos-07": {
       "oculto": true
     },
     "accesorios-cascos-08": {
-      "oculto": true
+      "precio": 129900
     },
     "accesorios-cascos-09": {
-      "oculto": true
+      "precio": 129900
     },
     "accesorios-cascos-10": {
-      "oculto": true
+      "precio": 119900
     },
     "accesorios-cascos-11": {
       "precio": 149900,
@@ -38,7 +40,7 @@
       "oculto": true
     },
     "accesorios-cascos-13": {
-      "oculto": true
+      "precio": 119900
     },
     "accesorios-cascos-14": {
       "oculto": true
@@ -111,7 +113,8 @@
     },
     "accesorios-maletas-01": {
       "precio": 420000,
-      "precioOferta": 357000
+      "precioOferta": 357000,
+      "oculto": true
     },
     "accesorios-maletas-02": {
       "oculto": true
@@ -139,6 +142,7 @@
       "precio": 250000
     },
     "accesorios-maletas-10": {
+      "nombre": "Baúl trasero para cuatrimoto con respaldo de 110 lts.",
       "precio": 499000
     },
     "accesorios-maletas-11": {
@@ -148,16 +152,19 @@
       "oculto": true
     },
     "accesorios-maletas-13": {
-      "oculto": true
+      "nombre": "Caja de carga para cuatrimoto de 90 lts.",
+      "precio": 420000
     },
     "accesorios-maletas-14": {
-      "oculto": true
+      "nombre": "Top case For Riders negro 37 lts.",
+      "precio": 47980
     },
     "accesorios-maletas-15": {
       "oculto": true
     },
     "accesorios-maletas-16": {
-      "oculto": true
+      "nombre": "Top Case de 68 lts",
+      "precio": 161900
     },
     "accesorios-maletas-17": {
       "oculto": true
@@ -217,6 +224,7 @@
       "descripcion": "ACEITE IPONE SAMOURAI BERRY sintético para mezcla de motores 2T de enduro y cross. Combustión limpia y menos humo. 1 litro."
     },
     "lubricantes-12": {
+      "nombre": "Lubricante de cadena Ipone X-Trem Chain Road 750 ml.",
       "precio": 48500,
       "precioOferta": 41225,
       "descripcion": "LUBRICANTE CADENA IPONE 750 ML en spray para cadenas de moto de calle. Se adhiere bien, no salpica y resiste el agua."
@@ -379,6 +387,7 @@
       "precio": 9700
     },
     "motor-empaquetaduras-03": {
+      "nombre": "Kit de empaquetaduras GY6-125",
       "precio": 4200
     },
     "motor-empaquetaduras-04": {
@@ -400,7 +409,8 @@
       "precio": 15120
     },
     "motor-empaquetaduras-10": {
-      "oculto": true
+      "nombre": "Kit de empaquetaduras CBF-125 Twister",
+      "precio": 5700
     },
     "motor-empaquetaduras-11": {
       "precio": 5400,
@@ -513,51 +523,63 @@
     },
     "repuestos-frenos-01": {
       "nombre": "Pastillas de freno CBF V-STROM Delantera Derecha",
-      "precio": 5940
+      "precio": 5940,
+      "descripcion": "Frenado progresivo y silencioso para uso diario en ciudad."
     },
     "repuestos-frenos-02": {
-      "oculto": true
+      "nombre": "Pastillas de freno Yamaha Ybr-125 Modelo Nuevo / R-15 Delantera",
+      "precio": 5940,
+      "descripcion": "Buen agarre desde la primera frenada y desgaste parejo del disco."
     },
     "repuestos-frenos-03": {
-      "nombre": "Pastillas de freno CBF YBR-125 Modelo Antiguo.",
+      "nombre": "Pastillas de freno XV-125",
       "precio": 5940
     },
     "repuestos-frenos-04": {
-      "nombre": "Pastillas de freno ICHIMAX Sinterizadas V-STROM Delantera Derecha",
-      "precio": 18900,
-      "oculto": true
+      "nombre": "Pastillas de freno Bws",
+      "precio": 5940
     },
     "repuestos-frenos-05": {
-      "nombre": "Pastillas de freno CBF INVICTA TRASERA CBF-150",
+      "nombre": "Pastillas de freno Invicta Trasera CBF-150",
       "precio": 5940,
       "descripcion": "Pastillas De Freno rectangulares de larga duración con ranura central para evacuar el polvo y el calor."
     },
     "repuestos-frenos-06": {
-      "oculto": true
+      "nombre": "Pastillas de freno Rkv -200 / Cb400",
+      "precio": 5940
     },
     "repuestos-frenos-07": {
-      "precio": 5940,
-      "oculto": true
+      "nombre": "Pastillas de freno Honda Cb-190/Ninja 400/ Xtz-150",
+      "precio": 5940
     },
     "repuestos-frenos-08": {
-      "oculto": true
+      "nombre": "Pastillas de freno Honda Xr150/ Xr-250/ Xr-300/ Falcon 400/ Crf-250-300",
+      "precio": 5940,
+      "precioOferta": null,
+      "descripcion": "Reemplazo directo, fáciles de instalar en el taller o en casa."
     },
     "repuestos-frenos-09": {
-      "oculto": true
+      "nombre": "Pastillas de freno Yamaha Xt225/ Yzf-600/ Tw-200",
+      "precio": 5940
     },
     "repuestos-frenos-10": {
-      "oculto": true
+      "nombre": "Pastillas de freno Yamaha R-15 Trasera Carburada",
+      "precio": 5940
     },
     "repuestos-frenos-11": {
-      "nombre": "Pastillas de freno CBF SUZUKI GN-125",
+      "nombre": "Pastillas de freno Pulsar 160",
       "precio": 5940,
-      "precioOferta": null
+      "precioOferta": null,
+      "descripcion": "Mordida fuerte para una conducción más exigente."
     },
     "repuestos-frenos-12": {
-      "oculto": true
+      "nombre": "Pastillas de freno Klr650 / Gsx750 / Dr-800 /",
+      "precio": 5940,
+      "descripcion": "Potencia de frenado estable en bajadas."
     },
     "repuestos-frenos-13": {
-      "oculto": true
+      "nombre": "Pastilla de freno Yamaha Fz-16 / Fz-25 / R-15",
+      "precio": 5940
     },
     "repuestos-neumaticos-01": {
       "oculto": true

@@ -1,10 +1,11 @@
+import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CatalogoPublico } from '@motos360/shared';
 import mongoose from 'mongoose';
 import { invalidarCatalogo } from '../src/modules/catalogo/cache-publica';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
 import { migrarDesdePhp, type ArchivoPhp, type CambiosPhp } from '../src/seed/migracion';
-import { cargarCatalogoInicial, conEdicion, EDICIONES_DUENO, MOTOS_SEMILLA, PRODUCTOS_SEMILLA } from '../src/seed/seed';
+import { cargarCatalogoInicial, conEdicion, EDICIONES_DUENO, MOTOS_SEMILLA, PRODUCTOS_DUENO, PRODUCTOS_SEMILLA, productosIniciales } from '../src/seed/seed';
 import { cliente } from './ayuda';
 
 const sinFoto = () => Promise.reject(new Error('no hay fotos'));
@@ -36,9 +37,14 @@ describe('catálogo inicial con las ediciones del dueño', () => {
 
   it('la tienda parte con sus precios y nombres, sin los ocultos', async () => {
     const c = (await cliente().get('/v1/catalogo').expect(200)).body as CatalogoPublico;
-    expect(c.productos).toHaveLength(PRODUCTOS_SEMILLA.filter((p) => !EDICIONES_DUENO.productos[p.id]?.oculto).length);
+    const visibles = productosIniciales().filter((p) => !(EDICIONES_DUENO.productos[p.id]?.oculto ?? p.oculto));
+    expect(c.productos.map((p) => p.id).sort()).toEqual(visibles.map((p) => p.id).sort());
     expect(c.motos).toHaveLength(MOTOS_SEMILLA.filter((m) => !EDICIONES_DUENO.motos[m.id]?.oculto).length);
-    for (const p of c.productos) expect(p).toEqual({ ...conEdicion(semilla(p.id), EDICIONES_DUENO.productos[p.id]), stock: 0, stockPorConfirmar: true });
+    for (const p of c.productos) {
+      const { stockDeMuestra, oculto: _, ...inicial } = visibles.find((x) => x.id === p.id)!;
+      // Con SKU se muestra el stock; sin SKU y con stock de muestra, "Consultar disponibilidad"
+      expect(p).toEqual({ ...conEdicion(inicial, EDICIONES_DUENO.productos[p.id]), ...(stockDeMuestra && !inicial.sku ? { stock: 0, stockPorConfirmar: true } : {}) });
+    }
     // Ninguna oferta de muestra quedó pegada a un precio del dueño
     expect(c.productos.filter((p) => p.precioOferta && p.precioOferta < p.precio / 2)).toEqual([]);
   });
@@ -80,5 +86,57 @@ describe('catálogo inicial con las ediciones del dueño', () => {
     const r = await migrarDesdePhp(datos, sinFoto, { escribir: true });
     expect(r.avisos).toEqual([expect.stringContaining(`producto:${conPrecio}: ya no está en el panel PHP`)]);
     expect((await leer(conPrecio))!.precio).toBe(ePrecio.precio);
+  });
+});
+
+describe('fotos y productos que mandó el dueño', () => {
+  const porEditar = PRODUCTOS_DUENO.nuevos.find((p) => p.nombre === 'Por Editar')!;
+  const nuevo = PRODUCTOS_DUENO.nuevos.find((p) => !p.oculto && p.sku)!;
+
+  beforeEach(async () => {
+    await mongoose.connection.dropDatabase();
+    invalidarCatalogo();
+    await ProductoModel.syncIndexes();
+  });
+
+  it('cada dato está completo, sin SKU ni direcciones repetidas', () => {
+    const todos = productosIniciales();
+    const skus = todos.flatMap((p) => p.sku?.toLowerCase() ?? []);
+    expect(new Set(skus).size).toBe(skus.length);
+    expect(new Set(todos.map((p) => p.id)).size).toBe(todos.length);
+    expect(Object.keys(PRODUCTOS_DUENO.existentes).filter((id) => !semilla(id))).toEqual([]);
+    for (const p of PRODUCTOS_DUENO.nuevos) {
+      if (p.oculto) continue;
+      expect(p.sku, p.id).toBeTruthy();
+      expect(p.precio, p.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('cada foto existe en la tienda', () => {
+    const fotos = [...Object.values(PRODUCTOS_DUENO.existentes), ...PRODUCTOS_DUENO.nuevos].flatMap((p) => [p.imagen!, p.imagenSm!, p.imagenLg!]);
+    expect(fotos.filter((f) => !existsSync(new URL(`../../web/public${f}`, import.meta.url)))).toEqual([]);
+  });
+
+  it('los "Por Editar" parten ocultos y sin precio', async () => {
+    await cargarCatalogoInicial({ edicionesDueno: true });
+    expect(await leer(porEditar.id)).toMatchObject({ nombre: 'Por Editar', oculto: true, precio: 0 });
+    await cliente().get(`/v1/productos/${porEditar.id}`).expect(404);
+  });
+
+  it('no repite un producto que el Excel ya creó con ese SKU', async () => {
+    await cargarCatalogoInicial();
+    await ProductoModel.updateOne({ slug: PRODUCTOS_SEMILLA[20].id }, { $set: { sku: nuevo.sku } });
+    const r = await cargarCatalogoInicial({ edicionesDueno: true });
+    expect(r.productos).toBe(PRODUCTOS_DUENO.nuevos.length - 1);
+    expect(await leer(nuevo.id)).toBeNull();
+  });
+
+  it('el traspaso no publica un "Por Editar" salvo que el dueño lo haya mostrado', async () => {
+    await cargarCatalogoInicial({ edicionesDueno: true });
+    const editado = '2026-12-26T12:00:00Z';
+    await migrarDesdePhp({ productos: { [porEditar.id]: { precio: 3000, editado } } }, sinFoto, { escribir: true });
+    expect(await leer(porEditar.id)).toMatchObject({ precio: 3000, oculto: true });
+    await migrarDesdePhp({ productos: { [porEditar.id]: { nombre: 'Filtro de aceite GN125', precio: 3000, oculto: false, editado: '2026-12-26T13:00:00Z' } } }, sinFoto, { escribir: true });
+    expect(await leer(porEditar.id)).toMatchObject({ nombre: 'Filtro de aceite GN125', oculto: false });
   });
 });
