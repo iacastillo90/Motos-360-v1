@@ -116,6 +116,17 @@ export interface FilaNueva {
   avisos: string[];
 }
 
+/** Subcategoría que el archivo usa y la familia todavía no tiene. */
+export interface SubcategoriaNueva {
+  /** Primera fila que la usa. */
+  fila: number;
+  /** Nombre de la familia, que sí existe. */
+  familia: string;
+  nombre: string;
+  /** Cuántas filas la usan, sin contar las que tienen otros errores. */
+  productos: number;
+}
+
 /** Resultado de revisar una planilla. Revisar nunca cambia nada. */
 export interface RevisionPlanilla {
   archivo: string;
@@ -132,15 +143,24 @@ export interface RevisionPlanilla {
   /** SKU que no están en la tienda y se pueden crear (si el archivo trae nombre y precio). Los que tienen datos malos van en errores. */
   nuevos: FilaNueva[];
   totalNuevos: number;
+  /** Subcategorías que faltan. Si no se acepta crearlas, las filas que las usan van en errores. */
+  subcategoriasNuevas: SubcategoriaNueva[];
+  /** Si esta revisión se hizo aceptando crear las subcategorías que faltan. */
+  crearSubcategorias: boolean;
   /** Campos que trae el archivo. */
   campos: CampoPlanilla[];
   /** Identifica esta revisión: al aplicar se comprueba que nada cambió desde entonces. */
   huella: string;
 }
 
+const crearSubcategorias = z.enum(['si', 'no'], { error: 'Valor no válido para crear subcategorías' }).default('no');
+
+/** Va junto al archivo al revisar. `crearSubcategorias` = "si" revisa contando con las subcategorías que faltan. */
+export const revisarPlanillaSchema = z.object({ crearSubcategorias });
+
 /**
  * Va junto al archivo al aplicar (formulario multipart: la lista de campos llega separada por comas).
- * `crear` = "si" crea los productos nuevos de la revisión.
+ * `crear` = "si" crea los productos nuevos de la revisión. `crearSubcategorias` va igual que en la revisión.
  */
 export const aplicarPlanillaSchema = z
   .object({
@@ -151,6 +171,7 @@ export const aplicarPlanillaSchema = z
       .transform((s) => s.split(',').filter(Boolean))
       .pipe(z.array(z.enum(CAMPOS_PLANILLA, { error: 'Campo no válido' }))),
     crear: z.enum(['si', 'no'], { error: 'Valor no válido para crear productos' }).default('no'),
+    crearSubcategorias,
   })
   .refine((d) => d.campos.length > 0 || d.crear === 'si', { message: 'Elige al menos un dato para aplicar', path: ['campos'] });
 
@@ -159,6 +180,8 @@ export interface ResultadoPlanilla {
   aplicados: number;
   /** Productos nuevos creados. */
   creados: number;
+  /** Subcategorías creadas. */
+  subcategoriasCreadas: number;
   /** Productos que no se pudieron actualizar (completos o en parte), con el motivo. */
   fallidos: FilaConError[];
 }
