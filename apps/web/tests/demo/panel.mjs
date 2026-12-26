@@ -36,7 +36,7 @@ check('panel: lista los 172 productos y motos', /172 resultados/.test(text()), (
 const cabecera = document.querySelector('header');
 const lateral = document.querySelector('aside');
 const enlacesTienda = [...cabecera.querySelectorAll('nav[aria-label="Tienda"] a')].map((a) => a.getAttribute('href'));
-check('encabezado: los enlaces de la tienda y ninguna sección del panel', ['/', '/motos', '/repuestos', '/lubricantes', '/accesorios', '/nosotros', '/contacto'].every((h) => enlacesTienda.includes(h)) && !cabecera.querySelector('a[href^="/admin"]'), enlacesTienda.join(' '));
+check('encabezado: los enlaces de la tienda y ninguna sección del panel', ['/', '/motos', '/repuestos', '/lubricantes', '/accesorios', '/nosotros', '/contacto'].every((h) => enlacesTienda.includes(h)) && [...cabecera.querySelectorAll('a[href^="/admin"]')].every((a) => a.getAttribute('href') === '/admin/cuenta'), enlacesTienda.join(' '));
 check('menú lateral: todas las secciones del dueño', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent.replace(/\d.*/, '').trim()).join('|') === 'Inicio|Pedidos|Solicitudes|Clientes|Asistente|Productos|Categorías|Sitio|Testimonios|Usuarios|Sistema local|Registro', $$('nav[aria-label="Secciones del panel"] a').map((a) => a.textContent).join('|'));
 check('menú lateral: marca la sección actual', lateral.querySelector('[aria-current="page"]')?.getAttribute('href') === '/admin/productos');
 // En celular el mismo menú se abre desde el encabezado
@@ -45,13 +45,15 @@ abrirMenu.focus();
 await click(abrirMenu);
 const cajon = () => document.querySelector('[role="dialog"][aria-label="Menú del panel"]');
 check('celular: el botón Panel abre el menú y le pasa el foco', !!cajon() && cajon().contains(document.activeElement) && cajon().querySelectorAll('nav a').length === 12);
+check('celular: el menú lleva al pie Mi cuenta, Ver sitio y Salir', ['Mi cuenta', 'Ver sitio', 'Salir'].every((t) => cajon().textContent.includes(t)));
 document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 await esperar(() => !cajon());
 check('celular: Escape lo cierra y devuelve el foco al botón', !cajon() && document.activeElement === abrirMenu);
 const nombreDe = (el) => (el?.getAttribute('aria-label') || el?.textContent || '').trim();
-check('accesibilidad: Ver sitio, Mi cuenta y Salir tienen nombre', /Ver sitio/.test(nombreDe(lateral.querySelector('a[href="/"]'))) && /Mi cuenta/.test(nombreDe(lateral.querySelector('a[href="/admin/cuenta"]'))) && /Salir/.test(nombreDe(boton(/Salir/))));
-check('accesibilidad: los textos del menú no se esconden con display:none', [...lateral.querySelectorAll('span')].every((s) => !/(^| )hidden( |$)/.test(s.className)));
-check('accesibilidad: Ver sitio avisa que abre otra pestaña', /abre en otra pestaña/.test(lateral.querySelector('a[href="/"]').textContent));
+const verSitio = cabecera.querySelector('a[href="/"][target="_blank"]');
+check('encabezado: Mi cuenta, Ver sitio y Salir van arriba, con nombre, y no en el menú lateral', /Mi cuenta/.test(nombreDe(cabecera.querySelector('a[href="/admin/cuenta"]'))) && /Ver sitio/.test(nombreDe(verSitio)) && cabecera.contains(boton(/Salir/)) && !/Mi cuenta|Ver sitio|Salir/.test(lateral.textContent));
+check('accesibilidad: esos textos no se esconden con display:none', [...verSitio.parentElement.querySelectorAll('span')].every((s) => !/(^| )hidden( |$)/.test(s.className)));
+check('accesibilidad: Ver sitio avisa que abre otra pestaña', /abre en otra pestaña/.test(verSitio?.textContent));
 check('accesibilidad: enlace para saltar al contenido', document.querySelector('a[href="#contenido-panel"]')?.textContent.includes('Saltar al contenido') && !!document.querySelector('main#contenido-panel'));
 await esperar(() => document.title.startsWith('Productos | Panel'));
 check('accesibilidad: título de la pestaña por sección', document.title.startsWith('Productos | Panel'), document.title);
