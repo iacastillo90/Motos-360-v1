@@ -16,6 +16,8 @@ export const MONGO = (process.env.E2E_MONGODB_URL ?? 'mongodb://localhost:27017'
 /** Puertos poco comunes, para no chocar con `npm run dev` (3000 y 4000). */
 export const PUERTO_API = Number(process.env.E2E_PUERTO_API ?? 4610);
 export const PUERTO_WEB = Number(process.env.E2E_PUERTO_WEB ?? 4611);
+/** Correo de mentira que recibe lo que envía la API (ver correo.ts). */
+export const PUERTO_SMTP = Number(process.env.E2E_PUERTO_SMTP ?? 4612);
 export const API = `http://localhost:${PUERTO_API}`;
 export const WEB = `http://localhost:${PUERTO_WEB}`;
 
