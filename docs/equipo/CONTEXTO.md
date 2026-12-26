@@ -60,6 +60,7 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - **Errores:** Sentry (22-dic-2026), plan gratis, sin datos personales y solo en producción y staging.
 - **Respaldos:** GitHub Actions con `mongodump` hacia un almacenamiento externo (22-dic-2026). No dependen de Atlas ni de Hostinger. El almacenamiento es **Google Drive de la cuenta original**, la misma de Hostinger (23-dic-2026).
 - **Analítica** (24-dic-2026, Andres): Google Analytics 4, solo con consentimiento, sin datos personales ni publicidad. Apagada hasta tener la cuenta.
+- **Conservación de solicitudes** (26-dic-2026, Andres): contacto, mayoristas y reservas de moto se borran solas a los 12 meses sin cambios. Los pedidos pagados no se borran.
 - **Montos del resumen** solo para el dueño; el vendedor ve los conteos.
 - **Testimonios de demostración** (23-dic-2026, Andres): se mantienen a la vista mientras se piden los reales con permiso de cada cliente; no se ocultan en ninguna rama. Su administración desde el panel es la 4.10.
 - **Promesas comerciales sin confirmar fuera del sitio** (23-dic-2026, Andres): sin envío gratis, sin cuotas sin interés y despacho sin plazo ("te cotizamos el envío") hasta que el dueño confirme; garantía como "Garantía legal de 6 meses"; Webpay Plus fuera de los medios de pago (#110 en el sitio publicado, #111 en `integracion`).

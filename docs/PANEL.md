@@ -179,7 +179,7 @@ API (`clientes.datos`, por POST para que el correo no quede en los logs): `POST 
 
 ### Plazo de conservación de las solicitudes
 
-`SOLICITUDES_CONSERVAR_MESES` (variable de entorno de la API) borra solas, una vez al día, las solicitudes de contacto, mayoristas y reservas de moto que llevan esos meses sin cambios, también las archivadas. **Viene en 0: no se borra nada** hasta que la tienda decida el plazo. No incluye las suscripciones (valen hasta que la persona pide salir) ni los chats (su plazo está en Panel → Asistente). En el Registro queda cuántas se borraron.
+`SOLICITUDES_CONSERVAR_MESES` (variable de entorno de la API) borra solas, una vez al día, las solicitudes de contacto, mayoristas y reservas de moto que llevan esos meses sin cambios, también las archivadas. **Son 12 meses por defecto** (decisión de Andres, 26-dic-2026) y lo borrado no se recupera desde el panel. Con 0 no se borra nada. No incluye las suscripciones (valen hasta que la persona pide salir) ni los chats (su plazo está en Panel → Asistente). En el Registro queda cuántas se borraron.
 
 ## Asistente de la tienda (5.5)
 
