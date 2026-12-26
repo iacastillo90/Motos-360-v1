@@ -263,6 +263,7 @@ const LOGOS_INCLUIDOS: Record<string, { src: string; clase: string } | { Logo: R
   xtrong: { src: '/img/marcas/xtrong.svg', clase: 'h-12 sm:h-13' },
   'quick starter': { src: '/img/marcas/quick-starter.svg', clase: 'h-13 sm:h-14' },
   ipone: { src: '/img/marcas/ipone.svg', clase: 'h-11 sm:h-12' },
+  castrol: { src: '/img/marcas/castrol.webp', clase: 'h-16 sm:h-18' },
 };
 const MARCAS = ['CBF', 'ProTaper', 'Castrol', 'Sovkó', 'Telstar', 'K&N', 'Xtrong', 'Quick Starter', 'Ipone', 'Maxima Racing Oils', 'NPC'];
 
