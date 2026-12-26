@@ -299,19 +299,21 @@ async function descargarExcel(ruta: string, nombre: string) {
 /** Descarga el Excel con todos los productos. */
 export const descargarPlanilla = () => descargarExcel('/v1/admin/catalogo/exportar', 'productos');
 
-/** Vista previa de una planilla: no cambia nada. */
-export function revisarPlanilla(archivo: File) {
+/** Vista previa de una planilla: no cambia nada. Con `crearSubs`, cuenta con las subcategorías que faltan. */
+export function revisarPlanilla(archivo: File, crearSubs = false) {
   const fd = new FormData();
+  fd.append('crearSubcategorias', crearSubs ? 'si' : 'no');
   fd.append('archivo', archivo);
   return pedir<RevisionPlanilla>('/v1/admin/catalogo/importar/revisar', { method: 'POST', body: fd, timeoutMs: 60000 });
 }
 
-/** Aplica la planilla ya revisada, solo con los datos elegidos. Con `crear`, también crea los productos nuevos. */
-export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlanilla[], crear = false) {
+/** Aplica la planilla ya revisada, solo con los datos elegidos. Con `crear`, también crea los productos nuevos. `crearSubs` va igual que en la revisión. */
+export function aplicarPlanilla(archivo: File, huella: string, campos: CampoPlanilla[], crear = false, crearSubs = false) {
   const fd = new FormData();
   fd.append('huella', huella);
   fd.append('campos', campos.join(','));
   fd.append('crear', crear ? 'si' : 'no');
+  fd.append('crearSubcategorias', crearSubs ? 'si' : 'no');
   fd.append('archivo', archivo);
   return pedir<ResultadoPlanilla>('/v1/admin/catalogo/importar/aplicar', { method: 'POST', body: fd, timeoutMs: 120000 }).then(refrescarTienda);
 }

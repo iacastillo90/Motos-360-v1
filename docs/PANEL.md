@@ -268,7 +268,8 @@ Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vend
 - **A qué producto va cada fila:** si la fila trae Código web, se usa ese. Si no, el SKU, sin distinguir mayúsculas ni espacios a los lados. Para ponerle el SKU a un producto que no lo tiene, la fila necesita el Código web.
 - **Qué se cambia:** SKU, precio, precio oferta, stock, visible (Sí o No), familia con su subcategoría y motos compatibles. Las demás columnas son para guiarse y no se leen (salvo el Nombre al crear, abajo). Nunca borra productos.
 - **Celda vacía o columna que falta:** no cambia nada. Para quitar una oferta se escribe 0.
-- **Familia y Subcategoría:** van juntas, con el nombre que tienen en Categorías (o su dirección), sin importar mayúsculas ni tildes. Si no existen, la fila es un error que muestra las opciones. Con la misma familia se puede escribir solo la subcategoría. Un producto con familia no puede volver a quedar sin ella.
+- **Familia y Subcategoría:** van juntas, con el nombre que tienen en Categorías (o su dirección), sin importar mayúsculas ni tildes. Si no existen, la fila es un error que muestra las opciones (una subcategoría que falta se puede crear, ver abajo). Con la misma familia se puede escribir solo la subcategoría. Un producto con familia no puede volver a quedar sin ella.
+- **Subcategorías que faltan:** la revisión las lista con su familia, la primera fila que las usa y cuántos productos tienen. Al marcar **Crear N subcategorías** se revisa de nuevo contando con ellas; se crean al aplicar, solo las que usen los productos que se guardan, y aparecen en el menú de la tienda. Sin marcarla, esas filas son errores. No se crean familias, y una familia admite hasta 40 subcategorías. Queda en el Registro de cambios como `familia.editada` con el nombre del archivo.
 - **Motos compatibles:** ver [la sección siguiente](#motos-compatibles-23).
 - **Completar muchos productos de una vez:** descargar el Excel, filtrar Familia = "Sin familia", llenar Familia, Subcategoría y Visible = Sí, y subirlo. Un producto sin familia no se puede mostrar: hay que escribirla en la misma fila. Si se va a mostrar uno sin foto, la revisión lo avisa.
 - **Agotados:** si una fila trae stock 0 y el archivo no dice si se ve (sin columna Visible o con la celda vacía), el producto **se oculta** en la tienda; en la revisión aparece como cambio de Visible, con el aviso "Sin stock en el archivo". Si vuelve a tener stock, no se muestra solo: se desmarca Oculto en su ficha o se sube con Visible = Sí. Con la columna Visible llena, manda esa columna.
@@ -286,8 +287,8 @@ Panel → Productos → **Descargar o subir Excel** (`/admin/planilla`). El vend
 
 API:
 - `GET /v1/admin/catalogo/exportar` (`catalogo.ver`).
-- `POST /v1/admin/catalogo/importar/revisar` (`catalogo.editar`): multipart con `archivo`. Responde la revisión y su `huella`. No escribe nada.
-- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella`, `campos` separados por comas y `crear` (`si` para crear los productos nuevos; por defecto `no`). Responde `{ aplicados, creados, fallidos }`.
+- `POST /v1/admin/catalogo/importar/revisar` (`catalogo.editar`): multipart con `archivo` y, opcional, `crearSubcategorias` (`si` para contar con las subcategorías que faltan). Responde la revisión y su `huella`. No escribe nada.
+- `POST /v1/admin/catalogo/importar/aplicar` (`catalogo.editar`): multipart con el mismo `archivo`, la `huella`, `campos` separados por comas y `crear` (`si` para crear los productos nuevos; por defecto `no`) y `crearSubcategorias` con el mismo valor de la revisión. Responde `{ aplicados, creados, subcategoriasCreadas, fallidos }`.
 
 ## Caché del catálogo público
 

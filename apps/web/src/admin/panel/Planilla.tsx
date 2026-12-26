@@ -93,18 +93,19 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
     setAviso('');
   };
 
-  const revisar = () =>
+  /** Al marcar o desmarcar "Crear las que faltan" se revisa otra vez: la vista previa queda en pantalla y conserva lo elegido. */
+  const revisar = (crearSubs = false, previa: RevisionPlanilla | null = null) =>
     hacer(
       'revisar',
       async () => {
-        setRevision(null);
+        if (!previa) setRevision(null);
         setResultado(null);
         if (!archivo) throw new Error('Elige primero el archivo.');
         if (archivo.size > MAX_PLANILLA_MB * 1024 * 1024) throw new Error(`El archivo pesa más de ${MAX_PLANILLA_MB} MB.`);
-        const r = await revisarPlanilla(archivo);
+        const r = await revisarPlanilla(archivo, crearSubs);
         setRevision(r);
-        setCampos(r.campos);
-        setCrear(false);
+        setCampos(r.campos.filter((c) => !previa?.campos.includes(c) || campos.includes(c)));
+        if (!previa) setCrear(false);
         const partes = [
           ...(r.cambios.length ? [cuantos(r.cambios.length, 'producto cambiaría', 'productos cambiarían')] : []),
           ...(r.totalNuevos ? [cuantos(r.totalNuevos, 'producto nuevo se puede crear', 'productos nuevos se pueden crear')] : []),
@@ -120,7 +121,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
     hacer(
       'aplicar',
       async () => {
-        const r = await aplicarPlanilla(archivo!, revision!.huella, campos, crear);
+        const r = await aplicarPlanilla(archivo!, revision!.huella, campos, crear, revision!.crearSubcategorias);
         setResultado(r);
         setRevision(null);
         setArchivo(null);
@@ -128,8 +129,9 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
         const partes = [
           ...(r.aplicados || !r.creados ? [cuantos(r.aplicados, 'producto actualizado', 'productos actualizados')] : []),
           ...(r.creados ? [`${cuantos(r.creados, 'producto creado', 'productos creados')} (sin foto: complétalos en Productos)`] : []),
+          ...(r.subcategoriasCreadas ? [cuantos(r.subcategoriasCreadas, 'subcategoría creada', 'subcategorías creadas')] : []),
         ];
-        setAviso(`Listo: ${partes.join(' y ')}.`);
+        setAviso(`Listo: ${partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0]}.`);
         // Los cambios ya están guardados: si falla la recarga de la lista, no es un error de la importación
         await onAplicada().catch(onError);
       },
@@ -178,7 +180,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
               Solo se leen {COLUMNAS_PLANILLA.filter((c) => c.clave in NOMBRE_CAMPO_PLANILLA).map((c) => c.titulo).join(', ')} y Subcategoría. El nombre y la marca son para guiarte.
             </li>
             <li>
-              Familia y Subcategoría van juntas, con el mismo nombre que tienen en Categorías. El Excel que descargas trae la lista en la hoja "Familias".
+              Familia y Subcategoría van juntas, con el mismo nombre que tienen en Categorías. El Excel que descargas trae la lista en la hoja "Familias". Si falta una subcategoría, puedes crearla al revisar el archivo; una familia se crea en Categorías.
             </li>
             <li>
               Motos compatibles: escribe marca y modelo, y separa cada moto con punto y coma. Los años y la cilindrada van entre paréntesis: Honda CG125 (125 cc, 1990-2005); Yamaha FZ16. Reemplaza las que tenía el producto; escribe 0 para quitarlas.
@@ -203,7 +205,7 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
           </Campo>
           <button
             type="button"
-            onClick={revisar}
+            onClick={() => revisar()}
             aria-disabled={!!ocupado}
             className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold aria-disabled:opacity-60 sm:w-auto ${revision ? 'border border-linea hover:border-marca' : 'bg-marca text-white hover:bg-marca-claro'}`}
           >
@@ -247,6 +249,38 @@ export function Planilla({ editable, onAplicada, onError }: { editable: boolean;
               ))}
             </dl>
           </Bloque>
+
+          {revision.subcategoriasNuevas.length > 0 && (
+            <Bloque
+              titulo="Subcategorías que faltan"
+              descripcion="El archivo las usa, pero no existen en la tienda. Mira que no sea una mal escrita: si la creas, aparece en el menú."
+            >
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={revision.crearSubcategorias}
+                  onChange={(e) => revisar(e.target.checked, revision)}
+                  className="h-4 w-4 accent-[var(--color-marca)]"
+                />
+                Crear {cuantos(revision.subcategoriasNuevas.length, 'subcategoría', 'subcategorías')}
+              </label>
+              <p className="text-sm text-suave">
+                {ocupado === 'revisar'
+                  ? 'Revisando…'
+                  : revision.crearSubcategorias
+                    ? 'Se crean al aplicar, solo las que usen los productos que guardes.'
+                    : 'Si no la marcas, las filas que las usan quedan con error y no se aplican.'}
+              </p>
+              <ListaCorta items={revision.subcategoriasNuevas}>
+                {(s) => (
+                  <>
+                    <span className="block font-semibold">{s.familia} / {s.nombre}</span>
+                    <span className="block text-suave">{cuantos(s.productos, 'producto', 'productos')}</span>
+                  </>
+                )}
+              </ListaCorta>
+            </Bloque>
+          )}
 
           {revision.totalErrores > 0 && (
             <Bloque titulo="Filas con errores" descripcion="Estas filas no se aplican. Corrígelas en el archivo y revísalo de nuevo.">
