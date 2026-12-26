@@ -10,7 +10,7 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| A | 4.13 y 7.2: las visitas del equipo no cuentan, y aviso de cookies más chico (pedido por Andres; espera su elección) | `claude/project-thread-oar4ot` | `lib/analytics.ts`, `lib/equipo.ts` (nuevo), `AvisoCookies.tsx`, `index.html` | `PanelApp.tsx`, CSP de `.htaccess` y `nginx.conf` | 26-dic |
+| A | 4.13 y 7.2: las visitas del equipo no cuentan, y aviso de cookies más chico (pedido por Andres; espera su elección) | `claude/project-thread-oar4ot` (#162) | `lib/analytics.ts`, `lib/equipo.ts` (nuevo), `AvisoCookies.tsx`, `index.html` | `PanelApp.tsx`, CSP de `.htaccess` y `nginx.conf` | 26-dic |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
