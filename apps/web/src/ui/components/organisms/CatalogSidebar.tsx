@@ -43,6 +43,7 @@ export const CatalogSidebar: React.FC<CatalogSidebarProps> = ({
     <>
       {isOpen && <div className="lg:hidden fixed inset-0 z-40 bg-black/70" onClick={onClose} aria-hidden="true" />}
       <aside
+        data-zona="catalogo-filtros"
         ref={panel}
         id="filtros-catalogo"
         role={isOpen ? 'dialog' : undefined}

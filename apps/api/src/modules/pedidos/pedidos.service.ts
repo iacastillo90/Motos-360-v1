@@ -275,6 +275,7 @@ async function guardarPedido(n: NuevoPedido, ipHash: string, ctx: Contexto) {
       despacho,
       ...(n.factura ? { factura: n.factura } : {}),
       pago: { metodo: 'mercadopago', estado: 'pendiente' },
+      ...(n.conAsistente ? { conAsistente: true } : {}),
       venceEn,
       historial: [{ estado, en: new Date(), por: 'cliente' }],
       ipHash,

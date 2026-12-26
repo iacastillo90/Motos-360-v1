@@ -595,7 +595,8 @@
         "parrafos": [
           "Usamos cookies y datos guardados en tu navegador que son necesarios para que la tienda funcione, como tu carro.",
           "Si aceptas el aviso de cookies, usamos además Google Analytics para contar visitas y compras: páginas y productos vistos, número y monto del pedido, y datos técnicos de tu navegador. No le enviamos tu nombre, correo, teléfono, RUT ni dirección. Google procesa esa información en sus servidores, que pueden estar fuera de Chile.",
-          "Si rechazas, no se carga. Puedes cambiar tu elección cuando quieras en \"Preferencias de cookies\", al pie de la página."
+          "También contamos en nuestros propios servidores las páginas y los productos vistos, lo que se escribe en el buscador y en qué partes de la página se hace clic. Son totales por día: no guardamos quién fue. Para saber cuántas personas hay en línea usamos un código al azar que cambia en cada visita y se borra a los 30 minutos sin actividad.",
+          "Si rechazas, no se usa ninguna de las dos. Puedes cambiar tu elección cuando quieras en \"Preferencias de cookies\", al pie de la página."
         ]
       },
       {

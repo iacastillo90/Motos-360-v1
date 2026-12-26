@@ -23,6 +23,7 @@ import { crearPedido, leerPedido, verificarPago } from '../../lib/pedidos';
 import { CampoTrampa, leerTrampa, useEnvio } from '../../lib/solicitudes';
 import { ErrorApi } from '../../lib/api';
 import { compra, iniciarPago } from '../../lib/embudo';
+import { conversacionGuardada } from '../../lib/asistente';
 
 const input =
   'w-full rounded-md border borde-campo bg-hundido/50 px-3 py-2.5 text-sm text-texto placeholder:text-neutral-500 focus:border-marca focus:outline-none';
@@ -85,7 +86,7 @@ export const CarroPage: React.FC = () => {
 
   return (
     <PageLayout title="Carro de compras" noindex>
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section data-zona="carro" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <h1 ref={titulo} tabIndex={-1} className={`${tituloPagina} focus:outline-none`}>Tu carro</h1>
         <p className="sr-only" aria-live="polite">{anuncio}</p>
         {lineas.length === 0 ? (
@@ -209,7 +210,7 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <PageLayout title="Datos de la compra" noindex>
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section data-zona="checkout" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <h1 className={tituloPagina}>Datos de la compra</h1>
         <form
           ref={envio.raiz}
@@ -247,6 +248,7 @@ export const CheckoutPage: React.FC = () => {
                         ...(enDestino ? { porPagarEnDestino: true } : {}),
                       },
                 ...(factura ? { factura } : {}),
+                ...(conversacionGuardada() ? { conAsistente: true } : {}),
                 aceptaTerminos: f.get('terminos') === 'on',
                 sitioWeb: trampa,
               } as Parameters<typeof crearPedido>[0]);

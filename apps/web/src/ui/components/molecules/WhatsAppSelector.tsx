@@ -27,6 +27,8 @@ function mensajeDe(href: string) {
 export const WhatsAppSelector: React.FC = () => {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [cerrando, setCerrando] = useState(false);
+  /** Producto del botón que abrió la ventana (data-producto en su tarjeta o ficha). */
+  const producto = useRef<string | undefined>(undefined);
   const salida = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Cierra con una animación corta (sin animación si el usuario pidió reducir movimiento)
@@ -52,7 +54,8 @@ export const WhatsAppSelector: React.FC = () => {
       if (!enlace) return;
       // Ya eligió el número (esta ventana o el asistente): se cuenta y el enlace sigue su curso
       if (enlace.dataset.waDirecto !== undefined) {
-        escribirWhatsApp();
+        escribirWhatsApp(producto.current);
+        producto.current = undefined;
         return;
       }
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -60,6 +63,7 @@ export const WhatsAppSelector: React.FC = () => {
       clearTimeout(salida.current);
       salida.current = undefined;
       setCerrando(false);
+      producto.current = enlace.closest<HTMLElement>('[data-producto]')?.dataset.producto;
       setMensaje(mensajeDe(enlace.href));
     };
     document.addEventListener('click', alHacerClic, true);

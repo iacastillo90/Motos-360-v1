@@ -69,7 +69,7 @@ export const ProductDetailPage: React.FC = () => {
 
   return (
     <PageLayout title={producto.nombre} description={producto.descripcion || `${[producto.nombre, marcaVisible(producto)].filter(Boolean).join(' ')} en Motos 360. ${sub?.nombre ?? familia.nombre} con despacho a todo Chile y retiro en ${CONTACTO.direccion}.`}>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div data-zona="ficha-producto" data-producto={producto.id} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Migas de pan */}
         <nav aria-label="Ruta" className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-suave">
           <Link to="/" className="hover:text-texto">Inicio</Link>
@@ -167,7 +167,7 @@ export const ProductDetailPage: React.FC = () => {
         </section>
 
         {/* Relacionados */}
-        {parecidos.length > 0 && <section className="mt-14">
+        {parecidos.length > 0 && <section data-zona="ficha-parecidos" className="mt-14">
           <SectionHeader eyebrow={sub?.nombre ?? familia.nombre} title="También te puede" highlight="servir" />
           <div className="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-4">
             {parecidos.map((p) => <ProductoCard key={p.id} p={p} />)}

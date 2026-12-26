@@ -38,6 +38,7 @@ import { crearCachePublica } from './modules/catalogo/cache-publica';
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes';
 import { rutasPlanilla } from './modules/catalogo/planilla.routes';
 import { rutasVistaPreviaCorreos } from './modules/correos/vista-previa.routes';
+import { rutasEstadisticas, rutasMedicion } from './modules/estadisticas/estadisticas.routes';
 import { rutasFotosPublicas } from './modules/fotos/fotos.routes';
 import { rutasResumen } from './modules/resumen/resumen.routes';
 import { rutasSitioAdmin, rutasSitioPublico } from './modules/sitio/sitio.routes';
@@ -83,6 +84,7 @@ export function rutasDelPanel(
 ): [string, express.Router][] {
   return [
     ['/resumen', rutasResumen()],
+    ['/estadisticas', rutasEstadisticas()],
     ['/sitio', rutasSitioAdmin()],
     ['/pedidos', rutasPedidosAdmin(pagos)],
     ['/usuarios', rutasUsuarios()],
@@ -180,14 +182,14 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
       publico: ['GET /v1/catalogo', 'GET /v1/sitio', 'GET /v1/familias', 'GET /v1/productos', 'GET /v1/productos/:id', 'GET /v1/motos', 'GET /v1/motos/:id', 'GET /v1/fotos/:nombre',
         'POST /v1/solicitudes/contacto', 'POST /v1/solicitudes/mayorista', 'POST /v1/solicitudes/reserva-moto', 'POST /v1/solicitudes/newsletter', 'POST /v1/testimonios',
         'POST /v1/asistente/mensajes', 'POST /v1/asistente/eventos', 'POST /v1/asistente/contacto',
-        'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso', 'POST /v1/errores-cliente'],
+        'POST /v1/pedidos', 'GET /v1/pedidos/:numero?t=', 'POST /v1/pedidos/:numero/verificar?t=', 'POST /v1/pagos/mercadopago/aviso', 'POST /v1/errores-cliente', 'POST /v1/medicion'],
       panel: ['GET /v1/auth/sesion', 'POST /v1/auth/login', 'POST /v1/auth/logout', 'POST /v1/auth/clave', 'POST /v1/auth/recuperar', 'POST /v1/auth/restablecer', 'GET /v1/admin/items', 'PUT /v1/admin/items/:tipo/:id',
         'POST /v1/admin/items/:tipo/:id/restaurar', 'POST /v1/admin/fotos', 'GET /v1/admin/fotos/sin-uso', 'POST /v1/admin/fotos/sin-uso/borrar', 'GET /v1/admin/solicitudes', 'PATCH /v1/admin/solicitudes/:id', 'PUT /v1/admin/solicitudes/:id/archivo', 'DELETE /v1/admin/solicitudes/:id',
         'POST /v1/admin/productos', 'POST /v1/admin/motos', 'PATCH /v1/admin/items/:tipo/:id/ficha', 'DELETE /v1/admin/items/:tipo/:id',
         'GET /v1/admin/catalogo/exportar', 'POST /v1/admin/catalogo/importar/revisar', 'POST /v1/admin/catalogo/importar/aplicar',
         'GET /v1/admin/familias', 'POST /v1/admin/familias', 'PUT /v1/admin/familias/:id', 'DELETE /v1/admin/familias/:id', 'GET /v1/admin/sitio', 'PUT /v1/admin/sitio',
         'GET /v1/admin/pedidos', 'GET /v1/admin/pedidos/:numero', 'PATCH /v1/admin/pedidos/:numero', 'GET /v1/admin/pedidos/:numero/mensaje', 'POST /v1/admin/pedidos/:numero/cotizacion',
-        'GET /v1/admin/pedidos/documentos-pendientes', 'POST /v1/admin/pedidos/:numero/documentos', 'POST /v1/admin/pedidos/:numero/documentos/pdf', 'POST /v1/admin/pedidos/:numero/devolucion', 'GET /v1/admin/resumen', 'GET /v1/documentos/:nombre',
+        'GET /v1/admin/pedidos/documentos-pendientes', 'POST /v1/admin/pedidos/:numero/documentos', 'POST /v1/admin/pedidos/:numero/documentos/pdf', 'POST /v1/admin/pedidos/:numero/devolucion', 'GET /v1/admin/resumen', 'GET /v1/admin/estadisticas/:seccion', 'GET /v1/admin/estadisticas/:seccion/exportar', 'GET /v1/documentos/:nombre',
         'GET /v1/admin/usuarios', 'POST /v1/admin/usuarios', 'PATCH /v1/admin/usuarios/:id', 'GET /v1/admin/auditoria',
         'GET /v1/admin/inventario/stock-bajo', 'GET /v1/admin/inventario/:id/movimientos', 'POST /v1/admin/inventario/:id/movimientos',
         'GET /v1/admin/inventario-externo/estado', 'GET /v1/admin/inventario-externo/sincronizaciones', 'GET /v1/admin/inventario-externo/sin-pareja', 'POST /v1/admin/inventario-externo/sincronizar',
@@ -209,6 +211,8 @@ export function crearApp({ env, log, factorLimites = 1, cartero = crearCartero(e
   v1.use('/auth', rutasAuth(env, limites, cartero));
   // Errores del navegador que manda la tienda (6.6): solo se registran en el log
   v1.use('/errores-cliente', rutasErroresCliente(limites));
+  // Visitas, productos vistos, búsquedas y clics de la tienda, solo de quien aceptó el aviso de cookies (4.13)
+  v1.use('/medicion', rutasMedicion(limites));
   // Panel: nada se guarda en cachés (hallazgo B5, también los 401 y 403), todo exige sesión y cada
   // ruta pide su permiso (lista por rol en packages/shared/src/permisos.ts)
   v1.use('/admin', sinCache, exigirSesion(env.JWT_SECRET));

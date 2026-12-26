@@ -32,6 +32,7 @@ export const PERMISOS = {
   'inventario.sincronizar': 'Ver y lanzar la sincronización con el sistema de inventario del local',
   'usuarios.gestionar': 'Crear usuarios, cambiar su rol y desactivarlos',
   'auditoria.ver': 'Ver el registro de cambios',
+  'estadisticas.ver': 'Ver las estadísticas de la tienda (visitas, productos, ventas, asistente y zonas) y descargarlas a Excel; los montos en pesos los ve solo quien puede anular pedidos',
   'clientes.ver': 'Ver la lista de clientes con sus datos de contacto y sus compras, y descargarla a Excel',
   'clientes.datos': 'Entregar a una persona los datos que la tienda guarda de ella, y borrarlos o anonimizarlos cuando lo pide',
   'asistente.configurar': 'Encender o apagar el asistente de la tienda, editar sus preguntas frecuentes, sinónimos, puntaje y aviso de privacidad, y convertir las preguntas sin respuesta',
@@ -49,7 +50,7 @@ export const LISTA_PERMISOS = Object.keys(PERMISOS) as Permiso[];
  */
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
   dueno: LISTA_PERMISOS,
-  vendedor: ['catalogo.ver', 'pedidos.ver', 'pedidos.gestionar', 'pedidos.cotizar', 'solicitudes.gestionar'],
+  vendedor: ['catalogo.ver', 'pedidos.ver', 'pedidos.gestionar', 'pedidos.cotizar', 'solicitudes.gestionar', 'estadisticas.ver'],
 };
 
 export const tienePermiso = (rol: Rol, permiso: Permiso) => PERMISOS_POR_ROL[rol].includes(permiso);

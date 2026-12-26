@@ -3,11 +3,11 @@
  * con el botón "Panel" del encabezado). A la derecha del encabezado, junto a los enlaces de la tienda (Navbar),
  * "Mi cuenta", "Ver sitio" y "Salir"; en celular no caben y quedan al pie del menú.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  Bot, ExternalLink, FolderTree, House, Inbox, LogOut, UserCog, Package, PanelLeft, PanelsTopLeft, Quote, RefreshCw, ScrollText, ShoppingBag, UserRound, Users, X, type LucideIcon,
+  Bot, ChartColumn, ChevronDown, ExternalLink, FolderTree, House, Inbox, LogOut, UserCog, Package, PanelLeft, PanelsTopLeft, Quote, RefreshCw, ScrollText, ShoppingBag, UserRound, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { NOMBRE_ROL, type Permiso } from '@motos360/shared';
 import { useDialogo } from '@/ui/hooks/useDialogo';
@@ -25,10 +25,29 @@ interface Seccion {
   /** Basta con uno. */
   permisos: Permiso[];
   aviso?: { de: keyof Pendientes; texto: string };
+  /** Con submenú, la sección es un botón que lo abre y `ruta` es el comienzo de las de sus hijos. */
+  hijos?: { ruta: string; texto: string }[];
 }
 
 const GRUPOS: { titulo?: string; secciones: Seccion[] }[] = [
-  { secciones: [{ ruta: '/admin', texto: 'Inicio', Icono: House, permisos: ['pedidos.ver'] }] },
+  {
+    secciones: [
+      { ruta: '/admin', texto: 'Inicio', Icono: House, permisos: ['pedidos.ver'] },
+      {
+        ruta: '/admin/estadisticas',
+        texto: 'Estadísticas',
+        Icono: ChartColumn,
+        permisos: ['estadisticas.ver'],
+        hijos: [
+          { ruta: '/admin/estadisticas/visitas', texto: 'Visitas' },
+          { ruta: '/admin/estadisticas/productos', texto: 'Productos' },
+          { ruta: '/admin/estadisticas/ventas', texto: 'Ventas' },
+          { ruta: '/admin/estadisticas/asistente', texto: 'Asistente' },
+          { ruta: '/admin/estadisticas/zonas', texto: 'Zonas calientes' },
+        ],
+      },
+    ],
+  },
   {
     titulo: 'Ventas',
     secciones: [
@@ -71,6 +90,31 @@ interface Props {
 const base = 'flex min-h-11 w-full items-center lg:min-h-9 gap-3 rounded-lg px-3 py-1.5 text-left text-sm transition';
 const clase = ({ isActive }: { isActive: boolean }) => `${base} ${isActive ? 'bg-tarjeta font-semibold text-texto' : 'text-suave hover:bg-tarjeta/60 hover:text-texto'}`;
 
+/** Sección con submenú: se abre con un clic y queda abierta mientras se está en una de sus páginas. */
+function ConSubmenu({ ruta, texto, Icono, hijos }: Seccion) {
+  const { pathname } = useLocation();
+  const dentro = pathname.startsWith(ruta);
+  const [abierto, setAbierto] = useState(dentro);
+  const id = useId();
+  useEffect(() => setAbierto(dentro), [dentro]);
+  return (
+    <>
+      <button type="button" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} aria-controls={id} className={`${clase({ isActive: false })} ${dentro ? 'font-semibold text-texto' : ''}`}>
+        <Icono className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1">{texto}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      <ul id={id} hidden={!abierto} className="ml-5 mt-0.5 space-y-0.5 border-l border-linea pl-2">
+        {hijos!.map((h) => (
+          <li key={h.ruta}>
+            <NavLink to={h.ruta} className={clase}>{h.texto}</NavLink>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function Secciones({ usuario, pendientes }: Omit<Props, 'onSalir'>) {
   return (
     <nav aria-label="Secciones del panel" className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
@@ -81,7 +125,9 @@ function Secciones({ usuario, pendientes }: Omit<Props, 'onSalir'>) {
           <div key={g.titulo ?? 'inicio'}>
             {g.titulo && <p className="px-3 pb-1 font-mono text-[11px] uppercase tracking-widest text-suave">{g.titulo}</p>}
             <ul className="space-y-0.5">
-              {visibles.map(({ ruta, texto, Icono, aviso }) => {
+              {visibles.map((s) => {
+                if (s.hijos) return <li key={s.ruta}><ConSubmenu {...s} /></li>;
+                const { ruta, texto, Icono, aviso } = s;
                 const n = aviso ? pendientes[aviso.de] : 0;
                 return (
                   <li key={ruta}>

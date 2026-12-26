@@ -9,6 +9,7 @@ import type { ConversionSinRespuesta, EdicionPanelAsistente, EstadoSinRespuesta,
 import type { CampoPlanilla, DatosPersona, OrigenCliente, ResultadoBorradoDatos, SeleccionDatosPersona, PaginaClientes, ResultadoPlanilla, RevisionPlanilla } from '@motos360/shared';
 import type { CompatibilidadGrupo, ResultadoCompatibilidad, SugerenciaMoto } from '@motos360/shared';
 import type { EstadoTestimonio, TestimonioPanel } from '@motos360/shared';
+import type { Agrupacion, SeccionEstadisticas } from '@motos360/shared';
 import type { FotosSinUso, ResultadoLimpiezaFotos } from '@motos360/shared';
 import { cargarCatalogo } from '@/data/catalogo';
 import { fijarSitio } from '@/data/sitio';
@@ -241,6 +242,11 @@ export interface ResumenPanel {
   solicitudesSinResponder?: number;
   chatsListos?: number;
 }
+
+/** Estadísticas (4.13): lo que devuelve cada sección está en packages/shared/src/estadisticas.ts. */
+export const leerEstadisticas = (seccion: SeccionEstadisticas, por: Agrupacion) => pedir<unknown>(`/v1/admin/estadisticas/${seccion}?por=${por}`);
+export const descargarEstadisticas = (seccion: SeccionEstadisticas, por: Agrupacion) =>
+  descargarExcel(`/v1/admin/estadisticas/${seccion}/exportar?por=${por}`, `estadisticas-${seccion}`);
 
 export const leerResumen = () => pedir<ResumenPanel>('/v1/admin/resumen');
 

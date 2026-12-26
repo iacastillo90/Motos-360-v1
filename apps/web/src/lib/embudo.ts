@@ -3,7 +3,7 @@
  * Nunca llevan datos de la persona: ni nombre, correo, teléfono, RUT o dirección, ni el texto de un mensaje.
  */
 import type { PedidoPublico } from '@motos360/shared';
-import { evento, eventoDePagina } from './analytics';
+import { evento, eventoDePagina, eventoInterno } from './analytics';
 
 interface Item {
   item_id: string;
@@ -45,8 +45,14 @@ export const agregarProducto = (p: Vendible, precio: number, cantidad: number) =
 export const iniciarPago = (lineas: { producto: Vendible; precio: number; cantidad: number }[]) =>
   eventoDePagina('iniciar-pago', 'iniciar_pago', venta(lineas.map((l) => item(l.producto, l.precio, l.cantidad))));
 
-/** Se eligió un número de WhatsApp para escribir (no el mensaje). */
-export const escribirWhatsApp = () => evento('cotizar_whatsapp');
+/** Se eligió un número de WhatsApp para escribir (no el mensaje). `producto`: el que se cotiza, si el botón era de uno. */
+export function escribirWhatsApp(producto?: string) {
+  evento('cotizar_whatsapp');
+  if (producto) eventoInterno({ t: 'whatsapp', id: producto });
+}
+
+/** Lo que se escribe en el buscador del catálogo, y cuántos productos encontró. Solo va al panel, nunca a Google. */
+export const buscar = (texto: string, resultados: number) => eventoInterno({ t: 'busqueda', texto, resultados });
 
 export const abrirChat = () => evento('abrir_chat');
 

@@ -10,7 +10,6 @@
 
 | Frente | Tarea | Rama / PR | Archivos o carpetas que toca | Zona compartida tomada | Desde |
 |---|---|---|---|---|---|
-| | | | | | |
 
 ## Siguiente en la fila (anunciado, sin empezar)
 
@@ -31,6 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 4.13 estadísticas del panel: visitas, productos, ventas, asistente y zonas calientes, con Excel (pedido por Andres; toca `packages/shared`, `pedido.model.ts`, `app.ts`, `PanelApp.tsx` y la CSP). Cambia el texto del aviso de cookies | #161 | 26-dic |
 | A | 5.6 más de 100 preguntas frecuentes del asistente sin IA, con tono cercano (pedido por Andres; toca `packages/shared` y `app.ts`: límite de tamaño de la ruta del panel del asistente) | #159 | 26-dic |
 | A | 9.3 modo con IA del asistente, además del guiado (toca `packages/shared`, `env.ts`, `app.ts`, `package.json` y lock de la API). Falta probarlo con un token y un Atlas reales | #158 | 26-dic |
 | A | 4.12 las solicitudes se conservan 12 meses por defecto (toca `env.ts` y `.env.example`; decisión de Andres) | #157 | 26-dic |

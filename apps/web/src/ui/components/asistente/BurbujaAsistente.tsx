@@ -35,6 +35,7 @@ export function BurbujaAsistente() {
     <>
       <button
         ref={boton}
+        data-zona="asistente"
         type="button"
         onClick={() => {
           setAviso(false);

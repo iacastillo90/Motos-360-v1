@@ -72,6 +72,8 @@ const TABLA: { metodo: string; ruta: string; url: string; body?: object; ok: num
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/documentos/pdf', url: '/v1/admin/pedidos/P-0000-0000/documentos/pdf', ok: 400 },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/devolucion', url: '/v1/admin/pedidos/P-0000-0000/devolucion', body: { monto: 1000, fecha: '2026-12-20' }, ok: 404 },
   { metodo: 'GET', ruta: '/v1/admin/resumen', url: '/v1/admin/resumen', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/estadisticas/:seccion', url: '/v1/admin/estadisticas/visitas', ok: 200 },
+  { metodo: 'GET', ruta: '/v1/admin/estadisticas/:seccion/exportar', url: '/v1/admin/estadisticas/ventas/exportar?por=mes', ok: 200 },
   { metodo: 'POST', ruta: '/v1/admin/pedidos/:numero/cotizacion', url: '/v1/admin/pedidos/P-0000-0000/cotizacion', body: { costo: 1000, forma: 'Starken' }, ok: 404 },
   { metodo: 'GET', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', ok: 200 },
   { metodo: 'POST', ruta: '/v1/admin/usuarios', url: '/v1/admin/usuarios', body: {}, ok: 400 },
@@ -178,7 +180,7 @@ describe('la lista de permisos por rol', () => {
   });
 
   it('el vendedor ve pedidos y los gestiona, y atiende solicitudes', () => {
-    expect([...PERMISOS_POR_ROL.vendedor].sort()).toEqual(['catalogo.ver', 'pedidos.cotizar', 'pedidos.gestionar', 'pedidos.ver', 'solicitudes.gestionar']);
+    expect([...PERMISOS_POR_ROL.vendedor].sort()).toEqual(['catalogo.ver', 'estadisticas.ver', 'pedidos.cotizar', 'pedidos.gestionar', 'pedidos.ver', 'solicitudes.gestionar']);
   });
 
   it('el dueño tiene todos los permisos, incluido inventario.movimientos', () => {

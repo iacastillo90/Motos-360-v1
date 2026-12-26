@@ -26,7 +26,7 @@ export const ProductoCard: React.FC<{ p: Producto; prioridad?: boolean; lazy?: b
   const { showToast } = useProducts();
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
+    <article data-producto={p.id} className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-superficie neon-border-hover transition-all">
       <Link to={`/producto/${p.id}`} className="block" tabIndex={-1} aria-hidden="true">
         <ProductImage src={p.imagenSm || p.imagen} srcSm={p.imagenSm} srcLg={p.imagenLg} alt="" prioridad={prioridad} lazy={lazy} zoom>
           {pct > 0 && <Badge className="absolute left-3 top-3">-{pct}%</Badge>}

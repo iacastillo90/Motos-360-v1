@@ -45,7 +45,7 @@ export const Footer: React.FC = () => {
   }, [ok]);
 
   return (
-    <footer className="zona-oscura pie-pista overflow-hidden bg-fondo text-texto pt-14 lg:pt-16">
+    <footer data-zona="pie" className="zona-oscura pie-pista overflow-hidden bg-fondo text-texto pt-14 lg:pt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.35fr_.95fr_.85fr_1.25fr_1.35fr] lg:gap-x-9">
           <div className="col-span-2 space-y-4 lg:col-span-1">

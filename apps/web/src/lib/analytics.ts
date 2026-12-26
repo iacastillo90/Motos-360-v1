@@ -1,6 +1,7 @@
 /**
- * Punto único de la analítica de la tienda (tarea 7.3, docs/ANALITICA.md). La herramienta es Google Analytics 4 y
- * se enciende con VITE_GA4_ID al compilar: sin ese valor, todo aquí es un "no hace nada".
+ * Punto único de la analítica de la tienda. Alimenta dos herramientas:
+ * - la medición propia (4.13, docs/ESTADISTICAS.md), que se ve en el panel → Estadísticas;
+ * - Google Analytics 4 (7.3, docs/ANALITICA.md), que se enciende con VITE_GA4_ID al compilar.
  *
  * Regla de la 7.2: nada de analítica sin consentimiento. Este módulo no carga la herramienta ni manda
  * eventos mientras `tieneConsentimiento('analitica')` sea false (ver src/lib/consentimiento.ts).
@@ -9,6 +10,7 @@
  */
 import { suscribir, tieneConsentimiento } from './consentimiento';
 import { crearGa4, idValido } from './ga4';
+import { crearMedicionPropia } from './medicion';
 
 export interface Vista {
   url: string;
@@ -17,6 +19,9 @@ export interface Vista {
   anterior: string;
 }
 
+/** Lo que solo ve la medición propia: nunca se manda a Google. */
+export type EventoInterno = { t: 'whatsapp'; id: string } | { t: 'busqueda'; texto: string; resultados: number };
+
 export interface Herramienta {
   /** Carga la herramienta (inserta su script). Solo con consentimiento; se repite si se retira y se vuelve a dar. */
   cargar(): void;
@@ -24,6 +29,8 @@ export interface Herramienta {
   vista?(v: Vista): void;
   /** Manda un evento. Solo se llama con consentimiento y después de `cargar`. */
   evento(nombre: string, datos?: Record<string, unknown>): void;
+  /** Mismas condiciones que `evento`. Google Analytics no lo implementa. */
+  interno?(e: EventoInterno): void;
   /** La persona retiró el consentimiento: dejar de medir (p. ej. borrar las cookies de la herramienta). */
   detener?(): void;
 }
@@ -68,6 +75,15 @@ function lista() {
   return true;
 }
 
+/** Varias herramientas como una sola. */
+export const juntar = (hs: Herramienta[]): Herramienta => ({
+  cargar: () => hs.forEach((h) => h.cargar()),
+  vista: (v) => hs.forEach((h) => h.vista?.(v)),
+  evento: (nombre, datos) => hs.forEach((h) => h.evento(nombre, datos)),
+  interno: (e) => hs.forEach((h) => h.interno?.(e)),
+  detener: () => hs.forEach((h) => h.detener?.()),
+});
+
 /** Conecta la herramienta de analítica. Se carga recién cuando haya consentimiento. */
 export function usarHerramienta(h: Herramienta | null) {
   if (herramienta && cargada) herramienta.detener?.();
@@ -79,6 +95,11 @@ export function usarHerramienta(h: Herramienta | null) {
 /** Registra un evento del embudo. Sin consentimiento (o sin herramienta) no hace nada y no guarda nada. */
 export function evento(nombre: string, datos?: Record<string, unknown>) {
   if (lista()) herramienta!.evento(nombre, datos);
+}
+
+/** Registra algo solo en la medición propia (lo buscado y el producto que se cotiza). */
+export function eventoInterno(e: EventoInterno) {
+  if (lista()) herramienta!.interno?.(e);
 }
 
 /** Página vista (PageLayout). Volver a dibujar la misma página no cuenta de nuevo. */
@@ -110,5 +131,7 @@ export function iniciarAnalitica() {
   return suscribir(sincronizar);
 }
 
-const id = typeof window === 'undefined' ? null : idValido(import.meta.env.VITE_GA4_ID);
-if (id) usarHerramienta(crearGa4(id));
+if (typeof window !== 'undefined') {
+  const id = idValido(import.meta.env.VITE_GA4_ID);
+  usarHerramienta(juntar([crearMedicionPropia(), ...(id ? [crearGa4(id)] : [])]));
+}

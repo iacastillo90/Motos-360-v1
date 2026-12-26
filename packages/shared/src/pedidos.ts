@@ -110,6 +110,8 @@ export const nuevoPedidoSchema = z
       }),
     /** "Necesito factura" (3.5A): datos de la empresa. Sin esto el pedido lleva boleta. */
     factura: datosFacturaSchema.optional(),
+    /** El cliente conversó con el asistente antes de comprar (4.13). Solo sí o no: no dice qué conversación. */
+    conAsistente: z.boolean().optional(),
     aceptaTerminos: z.literal(true, { message: 'Debes aceptar los términos y condiciones' }),
     /** Trampa para bots: un humano lo deja vacío. */
     sitioWeb: z.string().max(200).optional(),

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal } from 'lucide-react';
 import { PageLayout } from '../components/templates/PageLayout';
@@ -11,6 +11,7 @@ import { compatibilidadSegura, compatibleCon, escribirMotoParam, leerMotoParam, 
 import { PRODUCTOS, precioFinal, productosPorFamilia } from '../../data/catalogo';
 import { FiltroMoto } from '../components/molecules/FiltroMoto';
 import { filtroTexto } from '../../data/buscar';
+import { buscar } from '../../lib/embudo';
 import { saludo, whatsappLink } from '../../config/site';
 
 const POR_PAGINA = 24;
@@ -54,6 +55,9 @@ export const CatalogPage: React.FC = () => {
     return sorted;
   }, [familia.id, sub?.slug, searchQuery, orden]);
 
+  // Lo que se busca y no se encuentra le dice al dueño qué falta en el catálogo (panel → Estadísticas)
+  useEffect(() => buscar(searchQuery, base.length), [searchQuery, base.length]);
+
   // Filtro por moto: muestra solo lo confirmado por el dueño. Si en esta parte del catálogo nadie ha
   // confirmado motos (aceites, por ejemplo), se muestra todo y se invita a preguntar.
   const confirmables = moto ? base.filter(tieneCompatibilidad) : [];
@@ -96,7 +100,7 @@ export const CatalogPage: React.FC = () => {
           onClose={() => setSidebarOpen(false)}
         />
 
-        <section className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <section data-zona="catalogo-productos" className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="flex items-center gap-2 text-xs font-mono text-marca uppercase tracking-widest mb-2">

@@ -9,7 +9,7 @@ La tienda mide visitas y ventas con **Google Analytics 4** (elegido por Andres e
 - **Sin publicidad.** Las señales de Google y la personalización de anuncios van apagadas.
 - El panel (`/admin`) no manda eventos.
 
-Por lo mismo, los números de Google son **menores que los reales**: solo cuentan a quienes aceptan. Las ventas exactas están en el panel, en Resumen.
+Por lo mismo, los números de Google son **menores que los reales**: solo cuentan a quienes aceptan. Las ventas exactas están en el panel, en Resumen. El panel tiene además su propia medición de visitas, productos y zonas: [`ESTADISTICAS.md`](ESTADISTICAS.md).
 
 ## Encenderla
 

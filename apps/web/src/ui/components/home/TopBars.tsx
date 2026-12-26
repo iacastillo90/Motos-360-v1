@@ -7,7 +7,7 @@ import { NuevaPestana } from '../atoms/NuevaPestana';
 
 /** Barra de anuncio + barra de información. El anuncio y los datos se editan en el panel → Sitio. */
 export const TopBars: React.FC = () => (
-  <div className="relative z-50">
+  <div data-zona="barra-superior" className="relative z-50">
     <div className="bg-marca text-texto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-semibold text-center">
         <span className="hidden sm:inline-flex px-2 py-0.5 rounded-sm bg-black/25 font-mono text-[10px] tracking-widest">
