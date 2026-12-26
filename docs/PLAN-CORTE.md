@@ -160,6 +160,14 @@ Orden recomendado: **1)** `seed`, **2)** esta migración, **3)** archivo de cruc
 - Si el Excel ya se subió (por ejemplo, para preparar la base antes del día D), usar `--completar` en la prueba y en la migración, y volver a subir el Excel al final. **No usar `--forzar`**: devuelve al precio del panel PHP o al de muestra los productos que ya tenían el del Excel.
 - Los productos creados por el Excel no están en el panel PHP: la migración no los toca.
 
+**Fotos del dueño (24-dic-2026).** El catálogo inicial también trae las fotos que él mandó por Drive, cruzadas con su Excel por SKU (`apps/api/src/seed/datos/productos-dueno.json`): 24 productos de muestra con foto nueva y SKU, 77 nuevos visibles y 23 ocultos, 19 de ellos con el título "Por Editar". Son los mismos del sitio publicado y con las mismas direcciones. Antes de repetir la carga:
+
+- **El archivo de cruce de SKU quedó viejo para las pastillas.** El dueño cambió qué producto es cada una: `repuestos-frenos-08` ya no es el SKU 399 y `repuestos-frenos-11` ya no es el 2679. Hay que sacar esas dos filas antes de subirlo.
+- Un "Por Editar" sigue oculto al migrar, salvo que el dueño lo haya publicado en el panel PHP.
+- En una base que ya existía, `npm run seed` agrega los productos nuevos, pero no las subcategorías **Filtros** y **Transmisión**: se crean en Panel → Categorías. Tampoco cambia las fotos de los productos que ya estaban.
+- Si el Excel ya creó un producto con uno de esos SKU, `seed` no lo repite.
+- Los números de la tabla de abajo son del ensayo anterior a estas fotos. El inventario de URL del corte (`apps/web/tests/corte/urls-sitio-estatico.json`) se vuelve a generar cuando se publiquen los productos nuevos en Hostinger.
+
 ### 4.2 Carga completa de la base, paso a paso
 
 Ensayada entera el 24-dic-2026 en local (§9.5). Se hace **antes del día D** (T-1): la base nueva no la ve nadie hasta publicar la tienda. Los archivos de Excel no van en el repo.
