@@ -32,6 +32,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
 | A | Ola de verano "Hello Summer !!" sobre el video del Hero, del 21-dic al 20-mar (pedido del dueño) | #146 | 26-dic |
+| A | Logo de Castrol en el carrusel de marcas (pedido por Andres) | #144 | 25-dic |
 | A | 8.6 escribir en la ficha el mismo número que traía el stock de muestra también lo confirma; el campo parte vacío | #141 | 24-dic |
 | A | 6.5 las pruebas de compra de punta a punta usan un producto con stock confirmado, por el cambio del #139 (`e2e/arranque.ts`) | #140 | 24-dic |
 | A | 8.6 "Consultar disponibilidad" en los productos con stock de muestra y sin SKU (toca `packages/shared` y `producto.model.ts`: campo `stockDeMuestra`; decisión de Andres) | #139 | 24-dic |
