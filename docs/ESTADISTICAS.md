@@ -16,6 +16,8 @@ Permiso `estadisticas.ver` (dueño y vendedor). **Los montos en pesos llegan sol
 
 - **Visita:** alguien que navega la tienda. Después de 30 minutos sin actividad, cuenta como otra. **En línea** es quien tuvo la tienda a la vista en los últimos 3 minutos.
 - **Solo cuentan quienes aceptan el aviso de cookies**, así que las visitas, los productos vistos, las búsquedas y las zonas son menores que lo real. Las ventas y el asistente están completos.
+- **El equipo no suma.** El navegador donde alguien entra al panel queda marcado (`motos360:equipo`) y la tienda deja de medirlo, también en Google Analytics, aunque después salga del panel. No se usa la IP: cambia sola, y en el local la comparten el equipo y los clientes. La marca es por navegador, así que cada persona del equipo tiene que entrar al panel una vez en su celular y en su computador. Lo que el equipo converse con el asistente o compre sí aparece.
+- **Para probar la medición**, usa una ventana de incógnito o un navegador que nunca haya entrado al panel. Si uno quedó marcado por error, se desmarca borrando los datos del sitio.
 - **Más preguntados:** cotizaciones por WhatsApp desde la tarjeta o la ficha del producto, más fichas abiertas mientras conversan con el asistente. El botón flotante de WhatsApp no es de ningún producto y no suma.
 - **Ventas:** pedidos con el pago aprobado, sin anulados ni pagos devueltos, con el despacho cobrado y restando lo devuelto en parte. No incluye el local ni lo que se cierra por WhatsApp.
 - **Terminaron en compra:** pedidos pagados en línea de alguien que había conversado con el asistente en la misma pestaña. El pedido guarda solo un sí o no (`conAsistente`), no qué conversación.

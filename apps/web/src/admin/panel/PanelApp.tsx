@@ -12,6 +12,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import type { Permiso } from '@motos360/shared';
 import { Navbar } from '@/ui/components/organisms/Navbar';
 import { usePageMeta } from '@/ui/hooks/usePageMeta';
+import { marcarEquipo } from '@/lib/analytics';
 import { estadoSesion, listarItems, listarPedidos, listarSolicitudes, salir, ErrorApi, type UsuarioSesion } from './api';
 import type { ItemAdmin } from './items';
 import { LoginPanel } from './LoginPanel';
@@ -136,6 +137,7 @@ export default function PanelApp() {
         setEstado({ fase: 'fuera', configurado: s.configurado });
         return;
       }
+      marcarEquipo();
       const tiene = (p: Permiso) => s.usuario!.permisos.includes(p);
       const [lista, sol, ped] = await Promise.all([
         tiene('catalogo.ver') ? listarItems() : Promise.resolve([]),

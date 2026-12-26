@@ -127,6 +127,24 @@ await go('/admin/estadisticas/ventas');
 await esperar(() => text().includes('Productos más vendidos'));
 check('vendedor: ve cantidades y ningún monto', /1 pedido/.test(text()) && !document.querySelector('main').textContent.includes('$'));
 
+// 5. El equipo no suma: este navegador ya entró al panel, y sigue marcado aunque cierre la sesión
+const sinMedir = async () => {
+  const [antes, visitas] = [mediciones().length, await conteo('visita', 'total')];
+  await go('/');
+  await click(document.querySelector('[data-zona="inicio-familias"] a'));
+  await go(`/producto/${P}`);
+  await mandar();
+  document.dispatchEvent(new w.Event('visibilitychange'));
+  await sleep(300);
+  return mediciones().length === antes && (await conteo('visita', 'total')) === visitas && !localStorage.getItem('motos360:visita');
+};
+check('equipo: con el aviso aceptado, la tienda no se mide después de entrar al panel', JSON.parse(localStorage.getItem('motos360:consentimiento')).analitica === true && (await sinMedir()));
+await go('/admin');
+await esperar(() => !!boton(/Salir/));
+await click(boton(/Salir/));
+await esperar(() => !!document.querySelector('#clave'));
+check('equipo: tampoco después de salir del panel', localStorage.getItem('motos360:equipo') === '1' && (await sinMedir()));
+
 await close();
 console.log(`\n${ok} OK, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

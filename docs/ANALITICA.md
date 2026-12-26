@@ -7,7 +7,7 @@ La tienda mide visitas y ventas con **Google Analytics 4** (elegido por Andres e
 - **Sin consentimiento no pasa nada.** Mientras la persona no acepte el aviso de cookies, no se descarga el script de Google, no hay cookies de medición y no se manda ni se guarda ningún evento. Si después rechaza, la medición se detiene y se borran las cookies `_ga`.
 - **Sin datos personales.** No se mandan nombre, correo, teléfono, RUT, dirección ni el texto de un mensaje. El enlace privado de un pedido se informa como `/pedido`, sin número ni token, y las búsquedas no viajan.
 - **Sin publicidad.** Las señales de Google y la personalización de anuncios van apagadas.
-- El panel (`/admin`) no manda eventos.
+- El panel (`/admin`) no manda eventos, y el navegador de quien entró al panel tampoco se mide en la tienda (`lib/equipo.ts`).
 
 Por lo mismo, los números de Google son **menores que los reales**: solo cuentan a quienes aceptan. Las ventas exactas están en el panel, en Resumen. El panel tiene además su propia medición de visitas, productos y zonas: [`ESTADISTICAS.md`](ESTADISTICAS.md).
 
@@ -22,7 +22,7 @@ Por lo mismo, los números de Google son **menores que los reales**: solo cuenta
    - Staging: otra propiedad de prueba, en `apps/web/.env.staging` o en el environment `staging`. Nunca el ID de producción.
 5. Compila y publica. Con un ID vacío o mal escrito, la analítica queda apagada y la tienda funciona igual.
 
-**Prueba de aceptación, en staging:** con F12 → Red abierto, recorre la tienda sin aceptar (no debe haber nada de `google`), acepta, compra con una tarjeta de prueba y revisa en GA4 → Tiempo real que lleguen los eventos. En las llamadas a `/g/collect` no debe aparecer `t=` del pedido ni `wa.me`. Esto todavía no se ha probado con una cuenta real.
+**Prueba de aceptación, en staging:** con F12 → Red abierto, en una ventana de incógnito que no haya entrado al panel, recorre la tienda sin aceptar (no debe haber nada de `google`), acepta, compra con una tarjeta de prueba y revisa en GA4 → Tiempo real que lleguen los eventos. En las llamadas a `/g/collect` no debe aparecer `t=` del pedido ni `wa.me`. Esto todavía no se ha probado con una cuenta real.
 
 ## Eventos
 

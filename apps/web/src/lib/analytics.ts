@@ -5,10 +5,12 @@
  *
  * Regla de la 7.2: nada de analítica sin consentimiento. Este módulo no carga la herramienta ni manda
  * eventos mientras `tieneConsentimiento('analitica')` sea false (ver src/lib/consentimiento.ts).
+ * Tampoco mide a quien trabaja en la tienda (ver src/lib/equipo.ts).
  *
  * Las páginas no llaman aquí directo: usan los eventos de src/lib/embudo.ts.
  */
 import { suscribir, tieneConsentimiento } from './consentimiento';
+import { esEquipo, guardarEquipo } from './equipo';
 import { crearGa4, idValido } from './ga4';
 import { crearMedicionPropia } from './medicion';
 
@@ -55,7 +57,7 @@ function mandar({ nombre, datos, alEnviar }: EventoDePagina) {
 
 function sincronizar() {
   if (!herramienta) return;
-  if (tieneConsentimiento('analitica')) {
+  if (tieneConsentimiento('analitica') && !esEquipo()) {
     if (!cargada) {
       cargada = true;
       herramienta.cargar();
@@ -68,11 +70,16 @@ function sincronizar() {
   }
 }
 
-/** ¿Se puede mandar algo ahora? Carga la herramienta si recién se aceptó. */
+/** ¿Se puede mandar algo ahora? Carga la herramienta si recién se aceptó, o la detiene si ya no corresponde. */
 function lista() {
-  if (!herramienta || !tieneConsentimiento('analitica')) return false;
   sincronizar();
-  return true;
+  return cargada;
+}
+
+/** Quien entró al panel es del equipo: desde ahora sus visitas no se miden en este navegador. */
+export function marcarEquipo() {
+  guardarEquipo();
+  sincronizar();
 }
 
 /** Varias herramientas como una sola. */
