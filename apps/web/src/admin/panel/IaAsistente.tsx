@@ -196,7 +196,7 @@ export function IaAsistente({ onError, onModo }: { onError: (e: unknown) => void
       <form onSubmit={enviarToken} noValidate aria-label="Token del proveedor">
         <Bloque titulo={`Token de ${ficha.nombre}`} descripcion="Se guarda cifrado y no se vuelve a mostrar. Para cambiarlo, pega uno nuevo.">
           {guardado ? (
-            <p className="text-sm text-texto">Guardado el {fecha(guardado.guardado)}. Termina en <strong className="font-mono">{guardado.final}</strong>.</p>
+            <p className="text-sm text-texto">Termina en <strong className="font-mono">{guardado.final}</strong> (guardado el {fecha(guardado.guardado)}).</p>
           ) : (
             <p className="text-sm text-suave">
               Todavía no hay un token de este proveedor. <a href={ficha.urlToken} target="_blank" rel="noopener noreferrer" className="text-marca-claro underline">Crear un token<span className="sr-only"> (se abre en otra pestaña)</span></a>

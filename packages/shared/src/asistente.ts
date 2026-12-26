@@ -299,6 +299,7 @@ export const asistenteConfigSchema = z
         cotizarProducto: parrafo(200).default('Hola {{nombre}}, quiero cotizar "{{producto}}".'),
         iaSinDatos: parrafo(300).default('No tengo ese dato. Un vendedor te lo puede confirmar por WhatsApp.'),
         iaFueraDeTema: parrafo(300).default('Solo te puedo ayudar con {{nombre}}: repuestos, accesorios, motos, despacho y horarios.'),
+        iaCompatibilidad: parrafo(300).default('Falta confirmar que sirvan para {{moto}}. Un vendedor te lo confirma antes de comprar.'),
         abrirWhatsapp: txt(40).default('Abrir WhatsApp'),
         verTodos: txt(40).default('Ver todos en el catálogo'),
         verMotos: txt(40).default('Ver todas las motos'),

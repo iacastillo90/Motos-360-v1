@@ -317,6 +317,14 @@ describe('conversación con IA', () => {
     expect(datosDe().find((x) => x.id.startsWith('producto:'))?.sirveParaSuMoto).toMatch(/confirmado|sin confirmar/);
   });
 
+  it('si la compatibilidad no está confirmada lo advierte la API, aunque la IA no lo diga', async () => {
+    await encender();
+    const r = await decir('tienen pastillas de freno para una honda cb190r?');
+    expect(textos(r)).toContain('Falta confirmar que sirvan para');
+    contestar = (datos) => ({ respuesta: 'Sí, te esperamos.', fuentes: [datos[0].id] });
+    expect(textos(await decir('a que hora abren?', { id: r.conversacion.id, token: r.conversacion.token }))).not.toContain('Falta confirmar');
+  });
+
   it('los botones, el saludo y pedir un vendedor no gastan IA', async () => {
     await encender();
     await decir('hola');

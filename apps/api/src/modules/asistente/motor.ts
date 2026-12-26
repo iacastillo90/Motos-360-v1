@@ -609,6 +609,9 @@ export function responderConversada(x: SalidaConversada, base: Respuesta, previo
       const productos = x.productos.map((id) => d.p.productos.find((p) => p.id === id)).filter((p) => !!p);
       const motos = x.motos.map((id) => d.p.motos.find((m) => m.id === id)).filter((m) => !!m);
       if (productos.length) bloqueProductos(productos, a, estado.moto);
+      // La advertencia la pone el servidor: no depende de que la IA se acuerde de decirlo
+      const moto = estado.moto;
+      if (moto && productos.some((p) => p.categoria === 'repuestos' && !compatibilidadSegura(p, moto))) a.texto(a.frase('iaCompatibilidad', { moto: textoMoto(moto) }));
       if (motos.length) a.bloques.push({ tipo: 'motos', motos: motos.slice(0, d.config.maxTarjetas).map((m) => tarjetaMoto(m, d)), total: motos.length });
       return a.fin('ia:responde', 'respondida');
     }
