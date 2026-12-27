@@ -61,6 +61,18 @@ describe('contenido del sitio', () => {
     await cliente().put('/v1/admin/sitio').send(actual).expect(401);
   });
 
+  it('Google Analytics: el dueño pone el ID en el panel y la tienda lo recibe; uno mal escrito se rechaza', async () => {
+    const c = await admin();
+    expect((await cliente().get('/v1/sitio').expect(200)).body.contenido.analitica).toEqual({ ga4Id: '' });
+    const actual = (await c.get('/v1/admin/sitio').expect(200)).body.contenido as Sitio;
+    const guardar = (ga4Id: string) => c.put('/v1/admin/sitio').send({ ...actual, analitica: { ga4Id } });
+    for (const malo of ['UA-12345-1', 'GTM-ABC123', 'G-', 'G-ABC123"><x']) await guardar(malo).expect(400);
+    await guardar(' g-ab12cd34ef ').expect(200);
+    expect((await cliente().get('/v1/sitio').expect(200)).body.contenido.analitica.ga4Id).toBe('G-AB12CD34EF');
+    await guardar('').expect(200);
+    expect((await cliente().get('/v1/sitio').expect(200)).body.contenido.analitica.ga4Id).toBe('');
+  });
+
   it('el teléfono para llamar es opcional: vacío se guarda y no sale en ningún texto', async () => {
     expect(SITIO_SEMILLA.contacto).toMatchObject({ telefono: '', telefonoTexto: '' });
     expect(datosTienda(SITIO_SEMILLA).telefono).toBeUndefined();

@@ -236,7 +236,6 @@ En el repositorio → **Settings → Environments → New environment**, dos env
    | Variable | `produccion` | `staging` |
    |---|---|---|
    | `VITE_API_URL` | `https://api.motos360.cl` | `https://api-staging.motos360.cl` |
-   | `VITE_GA4_ID` | Opcional. ID de medición de Google Analytics 4 ([`ANALITICA.md`](ANALITICA.md)). Vacía = sin analítica | El de una propiedad de prueba, o vacía |
    | `HOSTINGER_WEB_DIR` | `/home/u126572341/domains/motos360.cl/public_html` | `/home/u126572341/domains/staging.motos360.cl/public_html` |
    | `HOSTINGER_API_DIR` | Carpeta de la app Node.js de `api.motos360.cl` (la que tiene `package.json` y `dist/`; **confirmar por SSH**, ver abajo) | La de `api-staging.motos360.cl` (tiene que contener `staging`) |
    | `HOSTINGER_API_REINICIO` | Comando que reinicia la app, corrido dentro de `HOSTINGER_API_DIR` (**confirmar con Hostinger**, ver abajo) | El mismo de staging |

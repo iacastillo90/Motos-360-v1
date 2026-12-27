@@ -39,3 +39,6 @@ export function variablesDe(s: Sitio): Record<(typeof VARIABLES_TEXTO)[number], 
 /** Reemplaza {{variable}} por su valor. Una variable desconocida queda tal cual, para que se note. */
 export const aplicarVariables = (texto: string, v: Record<string, string>) =>
   texto.replace(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (todo, k: string) => v[k] ?? todo);
+
+/** ID de medición de Google Analytics 4. */
+export const FORMATO_GA4 = /^G-[A-Z0-9]{6,15}$/;

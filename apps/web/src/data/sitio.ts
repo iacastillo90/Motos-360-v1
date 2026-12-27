@@ -6,6 +6,7 @@
 import { aplicarVariables, variablesDe, type Sitio } from '@motos360/shared';
 import { pedir } from '../lib/api';
 import { fijarDatosSitio } from '../config/site';
+import { conectarGoogle } from '../lib/analytics';
 import { fijarCifras } from './contenido';
 
 export type { Sitio };
@@ -34,6 +35,8 @@ export function fijarSitio(s: Sitio) {
   variables = variablesDe(s);
   fijarDatosSitio(s);
   fijarCifras(s);
+  // Una API anterior no trae esta sección
+  conectarGoogle(s.analitica?.ga4Id);
 }
 
 export async function cargarSitio() {
