@@ -9,7 +9,7 @@
 3. Cuando el cliente vuelve a la tienda, esta llama a `POST /v1/pedidos/:numero/verificar`, que hace la misma consulta. Así el pago se confirma aunque el aviso no llegue.
 4. Si no pasa ninguna de las dos, una tarea programada **busca el pago** en Mercado Pago (ver [Pagos sin aviso](#pagos-sin-aviso-31e)).
 
-Las tres vías terminan en `aplicarPago` (`apps/api/src/modules/pedidos/pedidos.service.ts`).
+Las tres vías terminan en `aplicarPago` (`apps/api/src/modules/pedidos/aplicar-pago.ts`).
 
 **Regla que no se rompe:** solo un pago `approved`, en pesos y por el total exacto deja el pedido pagado, y un pedido pagado tiene su stock descontado. La única excepción es el caso 10, que queda marcado para revisarlo a mano.
 
