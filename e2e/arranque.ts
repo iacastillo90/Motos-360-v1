@@ -5,10 +5,11 @@
  * así que la caché de la API no tiene la versión vieja.
  * También confirma el stock del producto que se compra: el catálogo inicial trae stock de muestra y, sin SKU,
  * la tienda dice "Consultar disponibilidad" y no lo vende en línea.
- * Por último enciende el correo de mentira, que se apaga solo al terminar la corrida.
+ * Por último enciende el correo y el proveedor de IA de mentira, que se apagan solos al terminar la corrida.
  */
 import { MongoClient } from 'mongodb';
 import { encenderCorreo } from './correo';
+import { encenderIa } from './ia';
 import { BASE, MONGO, PATRON_BASE, PRODUCTO_COMPRA } from './entorno';
 
 export default async function arranque() {
@@ -28,5 +29,6 @@ export default async function arranque() {
   } finally {
     await cliente.close();
   }
-  return encenderCorreo();
+  const apagar = await Promise.all([encenderCorreo(), encenderIa()]);
+  return () => Promise.all(apagar.map((f) => f()));
 }

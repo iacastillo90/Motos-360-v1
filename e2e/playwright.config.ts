@@ -4,7 +4,7 @@
  */
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { API, BASE, DUENO, ESTADO_INICIAL, MONGO, PUERTO_API, PUERTO_SMTP, PUERTO_WEB, WEB } from './entorno';
+import { API, BASE, DUENO, ESTADO_INICIAL, MONGO, PUERTO_API, PUERTO_IA, PUERTO_SMTP, PUERTO_WEB, WEB } from './entorno';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const DIST_WEB = fileURLToPath(new URL('./.web-dist', import.meta.url));
@@ -43,14 +43,14 @@ export default defineConfig({
     {
       // Los recorridos que un cliente o el local hacen desde el teléfono, en pantalla de celular
       name: 'celular',
-      testMatch: /(anular|clave|compra|formularios|reserva|testimonio|vendedor)\.spec\.ts$/,
+      testMatch: /(anular|asistente-ia|clave|compra|estadisticas|formularios|reserva|testimonio|vendedor)\.spec\.ts$/,
       use: { ...devices['Pixel 7'], launchOptions },
     },
   ],
   webServer: [
     {
       name: 'api',
-      command: `${compilar ? 'npm run build -w @motos360/api && ' : ''}node apps/api/dist/server.js`,
+      command: `${compilar ? 'npm run build -w @motos360/api && ' : ''}node --import ./e2e/ia-desvio.mjs apps/api/dist/server.js`,
       cwd: REPO,
       url: `${API}/salud`,
       reuseExistingServer: false,
@@ -71,6 +71,10 @@ export default defineConfig({
         SMTP_HOST: 'localhost',
         SMTP_PORT: String(PUERTO_SMTP),
         SMTP_USER: '',
+        // El modo con IA del asistente, contra el proveedor de mentira (ia.ts)
+        IA_SIMULADA: '',
+        IA_CLAVE_CIFRADO: 'e2e-clave-de-cifrado-solo-para-pruebas-de-punta-a-punta',
+        E2E_PUERTO_IA: String(PUERTO_IA),
         // Cada sesión de las pruebas trae su propia IP (tests/base.ts), como detrás del proxy del hosting
         TRUST_PROXY: '1',
         ADMIN_EMAIL: DUENO.email,
