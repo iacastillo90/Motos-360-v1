@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CONTACTO, whatsappLink } from '../../config/site';
+import { CONTACTO, HORARIO, whatsappLink } from '../../config/site';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { PageLayout } from '../components/templates/PageLayout';
 import { Button } from '../components/atoms/Button';
@@ -71,7 +71,7 @@ const CANALES = [
     titulo: 'Nuestra tienda',
     etiqueta: 'Barrio Lira',
     dato: CONTACTO.direccion,
-    extra: CONTACTO.horarioSemana,
+    extra: HORARIO,
     texto: 'Showroom de motos, mesón técnico y retiro inmediato de tu pedido.',
     accion: 'Ver en el mapa',
     href: '#mapa',

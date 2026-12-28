@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 // Pausa sin ola entre una pasada y la siguiente
 const PAUSA_MS = 3000;
 
-/** Verano en Chile: del 21 de diciembre al 20 de marzo. Fuera de esas fechas la ola no aparece. */
+/** Verano en Chile: del 21 de diciembre al 20 de marzo. Fuera de esas fechas no aparece la ola ni la franja de verano. */
 export const esVerano = (fecha: Date) => {
   const dia = (fecha.getMonth() + 1) * 100 + fecha.getDate();
   return dia >= 1221 || dia <= 320;

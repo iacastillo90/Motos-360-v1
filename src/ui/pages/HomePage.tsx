@@ -1,6 +1,7 @@
 import React from 'react';
 import { PageLayout } from '../components/templates/PageLayout';
 import { HeroSection } from '../components/organisms/HeroSection';
+import { FranjaVerano, OndaVerano } from '../components/home/FranjaVerano';
 import {
   BenefitsStrip, CategoryBento, WeeklyDeals, MotoShowroom,
   Testimonios, WhyMotos360, VisitUs,
@@ -10,6 +11,7 @@ import {
  * Home en 8 secciones:
  * 1 hero · 2 beneficios · 3 bento de familias · 4 ofertas
  * 5 motos · 6 testimonios · 7 por qué Motos 360 · 8 local
+ * En verano se suma una franja después de las familias y una onda de neón antes del pie.
  */
 export const HomePage: React.FC = () => {
   return (
@@ -17,11 +19,13 @@ export const HomePage: React.FC = () => {
       <HeroSection />
       <BenefitsStrip />
       <CategoryBento />
+      <FranjaVerano />
       <WeeklyDeals />
       <MotoShowroom />
       <Testimonios />
       <WhyMotos360 />
       <VisitUs />
+      <OndaVerano />
     </PageLayout>
   );
 };

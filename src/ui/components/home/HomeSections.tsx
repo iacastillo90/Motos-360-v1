@@ -17,7 +17,7 @@ import { MOTOS as MOTOS_DATA } from '../../../data/catalogo';
 import type { Moto } from '../../../data/types';
 import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
 import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';
-import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { CONTACTO, HORARIO, SITE, whatsappLink } from '../../../config/site';
 
 /* ------------------------------------------------------------------ */
 /* 2 · Franja de beneficios                                             */
@@ -409,7 +409,7 @@ export const VisitUs: React.FC = () => (
         <div className="space-y-3">
           {[
             { icon: MapPin, label: 'Dirección', value: `${CONTACTO.direccion}, ${CONTACTO.region}` },
-            { icon: Clock, label: 'Horario', value: `${CONTACTO.horarioSemana} · ${CONTACTO.horarioSabado}` },
+            { icon: Clock, label: 'Horario', value: HORARIO },
             { icon: Phone, label: 'Contacto', value: `WhatsApp ${CONTACTO.whatsappTexto}` },
           ].map(({ icon: I, label, value }) => (
             <div key={label} className="flex items-start gap-3 rounded-lg border border-white/10 bg-superficie p-4">

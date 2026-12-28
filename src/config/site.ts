@@ -53,6 +53,9 @@ export const CONTACTO = {
   instagramTexto: '@motos360.cl', // CONFIRMAR
 } as const;
 
+/** Horario completo. Se usa en todas partes para que no aparezcan horarios distintos. */
+export const HORARIO = [CONTACTO.horarioSemana, CONTACTO.horarioSabado].filter(Boolean).join(' · ');
+
 export function whatsappLink(mensaje = 'Hola Motos 360, quiero hacer una consulta', numero: string = CONTACTO.whatsapp) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
