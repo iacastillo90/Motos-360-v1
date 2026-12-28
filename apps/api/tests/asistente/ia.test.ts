@@ -459,11 +459,12 @@ describe('topes y fallas', () => {
 
   it('muchos mensajes a la vez no pasan el tope, y al final queda solo el gasto real', async () => {
     await encender({ modelo: 'claude-sonnet-5-6', topeDiarioUsd: 0.1 });
-    usd = 0.04;
+    // Menos que lo que se aparta por mensaje (unos 0,024 USD): un costo real mayor que el máximo no puede pasar
+    usd = 0.02;
     await Promise.all(Array.from({ length: 12 }, () => decir('tienen pastillas de freno?')));
     const hoyUsd = async () => ((await dueno.get(IA).expect(200)).body as PanelIa).gasto.hoyUsd;
     expect(await hoyUsd()).toBeLessThanOrEqual(0.1);
-    expect(await hoyUsd()).toBeCloseTo(pedidas.length * 0.04);
+    expect(await hoyUsd()).toBeCloseTo(pedidas.length * 0.02);
   });
 
   it.each([['se cortó la espera', () => { throw new ErrorIa('Tardó demasiado.', null); }], ['no informó el uso', null]])('si no se sabe cuánto cobró (%s), igual cuenta para el tope', async (_n, falla) => {
