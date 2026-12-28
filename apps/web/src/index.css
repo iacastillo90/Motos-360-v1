@@ -304,6 +304,27 @@
   --color-emerald-400: #00d492;
 }
 
+/* Fotos del catálogo en modo oscuro. Casi todas traen el fondo blanco pegado: con `multiply` ese blanco
+   toma el color del marco, que es un foco de luz que se apaga hacia los bordes de la tarjeta.
+   Sirve también para las fotos que se suban después, sin tener que recortarlas. */
+.dark .marco-foto {
+  isolation: isolate;
+  background: radial-gradient(ellipse 72% 72% at 50% 50%, #e9ebef 0%, #c6cad1 42%, #6b6f79 74%, #1c1c21 100%);
+}
+.dark .marco-foto > img {
+  mix-blend-mode: multiply;
+  filter: brightness(1.06);
+}
+
+/* Video del Hero en celular (ver HeroSection) */
+@media (max-width: 639px) {
+  .video-hero {
+    height: min(100%, 107vw);
+    -webkit-mask-image: linear-gradient(transparent, #000 22%);
+    mask-image: linear-gradient(transparent, #000 22%);
+  }
+}
+
 /* Pie de página: tinta crema y el mismo negro del cielo de /img/footer, para que no se note la unión */
 .pie-pista {
   --color-fondo: #0a0a0c;

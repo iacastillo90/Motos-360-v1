@@ -17,7 +17,7 @@ import { MOTOS as MOTOS_DATA } from '../../../data/catalogo';
 import type { Moto } from '../../../data/types';
 import { contarPorFamilia, productosEnOferta } from '../../../data/catalogo';
 import { CIFRAS, TESTIMONIOS } from '../../../data/contenido';
-import { CONTACTO, SITE, saludo, telLink, whatsappLink } from '../../../config/site';
+import { CONTACTO, horario, SITE, saludo, telLink, whatsappLink } from '../../../config/site';
 import { contenido, txt } from '../../../data/sitio';
 import { urlImagen } from '../../../lib/api';
 import { MapaDiferido } from '../molecules/MapaDiferido';
@@ -440,7 +440,7 @@ export const VisitUs: React.FC = () => (
         <div className="space-y-3">
           {[
             { icon: MapPin, label: 'Dirección', value: `${CONTACTO.direccion}, ${CONTACTO.region}` },
-            { icon: Clock, label: 'Horario', value: `${CONTACTO.horarioSemana} · ${CONTACTO.horarioSabado}` },
+            { icon: Clock, label: 'Horario', value: horario() },
             { icon: Phone, label: 'Contacto', value: `WhatsApp ${CONTACTO.whatsappTexto}${CONTACTO.telefonoTexto ? ` · Fono ${CONTACTO.telefonoTexto}` : ''}` },
           ].map(({ icon: I, label, value }) => (
             <div key={label} className="flex items-start gap-3 rounded-lg border border-white/10 bg-superficie p-4">

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NeonText } from '../atoms/NeonText';
 import { Icon } from '../atoms/Icon';
+import { Button } from '../atoms/Button';
 import { OlaVerano } from './OlaVerano';
 import { useNeonFlicker } from '../../../core/application/useNeonFlicker';
 import { contenido, txt } from '../../../data/sitio';
@@ -116,6 +117,9 @@ export const HeroSection: React.FC = () => {
     <section data-zona="inicio-portada" className="zona-oscura relative w-full min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] flex items-center justify-center overflow-hidden bg-black">
       {/* Fondo: póster (imagen) y encima el video, que se carga después */}
       <div className="absolute inset-0 w-full h-full overflow-hidden">
+        {/* En celular el video ocupa solo la parte de abajo, al doble del ancho de la pantalla: así el
+            letrero "MOTOS 360" (46 % del cuadro) cabe entero. Arriba se funde con el negro, bajo el título. */}
+        <div className="video-hero absolute inset-x-0 bottom-0 h-full overflow-hidden">
         <picture>
           <source media={CELULAR} type="image/avif" srcSet={`${POSTER}-828.avif`} />
           <source media={CELULAR} type="image/webp" srcSet={`${POSTER}-828.webp`} />
@@ -146,6 +150,7 @@ export const HeroSection: React.FC = () => {
           onPause={() => setReproduciendo(false)}
           className={`absolute inset-0 w-full h-full object-cover object-center scale-[1.01] brightness-105 contrast-105 transition-opacity duration-500 ${videoVisible ? 'opacity-100' : 'opacity-0'}`}
         />
+        </div>
 
         {/* Capa sutil para contraste de texto */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent pointer-events-none" />
@@ -167,7 +172,7 @@ export const HeroSection: React.FC = () => {
         />
       </div>
 
-      {/* Contenido: solo la etiqueta y el título, a la izquierda. Así el centro queda libre
+      {/* Contenido: la etiqueta, el título y dos botones, a la izquierda. Así el centro queda libre
           para el texto "Motos 360" que aparece en el video. En escritorio el título va arriba: el
           margen superior lo deja a la misma altura que tenía cuando el buscador iba debajo. */}
       <div className="relative z-20 mx-auto w-full max-w-7xl lg:max-w-none px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-12 py-8 sm:py-12 lg:pb-6 lg:pt-[max(1.5rem,calc(50vh-25.7rem))] flex flex-col gap-5 sm:gap-6 lg:gap-4 min-h-[70vh] sm:min-h-[80vh] lg:min-h-[calc(100vh-9rem)] justify-start">
@@ -202,6 +207,11 @@ export const HeroSection: React.FC = () => {
               ))}
             </span>
           </h1>
+
+          <div className={`${animar ? 'anim-entra-izq ' : ''}mt-4 lg:mt-5 flex gap-2.5 sm:gap-3`} style={animar ? entrada(0.6, -40, 0.5) : undefined}>
+            <Button to="/motos" className="max-sm:px-4">Ver motos</Button>
+            <Button to="/repuestos" variant="secondary" className="max-sm:px-4 !bg-black/60 backdrop-blur-sm">Buscar repuesto</Button>
+          </div>
         </div>
       </div>
 

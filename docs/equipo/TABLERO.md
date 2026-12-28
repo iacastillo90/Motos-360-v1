@@ -30,6 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | Ajustes del inicio que pidió el dueño: letrero y ola completos en celular, «Hello Summer» de neón, franja de verano, fotos sin cuadro blanco en oscuro, botones del hero y horario único | #170 | 28-dic |
 | A | `pedidos.service.ts` y la pantalla Pedidos del panel separados por archivos, sin cambiar su comportamiento (pedido por Andres). Las funciones siguen saliendo de `pedidos.service.ts` y `Pedidos.tsx` | #164 y #165 | 28-dic |
 | A | El motor del asistente separado por archivos en `asistente/respuestas/`, sin cambiar su comportamiento (pedido por Andres). Las funciones siguen saliendo de `motor.ts` | #168 | 28-dic |
 | A | 6.1 la prueba del tope de gasto de la IA ya no falla a ratos | #169 | 28-dic |
