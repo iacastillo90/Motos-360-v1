@@ -69,3 +69,28 @@ export async function sinDesborde(page: Page) {
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sobra, `píxeles de más a lo ancho en ${new URL(page.url()).pathname}`).toBeLessThanOrEqual(0);
 }
+
+/** El visitante cambia de opinión en el pie de página y acepta que se midan sus visitas. */
+export async function aceptarCookies(page: Page) {
+  await page.getByRole('button', { name: 'Preferencias de cookies' }).click();
+  await page.getByRole('region', { name: 'Aviso de cookies' }).getByRole('button', { name: 'Aceptar' }).click();
+}
+
+/** Abre el asistente de la tienda. */
+export async function abrirAsistente(page: Page) {
+  await page.getByRole('button', { name: /Abrir asistente/ }).click();
+  const chat = page.getByRole('dialog', { name: /Asistente de/ });
+  await expect(chat).toBeVisible();
+  const conversacion = chat.getByRole('log', { name: 'Conversación' });
+  return {
+    chat,
+    conversacion,
+    /** Escribe una consulta y espera la respuesta. */
+    async preguntar(texto: string) {
+      const antes = await conversacion.getByText('Asistente:', { exact: true }).count();
+      await chat.getByRole('textbox', { name: 'Escribe tu consulta' }).fill(texto);
+      await chat.getByRole('button', { name: 'Enviar', exact: true }).click();
+      await expect(conversacion.getByText('Asistente:', { exact: true })).toHaveCount(antes + 1);
+    },
+  };
+}

@@ -18,6 +18,8 @@ export const PUERTO_API = Number(process.env.E2E_PUERTO_API ?? 4610);
 export const PUERTO_WEB = Number(process.env.E2E_PUERTO_WEB ?? 4611);
 /** Correo de mentira que recibe lo que envía la API (ver correo.ts). */
 export const PUERTO_SMTP = Number(process.env.E2E_PUERTO_SMTP ?? 4612);
+/** Proveedor de IA de mentira que le contesta a la API (ver ia.ts). */
+export const PUERTO_IA = Number(process.env.E2E_PUERTO_IA ?? 4613);
 export const API = `http://localhost:${PUERTO_API}`;
 export const WEB = `http://localhost:${PUERTO_WEB}`;
 
