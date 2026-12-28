@@ -16,7 +16,7 @@ export type PedidoCorreo = Pick<
 
 export interface DatosPedido {
   pedido: PedidoCorreo;
-  /** Enlace privado del pedido (urlPedido en pedidos.service). */
+  /** Enlace privado del pedido (urlPedido en presentar-pedido). */
   enlace: string;
 }
 
