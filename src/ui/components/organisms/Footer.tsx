@@ -86,7 +86,7 @@ export const Footer: React.FC = () => {
                 </span>
               </li>
               <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-marca" />{CONTACTO.email}</li>
-              <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-marca" /><span>{CONTACTO.horarioSemana}<br />{CONTACTO.horarioSabado}</span></li>
+              <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-marca" /><span>{CONTACTO.horarioSemana}{CONTACTO.horarioSabado && <><br />{CONTACTO.horarioSabado}</>}</span></li>
             </ul>
           </div>
 

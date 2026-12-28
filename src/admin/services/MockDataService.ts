@@ -960,7 +960,7 @@ export class MockDataService implements DataService {
       telefono: '+56 9 8765 4987',
       direccion: 'Lira 683, Santiago Centro',
       email: 'ventas@motos360.cl',
-      horario: 'Lunes a Viernes 09:30 a 18:30 hrs — Sábado 10:00 a 14:30 hrs',
+      horario: 'Lunes a Viernes 09:30 a 18:00 hrs',
       envioGratisMinimo: 50000,
       costoEnvioBase: 3990,
       garantiaTexto: '6 meses legal ante fallas de fábrica',
