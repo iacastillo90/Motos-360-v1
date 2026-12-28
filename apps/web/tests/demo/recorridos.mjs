@@ -16,7 +16,7 @@ await go('/'); await sleep(500);
 let t = text();
 // Secciones de la página: los h2 del pie (Catálogo, Motos 360, Contacto oficial) no cuentan
 const h2 = $$('main h2').map((h) => h.textContent.trim());
-check('home: hero solo con etiqueta y título (sin buscador por moto, párrafo ni botones de catálogo y mayorista)', !$$('form#buscador').length && !/Buscador por moto|Importamos motos 0 km/i.test($$('main')[0]?.textContent ?? t) && !/Ver catálogo|Soy mayorista/i.test($$('section')[0]?.textContent));
+check('home: hero sin lo que pidió sacar el dueño (sin buscador por moto, párrafo ni botones de catálogo y mayorista)', !$$('form#buscador').length && !/Buscador por moto|Importamos motos 0 km/i.test($$('main')[0]?.textContent ?? t) && !/Ver catálogo|Soy mayorista/i.test($$('section')[0]?.textContent));
 check('home: hero sin franja de cifras', !$$('section')[0]?.textContent.match(/Repuestos en stock/i));
 check('home: tarjeta "10 modelos" de Motos 0 km', $$('a[href="/motos"]').some((a) => /10 modelos/i.test(a.textContent) && /Motos 0 km/.test(a.textContent)));
 check('home: sin cinta de categorías ni "Explora todo el catálogo"', !/EXPLORA TODO EL/i.test(t) && !$$('.animate-marquee').length);
@@ -25,7 +25,13 @@ check('home: sin "Motor y encendido"', !/Motor y encendido/i.test(t));
 check('home: "Ver las 10 motos"', /Ver las 10 motos/.test(t));
 check('home: bento "10 modelos"', /10 modelos/.test(t));
 check('home: testimonios de Chile, sin Madrid/Navarra', /Maipú/.test(t) && !/Madrid|Navarra/.test(t));
-check('home: 8 secciones (hero h1 + beneficios + 6 con título)', $$('h1').length === 1 && h2.length === 6, h2.join(' | '));
+// Del 21 de diciembre al 20 de marzo se suma la franja de verano (mismas fechas que esVerano en OlaVerano.tsx)
+const hoy = new Date(), dia = (hoy.getMonth() + 1) * 100 + hoy.getDate();
+const verano = dia >= 1221 || dia <= 320;
+check('home: 8 secciones (hero h1 + beneficios + 6 con título), más la franja en verano', $$('h1').length === 1 && h2.length === (verano ? 7 : 6), h2.join(' | '));
+check('home: la franja de verano aparece solo en sus fechas', !!$$('#franja-verano').length === verano);
+check('home: el hero tiene los botones "Ver motos" y "Buscar repuesto"', [['/motos', 'Ver motos'], ['/repuestos', 'Buscar repuesto']].every(([href, texto]) => $$('[data-zona="inicio-portada"]')[0]?.querySelector(`a[href="${href}"]`)?.textContent === texto));
+check('home: el horario sale completo en todas partes, también en la barra de arriba', (t.match(/Lunes a viernes 09:30 a 18:30/g) || []).length === (t.match(/Sábados 10:00 a 14:00/g) || []).length);
 const iClientes = h2.findIndex((x) => /nuestros clientes/i.test(x));
 check('home: los testimonios van justo antes de "Comprar un repuesto sin apostar"', iClientes >= 0 && /sin apostar/i.test(h2[iClientes + 1] ?? ''), h2.join(' | '));
 check('home: sin venta por mayor en el encabezado ni en las secciones', !/Compra por mayor/i.test(h2.join(' ')) && !$$('a[href="/mayoristas"]').length && !/por mayor|mayorista/i.test(t));

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CONTACTO, SITE, saludo, telLink, whatsappLink } from '../../config/site';
+import { CONTACTO, horario, SITE, saludo, telLink, whatsappLink } from '../../config/site';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { PageLayout } from '../components/templates/PageLayout';
 import { Button } from '../components/atoms/Button';
@@ -75,7 +75,7 @@ const canales = () => [
     titulo: 'Nuestra tienda',
     etiqueta: 'Local y showroom',
     dato: CONTACTO.direccion,
-    extra: `${CONTACTO.horarioSemana}${CONTACTO.telefonoTexto ? ` · Fono ${CONTACTO.telefonoTexto}` : ''}`,
+    extra: `${horario()}${CONTACTO.telefonoTexto ? ` · Fono ${CONTACTO.telefonoTexto}` : ''}`,
     texto: 'Showroom de motos, mesón técnico y retiro inmediato de tu pedido.',
     accion: 'Ver en el mapa',
     href: '#mapa',

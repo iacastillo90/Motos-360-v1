@@ -39,6 +39,9 @@ export const CONTACTO = {
   instagramTexto: '',
 };
 
+/** Horario completo. Se usa en todas partes para que no aparezcan horarios distintos. */
+export const horario = () => [CONTACTO.horarioSemana, CONTACTO.horarioSabado].filter(Boolean).join(' · ');
+
 /** Copia los datos que llegaron de la API (los objetos se actualizan en el lugar). */
 export function fijarDatosSitio(s: Sitio) {
   Object.assign(SITE, s.marca, s.comercial, { mapsEmbed: s.contacto.mapsEmbed, mapsLink: s.contacto.mapsLink });

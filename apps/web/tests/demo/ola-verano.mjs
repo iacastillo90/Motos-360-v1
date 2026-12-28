@@ -36,7 +36,7 @@ const dibujar = (W, H, t) => {
 check('tiempos: entra en 1 s, queda 3 s y sale en 1 s', ENTRADA === 1 && QUIETO === 3 && SALIDA === 1 && DURACION === 5);
 for (const [nombre, W, H] of [['computador', 1440, 756], ['pantalla grande', 1920, 936], ['celular', 375, 560]]) {
   check(`${nombre}: antes y después de la pasada no queda nada dibujado`, !dibujar(W, H, 0).llamadas && !dibujar(W, H, DURACION).llamadas);
-  check(`${nombre}: a mitad de la pasada está el saludo completo (13 letras y signos)`, dibujar(W, H, DURACION / 2).letras === 13, `letras: ${dibujar(W, H, DURACION / 2).letras}`);
+  check(`${nombre}: a mitad de la pasada está el saludo completo y su reflejo (13 letras y signos cada uno)`, dibujar(W, H, DURACION / 2).letras === 26, `letras: ${dibujar(W, H, DURACION / 2).letras}`);
   // Tamaño elegido por Andres: quieto, el saludo no pasa del tercio de abajo del Hero
   let arriba = Infinity;
   for (let t = ENTRADA; t <= ENTRADA + QUIETO; t += 0.05) arriba = Math.min(arriba, dibujar(W, H, t).arriba);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Truck, MapPin, ShieldCheck, Clock } from 'lucide-react';
-import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { CONTACTO, horario, SITE, whatsappLink } from '../../../config/site';
 import { txt } from '../../../data/sitio';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 import { NuevaPestana } from '../atoms/NuevaPestana';
@@ -31,9 +31,9 @@ export const TopBars: React.FC = () => (
             Local: <span className="text-texto">{CONTACTO.direccion}</span>
             <NuevaPestana />
           </a>
-          <span className="hidden lg:flex items-center gap-1.5">
+          <span className="hidden xl:flex items-center gap-1.5">
             <Clock size={13} className="text-marca" />
-            {CONTACTO.horarioSemana}
+            {horario()}
           </span>
         </div>
         <div className="flex items-center gap-5">
