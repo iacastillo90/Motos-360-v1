@@ -649,8 +649,7 @@ export function responder(entrada: Entrada, estado: EstadoChat, d: DatosAsistent
 /** Lo que redactó la IA, ya revisado (ia/conversar.ts). Los ids son de productos y motos publicados. */
 export type SalidaConversada =
   | { estado: 'responde'; texto: string; productos: string[]; motos: string[] }
-  | { estado: 'vendedor'; texto: string }
-  | { estado: 'sin_datos' | 'fuera_de_tema' };
+  | { estado: 'sin_datos' | 'fuera_de_tema' | 'vendedor' | 'crisis' };
 
 /**
  * Arma la respuesta del modo con IA (9.3) con las mismas piezas del modo guiado: la IA pone el texto, y las
@@ -668,8 +667,13 @@ export function responderConversada(x: SalidaConversada, base: Respuesta, previo
       a.texto(a.frase('iaSinDatos'));
       return derivar(a, 'ia:sin-datos', 'derivada', pregunta);
     case 'vendedor':
-      a.texto(x.texto);
+      // Texto fijo: aquí la IA no cita de dónde lo sacó, y podría prometer algo en nombre de la tienda
+      a.texto(a.frase('vendedor'));
       return derivar(a, 'ia:vendedor');
+    case 'crisis':
+      // La IA solo avisa; lo que se le dice a la persona es el texto revisado, sin sumar intención de compra
+      a.acciones = [];
+      return d.p.preguntas.some((q) => q.id === 'crisis') ? preguntaFrecuente('crisis', a) : vendedor(a);
     case 'responde': {
       a.texto(x.texto);
       const productos = x.productos.map((id) => d.p.productos.find((p) => p.id === id)).filter((p) => !!p);
