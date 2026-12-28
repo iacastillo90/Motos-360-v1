@@ -30,6 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | `pedidos.service.ts` y la pantalla Pedidos del panel separados por archivos, sin cambiar su comportamiento (pedido por Andres). Las funciones siguen saliendo de `pedidos.service.ts` y `Pedidos.tsx` | #164 y #165 | 28-dic |
 | A | 7.3a el ID de Google Analytics se pega en Panel → Configuración, sin compilar (pedido por Andres; toca `packages/shared`, `PanelApp.tsx`, `deploy.yml`, `docker-compose.yml` y `.env.example`: sale `VITE_GA4_ID`) | #163 | 26-dic |
 | A | 4.13 las visitas del equipo no cuentan en Estadísticas ni en Google Analytics (pedido por Andres; toca `PanelApp.tsx`) | #162 | 26-dic |
 | A | 4.13 estadísticas del panel: visitas, productos, ventas, asistente y zonas calientes, con Excel (pedido por Andres; toca `packages/shared`, `pedido.model.ts`, `app.ts`, `PanelApp.tsx` y la CSP). Cambia el texto del aviso de cookies | #161 | 26-dic |
