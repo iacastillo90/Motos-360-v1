@@ -401,6 +401,12 @@ describe('WhatsApp y consentimiento', () => {
     expect(quitarDatosPersonales('rut 12.345.678-5, 9876543-k, ana.p@mail.cl, +56 9 8765 4321, 4111 1111 1111 1111, aceite 10w-40 y 90/90-18')).toBe(
       'rut [rut], [rut], [correo], [telefono], [tarjeta], aceite 10w-40 y 90/90-18',
     );
+    for (const t of ['+56912345678', '56912345678', '+569 1234 5678', '(+56) 9 1234 5678', '9.1234.5678', '+56 9 12 34 56 78', '56 32 234 5678']) expect(quitarDatosPersonales(`llámame al ${t}.`), t).toBe('llámame al [telefono].');
+    for (const t of ['96.543.210-9', '12.345.678 - 5', '12 345 678-5', '12345678-K']) expect(quitarDatosPersonales(`soy ${t}`), t).toBe('soy [rut]');
+    expect(quitarDatosPersonales('mi rut es 123456785')).toBe('mi rut es [rut]');
+    expect(quitarDatosPersonales('4111.1111.1111.1111 o ana arroba mail.cl')).toBe('[tarjeta] o [correo]');
+    const limpio = 'ruta 68 100 200, aceite 10w40 para una 150 del 2022, sku 12345678, neumático 100/90-17, $1.250.000';
+    expect(quitarDatosPersonales(limpio)).toBe(limpio);
   });
 });
 

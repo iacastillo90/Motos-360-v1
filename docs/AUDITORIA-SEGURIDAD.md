@@ -38,3 +38,19 @@ Revisión de solo lectura de `integracion` en el commit `92696df` (19-dic-2026).
 | I7 | Info | `deploy-hostinger.sh --limpiar` rompe `migrar-hostinger` si se corre antes | `scripts/deploy-hostinger.sh:61` | Documentar el orden | 8.6 |
 
 **Lo que está bien:** CORS con lista cerrada; CSRF por origen + `X-Motos360`; cookie `HttpOnly`, `SameSite=lax`, `Secure` en producción; JWT con algoritmo e issuer fijos y `versionSesion`; bcrypt costo 12; zod `.strict()` en todas las entradas y sin operadores `$`; errores 500 genéricos; helmet en la API; precios y stock siempre desde la base con reserva atómica; pago verificado contra Mercado Pago (número, moneda y monto) e idempotente; token de pedido de 192 bits comparado en tiempo constante; fotos recodificadas con `sharp`; correos en texto plano sin inyección de cabeceras; sin `dangerouslySetInnerHTML`; `rel="noopener"` en enlaces externos.
+
+## Tercera revisión: modo con IA del asistente (28-dic-2026)
+
+Revisado después de los PR #158 y #159, con proveedores simulados. El detalle de cómo quedó está en `docs/ASISTENTE-IA.md`.
+
+| # | Severidad | Hallazgo | Corrección |
+|---|---|---|---|
+| IA1 | Alta | Un teléfono escrito con el +56 pegado ("+56912345678") no se reconocía: se guardaba en la conversación y salía hacia el proveedor de IA. También pasaban RUT con espacios y correos con "arroba" | `quitarDatosPersonales` los reconoce |
+| IA2 | Alta | Con la IA encendida, "me quiero morir", un accidente o un robo los contestaba la IA (o la frase "Solo te puedo ayudar con…") en vez del texto revisado con los teléfonos de ayuda | Los contesta siempre el modo guiado; la IA puede avisar de una crisis que las palabras clave no ven |
+| IA3 | Media | El tope se revisaba antes de llamar y se anotaba después: muchos mensajes a la vez lo pasaban | Se aparta el costo máximo antes de llamar |
+| IA4 | Media | Una espera cortada o una respuesta sin datos de uso contaba como US$ 0, aunque el proveedor pudo cobrarla | Queda contado lo apartado |
+| IA5 | Media | Con un mensaje armado se podía lograr que la IA ofreciera "50% de descuento", algo gratis, un plazo o un monto en palabras: solo se revisaban los montos con cifras, y contra cualquier número de los datos | Toda cifra, porcentaje, promesa o contacto tiene que estar en los datos citados |
+| IA6 | Media | Al derivar a un vendedor se mostraba el texto de la IA sin exigir de dónde lo sacó | Texto fijo de la tienda |
+| IA7 | Baja | "Probar conexión" no respetaba el tope; el SDK de Claude podía escribir los mensajes en el log con `ANTHROPIC_LOG` y seguía redirecciones | Corregido |
+
+**Los tokens estaban bien:** AES-256-GCM con llave derivada de `IA_CLAVE_CIFRADO`, atados a su proveedor, solo el dueño los cambia y ninguna ruta, registro ni error los muestra.
