@@ -30,7 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
-| A | 6.1 tercera revisión de seguridad, modo con IA del asistente: tope de gasto con mensajes simultáneos, promesas inventadas, teléfonos con +56 pegado y crisis siempre con el texto revisado (toca `modules/asistente`) | #NNN | 28-dic |
+| A | 6.1 tercera revisión de seguridad, modo con IA del asistente: tope de gasto con mensajes simultáneos, promesas inventadas, teléfonos con +56 pegado y crisis siempre con el texto revisado (toca `modules/asistente`) | #166 | 28-dic |
 | A | 7.3a el ID de Google Analytics se pega en Panel → Configuración, sin compilar (pedido por Andres; toca `packages/shared`, `PanelApp.tsx`, `deploy.yml`, `docker-compose.yml` y `.env.example`: sale `VITE_GA4_ID`) | #163 | 26-dic |
 | A | 4.13 las visitas del equipo no cuentan en Estadísticas ni en Google Analytics (pedido por Andres; toca `PanelApp.tsx`) | #162 | 26-dic |
 | A | 4.13 estadísticas del panel: visitas, productos, ventas, asistente y zonas calientes, con Excel (pedido por Andres; toca `packages/shared`, `pedido.model.ts`, `app.ts`, `PanelApp.tsx` y la CSP). Cambia el texto del aviso de cookies | #161 | 26-dic |
