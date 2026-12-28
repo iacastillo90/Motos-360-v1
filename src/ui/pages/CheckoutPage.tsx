@@ -4,7 +4,7 @@ import { Check, Landmark, Loader2, Mail, Minus, Plus, Store, Trash2, Truck, Wall
 import { PageLayout } from '../components/templates/PageLayout';
 import { useProducts } from '../../core/application/useProducts';
 import { guardarPedido, nuevoNumero, useUsuario, type Entrega, type Pedido } from '../../core/application/cuenta';
-import { CONTACTO, SITE, formatCLP, whatsappLink } from '../../config/site';
+import { CONTACTO, HORARIO, SITE, formatCLP, whatsappLink } from '../../config/site';
 import { WhatsAppIcon } from '../components/atoms/WhatsAppIcon';
 import { ProductImage } from '../components/atoms/ProductImage';
 import { REGIONES, REGION_RM, costoDespacho, regionDespacho } from '../../config/envios';
@@ -187,7 +187,7 @@ export const CheckoutPage: React.FC = () => {
                 <fieldset className="grid gap-3 sm:grid-cols-2">
                   <legend className="sr-only">Forma de entrega</legend>
                   {([
-                    { v: 'retiro', icon: Store, t: 'Retiro en tienda', d: `${CONTACTO.direccion} · ${CONTACTO.horarioSemana}` },
+                    { v: 'retiro', icon: Store, t: 'Retiro en tienda', d: `${CONTACTO.direccion} · ${HORARIO}` },
                     { v: 'despacho', icon: Truck, t: 'Despacho a domicilio', d: SITE.despacho },
                   ] as const).map(({ v, icon: I, t, d }) => (
                     <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-4 ${tipoEntrega === v ? 'border-marca bg-marca/10' : 'border-white/15 bg-superficie hover:border-white/40'}`}>

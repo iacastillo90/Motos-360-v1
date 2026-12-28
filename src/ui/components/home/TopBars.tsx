@@ -1,6 +1,6 @@
 import React from 'react';
 import { Truck, MapPin, ShieldCheck, Clock } from 'lucide-react';
-import { CONTACTO, SITE, whatsappLink } from '../../../config/site';
+import { CONTACTO, HORARIO, SITE, whatsappLink } from '../../../config/site';
 import { WhatsAppIcon } from '../atoms/WhatsAppIcon';
 
 /** Barra de anuncio + barra de información (del demo 1), con el estilo del demo 3. */
@@ -28,9 +28,9 @@ export const TopBars: React.FC = () => (
             <MapPin size={13} className="text-marca" />
             Local: <span className="text-texto">{CONTACTO.direccion}</span>
           </a>
-          <span className="hidden lg:flex items-center gap-1.5">
+          <span className="hidden xl:flex items-center gap-1.5">
             <Clock size={13} className="text-marca" />
-            {CONTACTO.horarioSemana}
+            {HORARIO}
           </span>
         </div>
         <div className="flex items-center gap-5">

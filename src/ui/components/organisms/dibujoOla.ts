@@ -2,7 +2,8 @@
  * Dibujo de la ola del saludo de verano del Hero ("Hello Summer !!").
  *
  * Una ola cruza el Hero de izquierda a derecha con el saludo montado en el lomo: cada letra sigue
- * la altura y la pendiente del agua. Todo depende solo del tiempo `t`, sin estado entre cuadros:
+ * la altura y la pendiente del agua. Está hecha con la luz del taller del video: agua oscura con
+ * bordes de neón celeste y el saludo como letrero de neón naranjo, que se refleja en el agua. Todo depende solo del tiempo `t`, sin estado entre cuadros:
  * se puede pausar, cambiar el tamaño de la ventana o dibujar un instante suelto.
  *
  * Las letras son trazos de la fuente Knewave (licencia SIL OFL 1.1), así no se descarga la fuente
@@ -60,12 +61,14 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
 
   const angosto = W < 768;
   const A = H * (angosto ? 0.24 : 0.3); // alto de la cresta: tamaño elegido por Andres; deja ver los productos de la mesa del video
-  const em = Math.min((W * 0.88) / (ANCHO_TEXTO / 100), H * 0.14); // tamaño de la letra
+  // En celular el saludo se achica para que quepa la ola completa, con su cresta, y no solo un pedazo
+  const em = Math.min((W * (angosto ? 0.61 : 0.88)) / (ANCHO_TEXTO / 100), H * 0.14); // tamaño de la letra
   const anchoTexto = (ANCHO_TEXTO / 100) * em;
   const cola = Math.max(W * 0.55, A * 1.5);
 
   // Recorrido: entra rápido y frena, avanza apenas mientras el saludo está a la vista y sale acelerando
   const ventaja = anchoTexto / 2 + A * 0.72; // cuánto va la cresta delante del centro del texto
+  const medio = W / 2 - (angosto ? A * 0.46 : 0); // centro del saludo; en celular deja a la derecha el espacio de la cresta
   const deriva = W * (angosto ? 0.015 : 0.05); // lo que avanza a cada lado del centro mientras espera
   const paseo = (2 * deriva) / QUIETO; // px por segundo
   const inicio = -ventaja - A * 0.5;
@@ -73,13 +76,13 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   let centro: number;
   if (t < ENTRADA) {
     const falta = 1 - t / ENTRADA;
-    const llegada = W / 2 - deriva;
+    const llegada = medio - deriva;
     centro = llegada - paseo * ENTRADA * falta - (llegada - inicio - paseo * ENTRADA) * falta * falta;
   } else if (t < ENTRADA + QUIETO) {
-    centro = W / 2 - deriva + paseo * (t - ENTRADA);
+    centro = medio - deriva + paseo * (t - ENTRADA);
   } else {
     const u = (t - ENTRADA - QUIETO) / SALIDA;
-    const partida = W / 2 + deriva;
+    const partida = medio + deriva;
     centro = partida + paseo * SALIDA * u + (final - partida - paseo * SALIDA) * u * u;
   }
   const frente = centro + ventaja;
@@ -113,18 +116,45 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // 1. Ola de atrás: más oscura y un poco más alta, da profundidad
+  /** Tubo de neón: halo ancho y tenue, y encima el tubo encendido. Sin shadowBlur, que es lento en celular. */
+  const neon = (color: string, nucleo: string, grosor: number, fuerza = 1) => {
+    for (const [ancho, alfa] of [[9, 0.07], [5.5, 0.12], [3, 0.24]]) {
+      ctx.globalAlpha = alfa * fuerza;
+      ctx.lineWidth = grosor * ancho;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = fuerza;
+    ctx.lineWidth = grosor * 1.5;
+    ctx.stroke();
+    ctx.lineWidth = grosor * 0.6;
+    ctx.strokeStyle = nucleo;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+  const CELESTE = '#22c3ee';
+  const NARANJO = '#ff6a1f';
+  const tubo = Math.max(1.6, A * 0.016);
+
+  // 1. Ola de atrás: apenas una silueta con el borde encendido, da profundidad
   const atras = lomo(A * 0.09, 2.2);
+  const contornoAtras = () => {
+    seguir(atras);
+    ctx.bezierCurveTo(X(0.02), Y(1.0), X(0.22), Y(0.16), X(-0.42), H);
+  };
   ctx.beginPath();
   ctx.moveTo(atras[0][0], H);
-  seguir(atras);
-  ctx.bezierCurveTo(X(0.02), Y(1.0), X(0.22), Y(0.16), X(-0.42), H);
+  contornoAtras();
   ctx.closePath();
   const fondo = ctx.createLinearGradient(0, H - A, 0, H);
-  fondo.addColorStop(0, '#0b7f9e');
-  fondo.addColorStop(1, '#06344f');
+  fondo.addColorStop(0, 'rgba(8, 52, 72, 0.55)');
+  fondo.addColorStop(1, 'rgba(4, 14, 24, 0.85)');
   ctx.fillStyle = fondo;
   ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(atras[0][0], atras[0][1]);
+  seguir(atras);
+  neon('#1583b5', '#5fc9ea', tubo * 0.6, 0.5);
 
   // 2. Ola principal, con el labio de la cresta que se enrosca hacia adelante
   const mece = 0.03 * Math.sin(t * 6);
@@ -133,119 +163,109 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
   const labio = () => {
     ctx.bezierCurveTo(X(0.12), Y(1.04), X(-0.24), Y(0.98), X(punta[0]), Y(punta[1]));
   };
+  const pared = () => {
+    ctx.bezierCurveTo(X(-0.17), Y(0.78), X(0.0), Y(0.84), X(0.12), Y(0.76));
+    ctx.bezierCurveTo(X(0.3), Y(0.62), X(0.26), Y(0.28), X(0.06), Y(0.13));
+    ctx.bezierCurveTo(X(-0.06), Y(0.05), X(-0.24), Y(0.02), X(-0.5), H);
+  };
   ctx.beginPath();
   ctx.moveTo(principal[0][0], H);
   seguir(principal);
   labio();
-  ctx.bezierCurveTo(X(-0.17), Y(0.78), X(0.0), Y(0.84), X(0.12), Y(0.76));
-  ctx.bezierCurveTo(X(0.3), Y(0.62), X(0.26), Y(0.28), X(0.06), Y(0.13));
-  ctx.bezierCurveTo(X(-0.06), Y(0.05), X(-0.24), Y(0.02), X(-0.5), H);
+  pared();
   ctx.closePath();
+  // Agua oscura, como el piso mojado del taller: deja adivinar el video detrás
   const agua = ctx.createLinearGradient(0, H - A * 1.02, 0, H);
-  agua.addColorStop(0, '#5ff0e0');
-  agua.addColorStop(0.3, '#17c3cf');
-  agua.addColorStop(0.65, '#0a86ab');
-  agua.addColorStop(1, '#075078');
+  agua.addColorStop(0, 'rgba(20, 128, 158, 0.82)');
+  agua.addColorStop(0.35, 'rgba(9, 66, 92, 0.88)');
+  agua.addColorStop(0.75, 'rgba(6, 28, 44, 0.94)');
+  agua.addColorStop(1, 'rgba(8, 12, 18, 0.98)');
   ctx.fillStyle = agua;
   ctx.fill();
 
-  // Vetas dentro del agua: siguen el lomo cada vez más abajo, y suben por la pared de la cresta
+  // Dónde va cada letra. La altura se promedia en el ancho de la letra para que no tiemble con cada onda
+  const escala = em / 100;
+  const colocadas = letras.flatMap((l, i) => {
+    if (!l.trazo) return [];
+    const x = centro + (l.centro - ANCHO_TEXTO / 2) * escala;
+    if (x < -em || x > W + em) return [];
+    const d = frente - x;
+    const alto = (altura(d - em * 0.35) + altura(d) + altura(d + em * 0.35)) / 3;
+    const pendiente = (altura(d - em * 0.4) - altura(d + em * 0.4)) / (em * 0.8);
+    const y = H - alto - em * (0.1 + 0.03 * Math.sin(t * 7 - i * 0.55));
+    return [{ ...l, trazo: l.trazo, x, y, agua: H - alto, giro: -Math.atan(pendiente) * 0.6 }];
+  });
+
   ctx.save();
   ctx.clip();
-  for (let i = 1; i <= 4; i++) {
-    const prof = 0.1 + i * 0.1;
+  // Reflejo del letrero en el agua
+  for (const l of colocadas) {
+    ctx.save();
+    ctx.translate(l.x + Math.sin(t * 4 + l.x * 0.05) * em * 0.03, l.agua + em * 0.12);
+    ctx.scale(escala, -escala * 0.7);
+    ctx.translate(-l.avance / 2, 0);
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = NARANJO;
+    ctx.fill(l.trazo);
+    ctx.restore();
+  }
+  // Vetas dentro del agua: siguen el lomo cada vez más abajo, y suben por la pared de la cresta
+  for (let i = 1; i <= 3; i++) {
+    const prof = 0.1 + i * 0.14;
     ctx.beginPath();
     principal.forEach(([x, y], j) => {
       const py = H - (H - y) * (1 - prof) + A * 0.012 * Math.sin(x / (A * 0.16) + i * 2);
       if (j) ctx.lineTo(x, py);
       else ctx.moveTo(x, py);
     });
-    ctx.setLineDash([A * (0.5 - i * 0.07), A * (0.16 + i * 0.07)]);
+    ctx.setLineDash([A * (0.5 - i * 0.07), A * (0.22 + i * 0.1)]);
     // El dibujo de las vetas viaja con la ola, pero más lento: se ve correr el agua
     ctx.lineDashOffset = -(principal[0][0] - frente * 0.35) - i * A * 0.3;
-    ctx.lineWidth = A * (0.026 - i * 0.004);
-    ctx.strokeStyle = `rgba(214, 255, 250, ${0.55 - i * 0.1})`;
+    ctx.lineWidth = A * 0.014;
+    ctx.strokeStyle = `rgba(74, 208, 240, ${0.5 - i * 0.12})`;
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  for (let i = 0; i < 5; i++) {
-    const k = i * 0.085;
+  for (let i = 0; i < 4; i++) {
+    const k = i * 0.1;
     ctx.beginPath();
     ctx.moveTo(X(0.02 + k), Y(0.06));
     ctx.bezierCurveTo(X(0.32 + k), Y(0.3), X(0.36 + k), Y(0.66), X(0.1 + k * 0.9), Y(0.86 + k * 0.12));
-    ctx.lineWidth = A * (0.022 - i * 0.003);
-    ctx.strokeStyle = `rgba(230, 255, 252, ${0.6 - i * 0.1})`;
+    ctx.lineWidth = A * 0.014;
+    ctx.strokeStyle = `rgba(74, 208, 240, ${0.6 - i * 0.13})`;
     ctx.stroke();
   }
   ctx.restore();
 
-  // 3. Espuma del borde: una franja y globos de distinto tamaño
-  ctx.fillStyle = '#f6fffd';
-  ctx.strokeStyle = '#f6fffd';
-  ctx.lineWidth = A * 0.035;
+  // 3. Borde de neón: el lomo, la cresta y la pared de adelante, en un solo tubo
   ctx.beginPath();
   ctx.moveTo(principal[0][0], principal[0][1]);
   seguir(principal);
   labio();
-  ctx.stroke();
+  pared();
+  neon(CELESTE, '#d8f8ff', tubo);
+
+  // 4. Gotas que salta la cresta: salen del labio y caen con su propio peso, como chispas celestes
   const globo = (x: number, y: number, r: number) => {
     ctx.moveTo(x + r, y);
     ctx.arc(x, y, r, 0, Math.PI * 2);
   };
   ctx.beginPath();
-  // Los globos del lomo van fijos al agua (quedan atrás mientras la ola avanza)
-  const cada = A * 0.075;
-  for (let n = Math.floor((frente - Math.min(fin, frente)) / cada); n * cada < X(PICO); n++) {
-    const x = n * cada;
-    if (x < -cada || x > W + cada) continue;
-    const d = frente - x;
-    const r = A * (0.014 + 0.026 * azar(n)) * (0.6 + 0.9 * suave(1.5 - d / A));
-    globo(x, H - altura(d) + r * 0.35, r);
-  }
-  // Los del labio caen con la cresta
-  for (let i = 0; i <= 13; i++) {
-    const q = i / 13;
-    const p = 1 - q;
-    const bx = p * p * p * PICO + 3 * p * p * q * 0.12 + 3 * p * q * q * -0.24 + q * q * q * punta[0];
-    const by = p * p * p * 0.98 + 3 * p * p * q * 1.04 + 3 * p * q * q * 0.98 + q * q * q * punta[1];
-    const r = A * (0.028 + 0.03 * azar(i + 50) + 0.035 * Math.sin(q * 2.6)) * (1 - 0.55 * q ** 6) * (1 + 0.12 * Math.sin(t * 9 + i * 1.7));
-    globo(X(bx), Y(by), r);
-  }
-  // Espuma que empuja la ola a ras de suelo
-  for (let i = 0; i < 16; i++) {
-    const u = -0.62 + i * 0.065;
-    const r = A * (0.035 + 0.05 * azar(i + 90)) * (1 + 0.15 * Math.sin(t * 8 + i));
-    globo(X(u), Y(0.02 + 0.07 * suave(1 - Math.abs(i - 7) / 8)), r);
-  }
-  ctx.fill();
-
-  // 4. Gotas que salta la cresta: salen del labio y caen con su propio peso
-  ctx.beginPath();
-  const velocidad = W * 0.45;
-  for (let i = 0; i < 46; i++) {
+  const velocidad = W * (angosto ? 0.2 : 0.45);
+  for (let i = 0; i < 34; i++) {
     const vida = 0.55 + 0.45 * azar(i + 200);
     const edad = (t + azar(i + 300) * vida) % vida;
     const g = A * 2.6;
     const x = X(-0.25 + 0.6 * azar(i + 400)) + (azar(i + 500) - 0.25) * velocidad * 0.8 * edad;
     const y = Y(0.98) - A * (0.45 + 0.75 * azar(i + 600)) * edad + (g * edad * edad) / 2;
-    const r = A * (0.006 + 0.016 * azar(i + 700)) * (1 - 0.6 * (edad / vida));
+    const r = A * (0.005 + 0.012 * azar(i + 700)) * (1 - 0.6 * (edad / vida));
     globo(x, y, r);
   }
+  ctx.fillStyle = '#a5ecff';
   ctx.fill();
 
-  // 5. El saludo, letra por letra sobre el agua
-  const escala = em / 100;
-  const colocadas = letras.flatMap((l, i) => {
-    if (!l.trazo) return [];
-    const x = centro + (l.centro - ANCHO_TEXTO / 2) * escala;
-    if (x < -em || x > W + em) return [];
-    // La altura se promedia en el ancho de la letra para que no tiemble con cada onda
-    const d = frente - x;
-    const alto = (altura(d - em * 0.35) + altura(d) + altura(d + em * 0.35)) / 3;
-    const pendiente = (altura(d - em * 0.4) - altura(d + em * 0.4)) / (em * 0.8);
-    const y = H - alto - em * (0.1 + 0.03 * Math.sin(t * 7 - i * 0.55));
-    return [{ ...l, trazo: l.trazo, x, y, giro: -Math.atan(pendiente) * 0.6 }];
-  });
+  // 5. El saludo: letrero de neón, letra por letra sobre el agua. Parpadea al encenderse
+  const encendido = t < ENTRADA ? 0.55 + 0.45 * Math.round(azar(Math.floor(t * 14))) : 1;
   const conLetra = (l: (typeof colocadas)[number], pintar: () => void) => {
     ctx.save();
     ctx.translate(l.x, l.y);
@@ -255,27 +275,30 @@ export function dibujarOla(ctx: CanvasRenderingContext2D, W: number, H: number, 
     pintar();
     ctx.restore();
   };
-  // Primero todos los contornos y después los rellenos: así un contorno no tapa la letra vecina
+  // Capa por capa y no letra por letra: así el halo de una no tapa a la vecina.
+  // La primera es una placa oscura, para que se lea también sobre el humo blanco del video
+  const capas: [string, number, number][] = [
+    ['#0a0608', 20, 0.6],
+    [NARANJO, 44, 0.05],
+    [NARANJO, 30, 0.09],
+    [NARANJO, 18, 0.2],
+    [NARANJO, 9, 1],
+  ];
+  for (const [color, grosor, alfa] of capas)
+    for (const l of colocadas)
+      conLetra(l, () => {
+        ctx.globalAlpha = color === NARANJO ? alfa * encendido : alfa;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = grosor;
+        ctx.stroke(l.trazo);
+      });
+  const luz = ctx.createLinearGradient(0, -74, 0, 4);
+  luz.addColorStop(0, '#fff3dc');
+  luz.addColorStop(1, '#ffc088');
   for (const l of colocadas)
     conLetra(l, () => {
-      ctx.translate(2.5, 4.5);
-      ctx.strokeStyle = '#04263b';
-      ctx.lineWidth = 15;
-      ctx.stroke(l.trazo);
-    });
-  for (const l of colocadas)
-    conLetra(l, () => {
-      ctx.strokeStyle = '#04263b';
-      ctx.lineWidth = 13;
-      ctx.stroke(l.trazo);
-    });
-  const sol = ctx.createLinearGradient(0, -74, 0, 4);
-  sol.addColorStop(0, '#fff6c9');
-  sol.addColorStop(0.45, '#ffd23f');
-  sol.addColorStop(1, '#ff7a1a');
-  for (const l of colocadas)
-    conLetra(l, () => {
-      ctx.fillStyle = sol;
+      ctx.globalAlpha = encendido;
+      ctx.fillStyle = luz;
       ctx.fill(l.trazo);
     });
 }
