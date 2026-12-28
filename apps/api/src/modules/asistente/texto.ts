@@ -10,16 +10,22 @@ import { normalizarBusqueda } from '../catalogo/catalogo.service';
 
 export const MARCAS_DATOS = ['[rut]', '[correo]', '[telefono]', '[tarjeta]'] as const;
 
+/** "9.876.543-2" tiene los dígitos de un celular, pero es un RUT. */
+const ES_RUT = /^\d{1,2}\.\d{3}\.\d{3}|-\d$/;
+
 /**
  * Reemplaza datos personales que el cliente haya escrito (correo, tarjeta, RUT, teléfono) por una
  * marca, antes de procesar y de guardar (docs/CHATBOT.md, sección 8).
  */
 export function quitarDatosPersonales(texto: string): string {
   return texto
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[correo]')
-    .replace(/\b\d{4}([ -]?\d{4}){2}[ -]?\d{1,7}\b/g, '[tarjeta]')
-    .replace(/\b\d{1,2}\.\d{3}\.\d{3}-?[\dkK]\b|\b\d{7,8}-[\dkK]\b/g, '[rut]')
-    .replace(/(\+?56[\s-]?)?\b9[\s-]?\d{4}[\s-]?\d{4}\b|\+?56[\s-]?2[\s-]?\d{4}[\s-]?\d{4}\b/g, '[telefono]');
+    .replace(/[\w.+-]+\s*(?:@|\(?\barroba\b\)?)\s*[\w-]+(?:(?:\.|\s+punto\s+)[\w-]+)+/gi, '[correo]')
+    .replace(/\b\d{4}([ .-]?\d{4}){2}[ .-]?\d{1,7}\b/g, '[tarjeta]')
+    // Con el +56 pegado o separado ("+56912345678", "(+56) 9 1234 5678"), o un celular sin él
+    .replace(/(?<![\d+])\(?\+?56\)?(?:[\s.-]?\d){9}(?!\d)|(?<!\d)9(?:[\s.-]?\d){8}(?!\d)/g, (t) => (ES_RUT.test(t) ? t : '[telefono]'))
+    .replace(/\b\d{1,2}\.\d{3}\.\d{3}-?[\dkK]\b|\b\d{1,2}[. ]?\d{3}[. ]?\d{3}\s?-\s?[\dkK]\b/g, '[rut]')
+    // Sin puntos ni guion solo se reconoce si dice que es un RUT: puede ser un SKU
+    .replace(/(\brut\b\D{0,6})\d[\d. -]{5,11}[\dkK]\b/gi, '$1[rut]');
 }
 
 /** Minúsculas, sin tildes, sin signos ni marcas de datos, y sin letras repetidas de más ("holaaa" → "hola"). */

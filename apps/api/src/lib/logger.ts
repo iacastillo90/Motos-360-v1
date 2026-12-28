@@ -43,7 +43,7 @@ export function serializarSolicitud(req: SolicitudSerializada): SolicitudSeriali
 export function crearLogger(nivel: string, desarrollo: boolean, destino?: DestinationStream) {
   const opciones: pino.LoggerOptions = {
     level: nivel,
-    redact: { paths: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]', '*.clave', '*.password'], censor: '[oculto]' },
+    redact: { paths: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]', '*.clave', '*.password', '*.token'], censor: '[oculto]' },
     ...(desarrollo && !destino ? { transport: { target: 'pino-pretty', options: { colorize: true, translateTime: 'HH:MM:ss' } } } : {}),
   };
   return destino ? pino(opciones, destino) : pino(opciones);

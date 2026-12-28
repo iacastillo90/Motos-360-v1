@@ -21,7 +21,8 @@ export interface PeticionIa {
 
 export interface SalidaIa {
   texto: string;
-  usd: number;
+  /** Lo que cobró. null = el proveedor no lo dijo. */
+  usd: number | null;
 }
 
 export interface ConectorIa {
@@ -30,11 +31,11 @@ export interface ConectorIa {
 
 export type ConectarIa = (proveedor: ProveedorIaId, modelo: string, token: string) => ConectorIa;
 
-/** Falla del proveedor, con un mensaje que el dueño entiende. `usd`: lo que igual cobró, si respondió. */
+/** Falla del proveedor, con un mensaje que el dueño entiende. `usd`: lo que igual cobró, si respondió; null = no se sabe. */
 export class ErrorIa extends Error {
   constructor(
     message: string,
-    public usd = 0,
+    public usd: number | null = 0,
   ) {
     super(message);
   }
@@ -47,7 +48,8 @@ function errorDeEstado(status: number | undefined): ErrorIa {
   if (status === 404) return new ErrorIa('El proveedor no reconoce ese modelo, o la cuenta no tiene acceso a él.');
   if (status && status < 500) return new ErrorIa(`El proveedor no aceptó la solicitud (código ${status}).`);
   if (status) return new ErrorIa(`El proveedor está con problemas (código ${status}).`);
-  return new ErrorIa('No se pudo conectar con el proveedor, o tardó demasiado.');
+  // Si se cortó la espera, el proveedor pudo haber generado (y cobrado) la respuesta igual
+  return new ErrorIa('No se pudo conectar con el proveedor, o tardó demasiado.', null);
 }
 
 const costo = (p: PrecioIa, entrada: number, cache: number, salida: number) => (entrada * p.entrada + cache * p.entradaCache + salida * p.salida) / 1_000_000;
@@ -58,8 +60,25 @@ function precioDe(proveedor: ProveedorIaId, modelo: string): PrecioIa {
   return m.precio;
 }
 
+/**
+ * Lo más que puede costar una solicitud, para apartarlo del tope antes de llamar. Cuenta 2 caracteres por token
+ * (en español son más de 3), el recargo de Claude por escribir en su caché y la salida completa.
+ */
+export const costoMaximo = (proveedor: ProveedorIaId, modelo: string, p: PeticionIa) => costo(precioDe(proveedor, modelo), (JSON.stringify(p).length / 2) * 1.25, 0, MAX_SALIDA);
+
 function conectorClaude(modelo: string, token: string, fetchPropio?: typeof fetch): ConectorIa {
-  const cliente = new Anthropic({ apiKey: token, authToken: null, baseURL: 'https://api.anthropic.com', maxRetries: 0, timeout: ESPERA_MS, ...(fetchPropio ? { fetch: fetchPropio } : {}) });
+  const cliente = new Anthropic({
+    apiKey: token,
+    authToken: null,
+    baseURL: 'https://api.anthropic.com',
+    maxRetries: 0,
+    timeout: ESPERA_MS,
+    // Que una variable del hosting (ANTHROPIC_LOG) o una traza no dejen escrito lo que preguntó el cliente
+    logLevel: 'off',
+    openTelemetry: false,
+    fetchOptions: { redirect: 'error' },
+    ...(fetchPropio ? { fetch: fetchPropio } : {}),
+  });
   const precio = precioDe('claude', modelo);
   return {
     async completar(p) {
@@ -141,7 +160,7 @@ function conectorCompatible(proveedor: Compatible, modelo: string, token: string
       const cache = Math.min(entrada, r.usage?.prompt_tokens_details?.cached_tokens ?? 0);
       // Gemini cuenta lo que razona solo en el total
       const salida = Math.max(r.usage?.completion_tokens ?? 0, (r.usage?.total_tokens ?? 0) - entrada);
-      const usd = Math.max(costo(precio, entrada - cache, cache, salida), r.usage?.cost ?? 0);
+      const usd = r.usage ? Math.max(costo(precio, entrada - cache, cache, salida), r.usage.cost ?? 0) : null;
       const c = r.choices?.[0];
       if (c?.finish_reason !== 'stop' || !c.message?.content) throw new ErrorIa('El proveedor no completó la respuesta.', usd);
       return { texto: c.message.content, usd };

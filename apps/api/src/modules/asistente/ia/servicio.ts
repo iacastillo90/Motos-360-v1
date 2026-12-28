@@ -17,7 +17,7 @@ import { buscarConocimiento, documentosVigentes, estadoIndice, sincronizar } fro
 import { armarPeticion, revisarSalida, type Turno } from './conversar';
 import { configDe, leerDoc } from './estado';
 import { AsistenteIaModel, GastoIaModel, type IAsistenteIa } from './ia.model';
-import { ErrorIa, type ConectarIa, type ConectorIa } from './proveedores';
+import { costoMaximo, ErrorIa, type ConectarIa, type ConectorIa, type PeticionIa } from './proveedores';
 
 export interface OpcionesIa {
   /** IA_CLAVE_CIFRADO. Sin ella no se guardan ni se leen tokens. */
@@ -30,13 +30,40 @@ export interface OpcionesIa {
 
 const contexto = (p: ProveedorIaId) => `asistente-ia:${p}`;
 
-async function gasto() {
-  const hoy = fechaLocal(new Date());
+/** Sin los restos de sumar y restar decimales. */
+const redondear = (usd: number) => Math.max(0, Math.round(usd * 1e8) / 1e8);
+
+async function gasto(hoy = fechaLocal(new Date())) {
   const dias = await GastoIaModel.find({ _id: { $gte: `${hoy.slice(0, 7)}-01`, $lte: hoy } }).lean();
-  return { hoyUsd: dias.find((x) => x._id === hoy)?.usd ?? 0, mesUsd: dias.reduce((t, x) => t + x.usd, 0), respuestasMes: dias.reduce((t, x) => t + x.respuestas, 0) };
+  return { hoyUsd: redondear(dias.find((x) => x._id === hoy)?.usd ?? 0), mesUsd: redondear(dias.reduce((t, x) => t + x.usd, 0)), respuestasMes: dias.reduce((t, x) => t + x.respuestas, 0) };
 }
 
-const anotarGasto = (usd: number) => GastoIaModel.updateOne({ _id: fechaLocal(new Date()) }, { $inc: { usd, respuestas: 1 } }, { upsert: true });
+const sumarGasto = (dia: string, usd: number, respuestas = 0) => GastoIaModel.updateOne({ _id: dia }, { $inc: { usd, respuestas } }, { upsert: true });
+
+/**
+ * Llama a la IA sin pasar los topes, aunque lleguen muchos mensajes a la vez: primero aparta lo más que puede
+ * costar, después mira el total (que ya incluye lo apartado por las demás) y al final deja el costo real. Si no se
+ * sabe cuánto cobró (se cortó la espera, o la API se cayó a medias), queda contado lo apartado.
+ * null = no cabe en el tope.
+ */
+async function completarConTope(conector: ConectorIa, c: ConfigIa, p: PeticionIa): Promise<string | null> {
+  const dia = fechaLocal(new Date());
+  const apartado = costoMaximo(c.proveedor, c.modelo, p);
+  await sumarGasto(dia, apartado);
+  const g = await gasto(dia);
+  if (g.hoyUsd > c.topeDiarioUsd || g.mesUsd > c.topeMensualUsd) {
+    await sumarGasto(dia, -apartado);
+    return null;
+  }
+  try {
+    const r = await conector.completar(p);
+    await sumarGasto(dia, r.usd === null ? 0 : r.usd - apartado, 1);
+    return r.texto;
+  } catch (e) {
+    if (e instanceof ErrorIa && e.usd !== null) await sumarGasto(dia, e.usd - apartado, e.usd > 0 ? 1 : 0).catch(() => {});
+    throw e;
+  }
+}
 
 /** Documentos de lo que respondería el modo guiado: la pregunta frecuente o las tarjetas que mostraría. */
 const deGuiado = (r: Respuesta) => [
@@ -115,16 +142,15 @@ export function crearServicioIa({ clave, conectar, simulada = false, log }: Opci
       const doc = await leerDoc();
       const c = configDe(doc);
       try {
-        const r = await conectorDe(doc, c).completar({
+        const r = await completarConTope(conectorDe(doc, c), c, {
           sistema: 'Prueba de conexión. Responde con un JSON con el campo "ok" en true.',
           mensajes: [{ de: 'cliente', texto: JSON.stringify({ datos: [], pregunta: 'prueba' }) }],
           esquema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'], additionalProperties: false },
         });
-        await anotarGasto(r.usd);
+        if (r === null) return { ok: false, mensaje: 'El gasto llegó al tope de hoy o del mes. Súbelo, o prueba cuando empiece el siguiente.' };
         return { ok: true, mensaje: `Conexión lista con ${FICHAS_IA[c.proveedor].nombre}.` };
       } catch (e) {
         if (!(e instanceof ErrorIa)) throw e;
-        if (e.usd) await anotarGasto(e.usd);
         return { ok: false, mensaje: e.message };
       }
     },
@@ -137,28 +163,27 @@ export function crearServicioIa({ clave, conectar, simulada = false, log }: Opci
       const { texto, historial, base, previo, d, numero } = x;
       // Saludar, pedir el menú o pedir una persona no necesita IA
       if (['saludo', 'menu', 'despedida', 'vendedor'].includes(base.intencion)) return null;
+      // Un accidente, un robo o una crisis: el teléfono de ayuda sale siempre del texto revisado, nunca de la IA
+      if (d.p.preguntas.some((q) => q.prioridad && base.intencion === `faq:${q.id}`)) return null;
       const doc = await leerDoc();
       const c = configDe(doc);
       if (c.modo !== 'ia') return null;
-      const g = await gasto();
-      if (g.hoyUsd >= c.topeDiarioUsd || g.mesUsd >= c.topeMensualUsd) return null;
       try {
         const conector = conectorDe(doc, c);
         const moto = base.estado.moto;
         // "¿y de aceite?" se entiende con la pregunta anterior
         const anterior = texto.split(/\s+/).length < 4 ? historial.filter((t) => t.de === 'cliente' && !t.texto.startsWith('[Botón]')).at(-1)?.texto : undefined;
         const docs = await buscarConocimiento(texto, d, moto, { guiado: deGuiado(base), vistos: previo.vistos.slice(-4).reverse().map((id) => `producto:${id}`), anterior });
-        const { peticion, contexto: datos } = armarPeticion(texto, historial, docs, d, moto);
-        const r = await conector.completar(peticion);
-        await anotarGasto(r.usd);
-        const salida = revisarSalida(r.texto, docs, datos);
+        const { peticion, datos, delCliente } = armarPeticion(texto, historial, docs, d, moto);
+        const crudo = await completarConTope(conector, c, peticion);
+        if (crudo === null) return null;
+        const salida = revisarSalida(crudo, docs, datos, delCliente);
         if (!salida) {
           log.warn({ proveedor: c.proveedor, modelo: c.modelo }, 'Asistente con IA: la respuesta no pasó la revisión');
           return null;
         }
         return responderConversada(salida, base, previo, d, numero, texto);
       } catch (e) {
-        if (e instanceof ErrorIa && e.usd) await anotarGasto(e.usd).catch(() => {});
         await avisarFalla(e);
         return null;
       }
