@@ -350,6 +350,7 @@ Navegador
 API Express: apps/api/src/modules/asistente/
   ├─ asistente.routes.ts    rutas públicas y del panel, límites, validación con zod
   ├─ motor.ts               orden de interpretación (3.2) → bloques de respuesta
+  ├─ respuestas/            partes del motor: texto libre, botones, modo con IA, búsqueda, motos y tarjetas
   ├─ texto.ts               limpieza, datos personales, plegado fonético, distancia de edición
   ├─ puntaje.ts             pesos, umbral, etiqueta
   ├─ whatsapp.ts            plantilla del mensaje y enlace wa.me
