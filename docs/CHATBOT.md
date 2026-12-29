@@ -297,7 +297,7 @@ Los textos de respuesta de estos ejemplos salen de las plantillas de configuraci
 
 **Ejemplo 3. Error de tipeo en una pregunta frecuente**
 > **Cliente:** asta q ora atienden el sabado
-> **Asistente:** Atendemos Lunes a viernes 09:30 a 18:00. Estamos en *(dirección)*. *(botón Abrir en Maps)*
+> **Asistente:** Atendemos Lunes a viernes 09:30 a 18:00 · Sábados 10:00 a 14:00. Estamos en *(dirección)*. *(botón Abrir en Maps)*
 > Qué pasó: "ora" → "hora" (h muda), "sabado" sin tilde; respuesta = plantilla con `{{horario}}` y `{{direccion}}`.
 
 **Ejemplo 4. Despacho**

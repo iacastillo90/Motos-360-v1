@@ -210,7 +210,7 @@ describe('preguntas frecuentes desde el contenido del sitio', () => {
   it('horario, despacho, pagos y cambios salen del sitio y cambian cuando el dueño lo edita', async () => {
     const h = await decir(c, 'asta q ora atienden el sabado');
     expect(h.intencion).toBe('faq:horario');
-    expect(textos(h)).toContain(SITIO_SEMILLA.contacto.horarioSemana);
+    expect(textos(h)).toContain(SITIO_SEMILLA.contacto.horarioSabado);
     expect(h.bloques).toContainEqual({ tipo: 'enlace', texto: 'Abrir en Maps', url: SITIO_SEMILLA.contacto.mapsLink });
 
     const d = await decir(c, 'cuanto sale el envio a concepcion');
