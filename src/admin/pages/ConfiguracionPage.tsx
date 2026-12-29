@@ -42,7 +42,7 @@ export function ConfiguracionPage() {
   const [telefono, setTelefono] = useState('+56 2 2222 5555');
   const [whatsapp, setWhatsapp] = useState('+56 9 8765 4321');
   const [emailContacto, setEmailContacto] = useState('contacto@motos360.cl');
-  const [horario, setHorario] = useState('Lunes a Viernes 09:30 - 18:00 hrs');
+  const [horario, setHorario] = useState('Lunes a Viernes 09:30 - 18:00 hrs | Sábados 10:00 - 14:00 hrs');
 
   // Shipping rules
   const [costoDespacho, setCostoDespacho] = useState(3990);
