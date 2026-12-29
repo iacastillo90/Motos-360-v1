@@ -45,8 +45,8 @@ export const CONTACTO = {
   direccion: 'Lira 683, Santiago Centro',
   region: 'Región Metropolitana, Chile',
   horarioSemana: 'Lunes a viernes 09:30 a 18:00',
-  /** Vacío: no abren los sábados. Si se llena, aparece junto al de la semana. */
-  horarioSabado: '' as string,
+  /** Si queda vacío, el sitio muestra solo el de la semana. */
+  horarioSabado: 'Sábados 10:00 a 14:00' as string,
   // Correo único del sitio (contacto y ventas). CONFIRMAR
   email: 'ventas@motos360.cl', // CONFIRMAR
   // Cuenta única de Instagram: la URL y el texto deben apuntar a la misma cuenta. CONFIRMAR

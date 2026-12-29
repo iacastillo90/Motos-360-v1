@@ -402,7 +402,7 @@ export function generateSeedData(): {
     telefono: '+56 9 8765 4987',
     direccion: 'Lira 683, Santiago Centro',
     email: 'ventas@motos360.cl',
-    horario: 'Lunes a Viernes 09:30 a 18:00 hrs',
+    horario: 'Lunes a Viernes 09:30 a 18:00 hrs — Sábado 10:00 a 14:00 hrs',
     envioGratisMinimo: 50000,
     costoEnvioBase: 3990,
     garantiaTexto: 'Garantía legal de 6 meses ante defectos de fábrica en todos los repuestos',

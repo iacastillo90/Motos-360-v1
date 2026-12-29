@@ -24,7 +24,7 @@ const verano = dia >= 1221 || dia <= 320;
 check('home: 8 secciones (hero h1 + beneficios + 6 con título), más la franja en verano', $$('h1').length === 1 && h2.length === (verano ? 7 : 6), h2.join(' | '));
 check('home: la franja de verano aparece solo en sus fechas', !!$$('#franja-verano').length === verano);
 check('home: el hero tiene los botones "Ver motos" y "Buscar repuesto"', [['/motos', 'Ver motos'], ['/repuestos', 'Buscar repuesto']].every(([href, texto]) => $$('section')[0]?.querySelector(`a[href="${href}"]`)?.textContent === texto));
-check('home: el horario es el mismo en la barra de arriba, el local y el pie, sin sábado', (t.match(/Lunes a viernes 09:30 a 18:00/g) || []).length === 3 && !/18:30|S[áa]bado/i.test(t), (t.match(/Lunes a viernes.{0,40}/g) || []).join(' | '));
+check('home: el horario es el mismo en la barra de arriba, el local y el pie, con el sábado', ['Lunes a viernes 09:30 a 18:00', 'Sábados 10:00 a 14:00'].every((h) => t.split(h).length - 1 === 3) && !/18:30/.test(t), (t.match(/Lunes a viernes.{0,50}/g) || []).join(' | '));
 const iClientes = h2.findIndex((x) => /nuestros clientes/i.test(x));
 check('home: los testimonios van justo antes de "Comprar un repuesto sin apostar"', iClientes >= 0 && /sin apostar/i.test(h2[iClientes + 1] ?? ''), h2.join(' | '));
 check('home: sin venta por mayor en el encabezado ni en las secciones', !/Compra por mayor/i.test(h2.join(' ')) && !$$('a[href="/mayoristas"]').length && !/por mayor|mayorista/i.test(t));
