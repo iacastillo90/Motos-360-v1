@@ -12,7 +12,7 @@ Por ahora estos datos son de la otra página del dueño.
 | Correo de ventas | ventas@motos360.cl | |
 | Instagram | @motos360.cl | |
 | Dominio | motos360.cl | |
-| Horario | L-V 09:30 a 18:00, sin sábado | Confirmado el 28-dic-2026 |
+| Horario | L-V 09:30 a 18:00 · Sáb 10:00 a 14:00 | Confirmado el 28-dic-2026 |
 
 ## 2. Condiciones comerciales (Panel → Sitio → Condiciones y Cifras)
 | Dato | Valor en la demo | Dato real |
