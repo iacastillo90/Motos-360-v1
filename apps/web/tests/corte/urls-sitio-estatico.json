@@ -1,7 +1,7 @@
 {
   "descripcion": "URL públicas del sitio estático (chore/deploy-hostinger). Generado por apps/web/scripts/relevar-urls-estatico.mjs: no editar a mano.",
   "rama": "origin/chore/deploy-hostinger",
-  "commit": "91b9c0f",
+  "commit": "4b18aca",
   "grupos": {
     "paginas": [
       "/",
@@ -178,6 +178,13 @@
       "/producto/repuestos-ejes-de-levas-04",
       "/producto/repuestos-ejes-de-levas-05",
       "/producto/repuestos-ejes-de-levas-06",
+      "/producto/repuestos-ejes-de-levas-07",
+      "/producto/repuestos-ejes-de-levas-08",
+      "/producto/repuestos-ejes-de-levas-09",
+      "/producto/repuestos-ejes-de-levas-10",
+      "/producto/repuestos-ejes-de-levas-11",
+      "/producto/repuestos-ejes-de-levas-12",
+      "/producto/repuestos-ejes-de-levas-13",
       "/producto/repuestos-filtros-01",
       "/producto/repuestos-filtros-02",
       "/producto/repuestos-filtros-03",
@@ -367,6 +374,7 @@
       "/repuestos/baterias",
       "/repuestos/bujias",
       "/repuestos/cerchas-de-partida",
+      "/repuestos/ejes-de-levas",
       "/repuestos/empaquetaduras",
       "/repuestos/filtros",
       "/repuestos/focos-delanteros",
@@ -376,8 +384,7 @@
       "/repuestos/pistones-y-cilindros",
       "/repuestos/reloj-velocimetro",
       "/repuestos/sistema-electrico",
-      "/repuestos/transmision",
-      "/repuestos/valvulas-y-culata"
+      "/repuestos/transmision"
     ],
     "aliasSubcategorias": [
       "/accesorios/otros",
@@ -385,7 +392,8 @@
       "/lubricantes/grasas",
       "/lubricantes/liquidos",
       "/lubricantes/refrigerantes",
-      "/repuestos/cercha-partida"
+      "/repuestos/cercha-partida",
+      "/repuestos/valvulas-y-culata"
     ],
     "catalogAntiguo": [
       "/catalog",
@@ -971,6 +979,27 @@
       "/img/repuestos/ejes-de-levas/eje-de-levas-06-1200.webp",
       "/img/repuestos/ejes-de-levas/eje-de-levas-06-480.webp",
       "/img/repuestos/ejes-de-levas/eje-de-levas-06.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-07-1200.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-07-480.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-07.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-08-1200.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-08-480.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-08.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-09-1200.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-09-480.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-09.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-10-1200.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-10-480.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-10.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-11-1200.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-11-480.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-11.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-12-1200.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-12-480.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-12.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-13-1200.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-13-480.webp",
+      "/img/repuestos/ejes-de-levas/eje-de-levas-13.webp",
       "/img/repuestos/filtros/filtro-01-dueno-1200.webp",
       "/img/repuestos/filtros/filtro-01-dueno-480.webp",
       "/img/repuestos/filtros/filtro-01-dueno.webp",
