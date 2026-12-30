@@ -22,6 +22,15 @@ check('home: testimonios de Chile, sin Madrid/Navarra', /Maipú/.test(t) && !/Ma
 const hoy = new Date(), dia = (hoy.getMonth() + 1) * 100 + hoy.getDate();
 const verano = dia >= 1221 || dia <= 320;
 check('home: 8 secciones (hero h1 + beneficios + 6 con título), más la franja en verano', $$('h1').length === 1 && h2.length === (verano ? 7 : 6), h2.join(' | '));
+const playa = $$('.playa')[0];
+check('home: la playa con scroll es el hero solo en verano', !!playa === verano);
+if (playa) {
+  const ofertas = [...playa.querySelectorAll('.oferta, .final')];
+  const { MOTOS } = await server.ssrLoadModule('/src/data/catalogo.ts');
+  const precioDe = (id) => '$' + MOTOS.find((m) => m.id === id).precio.toLocaleString('es-CL');
+  check('home: cada ola muestra el precio del catálogo y lleva a la ficha', ['motorrad-ttx250', 'motorrad-r150-negra', 'motorrad-ttx150-azul'].every((id, i) => ofertas[i]?.querySelector('.precio')?.textContent === precioDe(id) && ofertas[i].querySelector(`a[href="/motos/${id}"]`)) && ofertas[3]?.querySelector('b')?.textContent === precioDe('motorrad-r250-azul'));
+  check('home: la animación se puede saltar y el video, pausar', /Saltar animación/.test(playa.textContent) && !!playa.querySelector('.playa__pausa[aria-label]'));
+}
 check('home: la franja de verano aparece solo en sus fechas', !!$$('#franja-verano').length === verano);
 check('home: el hero tiene los botones "Ver motos" y "Buscar repuesto"', [['/motos', 'Ver motos'], ['/repuestos', 'Buscar repuesto']].every(([href, texto]) => $$('section')[0]?.querySelector(`a[href="${href}"]`)?.textContent === texto));
 check('home: el horario es el mismo en la barra de arriba, el local y el pie, con el sábado', ['Lunes a viernes 09:30 a 18:00', 'Sábados 10:00 a 14:00'].every((h) => t.split(h).length - 1 === 3) && !/18:30/.test(t), (t.match(/Lunes a viernes.{0,50}/g) || []).join(' | '));
