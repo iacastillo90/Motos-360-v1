@@ -87,7 +87,9 @@ export const HeroVerano: React.FC = () => {
         <div className="zona-oscura escena portada viva">
           <div className="portada__cuadro">
             <picture>
-              <source media={VERTICAL} srcSet="/verano/portada-vertical.webp" />
+              <source media={VERTICAL} type="image/avif" srcSet="/verano/portada-vertical.avif" />
+              <source media={VERTICAL} type="image/webp" srcSet="/verano/portada-vertical.webp" />
+              <source type="image/avif" srcSet="/verano/portada.avif" />
               <img src="/verano/portada.webp" alt="Bienvenido, verano: moto R250 azul, casco, baúl, batería y aceite frente a la playa" fetchPriority="high" />
             </picture>
             <video
@@ -111,7 +113,9 @@ export const HeroVerano: React.FC = () => {
             <button
               type="button"
               className="playa__control playa__pausa"
-              aria-label={reproduciendo ? 'Pausar video de fondo' : 'Reproducir video de fondo'}
+              aria-pressed={!reproduciendo}
+              aria-label="Pausar video de fondo"
+              title={reproduciendo ? 'Pausar video' : 'Reproducir video'}
               onClick={() => (reproduciendo ? videoRef.current?.pause() : reproducir())}
             >
               <Icon name={reproduciendo ? 'pause' : 'play'} size={16} />
