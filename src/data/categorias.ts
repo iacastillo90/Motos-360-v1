@@ -36,7 +36,7 @@ export const FAMILIAS: Familia[] = [
       { slug: 'filtros', nombre: 'Filtros' },
       { slug: 'transmision', nombre: 'Transmisión' },
       { slug: 'pistones-y-cilindros', nombre: 'Pistones y cilindros' },
-      { slug: 'valvulas-y-culata', nombre: 'Válvulas y culata' },
+      { slug: 'ejes-de-levas', nombre: 'Ejes de Levas' },
       { slug: 'sistema-electrico', nombre: 'Sistema eléctrico' },
     ],
   },
@@ -68,7 +68,7 @@ export const FAMILIAS: Familia[] = [
 
 /** Slugs antiguos (menú y demo 3) que se redirigen a los actuales. */
 export const SUBCATEGORIA_ALIAS: Record<FamiliaId, Record<string, string>> = {
-  repuestos: { 'cercha-partida': 'cerchas-de-partida' },
+  repuestos: { 'cercha-partida': 'cerchas-de-partida', 'valvulas-y-culata': 'ejes-de-levas' },
   lubricantes: { aceites: '4t', liquidos: 'frenos', refrigerantes: 'refrigerante', grasas: 'cadena' },
   accesorios: { otros: 'general' },
 };
