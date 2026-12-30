@@ -1,0 +1,17 @@
+{
+  "name": "@motos360/e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Pruebas de punta a punta (Playwright) de la tienda, el panel y la API juntos",
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test --trace off",
+    "lint": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "mongodb": "^7.9.1",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,9 +1,5 @@
 # Trabajo en equipo
 
-> **⚠️ Estás en `main`, la versión anterior del sitio (estático). Aquí NO se trabaja.**
-> Cámbiate a la rama de trabajo antes de hacer cualquier cosa: `git fetch origin && git switch integracion`.
-> Esta es una copia de referencia; la versión al día de estas reglas y de `docs/equipo/` está en `integracion`. Algunos enlaces (por ejemplo `docs/PLAN.md`) solo existen en `integracion`.
-
 Documentación para trabajar de a dos (Andres y Felipe), cada uno con su agente de IA, sobre el mismo repo.
 
 | Archivo | Para qué |
@@ -13,6 +9,7 @@ Documentación para trabajar de a dos (Andres y Felipe), cada uno con su agente 
 | [`HOJA-DE-RUTA.md`](HOJA-DE-RUTA.md) | Todas las fases e hitos de principio a fin, con su estado, frente y qué choca con qué |
 | [`REPARTO.md`](REPARTO.md) | Qué le toca a cada frente, en qué orden y con qué carpetas |
 | [`TABLERO.md`](TABLERO.md) | Quién trabaja en qué **ahora**. Se lee antes de empezar y se actualiza en cada PR |
+| [`PARA-FELIPE.md`](PARA-FELIPE.md) | Qué tareas del frente B hizo el frente A y qué cambió en la zona compartida |
 | [`NORMAS.md`](NORMAS.md) | Cómo se escribe, prueba, revisa y entrega el código |
 | [`PROMPT-ARRANQUE.md`](PROMPT-ARRANQUE.md) | Primer mensaje para el agente de quien se suma al proyecto |
 | [`../PLAN.md`](../PLAN.md) | Plan detallado con criterios de aceptación y PR de cada tarea |

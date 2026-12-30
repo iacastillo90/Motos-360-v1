@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Motos 360 Importadora — Motos, repuestos y accesorios</title>
+    <meta name="description" content="Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle. Lira 683, Santiago Centro." />
+    <meta property="og:title" content="Motos 360 Importadora — Motos, repuestos y accesorios" />
+    <meta property="og:description" content="Importadora de motos, repuestos, lubricantes y accesorios. Venta al detalle. Lira 683, Santiago Centro." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="/brand/og-image.jpg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#f5f6f8" />
+    <!-- Modo claro (por defecto) u oscuro, antes de pintar: ver public/tema.js -->
+    <script src="/tema.js?v=1"></script>
+    <!-- Fuente de los títulos que pinta el primer pantallazo (las demás se importan en src/main.tsx y llegan con
+         font-display: swap). `vite build` cambia esta ruta por la del archivo con hash que usa el CSS; con `vite dev`
+         no se encuentra y el navegador solo avisa en la consola. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2" />
+    <meta name="motos360:api" content="__API_URL__" />
+    <!-- WebMCP: herramientas de solo lectura para agentes que trabajan dentro del navegador.
+         Se registran apenas carga la página (sin esperar a la app) en navigator.modelContext y en
+         document.modelContext, y cada una consulta el servidor MCP de la API (<api>/mcp).
+         Nada de esto puede romper la página: cada paso va protegido. -->
+    <script>
+      (function () {
+        var meta = document.querySelector('meta[name="motos360:api"]');
+        var api = meta && meta.content && meta.content.indexOf('__') !== 0 ? meta.content : 'http://localhost:4000';
+        api = api.replace(/\/$/, '');
+        var aviso = 'No se pudo consultar el catálogo de Motos 360. Intenta de nuevo o escríbenos por WhatsApp.';
+        function llamar(nombre, args) {
+          return fetch(api + '/mcp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name: nombre, arguments: args || {} } })
+          }).then(function (r) { return r.json(); }).then(function (r) {
+            var res = r && r.result;
+            var t = res && res.content && res.content[0] && res.content[0].text;
+            if (typeof t !== 'string') throw new Error('sin respuesta');
+            return { texto: t, error: !!res.isError };
+          });
+        }
+        var soloLectura = { readOnlyHint: true };
+        var herramientas = [
+          { name: 'buscar_productos', description: 'Busca repuestos, lubricantes y accesorios en el catálogo de Motos 360 por texto (nombre, marca o tipo). Devuelve nombre, precio en pesos chilenos, disponibilidad y enlace.',
+            inputSchema: { type: 'object', properties: {
+              texto: { type: 'string', description: 'Palabras a buscar, por ejemplo "pastillas de freno" o "casco"' },
+              familia: { type: 'string', description: 'Limita la búsqueda a una familia: repuestos, lubricantes o accesorios' },
+              limite: { type: 'integer', minimum: 1, maximum: 30, description: 'Máximo de resultados (por defecto 10)' } } } },
+          { name: 'ver_producto', description: 'Entrega la ficha completa de un producto del catálogo por su id (el que devuelve buscar_productos).',
+            inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Id del producto, por ejemplo "motor-baterias-02"' } }, required: ['id'] } },
+          { name: 'listar_motos', description: 'Lista las motos 0 km del showroom de Motos 360 con marca, modelo, año, cilindrada, precio y enlace.',
+            inputSchema: { type: 'object', properties: {} } },
+          { name: 'datos_contacto', description: 'Dirección del local, horario, WhatsApp, teléfono y correo de Motos 360.',
+            inputSchema: { type: 'object', properties: {} } }
+        ];
+        var registrados = [];
+        // navigator.modelContext (API anterior) espera contenido MCP; document.modelContext (actual), texto.
+        function registrarEn(mc, conContenido) {
+          if (!mc || typeof mc.registerTool !== 'function' || registrados.indexOf(mc) !== -1) return;
+          registrados.push(mc);
+          herramientas.forEach(function (h) {
+            var tool = { name: h.name, description: h.description, inputSchema: h.inputSchema, annotations: soloLectura,
+              execute: function (args) {
+                return llamar(h.name, args).then(function (r) {
+                  return conContenido ? { content: [{ type: 'text', text: r.texto }], isError: r.error } : r.texto;
+                }, function () {
+                  return conContenido ? { content: [{ type: 'text', text: aviso }], isError: true } : aviso;
+                });
+              } };
+            try {
+              var r = mc.registerTool(tool);
+              if (r && typeof r.then === 'function') r.then(null, function () {});
+            } catch (e) { /* el navegador rechazó la herramienta: el sitio sigue igual */ }
+          });
+        }
+        function registrar() {
+          try { registrarEn(navigator.modelContext, true); } catch (e) {}
+          try { registrarEn(document.modelContext, false); } catch (e) {}
+        }
+        registrar();
+        document.addEventListener('DOMContentLoaded', registrar);
+        window.addEventListener('load', registrar);
+      })();
+    </script>
+  </head>
+  <body class="bg-fondo text-texto antialiased selection:bg-marca selection:text-sobre-marca">
+    <!-- Aviso de cookies (tarea 7.2). Se dibuja aquí, antes que la app, para que aparezca junto con la página: si
+         esperara a la app, en celular sería lo último en pintarse y Lighthouse lo tomaría como el LCP. No se muestra si
+         ya hay una elección vigente ni en el panel (/admin). Sin JavaScript no aparece (no hay analítica que pedir).
+         Al cargar la app, src/ui/components/molecules/AvisoCookies.tsx lo reemplaza por el suyo, con el mismo texto
+         y estilo (lo revisa tests/demo/cookies.mjs). La clave y la versión son las de src/lib/consentimiento.ts. -->
+    <div id="aviso-cookies"></div>
+    <script id="aviso-cookies-temprano">
+      (function () {
+        try {
+          var CLAVE = 'motos360:consentimiento', VERSION = 1, v = null;
+          try { v = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) {}
+          if ((v && v.v === VERSION && typeof v.fecha === 'string' && typeof v.analitica === 'boolean') || /^\/admin(\/|$)/.test(location.pathname)) return;
+          var raiz = document.getElementById('aviso-cookies');
+          var boton = 'class="flex-1 sm:flex-none sm:w-32 min-h-11 rounded-md border border-white/40 bg-white/5 px-5 py-2 text-sm font-semibold text-texto hover:border-white hover:bg-white/15"';
+          raiz.insertAdjacentHTML('afterbegin',
+            '<section data-temprano tabindex="-1" aria-label="Aviso de cookies" class="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-superficie/95 px-4 py-3 text-texto shadow-[0_-8px_30px_rgba(0,0,0,0.5)] backdrop-blur sm:px-6 sm:py-4">' +
+            '<div class="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">' +
+            '<p class="min-w-0 flex-1 text-[13px] leading-snug text-neutral-200 sm:text-sm">Usamos cookies necesarias para que la tienda funcione. Si aceptas, también contaremos visitas y compras, con Google Analytics y una medición propia, sin tu nombre ni tus datos de contacto. Puedes cambiar tu elección en el pie de página. ' +
+            '<a href="/privacidad" class="font-semibold text-texto underline underline-offset-2 hover:text-marca-claro">Política de privacidad</a></p>' +
+            '<div class="flex shrink-0 gap-3"><button type="button" data-analitica="0" ' + boton + '>Rechazar</button><button type="button" data-analitica="1" ' + boton + '>Aceptar</button></div>' +
+            '</div></section>');
+          var aviso = raiz.firstChild;
+          // Si se elige antes de que cargue la app: se guarda igual que en consentimiento.ts y se avisa a la app
+          aviso.addEventListener('click', function (e) {
+            var b = e.target.closest && e.target.closest('button[data-analitica]');
+            if (!b) return;
+            try { localStorage.setItem(CLAVE, JSON.stringify({ v: VERSION, fecha: new Date().toISOString(), analitica: b.getAttribute('data-analitica') === '1' })); } catch (e2) {}
+            if (aviso.parentNode) aviso.parentNode.removeChild(aviso);
+            try { window.dispatchEvent(new StorageEvent('storage', { key: CLAVE })); } catch (e3) {}
+          });
+        } catch (e) { /* el aviso de la app aparece igual al cargar */ }
+      })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

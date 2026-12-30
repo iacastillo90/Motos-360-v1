@@ -1,0 +1,26 @@
+/* Design Tokens Centralizados - Marca Prototipo1
+   (los colores, fuentes y sombras de la tienda están en index.css; aquí queda lo que
+   todavía se usa: los radios que leen las clases rounded-* de Tailwind y la base del body) */
+:root {
+  /* Fondo y texto del body */
+  --color-dark-bg: var(--color-fondo);
+  --color-text-main: var(--color-white);
+
+  /* Tipografía (--font-mono y las demás se definen en index.css) */
+  --font-body: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', sans-serif;
+
+  /* Bordes: reemplazan los radios por defecto de Tailwind (rounded-sm, rounded-md, rounded-lg) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+/* Base del body (los modos claro y oscuro están en index.css) */
+body {
+  background-color: var(--color-dark-bg);
+  color: var(--color-text-main);
+  font-family: var(--font-body);
+}
+
+/* Utilidades tipográficas */
+.font-mono { font-family: var(--font-mono); }

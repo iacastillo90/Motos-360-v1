@@ -1,0 +1,46 @@
+# Alerta de /salud (tarea 6.6, docs/OBSERVABILIDAD.md): cada 15 minutos revisa que la API responda
+# 200 con la base conectada. Si falla, el job queda en rojo y GitHub avisa por correo (a quien activó
+# el workflow y a quien tenga activadas las notificaciones de Actions).
+#
+# Para activarlo: Settings → Secrets and variables → Actions → Variables → New repository variable
+#   URL_SALUD = https://api.motos360.cl/salud
+# Sin la variable termina en verde con un aviso (así no falla en forks ni antes de publicar).
+name: Salud de la API
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: salud
+  cancel-in-progress: false
+
+jobs:
+  salud:
+    name: GET /salud
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Revisar /salud
+        env:
+          URL_SALUD: ${{ vars.URL_SALUD }}
+        run: |
+          if [ -z "$URL_SALUD" ]; then
+            echo "::notice title=Alerta de /salud sin activar::Define la variable del repositorio URL_SALUD (ver docs/OBSERVABILIDAD.md)."
+            exit 0
+          fi
+          # Hasta 3 intentos separados por 20 s: un corte de un segundo no debe despertar a nadie
+          for intento in 1 2 3; do
+            codigo=$(curl -sS -o cuerpo.json -w '%{http_code}' --max-time 15 "$URL_SALUD") || true
+            if [ "$codigo" = "200" ] && jq -e '.ok == true and .db == "conectada"' cuerpo.json > /dev/null 2>&1; then
+              echo "API sana: $(cat cuerpo.json)"
+              exit 0
+            fi
+            echo "Intento $intento: HTTP $codigo $(head -c 300 cuerpo.json 2>/dev/null)"
+            if [ "$intento" -lt 3 ]; then sleep 20; fi
+          done
+          echo "::error title=La API no responde bien::$URL_SALUD respondió HTTP $codigo (se espera 200 con db conectada)"
+          exit 1

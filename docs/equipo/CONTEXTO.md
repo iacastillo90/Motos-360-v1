@@ -50,19 +50,29 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 - **Documento tributario manual** para lanzar (3.5A, hecho); automático (3.5B) cuando se sepa qué sistema usa el local.
 - **Fuente de verdad de precio, stock y SKU:** el sistema de inventario del local (2.5). Gana el sistema, salvo productos marcados "manual". El panel manda en fotos, descripciones, familia, compatibilidad y visibilidad.
 - **Clientes sin cuenta** (compran como invitados con enlace privado). Solo los mayoristas tendrán cuenta (Fase 8B).
-- **Asistente sin IA.** IA solo en la Fase 9, para lo que no entienda y con tope de gasto.
+- **Asistente con dos modos** (Andres, 26-dic-2026): guiado, sin costo y por defecto, y con IA, que el dueño enciende en el panel con su propio token y un tope de gasto. La IA responde solo con datos públicos de la tienda (`docs/ASISTENTE-IA.md`).
 - **Rendimiento:** Lighthouse móvil ≥ 90 y JS inicial ≤ 150 kB gzip por ruta (hoy la más pesada está en ~120 kB).
 - **Rojo de marca** `#d41a23` (aprobado por contraste).
+- **Modo claro por defecto** (22-dic-2026, vía Andres), aunque el equipo del visitante esté en oscuro. Se cambia con el botón del menú; el panel va siempre en oscuro. Los colores de los dos modos están en `apps/web/src/index.css` («MODO CLARO Y OSCURO»): en componentes nuevos usar las clases con nombre (`bg-superficie`, `text-texto`, `bg-hundido/40`…), no colores fijos.
+- **Precios con IVA:** la tienda guarda y muestra el precio final con IVA. El "Precio Venta Bruto" del Excel del dueño ya lo incluye (23-dic-2026, vía Andres), así que la importación lo toma tal cual.
+- **Agotados en el Excel del dueño:** vienen con stock 0 y quedan ocultos (23-dic-2026, vía Andres). Al volver a tener stock no se muestran solos.
 - **Hosting de la API:** Hostinger Node.js.
+- **Errores:** Sentry (22-dic-2026), plan gratis, sin datos personales y solo en producción y staging.
+- **Respaldos:** GitHub Actions con `mongodump` hacia un almacenamiento externo (22-dic-2026). No dependen de Atlas ni de Hostinger. El almacenamiento es **Google Drive de la cuenta original**, la misma de Hostinger (23-dic-2026).
+- **Analítica** (24-dic-2026, Andres): Google Analytics 4, solo con consentimiento, sin datos personales ni publicidad. Apagada hasta tener la cuenta.
+- **Conservación de solicitudes** (26-dic-2026, Andres): contacto, mayoristas y reservas de moto se borran solas a los 12 meses sin cambios. Los pedidos pagados no se borran.
 - **Montos del resumen** solo para el dueño; el vendedor ve los conteos.
+- **Testimonios de demostración** (23-dic-2026, Andres): se mantienen a la vista mientras se piden los reales con permiso de cada cliente; no se ocultan en ninguna rama. Su administración desde el panel es la 4.10.
+- **Promesas comerciales sin confirmar fuera del sitio** (23-dic-2026, Andres): sin envío gratis, sin cuotas sin interés y despacho sin plazo ("te cotizamos el envío") hasta que el dueño confirme; garantía como "Garantía legal de 6 meses"; Webpay Plus fuera de los medios de pago (#110 en el sitio publicado, #111 en `integracion`).
 
 ## Pendientes del dueño (bloquean tareas)
 
-- Nombre del sistema de inventario del local, si tiene API y cómo se accede (bloquea 2.5 real y 3.5B).
+- Bsale, el sistema del local (bloquea 2.5b y 3.5B): **token de la API de Bsale** (se guarda solo como variable de entorno del hosting, nunca en el repo ni en el chat), **sucursal o bodega que abastece la web** y **uso de las listas de precios normal y de oferta** (qué lista es el precio de la web y si las ofertas salen de una lista de Bsale o se siguen poniendo en el panel). **Quién emite las boletas de la web, desde qué sucursal, y si rebajan stock al emitirse** (por defecto se asume que sí, para no descontar dos veces). Para la 3.5B, además: id del IVA, SKU del despacho y tipo de la nota de crédito de la cuenta, y el visto bueno del contador. Detalle en `docs/INVENTARIO-EXTERNO.md`, sección Bsale.
 - Datos reales de `docs/DATOS-POR-CONFIRMAR.md` (contacto, condiciones, motos, precios, compatibilidad).
 - Courier, productos que no se despachan y plazo de respuesta de una cotización.
 - Horario de atención humana y WhatsApp al que deriva el asistente; preguntas reales de clientes para la 5.6.
-- Herramienta de errores (Sentry u otra, 6.6) y de analítica (GA4 o Plausible, 7.3).
+- Autorizar el acceso a Google Drive de la cuenta original para los respaldos (8.3).
+- Cuenta de Google Analytics 4 de la tienda y su ID de medición (7.3, pasos en `docs/ANALITICA.md`).
 - Regla de precio mayorista, compra mínima y forma de pago (8B).
 - Revisión de un abogado de términos y privacidad (7.1).
 
@@ -75,11 +85,11 @@ Documentos que conviene conocer: `README.md` (cómo correr), `CONTRIBUTING.md`, 
 | Accesibilidad del panel | Tarea 7 de `docs/AUDITORIA-ACCESIBILIDAD.md` | 6.4, en curso (frente A) |
 | Sin pruebas de punta a punta | No hay Playwright contra Docker | 6.5, en curso (frente A) |
 | Sin observabilidad | Sin captura de errores, sin `unhandledRejection`/`uncaughtException` (B7), sin alerta de `/salud` | 6.6 (frente A) |
-| Sin respaldos | Atlas M0 no respalda; no hay `mongodump` programado | 8.3 (frente A) |
+| Sin respaldos | Scripts listos (#78); falta el workflow de GitHub Actions hacia Google Drive | 8.3 (frente A) |
 | Sin staging | Configuración lista (#49), falta crear el ambiente | 8.1 (frente A) |
 | Datos de demostración | Precios, stock y fichas de motos son de demo; marcas `CONFIRMAR` en el código | 2.1 / 2.4 (dueño + frente B) |
-| Compatibilidad vacía | Los 162 productos no tienen compatibilidad cargada: el buscador "por moto" no filtra. Falta cilindrada, edición masiva y filtro en la API | 2.3 (frente B) |
-| Mercado Pago sin matriz de pruebas | No existe la matriz de la 3.1 en el repo; reembolsos y contracargos no se reflejan en el pedido (B10) | 3.1 (frente B) |
+| Compatibilidad vacía | Los productos no tienen motos confirmadas, así que el filtro del catálogo no aparece. Las herramientas para cargarlas ya están (panel en grupo y Excel); falta que el dueño confirme | 2.3e (dueño) |
+| Mercado Pago sin prueba real | Matriz, pruebas simuladas y reembolsos listos (`docs/MERCADOPAGO.md`); falta probar con credenciales TEST en staging | 3.1d |
 | Inventario externo | Solo interfaz y proveedor falso (#42) | 2.5 (frente B, bloqueada) |
 | Migración desde el PHP | `migrar-hostinger` pisa ediciones (M8); el panel PHP antiguo seguirá publicado en el mismo origen (M9) | 8.6 (frente A) |
 | Commit huérfano en hostinger | "Panel /admin: cambiar el título…" está solo en `chore/deploy-hostinger`; en el MERN ya se edita el nombre | Confirmar en 8.6 |

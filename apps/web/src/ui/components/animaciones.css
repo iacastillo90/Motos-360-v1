@@ -1,0 +1,146 @@
+/*
+ * Animaciones de la tienda hechas solo con CSS (antes con la librería motion, que pesaba 121 kB
+ * en el JS inicial). Las usan el hero del inicio, el selector de WhatsApp y Contacto.
+ *
+ * Reglas:
+ * - Solo se anima opacity y transform (no filter/blur ni sombras): las corre la GPU sin redibujar.
+ * - El estado final es el normal del elemento. Sin JavaScript, o con la animación terminada,
+ *   todo se ve completo (el HTML del build no trae opacity 0 en ningún lado).
+ * - Con "reducir movimiento" (prefers-reduced-motion: reduce) no se anima nada.
+ */
+
+/* ---------- Entradas del hero (solo cuando React dibuja el inicio desde cero) ---------- */
+
+@keyframes anim-entra-izq {
+  from {
+    opacity: 0;
+    transform: translateX(var(--anim-desde, -60px));
+  }
+}
+
+/* Etiqueta del hero */
+.anim-entra-izq {
+  animation: anim-entra-izq var(--anim-duracion, 0.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--anim-retraso, 0s) backwards;
+}
+
+/* Letras del título: una tras otra, con un leve rebote al final (como el resorte de antes) */
+.anim-letra {
+  --anim-desde: -48px;
+  animation: anim-entra-izq 0.55s cubic-bezier(0.22, 1.25, 0.36, 1) calc(0.15s + var(--i, 0) * 0.035s) backwards;
+}
+
+/* ---------- Aparecer al entrar en pantalla (Contacto) ----------
+ * Usa scroll-driven animations donde existen (Chrome, Edge, Safari 26). En los demás navegadores
+ * el elemento simplemente se ve, sin animación. Lo que ya está en pantalla al cargar se ve completo. */
+@keyframes anim-aparece {
+  from {
+    opacity: 0;
+    transform: translate(var(--anim-x, 0), var(--anim-y, 24px));
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .anim-al-ver {
+    animation: anim-aparece linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+
+/* ---------- Tubo neón del hero ----------
+ * Baja de voltaje breve cada ~4 s, como un neón de taller. Antes era estado de React que volvía a
+ * dibujar todo el hero 3 veces por ciclo; ahora es una animación de opacidad. La "ráfaga" al hacer
+ * clic la dispara useNeonFlicker con la Web Animations API, también sin estado de React. */
+@keyframes anim-neon {
+  0%,
+  86%,
+  90%,
+  100% {
+    opacity: 1;
+  }
+  87% {
+    opacity: 0.65;
+  }
+  88.5% {
+    opacity: 0.9;
+  }
+}
+
+.anim-neon {
+  animation: anim-neon 4.2s linear infinite;
+}
+
+/* ---------- Adorno flotante de Contacto ("Racing Spirit") ---------- */
+@keyframes anim-flota {
+  50% {
+    transform: translateX(-20px) rotate(1deg);
+  }
+}
+
+.anim-flota {
+  animation: anim-flota 4s ease-in-out infinite;
+}
+
+/* ---------- Selector de WhatsApp ---------- */
+@keyframes anim-wa-fondo {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes anim-wa-hoja {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.anim-wa-fondo {
+  animation: anim-wa-fondo 0.25s ease-out both;
+}
+
+.anim-wa-hoja {
+  animation: anim-wa-hoja 0.25s ease-out both;
+}
+
+/* Al cerrar se recorre la misma animación al revés */
+.anim-wa-fondo[data-cerrando],
+.anim-wa-fondo[data-cerrando] .anim-wa-hoja {
+  animation-direction: reverse;
+  animation-duration: 0.2s;
+  animation-timing-function: ease-in;
+  /* Otro nombre de animación para que el navegador la vuelva a correr */
+  animation-name: anim-wa-fondo-sale;
+}
+
+.anim-wa-fondo[data-cerrando] .anim-wa-hoja {
+  animation-name: anim-wa-hoja-sale;
+}
+
+@keyframes anim-wa-fondo-sale {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes anim-wa-hoja-sale {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+/* ---------- Reducir movimiento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .anim-entra-izq,
+  .anim-letra,
+  .anim-al-ver,
+  .anim-neon,
+  .anim-flota,
+  .anim-wa-fondo,
+  .anim-wa-hoja,
+  .anim-wa-fondo[data-cerrando],
+  .anim-wa-fondo[data-cerrando] .anim-wa-hoja {
+    animation: none;
+  }
+}
