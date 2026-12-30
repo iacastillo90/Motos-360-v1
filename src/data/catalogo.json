@@ -4792,8 +4792,7 @@
     "imagen": "/img/repuestos/ejes-de-levas/eje-de-levas-03.webp",
     "imagenSm": "/img/repuestos/ejes-de-levas/eje-de-levas-03-480.webp",
     "imagenLg": "/img/repuestos/ejes-de-levas/eje-de-levas-03-1200.webp",
-    "demo": false,
-    "oculto": true
+    "demo": false
   },
   {
     "id": "repuestos-ejes-de-levas-04",
@@ -4944,7 +4943,7 @@
     "nombre": "Rodillera Articulada Vemar Colores",
     "categoria": "accesorios",
     "subcategoria": "guantes-y-protecciones",
-    "precio": 24800,
+    "precio": 48600,
     "marca": "Vemar",
     "descripcion": "Rodillera Vemar articulada, con diseño tipo fibra de carbono y correas ajustables. Colores: azul, rojo, amarillo flúor, naranjo, fucsia y negro. Consulta el color disponible.",
     "compatibilidad": [],
@@ -4953,8 +4952,7 @@
     "imagen": "/img/accesorios/rodilleras/rodillera-07.webp",
     "imagenSm": "/img/accesorios/rodilleras/rodillera-07-480.webp",
     "imagenLg": "/img/accesorios/rodilleras/rodillera-07-1200.webp",
-    "demo": false,
-    "oculto": true
+    "demo": false
   },
   {
     "id": "accesorios-rodilleras-08",
@@ -4970,7 +4968,6 @@
     "imagen": "/img/accesorios/rodilleras/rodillera-08.webp",
     "imagenSm": "/img/accesorios/rodilleras/rodillera-08-480.webp",
     "imagenLg": "/img/accesorios/rodilleras/rodillera-08-1200.webp",
-    "demo": false,
-    "oculto": true
+    "demo": false
   }
 ]
