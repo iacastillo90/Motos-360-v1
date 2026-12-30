@@ -1,0 +1,143 @@
+/* Hero de verano "Playa al hacer scroll". Adaptado del diseño del dueño.
+   --cw y --ch son el 1 % del ancho y del alto de la escena (los pone motorPlaya.ts), y
+   data-forma dice si la pantalla es vertical (celular, tableta parada) u horizontal. */
+@font-face { font-family: Anton; src: url(/verano/anton.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Montserrat Alternates'; font-weight: 800; src: url(/verano/montserrat-alternates-800.woff2) format('woff2'); font-display: swap; }
+
+/* La escena se queda fija mientras se baja: para eso la página no puede tener overflow hidden.
+   El menú se va con el scroll, igual que antes. */
+@supports (overflow-x: clip) {
+  .con-playa { overflow-x: clip; }
+  .con-playa > header { position: relative; }
+}
+
+.playa {
+  --cw: 1vw; --ch: 1vh; --tapado: 0px;
+  --mar: #064252; --rojo: #c81420; --sol: #ffd65c;
+  --titulo: calc(min(var(--cw) * 6.2, var(--ch) * 11.5));
+  --texto: clamp(14px, min(var(--cw) * 1.5, var(--ch) * 2.8), 22px);
+  position: relative; height: 1085vh; color: var(--mar);
+  font-family: 'Montserrat Alternates', system-ui, sans-serif; font-weight: 800;
+}
+.playa img { max-width: none; }
+.playa__pantalla { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #d8bf97; }
+.playa__ola { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+.playa .escena { position: absolute; inset: 0; visibility: hidden; }
+.playa .escena.viva { visibility: visible; }
+.playa .titulo { font: 400 var(--titulo)/.98 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0; margin: 0 0 .22em; text-wrap: balance; }
+.playa .boton { margin-top: calc(var(--ch) * 2.4); border-radius: 999px; background: var(--mar); color: #fff; border-color: transparent; font-size: clamp(13px, calc(var(--texto) * .85), 18px); padding: .85em 1.7em; height: auto; }
+.playa .boton:hover { background: #0b7a86; }
+
+.playa__control { position: absolute; z-index: 8; display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.5); color: #fff; cursor: pointer; }
+.playa__control:hover { background: rgba(0,0,0,.75); }
+.playa__pausa { top: 14px; right: 14px; width: 40px; }
+.playa__saltar { top: 14px; left: 14px; padding: 0 16px; font: 600 13px/1 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+/* portada */
+.portada { background: #2b120c; }
+.portada__cuadro { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - var(--tapado)); overflow: hidden; }
+.portada__cuadro :is(video, picture img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 88%; }
+.portada__cuadro video:not([src]) { display: none; }
+.portada__pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 16px clamp(12px, 2.4vh, 26px); display: flex; flex-direction: column; align-items: center; gap: 12px; background: linear-gradient(transparent, rgba(30,10,4,.72)); }
+.portada__botones { display: flex; gap: 12px; }
+.baja { color: #fff; font-size: clamp(14px, 1.2vw, 18px); text-shadow: 0 2px 10px #5a1c06; white-space: nowrap; animation: playa-flota 1.6s ease-in-out infinite alternate; }
+@keyframes playa-flota { to { transform: translateY(6px); } }
+
+/* arena con la oferta */
+.playa .oferta { background: url(/verano/arena.webp) center/cover; }
+.oferta::before { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(120,72,24,.34)), linear-gradient(rgba(92,56,24,.42), rgba(92,56,24,.12)); opacity: var(--mojada, 0); }
+.oferta__caja { position: absolute; inset: 0; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; column-gap: calc(var(--cw) * 4); width: min(1180px, calc(var(--cw) * 86)); margin: auto; }
+@media (min-width: 1700px) { .oferta__caja { width: min(1500px, calc(var(--cw) * 80)); } }
+.escrito { position: absolute; left: 29%; top: 23%; transform: translate(-50%, -50%) rotate(-7deg); font: 400 min(calc(var(--cw) * 19), calc(var(--ch) * 40))/.9 Anton, Impact, sans-serif; white-space: nowrap; color: rgba(134,92,48,.34); text-shadow: 0 .012em .004em rgba(255,244,218,.75), 0 -.010em .012em rgba(84,50,18,.42); }
+.producto { position: relative; width: min(100%, calc(var(--ch) * 92)); justify-self: center; display: grid; place-items: center; }
+.apoyo { position: relative; width: 100%; }
+.apoyo::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: -10px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(60,32,8,.62), transparent); opacity: var(--llega, 0); }
+.apoyo img { position: relative; z-index: 1; width: 100%; height: auto; display: block; filter: drop-shadow(10px 12px 8px rgba(74,42,12,.3)); transform: translateY(calc((1 - var(--llega, 0)) * var(--ch) * -34)) rotate(calc((1 - var(--llega, 0)) * -9deg)); }
+.dato { position: relative; z-index: 3; }
+.dato p:not(.titulo) { margin: 0 0 calc(var(--ch) * 2); font-size: var(--texto); line-height: 1.35; text-wrap: balance; }
+.precio { display: table; background: var(--rojo); color: #fff; padding: .2em .38em .2em .75em; clip-path: polygon(.5em 0, 100% 0, 100% 100%, .5em 100%, 0 50%); font: 400 calc(var(--titulo) * .8)/1 Anton, Impact, sans-serif; position: relative; }
+.precio::before { content: ''; position: absolute; left: .36em; top: 50%; width: .2em; height: .2em; margin-top: -.1em; border-radius: 50%; background: #dcc299; }
+.dato > * { opacity: 0; }
+.cae .dato > * { animation: playa-sale .55s cubic-bezier(.2,.9,.3,1.25) both .05s; }
+.cae .dato .precio { animation: playa-golpe .5s cubic-bezier(.2,.9,.3,1.5) both .3s; }
+.cae .dato .boton { animation-delay: .5s; }
+@keyframes playa-sale { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+@keyframes playa-golpe { from { opacity: 0; transform: scale(1.9) rotate(9deg); } to { opacity: 1; transform: rotate(-3deg); } }
+.alreves .producto { order: 2; }
+.alreves .escrito { left: 71%; }
+
+/* conchitas: llegan rodando con el agua */
+.concha { position: absolute; left: var(--x); top: var(--y); width: min(var(--t), calc(var(--ch) * 12)); z-index: 2; pointer-events: none; filter: drop-shadow(5px 7px 4px rgba(74,42,12,.5)); transform: translate(calc((1 - var(--llega, 0)) * var(--dx)), calc((1 - var(--llega, 0)) * var(--ch) * -46)) rotate(calc(var(--g) + (1 - var(--llega, 0)) * 260deg)); }
+.concha img { width: 100%; display: block; }
+
+/* la moto surfeando la ola grande */
+.surf { background: #0b7a86; }
+.surf canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.playa .surf .titulo { position: absolute; left: 0; right: 0; top: calc(var(--ch) * 8); margin: 0; text-align: center; font-size: min(calc(var(--cw) * 6), calc(var(--ch) * 14)); color: var(--mar); opacity: 0; transform: translateY(-30px); transition: opacity .35s, transform .45s cubic-bezier(.2,.9,.3,1.25); }
+.playa .surf.cae .titulo { opacity: 1; transform: none; }
+
+/* palmeras que se asoman */
+.palma { position: absolute; z-index: 4; top: calc(var(--ch) * -12); right: 0; height: min(calc(var(--ch) * 70), calc(var(--cw) * 44)); transform-origin: 100% 30%; pointer-events: none; filter: drop-shadow(-34px 46px 9px rgba(70,42,14,.36)); transform: translateX(calc(38% + (1 - var(--asoma, 0)) * 110%)) rotate(calc((1 - var(--asoma, 0)) * 30deg)); }
+.palma img { height: 100%; width: auto; display: block; transform-origin: 100% 40%; animation: playa-viento 3.6s ease-in-out infinite alternate; }
+.palma.izq { right: auto; left: 0; top: auto; bottom: calc(var(--ch) * -16); transform-origin: 50% 50%; transform: scaleX(-1) translateX(calc(30% + (1 - var(--asoma, 0)) * 110%)) rotate(calc((1 - var(--asoma, 0)) * 30deg)); }
+@keyframes playa-viento { from { transform: rotate(-2.4deg); } to { transform: rotate(2.6deg); } }
+
+/* final: la R250 en la playa */
+.playa .final { background: url(/verano/atardecer.webp) center/cover; color: #fff; }
+.final__texto { position: absolute; right: calc(var(--cw) * 6); top: calc(var(--ch) * 15); width: min(620px, calc(var(--cw) * 42)); text-shadow: 0 2px 4px rgba(90,26,2,.55), 0 3px 18px rgba(90,26,2,.8); }
+.final__texto p:not(.titulo) { margin: 0 0 6px; font-size: var(--texto); }
+.final__texto b { display: block; font: 400 calc(var(--titulo) * .75)/1.05 Anton, Impact, sans-serif; color: var(--sol); }
+.playa .final .boton { background: var(--rojo); }
+.playa .final .boton:hover { background: #e52633; }
+.final .moto { position: absolute; left: calc(var(--cw) * 4); bottom: calc(var(--ch) * 9); width: min(calc(var(--cw) * 46), calc(var(--ch) * 88)); height: auto; filter: brightness(.86) sepia(.16) drop-shadow(0 16px 9px rgba(20,6,0,.75)); transform: translateX(-120%); }
+.final.cae .moto { animation: playa-llega 1.15s cubic-bezier(.12,.8,.25,1) both; }
+@keyframes playa-llega { 0% { transform: translateX(-120%); } 72% { transform: translateX(2%) rotate(1.6deg); } 100% { transform: none; } }
+
+/* ---------- pantalla vertical: celular y tableta parada ---------- */
+.playa[data-forma='vertical'] { --titulo: min(calc(var(--cw) * 11), calc(var(--ch) * 6.6)); --texto: clamp(15px, calc(var(--cw) * 3.6), 26px); }
+[data-forma='vertical'] .oferta__caja { grid-template-columns: 1fr; align-content: center; justify-items: center; text-align: center; row-gap: calc(var(--ch) * 4); width: calc(var(--cw) * 88); }
+[data-forma='vertical'] .producto { order: 0; width: min(100%, calc(var(--ch) * 62)); }
+[data-forma='vertical'] .dato { width: 100%; }
+[data-forma='vertical'] .dato > .precio, [data-forma='vertical'] .dato > .boton { margin-left: auto; margin-right: auto; }
+[data-forma='vertical'] .precio { font-size: calc(var(--titulo) * 1.1); }
+[data-forma='vertical'] .escrito { left: 50%; top: 17%; font-size: calc(var(--cw) * 34); }
+[data-forma='vertical'] .palma { height: calc(var(--ch) * 30); top: calc(var(--ch) * -8); }
+[data-forma='vertical'] .palma.izq { top: auto; bottom: calc(var(--ch) * -12); height: calc(var(--ch) * 34); }
+[data-forma='vertical'] .surf .titulo { left: calc(var(--cw) * 6); right: calc(var(--cw) * 6); top: calc(var(--ch) * 9); font-size: min(calc(var(--cw) * 14), calc(var(--ch) * 8)); }
+[data-forma='vertical'] .final { background-image: url(/verano/atardecer-vertical.webp); }
+[data-forma='vertical'] .final__texto { left: calc(var(--cw) * 6); right: calc(var(--cw) * 6); top: calc(var(--ch) * 10); width: auto; text-align: center; color: #7a1a10; text-shadow: 0 0 16px #fff3df; }
+[data-forma='vertical'] .final .titulo { font-size: min(calc(var(--cw) * 16), calc(var(--ch) * 9)); }
+[data-forma='vertical'] .final__texto b { color: var(--rojo); font-size: min(calc(var(--cw) * 12), calc(var(--ch) * 7)); }
+[data-forma='vertical'] .final .boton { text-shadow: none; }
+[data-forma='vertical'] .final .moto { width: min(calc(var(--cw) * 94), calc(var(--ch) * 62)); left: 50%; margin-left: calc(min(var(--cw) * 94, var(--ch) * 62) / -2); bottom: calc(var(--ch) * 14); }
+
+[data-forma='vertical'] .concha { top: calc(var(--y) + 7%); }
+
+/* celular: el cuadro cabe entero a lo ancho y abajo se funde con la arena oscura */
+@media (max-width: 639px) and (max-aspect-ratio: 1/1) {
+  .portada__cuadro :is(video, picture img) { height: min(100%, calc(var(--cw) * 178)); -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); }
+}
+
+/* tableta parada: el saludo no queda bajo los botones de arriba */
+@media (min-width: 640px) and (max-aspect-ratio: 1/1) {
+  .portada__cuadro :is(video, picture img) { object-position: 50% 80%; }
+}
+
+/* celular acostado: poco alto */
+@media (max-height: 500px) and (orientation: landscape) {
+  .baja { display: none; }
+  .portada__cuadro :is(video, picture img) { object-position: 50% 62%; }
+  .playa[data-forma='horizontal'] .surf .titulo { left: 150px; right: 20px; font-size: calc(var(--cw) * 5); }
+}
+
+/* sin movimiento: todo quieto, una escena tras otra */
+.playa[data-quieta] { height: auto; }
+[data-quieta] .playa__pantalla { position: static; height: auto; overflow: visible; }
+[data-quieta] .escena { position: relative; visibility: visible; height: 100vh; overflow: hidden; }
+[data-quieta] :is(.playa__ola, .playa__saltar, .palma, .baja, .surf canvas) { display: none; }
+[data-quieta] * { animation: none !important; }
+[data-quieta] .oferta { --llega: 1; }
+[data-quieta] .surf { background: url(/verano/surf-24.webp) 40% center/cover; }
+[data-quieta] .surf .titulo { opacity: 1; transform: none; }
+[data-quieta] .dato > * { opacity: 1; }
+[data-quieta] .final .moto { transform: none; }

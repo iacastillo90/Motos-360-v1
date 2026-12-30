@@ -109,7 +109,13 @@ check('inicio: viene dibujado con su título', /<div id="root"><.+<\/div>/s.test
 // Hero (6.3, T1): el título se ve sin JavaScript, el póster es la imagen principal y el video no compite con él
 const h1Inicio = inicio.match(/<h1[^>]*>.*?<\/h1>/s)?.[0] ?? '';
 check('inicio: el título se ve completo sin JS (sin opacity ni animación congelada)', h1Inicio && !/style=|anim-/.test(h1Inicio), h1Inicio.slice(0, 200));
-check('inicio: póster del hero en AVIF de 828 px para celular y con prioridad alta', /<source media="\(max-width: 767px\)" type="image\/avif" srcset="\/video\/hero-poster-828\.avif">/.test(inicio) && /<img[^>]*fetchpriority="high"[^>]*src="\/video\/hero-poster\.jpg"/.test(inicio));
+// En verano (mismas fechas que esVerano) el hero es la playa con scroll y su portada cambia según la forma de la pantalla
+const diaHoy = (new Date().getMonth() + 1) * 100 + new Date().getDate();
+const poster = diaHoy >= 1221 || diaHoy <= 320
+  ? { celular: '<source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset="/verano/portada-vertical.avif">', img: '/verano/portada.webp' }
+  : { celular: '<source media="(max-width: 767px)" type="image/avif" srcset="/video/hero-poster-828.avif">', img: '/video/hero-poster.jpg' };
+const imgPoster = (inicio.match(/<img[^>]*>/g) || []).find((x) => x.includes(`src="${poster.img}"`));
+check('inicio: póster del hero en AVIF para celular y con prioridad alta', inicio.includes(poster.celular) && !!imgPoster?.includes('fetchpriority="high"'));
 check('inicio: el video no se descarga con la página (preload="none" y sin src)', /<video preload="none"(?![^>]*\ssrc=)[^>]*>/.test(inicio));
 check('inicio: botón para pausar el video', /<button[^>]*aria-pressed="true"[^>]*aria-label="Pausar video de fondo"/.test(inicio));
 for (const f of ['hero-poster-828.avif', 'hero-poster-828.webp', 'hero-poster-828.jpg', 'hero-poster-1280.avif', 'hero-poster-1280.webp', 'hero-movil.mp4']) {
