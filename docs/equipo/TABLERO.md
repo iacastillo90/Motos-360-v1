@@ -30,7 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
-| A | 8.6 siete ejes de levas más y la subcategoría Válvulas y culata pasa a Ejes de Levas, con redirección (pedido del dueño) | #PRNUM | 30-dic |
+| A | 8.6 siete ejes de levas más y la subcategoría Válvulas y culata pasa a Ejes de Levas, con redirección (pedido del dueño) | #183 | 30-dic |
 | A | 8.6 cilindros, rectificadores, ejes de levas y rodilleras con foto, precio y descripción, y cuatro subcategorías nuevas (pedido del dueño) | #179 | 29-dic |
 | A | Hero de verano: playa que avanza con el scroll, en lugar del video, del 21-dic al 20-mar (pedido del dueño) | #176 | 29-dic |
 | A | Ajustes del inicio que pidió el dueño: letrero y ola completos en celular, «Hello Summer» de neón, franja de verano, fotos sin cuadro blanco en oscuro, botones del hero y horario único | #170 | 28-dic |
