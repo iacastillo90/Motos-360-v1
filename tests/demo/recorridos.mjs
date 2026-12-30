@@ -46,7 +46,7 @@ for (const [ruta, visibles, producto] of [
   ['/repuestos/pistones-y-cilindros', 24, /Cilindro Completo GN125/i],
   ['/repuestos/sistema-electrico', 17, /Rectificador Gixxer 150/i],
   ['/repuestos/valvulas-y-culata', 6, /Eje de Levas AX1/i],
-  ['/accesorios/guantes-y-protecciones', 8, /Rodillera ProX Metal Larga/i],
+  ['/accesorios/guantes-y-protecciones', 9, /Guantes de moto con protecciones/i],
 ]) {
   await go(ruta); await sleep(200);
   const { productosPorFamilia } = await server.ssrLoadModule('/src/data/catalogo.ts');
