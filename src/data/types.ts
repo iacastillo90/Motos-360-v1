@@ -27,6 +27,8 @@ export interface Producto {
    */
   compatibilidad: Compatibilidad[];
   stock: number;
+  /** Sin stock conocido: la tienda dice "Consultar disponibilidad" en vez de "Agotado". */
+  stockPorConfirmar?: boolean;
   imagen: string;
   imagenSm: string;
   imagenLg: string;

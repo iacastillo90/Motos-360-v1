@@ -41,6 +41,22 @@ check('home: tarjeta de moto con precio', /1\.690\.000/.test(t));
 check('home: "Cotizar por WhatsApp" en tarjetas de moto', $$('a').filter((a) => /Cotizar por WhatsApp/.test(a.textContent)).length >= 4);
 check('home: sin rutas de imagen borradas', !$$('img').some((i) => /img\/brand\/|fachada|logo\.png/.test(i.getAttribute('src'))));
 
+// CATÁLOGO: productos con foto que mandó el dueño el 29 de diciembre (cilindros, rectificadores, ejes de levas y rodilleras)
+for (const [ruta, visibles, producto] of [
+  ['/repuestos/pistones-y-cilindros', 24, /Cilindro Completo GN125/i],
+  ['/repuestos/sistema-electrico', 17, /Rectificador Gixxer 150/i],
+  ['/repuestos/valvulas-y-culata', 6, /Eje de Levas AX1/i],
+  ['/accesorios/guantes-y-protecciones', 8, /Rodillera ProX Metal Larga/i],
+]) {
+  await go(ruta); await sleep(200);
+  const { productosPorFamilia } = await server.ssrLoadModule('/src/data/catalogo.ts');
+  const [, familia, sub] = ruta.split('/');
+  check(`${ruta}: ${visibles} productos publicados`, productosPorFamilia(familia, sub).length === visibles && producto.test(text()), String(productosPorFamilia(familia, sub).length));
+}
+check('protecciones: Vemar Colores y Scoyco con el precio confirmado', /48\.600/.test(text()) && /74\.520/.test(text()));
+await go('/producto/repuestos-rectificadores-09'); await sleep(200);
+check('ficha: sin stock conocido dice "Consultar disponibilidad" y no "Agotado"', /Consultar disponibilidad/.test(text()) && !/Agotado por ahora/.test(text()));
+
 // MOTOS
 await go('/motos'); t = text();
 check('/motos: 10 modelos disponibles', /10 modelos disponibles/.test(t));
