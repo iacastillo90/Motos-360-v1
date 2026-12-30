@@ -30,6 +30,7 @@ Algo que viste en la zona del otro y no corregiste (una línea cada uno: qué, d
 
 | Frente | Tarea | PR | Fecha |
 |---|---|---|---|
+| A | 8.6 cilindros, rectificadores, ejes de levas y rodilleras con foto, precio y descripción, y cuatro subcategorías nuevas (pedido del dueño) | #PRNUM | 29-dic |
 | A | Hero de verano: playa que avanza con el scroll, en lugar del video, del 21-dic al 20-mar (pedido del dueño) | #176 | 29-dic |
 | A | Ajustes del inicio que pidió el dueño: letrero y ola completos en celular, «Hello Summer» de neón, franja de verano, fotos sin cuadro blanco en oscuro, botones del hero y horario único | #170 | 28-dic |
 | A | `pedidos.service.ts` y la pantalla Pedidos del panel separados por archivos, sin cambiar su comportamiento (pedido por Andres). Las funciones siguen saliendo de `pedidos.service.ts` y `Pedidos.tsx` | #164 y #165 | 28-dic |

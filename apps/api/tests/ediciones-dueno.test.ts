@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { invalidarCatalogo } from '../src/modules/catalogo/cache-publica';
 import { ProductoModel } from '../src/modules/catalogo/producto.model';
 import { migrarDesdePhp, type ArchivoPhp, type CambiosPhp } from '../src/seed/migracion';
-import { cargarCatalogoInicial, conEdicion, EDICIONES_DUENO, MOTOS_SEMILLA, PRODUCTOS_DUENO, PRODUCTOS_SEMILLA, productosIniciales } from '../src/seed/seed';
+import { cargarCatalogoInicial, conEdicion, EDICIONES_DUENO, FAMILIAS_SEMILLA, MOTOS_SEMILLA, PRODUCTOS_DUENO, PRODUCTOS_SEMILLA, productosIniciales } from '../src/seed/seed';
 import { cliente } from './ayuda';
 
 const sinFoto = () => Promise.reject(new Error('no hay fotos'));
@@ -107,7 +107,8 @@ describe('fotos y productos que mandó el dueño', () => {
     expect(Object.keys(PRODUCTOS_DUENO.existentes).filter((id) => !semilla(id))).toEqual([]);
     for (const p of PRODUCTOS_DUENO.nuevos) {
       if (p.oculto) continue;
-      expect(p.sku, p.id).toBeTruthy();
+      // Sin SKU en su Excel no se conoce el stock: la tienda dice "Consultar disponibilidad"
+      expect(!!p.sku || p.stockDeMuestra, p.id).toBe(true);
       expect(p.precio, p.id).toBeGreaterThan(0);
     }
   });
@@ -115,6 +116,18 @@ describe('fotos y productos que mandó el dueño', () => {
   it('cada foto existe en la tienda', () => {
     const fotos = [...Object.values(PRODUCTOS_DUENO.existentes), ...PRODUCTOS_DUENO.nuevos].flatMap((p) => [p.imagen!, p.imagenSm!, p.imagenLg!]);
     expect(fotos.filter((f) => !existsSync(new URL(`../../web/public${f}`, import.meta.url)))).toEqual([]);
+  });
+
+  it('cada producto cae en una subcategoría que existe', () => {
+    const existe = new Set(FAMILIAS_SEMILLA.flatMap((f) => f.subcategorias.map((s) => `${f.id}/${s.slug}`)));
+    expect(PRODUCTOS_DUENO.nuevos.filter((p) => !existe.has(`${p.categoria}/${p.subcategoria}`)).map((p) => p.id)).toEqual([]);
+  });
+
+  it('los de precio por confirmar parten ocultos y los sin SKU, por consultar', async () => {
+    await cargarCatalogoInicial({ edicionesDueno: true });
+    for (const id of ['repuestos-ejes-de-levas-03', 'accesorios-rodilleras-07', 'accesorios-rodilleras-08']) expect(await leer(id), id).toMatchObject({ oculto: true });
+    const r = await cliente().get('/v1/productos/repuestos-rectificadores-09').expect(200);
+    expect(JSON.stringify(r.body)).toContain('"stockPorConfirmar":true');
   });
 
   it('los "Por Editar" parten ocultos y sin precio', async () => {

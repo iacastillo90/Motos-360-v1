@@ -46,6 +46,18 @@
       {
         "slug": "transmision",
         "nombre": "Transmisión"
+      },
+      {
+        "slug": "pistones-y-cilindros",
+        "nombre": "Pistones y cilindros"
+      },
+      {
+        "slug": "valvulas-y-culata",
+        "nombre": "Válvulas y culata"
+      },
+      {
+        "slug": "sistema-electrico",
+        "nombre": "Sistema eléctrico"
       }
     ]
   },
@@ -90,6 +102,10 @@
       {
         "slug": "maletas",
         "nombre": "Maletas y baúles"
+      },
+      {
+        "slug": "guantes-y-protecciones",
+        "nombre": "Guantes y protecciones"
       },
       {
         "slug": "general",
