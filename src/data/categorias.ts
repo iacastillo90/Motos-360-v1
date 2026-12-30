@@ -35,6 +35,9 @@ export const FAMILIAS: Familia[] = [
       { slug: 'empaquetaduras', nombre: 'Empaquetaduras' },
       { slug: 'filtros', nombre: 'Filtros' },
       { slug: 'transmision', nombre: 'Transmisión' },
+      { slug: 'pistones-y-cilindros', nombre: 'Pistones y cilindros' },
+      { slug: 'valvulas-y-culata', nombre: 'Válvulas y culata' },
+      { slug: 'sistema-electrico', nombre: 'Sistema eléctrico' },
     ],
   },
   {
@@ -57,6 +60,7 @@ export const FAMILIAS: Familia[] = [
     subcategorias: [
       { slug: 'cascos', nombre: 'Cascos' },
       { slug: 'maletas', nombre: 'Maletas y baúles' },
+      { slug: 'guantes-y-protecciones', nombre: 'Guantes y protecciones' },
       { slug: 'general', nombre: 'Otros accesorios' },
     ],
   },
