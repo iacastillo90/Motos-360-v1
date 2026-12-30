@@ -1,7 +1,7 @@
 {
   "descripcion": "URL públicas del sitio estático (chore/deploy-hostinger). Generado por apps/web/scripts/relevar-urls-estatico.mjs: no editar a mano.",
-  "rama": "origin/claude/project-thread-99qo1l",
-  "commit": "93da871",
+  "rama": "origin/chore/deploy-hostinger",
+  "commit": "91b9c0f",
   "grupos": {
     "paginas": [
       "/",

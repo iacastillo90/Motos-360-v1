@@ -123,9 +123,11 @@ describe('fotos y productos que mandó el dueño', () => {
     expect(PRODUCTOS_DUENO.nuevos.filter((p) => !existe.has(`${p.categoria}/${p.subcategoria}`)).map((p) => p.id)).toEqual([]);
   });
 
-  it('los de precio por confirmar parten ocultos y los sin SKU, por consultar', async () => {
+  it('los de precio confirmado aparte parten visibles y los sin SKU, por consultar', async () => {
     await cargarCatalogoInicial({ edicionesDueno: true });
-    for (const id of ['repuestos-ejes-de-levas-03', 'accesorios-rodilleras-07', 'accesorios-rodilleras-08']) expect(await leer(id), id).toMatchObject({ oculto: true });
+    for (const [id, precio] of [['repuestos-ejes-de-levas-03', 59800], ['accesorios-rodilleras-07', 48600], ['accesorios-rodilleras-08', 74520]] as const) {
+      expect(await leer(id), id).toMatchObject({ precio, oculto: false });
+    }
     const r = await cliente().get('/v1/productos/repuestos-rectificadores-09').expect(200);
     expect(JSON.stringify(r.body)).toContain('"stockPorConfirmar":true');
   });
