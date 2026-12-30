@@ -123,6 +123,10 @@ describe('fotos y productos que mandó el dueño', () => {
     expect(PRODUCTOS_DUENO.nuevos.filter((p) => !existe.has(`${p.categoria}/${p.subcategoria}`)).map((p) => p.id)).toEqual([]);
   });
 
+  it('los guantes van en Guantes y protecciones, no en Otros accesorios', () => {
+    expect(productosIniciales().filter((p) => /^guantes/i.test(p.nombre)).map((p) => p.subcategoria)).toEqual(['guantes-y-protecciones']);
+  });
+
   it('los de precio confirmado aparte parten visibles y los sin SKU, por consultar', async () => {
     await cargarCatalogoInicial({ edicionesDueno: true });
     for (const [id, precio] of [['repuestos-ejes-de-levas-03', 59800], ['accesorios-rodilleras-07', 48600], ['accesorios-rodilleras-08', 74520]] as const) {
