@@ -45,7 +45,7 @@ check('home: sin rutas de imagen borradas', !$$('img').some((i) => /img\/brand\/
 for (const [ruta, visibles, producto] of [
   ['/repuestos/pistones-y-cilindros', 24, /Cilindro Completo GN125/i],
   ['/repuestos/sistema-electrico', 17, /Rectificador Gixxer 150/i],
-  ['/repuestos/valvulas-y-culata', 6, /Eje de Levas AX1/i],
+  ['/repuestos/ejes-de-levas', 13, /Eje de Levas Honda NXR150 Bross/i],
   ['/accesorios/guantes-y-protecciones', 9, /Guantes de moto con protecciones/i],
 ]) {
   await go(ruta); await sleep(200);
@@ -54,6 +54,8 @@ for (const [ruta, visibles, producto] of [
   check(`${ruta}: ${visibles} productos publicados`, productosPorFamilia(familia, sub).length === visibles && producto.test(text()), String(productosPorFamilia(familia, sub).length));
 }
 check('protecciones: Vemar Colores y Scoyco con el precio confirmado', /48\.600/.test(text()) && /74\.520/.test(text()));
+await go('/repuestos/valvulas-y-culata'); await sleep(200);
+check('ejes de levas: el enlace antiguo de Válvulas y culata lleva al nuevo', path() === '/repuestos/ejes-de-levas' && !/Válvulas y culata/i.test(text()), path());
 await go('/producto/repuestos-rectificadores-09'); await sleep(200);
 check('ficha: sin stock conocido dice "Consultar disponibilidad" y no "Agotado"', /Consultar disponibilidad/.test(text()) && !/Agotado por ahora/.test(text()));
 
