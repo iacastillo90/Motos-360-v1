@@ -15,7 +15,7 @@ export function fijarFamilias(familias: Familia[]) {
 
 /** Slugs antiguos (menú y demo 3) que se redirigen a los actuales. */
 export const SUBCATEGORIA_ALIAS: Partial<Record<FamiliaId, Record<string, string>>> = {
-  repuestos: { 'cercha-partida': 'cerchas-de-partida' },
+  repuestos: { 'cercha-partida': 'cerchas-de-partida', 'valvulas-y-culata': 'ejes-de-levas' },
   lubricantes: { aceites: '4t', liquidos: 'frenos', refrigerantes: 'refrigerante', grasas: 'cadena' },
   accesorios: { otros: 'general' },
 };

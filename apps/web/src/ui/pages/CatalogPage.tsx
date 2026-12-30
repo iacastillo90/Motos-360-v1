@@ -39,8 +39,9 @@ export const CatalogPage: React.FC = () => {
   const moto = leerMotoParam(params.get('moto'));
 
   // Slugs antiguos → actuales; slug desconocido → familia completa
-  const alias = subcategory ? SUBCATEGORIA_ALIAS[familia.id]?.[subcategory] : undefined;
   const sub = getSubcategoria(familia.id, subcategory);
+  // Si el dueño vuelve a crear una subcategoría con un slug antiguo, manda la suya
+  const alias = subcategory && !sub ? SUBCATEGORIA_ALIAS[familia.id]?.[subcategory] : undefined;
 
   const base = useMemo(() => {
     let r = productosPorFamilia(familia.id, sub?.slug);

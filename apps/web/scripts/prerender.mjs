@@ -625,7 +625,10 @@ escribir(join(DIST, '.well-known/mcp/server-card.json'), `${JSON.stringify(ficha
 // ---------- .htaccess: redirecciones de subcategorías antiguas y del MCP anterior ----------
 const htaccess = join(DIST, '.htaccess');
 const alias = Object.entries(SUBCATEGORIA_ALIAS).flatMap(([fam, m]) =>
-  Object.entries(m).map(([viejo, nuevo]) => `  RewriteRule ^${fam}/${viejo}/?$ /${fam}/${nuevo} [R=301,L]`));
+  Object.entries(m)
+    // Una subcategoría que hoy existe con ese slug (por ejemplo, creada por el dueño) no se redirige
+    .filter(([viejo]) => !FAMILIAS.some((f) => f.id === fam && f.subcategorias.some((s) => s.slug === viejo)))
+    .map(([viejo, nuevo]) => `  RewriteRule ^${fam}/${viejo}/?$ /${fam}/${nuevo} [R=301,L]`));
 let ht = readFileSync(htaccess, 'utf8');
 for (const marca of ['# @alias-subcategorias', '# @mcp', '# @fotos-php']) {
   if (!ht.includes(marca)) throw new Error(`prerender: falta la marca ${marca} en public/.htaccess`);
